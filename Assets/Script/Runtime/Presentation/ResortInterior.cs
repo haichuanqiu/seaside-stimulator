@@ -6,20 +6,28 @@ public partial class ResortEditor {
  Vector3 cameraLook;
  float outsideHeight;
  void EnterRoom(GameObject house){
+  houseExteriorView=false;
+  if(!house)return;var owner=objects.Find(p=>p.go&&(p.go==house||house.transform.IsChildOf(p.go.transform)));
+  if(owner!=null&&!IsContainer(owner.data.kind)){var ancestor=ContainerAncestor(PlacedNode(owner.data.uid));owner=ancestor==null?null:FindItem(ancestor.placedUid);}
+  if(owner==null||!IsContainer(owner.data.kind))return;house=owner.go;
   if(room==null)outsideHeight=height;
   Cancel();selectionDepth=SelectionDepth.House;browseCatalog=false;room=house;floorPreview=false;activeLevel=0;interior=true;category=(int)CatalogSection.Furniture;
   target=house.transform.TransformPoint(new Vector3(0,.9f,0));
   yaw=house.transform.eulerAngles.y+28;pitch=48;
   var building=house.GetComponent<ResortBuilding>();distance=(building?Mathf.Max(15,building.LocalBounds.size.magnitude*1.5f):15)*house.transform.localScale.x;
   var container=CurrentHouse();if(container!=null&&container.data.kind==BoardwalkGroupKind){var bounds=ContainerBounds(container);target=bounds.center;distance=Mathf.Max(20,bounds.size.magnitude*1.5f);}
-  height=FurnitureHeight;
+  height=FurnitureHeight;BindSpecialEditorContext(CurrentHouse());
   message="室内编辑：选择家具放到地板上 · 右键环绕 · Esc 或右下角返回";
   RefreshCutaway();RefreshFloorVisuals();
  }
- void ExitRoom(){
+ void ExitRoom(){LeaveSpecialEditor();}
+ void CloseSpecialEditor(){
+  houseExteriorView=false;
+  ownershipNodeId=null;
+  hierarchyLegacy=false;
   Cancel();selectionDepth=SelectionDepth.World;browseCatalog=false;room=null;floorPreview=false;activeLevel=0;interior=false;selected=null;category=(int)CatalogSection.Structure;height=outsideHeight;
   ResetIslandView();
-  foreach(var o in objects)ApplyCutaway(o.go);
+  foreach(var o in objects)if(o.go)ApplyCutaway(o.go);
   message="全岛编辑：点击水屋进入室内";
  }
  void AnimateCamera(){

@@ -4,9 +4,9 @@ namespace Seaside {
 public partial class ResortEditor {
  bool positionEditing,positionHandleRecorded;string positionEditOwner;SelectionDepth positionEditDepth;bool positionEditOutdoor;
  int positionHandle=-1,positionHandleControl;Plane positionHandlePlane;Quaternion positionAxes;Bounds positionStartBounds;Vector3 positionStartHit;Vector2 positionAppliedRatio;
- bool PositionGroup=>selectionDepth==SelectionDepth.House||selectionDepth==SelectionDepth.Floor||StructureScope;
+ bool PositionGroup=>HouseExteriorScopeActive||selectionDepth==SelectionDepth.House||selectionDepth==SelectionDepth.Floor||StructureScope;
  void BeginPositionEdit(){
-  if(selectedFloor&&selected!=null&&selected.data.kind==0&&selectedFloor.name=="Deck")SelectArea(true,true);
+
   var item=PositionGroup?CurrentHouse():selected;if(item==null)return;
   EndHierarchyReposition();slideCurveEditor=null;StopBezierGizmoDrag();EndPositionEdit();
   positionEditing=true;positionEditOwner=item.data.uid;positionEditDepth=selectionDepth;positionEditOutdoor=outdoorArea;placementClick=false;
@@ -18,13 +18,15 @@ public partial class ResortEditor {
   item=FindItem(positionEditOwner);if(!positionEditing||item==null||!item.go||preview||walkMode||selectionDepth!=positionEditDepth||StructureScope&&outdoorArea!=positionEditOutdoor||(PositionGroup?CurrentHouse():selected)!=item){if(positionEditing)EndPositionEdit();return false;}return true;
  }
  List<Renderer> PositionRenderers(Placed item){
+  if(HouseExteriorScopeActive){var exterior=new List<Renderer>();foreach(var tag in item.go.GetComponentsInChildren<FloorMembership>(true))if(HouseExteriorSurface(tag))exterior.AddRange(tag.GetComponentsInChildren<Renderer>());return exterior;}
+  if(SelectedExteriorDeck)return new List<Renderer>(selectedFloor.GetComponentsInChildren<Renderer>());
   if(selectedBlock!=null)return RoomBlockRenderers(selectedBlock);
   if(StructureScope)return StructureRenderers().FindAll(renderer=>PositionHardRenderer(renderer,item));var result=new List<Renderer>();
   if(!PositionGroup){result.AddRange(item.go.GetComponentsInChildren<Renderer>());return result;}
   int layer=CurrentGroupLayer(item);
   if(selectionDepth==SelectionDepth.House)result.AddRange(item.go.GetComponentsInChildren<Renderer>());
-  else foreach(var tag in item.go.GetComponentsInChildren<FloorMembership>(true))if(tag.storey==layer)result.AddRange(tag.GetComponentsInChildren<Renderer>());
-  foreach(var child in objects)if(child.data.owner==item.data.uid&&(selectionDepth==SelectionDepth.House||child.data.storey==layer)&&(StructuralItem(child)||IsRoof(child.data.kind)||child.data.kind==4))result.AddRange(child.go.GetComponentsInChildren<Renderer>());
+  else foreach(var tag in item.go.GetComponentsInChildren<FloorMembership>(true))if(tag.storey==layer&&!HouseExteriorSurface(tag))result.AddRange(tag.GetComponentsInChildren<Renderer>());
+  foreach(var child in objects)if(child.data.owner==item.data.uid&&(selectionDepth==SelectionDepth.House||child.data.storey==layer&&!IsHouseExteriorMember(child,item))&&(StructuralItem(child)||IsRoof(child.data.kind)||child.data.kind==4))result.AddRange(child.go.GetComponentsInChildren<Renderer>());
   result.RemoveAll(renderer=>!PositionHardRenderer(renderer,item));
   return result;
  }
@@ -37,7 +39,7 @@ public partial class ResortEditor {
    var filter=renderer.GetComponent<MeshFilter>();var local=filter&&filter.sharedMesh?filter.sharedMesh.bounds:renderer.bounds;
    for(int i=0;i<8;i++){var p=local.center+Vector3.Scale(local.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1));if(filter&&filter.sharedMesh)p=filter.transform.TransformPoint(p);p=inverse*p;if(!any){bounds=new Bounds(p,Vector3.zero);any=true;}else bounds.Encapsulate(p);}
   }
-  if(!any)return false;float height=PositionGroup?(StructureScope?StructurePosition(item,CurrentGroupLayer(item)):GroupPosition(item,CurrentGroupLayer(item))).y:item.data.position.y;
+  if(!any)return false;float height=SelectedExteriorDeck?selectedFloor.GetComponent<Renderer>().bounds.max.y:PositionGroup?(StructureScope?StructurePosition(item,CurrentGroupLayer(item)):GroupPosition(item,CurrentGroupLayer(item))).y:item.data.position.y;
   var center=bounds.center;center.y=height+.045f;bounds.center=center;var size=bounds.size;size.y=0;size.x=Mathf.Max(.1f,size.x);size.z=Mathf.Max(.1f,size.z);bounds.size=size;return true;
  }
  static Vector3 PositionCorner(Bounds bounds,int corner)=>new Vector3((corner&1)==0?bounds.min.x:bounds.max.x,bounds.center.y,(corner&2)==0?bounds.min.z:bounds.max.z);
@@ -75,18 +77,22 @@ public partial class ResortEditor {
  }
  void MovePositionTarget(Placed item,Vector3 delta){
   if(delta.sqrMagnitude<.00000001f)return;
+  if(HouseExteriorScopeActive){TransformHouseExterior(item,delta,Vector2.one);return;}
+  if(SelectedExteriorDeck){TransformExteriorDeck(item,delta,Vector2.one);return;}
   if(selectedBlock!=null){TransformRoomBlock(delta,Vector2.one);return;}
   if(PositionGroup)MoveHierarchyGroup(item,CurrentGroupLayer(item),delta);
   else{ReleaseCurveBindings(item);item.data.position+=delta;item.go.transform.position=item.data.position;if(IsContainer(item.data.kind))SyncOwnedTransforms();InitializeFloors(item);}
  }
  void ScalePositionTarget(Placed item,Vector2 ratio){
+  if(HouseExteriorScopeActive){TransformHouseExterior(item,Vector3.zero,ratio);return;}
+  if(SelectedExteriorDeck){TransformExteriorDeck(item,Vector3.zero,ratio);return;}
   if(selectedBlock!=null){TransformRoomBlock(Vector3.zero,ratio);return;}
   Vector3 pivot=Vector3.zero;if(PositionBounds(item,out var bounds))pivot=item.go.transform.InverseTransformPoint(positionAxes*bounds.center);
   if(StructureScope){TransformStructure(item,CurrentGroupLayer(item),Vector3.zero,ratio,pivot,true);return;}
   if(item.data.kind==0){
    bool before=outdoorArea;
    var layers=selectionDepth==SelectionDepth.Floor?new List<int>{CurrentGroupLayer(item)}:Layers(item.data).ConvertAll(layer=>layer.id);
-   try{foreach(int layer in layers){outdoorArea=false;TransformStructure(item,layer,Vector3.zero,ratio,pivot,true);outdoorArea=true;TransformStructure(item,layer,Vector3.zero,ratio,pivot,true);}}finally{outdoorArea=before;}return;
+   try{foreach(int layer in layers){outdoorArea=false;TransformStructure(item,layer,Vector3.zero,ratio,pivot,true);if(selectionDepth==SelectionDepth.House){outdoorArea=true;TransformStructure(item,layer,Vector3.zero,ratio,pivot,true);}}}finally{outdoorArea=before;}return;
   }
   var oldMatrix=item.go.transform.localToWorldMatrix;var planar=item.data.planarScale;if(planar.x<=0||planar.y<=0)planar=Vector2.one;
   ReleaseCurveBindings(item);item.data.planarScale=new Vector2(planar.x*ratio.x,planar.y*ratio.y);item.go.transform.localScale=ItemScale(item.data);

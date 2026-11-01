@@ -1,94 +1,95 @@
 {
-  "id": 23,
-  "name": "圆形下沉休息区",
-  "symbol": "座",
-  "section": 5,
-  "features": 16,
-  "openingWidth": 0,
-  "openingHeight": 0,
-  "template": {
-    "uid": "",
-    "owner": "",
-    "preset": "",
-    "contentsDetached": false,
-    "roofsDetached": false,
-    "roofLayered": false,
-    "roofShape": {
-      "x": 0,
-      "y": 0,
-      "z": 0
+    "id": 23,
+    "name": "圆形下沉休息区",
+    "symbol": "座",
+    "section": 5,
+    "features": 16,
+    "openingWidth": 0,
+    "openingHeight": 0,
+    "template": {
+        "uid": "",
+        "owner": "",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 0,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+            "x": 1,
+            "y": 1
+        },
+        "area": 0,
+        "kind": 23,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+        },
+        "rotation": 0,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+        },
+        "roofLayerOffset": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
     },
-    "roofCorners": 8,
-    "storey": 0,
-    "baseStorey": 0,
-    "storeys": [],
-    "floorOverrides": [],
-    "structures": [],
-    "planarScale": {
-      "x": 1,
-      "y": 1
+    "composition": {
+        "version": 0,
+        "yachtRoute": {
+            "points": [],
+            "speed": 6
+        },
+        "items": [],
+        "hotbar": [],
+        "hotbarSlot": 0
     },
-    "area": 0,
-    "kind": 23,
-    "routeLeg": 1,
-    "sailing": false,
-    "position": {
-      "x": 0,
-      "y": 0,
-      "z": 0
+    "entrancePosition": {
+        "x": 0,
+        "y": 0,
+        "z": 0
     },
-    "rotation": 0,
-    "bezierKeys": [],
-    "anchorsFromEnd": false,
-    "anchorPhase": 0.5,
-    "demoEntranceConnected": false,
-    "branchParent": "",
-    "branchEndEntrance": "",
-    "branchSegment": 0,
-    "branchSide": 0,
-    "branchT": 0,
-    "pathWidth": 3,
-    "entranceInitialized": false,
-    "baseFloorOffset": {
-      "x": 0,
-      "y": 0,
-      "z": 0
-    },
-    "roofLayerOffset": {
-      "x": 0,
-      "y": 0,
-      "z": 0
-    },
-    "boardwalkLength": 0,
-    "scale": 1,
-    "windows": [],
-    "blocks": []
-  },
-  "composition": {
-    "version": 0,
-    "yachtRoute": {
-      "points": [],
-      "speed": 6
-    },
-    "items": [],
-    "hotbar": [],
-    "hotbarSlot": 0
-  },
-  "entrancePosition": {
-    "x": 0,
-    "y": 0,
-    "z": 0
-  },
-  "entranceRotation": 0,
-  "sortOrder": 23,
-  "replacements": [
-    5,
-    6,
-    7,
-    8,
-    23,
-    25
-  ],
-  "walkAllowed": true,
-  "rootVisualId": 23
+    "entranceRotation": 0,
+    "sortOrder": 23,
+    "replacements": [
+        5,
+        6,
+        7,
+        8,
+        23,
+        25
+    ],
+    "walkAllowed": true,
+    "rootVisualId": 23,
+    "hierarchyInteraction": ""
 }

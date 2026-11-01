@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace Seaside {
 [Serializable] public class ResortPresetDefinition {
+ public string hierarchyInteraction;
  public int id,sortOrder,rootVisualId;public string name,symbol;public CatalogSection section;public ItemFeatures features;public float openingWidth,openingHeight;
  public ResortEditor.Item template;public ResortEditor.Layout composition;
+ public string[] exteriorItemUids;
  public Vector3 entrancePosition;public float entranceRotation;
  public int[] replacements;public bool walkAllowed;
 }
@@ -18,6 +20,7 @@ namespace Seaside {
 [CreateAssetMenu(menuName="Coral Atelier/Content library")]
 public sealed class ResortContentLibrary:ScriptableObject {
  public List<ResortContentReference> presets=new List<ResortContentReference>();
+ public Material primitiveMaterial;
  public TextAsset initialScene;public GameObject environment;public string[] sectionNames;
  static ResortContentLibrary current;Dictionary<int,ResortPresetDefinition> definitions;Dictionary<int,GameObject> visuals;ResortInitialScene scene;
  public static ResortContentLibrary Current {get{if(!current)current=Resources.Load<ResortContentLibrary>("Resort/ContentLibrary");if(!current)throw new InvalidOperationException("Missing ContentLibrary asset");return current;}}

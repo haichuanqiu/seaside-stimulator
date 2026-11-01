@@ -6,7 +6,7 @@ public partial class ResortEditor {
  void BeginHierarchyReposition(){
   EndPositionEdit();
   var house=CurrentHouse();if(house==null)return;
-  if(selectedFloor&&selectedFloor.name=="Deck"&&house.data.kind==0)SelectArea(true,true);
+  if(SelectedExteriorDeck){BeginPositionEdit();return;}
   if(bezierDragging)StopBezierGizmoDrag();
   hierarchyReposition=true;hierarchyRepositionRecorded=false;hierarchyRepositionTotal=Vector3.zero;hierarchyRepositionOwner=house.data.uid;
   hierarchyRepositionLayer=CurrentGroupLayer(house);hierarchyRepositionDepth=selectionDepth;hierarchyRepositionOutdoor=outdoorArea;

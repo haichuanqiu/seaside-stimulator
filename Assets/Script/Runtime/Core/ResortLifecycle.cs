@@ -6,6 +6,7 @@ public partial class ResortEditor {
   selected=null;selectedFloor=null;selectedWindow=null;selectedBlock=null;housePlacementData=null;
   selectionDepth=room?SelectionDepth.Floor:SelectionDepth.World;
   if(!Application.isPlaying)return;
+  RebindHierarchyPrimitives();
   // Unity hot reload can split inline object identities; rebind generated geometry to saved data.
   foreach(var placed in objects)if(placed.go&&placed.data.kind==0){
    RebuildHouseEnvelope(placed);
@@ -24,6 +25,7 @@ public partial class ResortEditor {
   else{walkMode=false;StopWalkResources();Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
  }
  void OnDestroy(){
+  ClearHierarchyPrimitives();
   if(selectionFrame)Destroy(selectionFrame);
   if(bezierDotTexture)Destroy(bezierDotTexture);
  }

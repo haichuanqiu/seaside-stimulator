@@ -6,6 +6,8 @@ public partial class ResortEditor {
  void LoadInitialContent(){
   var content=ResortContentLibrary.Current;var settings=content.Scene.settings;
   var environment=Instantiate(content.environment);environment.name=content.environment.name;
+  // Palms now belong to the authored scene layout and its beach region.
+  foreach(var part in environment.GetComponentsInChildren<Transform>(true))if(part.name=="椰子树"){part.gameObject.SetActive(false);Destroy(part.gameObject);}
   cam.fieldOfView=settings.fieldOfView;cam.nearClipPlane=settings.nearClip;cam.farClipPlane=settings.farClip;cam.backgroundColor=settings.background;cam.clearFlags=CameraClearFlags.SolidColor;
   RenderSettings.ambientLight=settings.ambientLight;
   InitYacht();Restore(JsonUtility.ToJson(content.Scene.layout));height=outsideHeight=settings.placementHeight;ResetIslandView();UpdateDistanceFog();
@@ -23,6 +25,10 @@ public partial class ResortEditor {
   bool previous=restoringLayout;restoringLayout=true;
   try{foreach(var item in layout.items)if(IsContainer(item.kind))AddSavedItem(item);foreach(var item in layout.items)if(!IsContainer(item.kind))AddSavedItem(item);}finally{restoringLayout=previous;}
   var root=FindItem(rootId);if(root==null)throw new InvalidOperationException("Composite has no root "+id);root.go.name=ResortItemCatalog.Names[id];objects.Remove(root);objects.Add(root);
+  ReconcileSceneHierarchy();
+  foreach(var sourceUid in ResortContentLibrary.Current.Get(id).exteriorItemUids??Array.Empty<string>()){
+   var node=PlacedNode(map(sourceUid));if(node!=null){node.houseExterior=true;var item=FindItem(node.placedUid);var owner=FindItem(item?.data.owner);if(owner!=null&&owner.data.kind==0)node.parent=HouseScopeNode(owner,true).id;}
+  }
  }
 }
 }

@@ -14,7 +14,6 @@ public partial class ResortEditor {
   var child=FindItem(definition.uid);objects.Remove(child);objects.Insert(objects.IndexOf(house),child);house.data.entranceInitialized=true;
  }
  void EnsureAllHouseEntrances(bool migrateLegacy=false){foreach(var house in new List<Placed>(objects))if(house.go&&house.data.kind==0){RegisterHouseEntrance(house);if(migrateLegacy){UpgradeDefaultEntrance(house);UpgradeVillaSlide(house);}}if(migrateLegacy){ConfigureDefaultConnections();UpgradeDemoSpacing();}foreach(var house in new List<Placed>(objects))if(house.go&&house.data.kind==0)AlignDefaultHouseDoor(house);}
- void AddWaterVillaPreset(int kind,Vector3 position,float angle,float scale){InstantiateCompositePreset(kind,position,angle,scale);}
  void UpgradeVillaSlide(Placed house){
   if(house.data.preset!=SlideVillaPreset)return;
   foreach(var slide in objects)if(slide.data.kind==2&&slide.data.owner==house.data.uid){
@@ -33,7 +32,7 @@ public partial class ResortEditor {
  static bool IsHousePreset(int id)=>ResortItemCatalog.Has(id,ItemFeatures.HousePreset);
  void PlaceHouseAtEndpoint(int kind){
   if(!CanPlaceHouseAtEndpoint||!IsHousePreset(kind))return;
-  var path=selected;var key=path.data.bezierKeys[bezierKey];bool first=bezierKey==0;
+  ReconcileSceneHierarchy();var path=selected;string sceneParent=ConnectionPlacementParent(PlacedNode(path.data.uid));var key=path.data.bezierKeys[bezierKey];bool first=bezierKey==0;
   Vector3 direction=path.go.transform.TransformDirection(first?-key.outTangent:-key.inTangent);direction.y=0;
   if(direction.sqrMagnitude<.00001f){int neighbor=first?1:path.data.bezierKeys.Count-2;direction=path.go.transform.TransformVector(key.position-path.data.bezierKeys[neighbor].position);direction.y=0;}
   if(direction.sqrMagnitude<.00001f)direction=Vector3.forward;
@@ -50,7 +49,7 @@ public partial class ResortEditor {
    house.data.position+=endpoint-EntranceAnchor(entrance);
    house.go.transform.position=house.data.position;SyncOwnedTransforms();
   }
-  SelectHouseNode(house);browseCatalog=true;category=(int)CatalogSection.Presets;message="已按端点切线方向新建房屋，入口方向和锚点均已对齐";
+  ReconcileSceneHierarchy();var houseNode=PlacedNode(house.data.uid);if(houseNode!=null&&sceneHierarchy.CanMove(houseNode.id,sceneParent)){sceneHierarchy.Move(houseNode.id,sceneParent);houseNode.poseEdited=true;BindHierarchyOwners();}NavigateToPlacedItem(house);browseCatalog=true;category=(int)CatalogSection.Presets;message="已按端点切线方向新建房屋，入口方向和锚点均已对齐";
  }
 }
 }

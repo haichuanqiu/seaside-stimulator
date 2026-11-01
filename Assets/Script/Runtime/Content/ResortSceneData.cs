@@ -37,6 +37,7 @@ public partial class ResortEditor {
  [Serializable]
  public class Layout {
   public int version;
+  public SceneHierarchy hierarchy;
   public YachtRoute yachtRoute;
   public List<Item> items=new List<Item>();
   public List<int> hotbar=new List<int>();

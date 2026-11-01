@@ -7,7 +7,7 @@ public partial class ResortEditor {
  [NonSerialized] Item housePlacementData;Vector2 layerScroll,inspectorScroll;
  static readonly Color[] layerColors={new Color(.3f,.78f,.7f),new Color(.96f,.65f,.27f),new Color(.54f,.6f,.95f),new Color(.9f,.43f,.59f),new Color(.69f,.83f,.3f),new Color(.32f,.72f,.94f)};
  static Color LayerColor(int id)=>id>0&&id<=layerColors.Length?layerColors[id-1]:Color.HSVToRGB(Mathf.Repeat(id*.6180339f,1),.55f,.92f);
- Placed FindItem(string id){foreach(var p in objects)if(p.data.uid==id)return p;return null;}
+ Placed FindItem(string id){if(string.IsNullOrEmpty(id))return null;foreach(var p in objects)if(p.data.uid==id)return p;return null;}
 
  void EnsureHouse(Placed house){
   if(house.data.storeys==null)house.data.storeys=new List<Storey>();if(house.data.floorOverrides==null)house.data.floorOverrides=new List<FloorOverride>();
@@ -51,11 +51,12 @@ public partial class ResortEditor {
  void RefreshFloorVisuals(){
   var owner=CurrentHouse();var layers=owner==null?null:Layers(owner.data);int shown=layers==null?0:Mathf.Clamp(activeLevel,0,layers.Count-1);
   foreach(var p in objects)foreach(var tag in p.go.GetComponentsInChildren<FloorMembership>(true)){
-   bool previewing=interior&&floorPreview&&owner!=null&&tag.owner==owner.data.uid;int index=layers==null?0:layers.FindIndex(l=>l.id==tag.storey);index=Mathf.Max(0,index);
-   bool visible=(!previewing||index<=shown)&&!(IsRoof(p.data.kind)&&interior&&owner!=null&&p.data.owner==owner.data.uid&&!ViewingRoof(owner));tag.Visual(visible,previewing&&!tag.wall&&!tag.itemMember&&index!=shown,LayerColor(tag.storey));if(tag.wall&&!visible){var wall=tag.GetComponent<ResortWall>();if(wall)wall.ShowFootprint(false);}
+   bool previewing=interior&&floorPreview&&owner!=null&&tag.owner==owner.data.uid&&!HouseExteriorSurface(tag)&&!IsHouseExteriorMember(p,owner);int index=layers==null?0:layers.FindIndex(l=>l.id==tag.storey);index=Mathf.Max(0,index);
+   bool visible=(!previewing||index<=shown)&&!(IsRoof(p.data.kind)&&interior&&owner!=null&&p.data.owner==owner.data.uid&&!IsHouseExteriorMember(p,owner)&&!ViewingRoof(owner));tag.Visual(visible,previewing&&!tag.wall&&!tag.itemMember&&index!=shown,LayerColor(tag.storey));if(tag.wall&&!visible){var wall=tag.GetComponent<ResortWall>();if(wall)wall.ShowFootprint(false);}
   }
  }
- void SelectStorey(int index){parentRoomBlock=null;Cancel();selected=null;selectionDepth=SelectionDepth.Floor;browseCatalog=false;childrenScroll=Vector2.zero;selectedFloor=null;selectedBlock=null;floorPreview=true;SetLevel(index);}
+ void SelectStorey(int index){var owner=CurrentHouse();if(owner==null)return;var layers=Layers(owner.data);NavigateToEditorLocation(new EditorLocation{node=PlacedNode(owner.data.uid).id,scope=EditorScope.Storey,storey=layers[Mathf.Clamp(index,0,layers.Count-1)].id});}
+ void SetStoreyEditorView(int index){houseExteriorView=false;interior=true;outdoorArea=false;parentRoomBlock=null;Cancel();selected=null;selectionDepth=SelectionDepth.Floor;browseCatalog=false;childrenScroll=Vector2.zero;selectedFloor=null;selectedBlock=null;floorPreview=true;SetLevel(index);}
  void AddStorey(){var house=CurrentHouse();if(house==null||house.data.kind==BoardwalkGroupKind)return;Remember();var layers=ActualLayers(house.data);int id=1;foreach(var l in layers)id=Mathf.Max(id,l.id+1);house.data.storeys.Add(new Storey{id=id,height=RoofHeight(house.data)});SelectStorey(layers.Count);}
  void RemoveTopStorey(Placed house){if(house.data.kind==BoardwalkGroupKind||house.data.storeys.Count<=1)return;Remember();var layers=ActualLayers(house.data);int removed=layers[layers.Count-1].id,replacement=layers[layers.Count-2].id;house.data.storeys.RemoveAll(l=>l.id==removed);if(house.data.baseStorey==removed)house.data.baseStorey=replacement;foreach(var b in house.data.blocks)if(b.storey==removed)b.storey=replacement;foreach(var change in house.data.floorOverrides)if(change.storey==removed)change.storey=replacement;foreach(var p in objects)if(p.data.owner==house.data.uid&&p.data.storey==removed)p.data.storey=replacement;foreach(var p in objects)InitializeFloors(p);activeLevel=Mathf.Min(activeLevel,house.data.storeys.Count-1);}
  void AssignFloor(FloorMembership tag,int id){
@@ -64,7 +65,7 @@ public partial class ResortEditor {
   InitializeFloors(item);message=tag.wall?"已修改墙体所属层数":"已修改地板所属层数；地板高度保持不变";
  }
  void BeginParameterChange(){if(!parameterGesture){Remember();parameterGesture=true;}}
- void FinishPlacement(Placed p){Cancel();selectionDepth=SelectionDepth.Item;browseCatalog=false;selected=p;selectedBlock=null;selectedFloor=null;if(p.data.kind==14||p.data.kind==4)selectedFloor=p.go.GetComponentInChildren<FloorMembership>();message="已放置并退出拖动，可在右侧调整参数";}
+ void FinishPlacement(Placed p){var exteriorOwner=ExteriorContextOwner();Cancel();FinishGraphPlacement(p);if(exteriorOwner!=null){AssignHouseExterior(p,exteriorOwner);}else NavigateToPlacedItem(p);message="已放置，可在右侧调整参数";}
  bool DrawSelectedInspector(float x){
   if(selected==null||preview||selectedWindow)return false;
   selectedInspectorScroll=GUI.BeginScrollView(new Rect(x,235,205,Mathf.Max(160,Screen.height/UIScale-300)),selectedInspectorScroll,new Rect(0,235,185,760));
@@ -85,10 +86,11 @@ public partial class ResortEditor {
   if(block){GUI.Label(new Rect(x,454,190,24),"空间高度  "+selectedBlock.size.y.ToString("F2")+" m",small);float blockY=FineSlider(new Rect(x,486,185,20),selectedBlock.size.y,2,6.6f);if(Mathf.Abs(blockY-selectedBlock.size.y)>.0001f){BeginParameterChange();selectedBlock.size=new Vector3(selectedBlock.size.x,blockY,selectedBlock.size.z);room.GetComponent<ResortBuilding>().Rebuild();InitializeFloors(item);}}
   var owner=selectedFloor?FindItem(selectedFloor.owner):item.data.kind==0?item:FindItem(item.data.owner);
   if(owner!=null){EnsureHouse(owner);var layers=Layers(owner.data);
-   int ownerTop=block?530:460;bool memberMode=selectedFloor||block||item.data.kind!=0;GUI.Label(new Rect(x,ownerTop,190,24),memberMode?(selectedFloor&&selectedFloor.wall?"墙体所属：":item.data.kind!=0&&item.data.kind!=14&&item.data.kind!=4?"物品所属：":"地板所属：")+AssignedLayerName(layers,selectedFloor?selectedFloor.storey:block?selectedBlock.storey:item.data.storey):"房屋  "+(layers.Count-1)+" 层 + 屋顶",small);
+   bool allowExterior=owner.data.kind==0&&!selectedFloor&&!block&&item.data.kind!=0;int ownerTop=block?530:460;bool memberMode=selectedFloor||block||item.data.kind!=0;GUI.Label(new Rect(x,ownerTop,190,24),memberMode?(selectedFloor&&selectedFloor.wall?"墙体所属：":item.data.kind!=0&&item.data.kind!=14&&item.data.kind!=4?"物品所属：":"地板所属：")+(allowExterior&&IsHouseExteriorMember(item,owner)?"室外":AssignedLayerName(layers,selectedFloor?selectedFloor.storey:block?selectedBlock.storey:item.data.storey)):"房屋  "+(layers.Count-1)+" 层 + 屋顶",small);
    if(!memberMode)GUI.Label(new Rect(x,491,190,44),"在左侧场景栏选择楼层",small);
-   int top=memberMode?ownerTop+33:532;inspectorScroll=GUI.BeginScrollView(new Rect(x,top,196,95),inspectorScroll,new Rect(0,0,175,Mathf.Ceil(layers.Count/2f)*34));
-   if(memberMode)for(int i=0;i<layers.Count;i++){GUI.backgroundColor=LayerColor(layers[i].id);if(GUI.Button(new Rect(i%2*88,i/2*34,83,30),LayerName(layers[i],i),button)){if(selectedFloor)AssignFloor(selectedFloor,layers[i].id);else if(block){Remember();selectedBlock.storey=layers[i].id==RoofStoreyId?AutoStorey(owner,selectedBlock.origin.y):layers[i].id;InitializeFloors(owner);}else if(item.data.kind!=0){Remember();item.data.storey=layers[i].id;InitializeFloors(item);}else{if(room!=owner.go)EnterRoom(owner.go);SelectStorey(i);selected=owner;}}}GUI.backgroundColor=Color.white;GUI.EndScrollView();
+   int choiceOffset=allowExterior?1:0;int top=memberMode?ownerTop+33:532;inspectorScroll=GUI.BeginScrollView(new Rect(x,top,196,95),inspectorScroll,new Rect(0,0,175,Mathf.Ceil((layers.Count+choiceOffset)/2f)*34));
+   if(allowExterior&&GUI.Button(new Rect(0,0,83,30),"室外",button)){Remember();AssignHouseExterior(item,owner);}
+   if(memberMode)for(int i=0;i<layers.Count;i++){int cell=i+choiceOffset;GUI.backgroundColor=LayerColor(layers[i].id);if(GUI.Button(new Rect(cell%2*88,cell/2*34,83,30),LayerName(layers[i],i),button)){if(selectedFloor)AssignFloor(selectedFloor,layers[i].id);else if(block){Remember();selectedBlock.storey=layers[i].id==RoofStoreyId?AutoStorey(owner,selectedBlock.origin.y):layers[i].id;InitializeFloors(owner);SelectRoomBlock(selectedBlock);}else if(item.data.kind!=0){Remember();AssignItemStorey(item,owner,layers[i].id);}else{if(room!=owner.go)EnterRoom(owner.go);SelectStorey(i);selected=owner;}}}GUI.backgroundColor=Color.white;GUI.EndScrollView();
   }
   if(!block&&item.data.kind==2){if(GUI.Button(new Rect(x,593,190,34),"编辑滑道",button)){EndPositionEdit();slideCurveEditor=item.data.uid;bezierSelection=null;}}
   else if(!block&&item.data.kind!=0&&GUI.Button(new Rect(x,593,190,34),"吸附到下方平面",button))SnapSelectedDown();

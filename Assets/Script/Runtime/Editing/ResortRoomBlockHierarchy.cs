@@ -7,7 +7,8 @@ public partial class ResortEditor {
  static string BlockUid(RoomBlock block){if(string.IsNullOrEmpty(block.uid))block.uid=Guid.NewGuid().ToString("N");return block.uid;}
  RoomBlock ParentRoomBlock(){var house=CurrentHouse();return house==null?null:house.data.blocks.Find(b=>BlockUid(b)==parentRoomBlock);}
  string BlockName(RoomBlock block){var house=CurrentHouse();return "房间体块 "+(house==null?1:house.data.blocks.IndexOf(block)+1).ToString("D2");}
- void SelectRoomBlock(RoomBlock block){Cancel();selected=CurrentHouse();selectedBlock=block;parentRoomBlock=BlockUid(block);outdoorArea=false;selectionDepth=SelectionDepth.Item;browseCatalog=false;message="已选中 "+BlockName(block)+" · 下方为它生成的墙体和地板";}
+ void SelectRoomBlock(RoomBlock block){var owner=CurrentHouse();if(owner==null||block==null)return;var target=ScopeLocation(owner,EditorScope.Block);target.block=BlockUid(block);target.storey=block.storey;target.outside=false;NavigateToEditorLocation(target);}
+ void SetRoomBlockEditorView(RoomBlock block){Cancel();selected=CurrentHouse();selectedBlock=block;parentRoomBlock=BlockUid(block);outdoorArea=false;selectionDepth=SelectionDepth.Item;browseCatalog=false;message="已选中 "+BlockName(block)+" · 下方为它生成的墙体和地板";}
  bool BlockOwnsSurface(RoomBlock block,FloorMembership tag){
   var surface=tag.GetComponent<BuildingSurface>();if(!surface)return false;
   int axis=surface.axis;float plane=surface.transform.localPosition[axis];if(axis==1)plane+=.05f;
@@ -19,7 +20,7 @@ public partial class ResortEditor {
   var result=new List<ChildEntry>();var house=CurrentHouse();if(house==null||block==null)return result;int walls=0,floors=0;
   foreach(var child in RawFloorChildren()){
    if(child.surface&&BlockOwnsSurface(block,child.surface)){child.label=child.surface.wall?"墙体 "+(++walls):child.surface.roof?"屋面":"地板 "+(++floors);result.Add(child);}
-   else if(child.item!=null&&StructuralItem(child.item)&&!OutdoorItem(child.item,house)){
+   else if(child.item!=null&&StructuralItem(child.item)){
     var p=house.go.transform.InverseTransformPoint(child.item.data.position);if(p.x>=block.Min.x&&p.x<=block.Max.x&&p.z>=block.Min.z&&p.z<=block.Max.z)result.Add(child);
    }
   }return result;
@@ -28,7 +29,7 @@ public partial class ResortEditor {
  void TransformRoomBlock(Vector3 worldDelta,Vector2 ratio){
   var house=CurrentHouse();var block=selectedBlock;if(house==null||block==null)return;
   var pivot=block.origin;var local=house.go.transform.InverseTransformVector(worldDelta);var min=block.Min;var max=block.Max;
-  foreach(var item in objects)if(item.data.owner==house.data.uid&&item.data.storey==block.storey&&!OutdoorItem(item,house)){
+  foreach(var item in objects)if(item.data.owner==house.data.uid&&item.data.storey==block.storey&&!IsHouseExteriorMember(item,house)){
    var p=house.go.transform.InverseTransformPoint(item.data.position);if(p.x<min.x||p.x>max.x||p.z<min.z||p.z>max.z)continue;
    GroupResizeRules.Apply(item.data,house.go.transform.localToWorldMatrix,pivot,ratio,StructuralItem(item));item.data.position+=worldDelta;item.go.transform.position=item.data.position;if(StructuralItem(item))item.go.transform.localScale=ItemScale(item.data);
   }

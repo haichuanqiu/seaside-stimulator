@@ -1,155 +1,156 @@
 {
-  "id": 4,
-  "name": "木栈道",
-  "symbol": "建",
-  "section": 1,
-  "features": 16,
-  "openingWidth": 0,
-  "openingHeight": 0,
-  "template": {
-    "uid": "",
-    "owner": "",
-    "preset": "",
-    "contentsDetached": false,
-    "roofsDetached": false,
-    "roofLayered": false,
-    "roofShape": {
-      "x": 0,
-      "y": 0,
-      "z": 0
-    },
-    "roofCorners": 8,
-    "storey": 0,
-    "baseStorey": 0,
-    "storeys": [],
-    "floorOverrides": [],
-    "structures": [],
-    "planarScale": {
-      "x": 1,
-      "y": 1
-    },
-    "area": 0,
-    "kind": 4,
-    "routeLeg": 1,
-    "sailing": false,
-    "position": {
-      "x": 0,
-      "y": 0,
-      "z": 0
-    },
-    "rotation": 0,
-    "bezierKeys": [
-      {
-        "position": {
-          "x": 0,
-          "y": 0,
-          "z": -3
-        },
-        "inTangent": {
-          "x": 0,
-          "y": 0,
-          "z": -2
-        },
-        "outTangent": {
-          "x": 0,
-          "y": 0,
-          "z": 2
-        },
+    "id": 4,
+    "name": "木栈道",
+    "symbol": "建",
+    "section": 1,
+    "features": 16,
+    "openingWidth": 0,
+    "openingHeight": 0,
+    "template": {
         "uid": "",
-        "binding": {
-          "active": false,
-          "target": "",
-          "type": "",
-          "keyId": "",
-          "label": "",
-          "index": 0,
-          "side": 0,
-          "t": 0,
-          "heightOffset": 0,
-          "edgeSlotSet": false,
-          "edgeSlot": 0
-        }
-      },
-      {
+        "owner": "",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 0,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+            "x": 1,
+            "y": 1
+        },
+        "area": 0,
+        "kind": 4,
+        "routeLeg": 1,
+        "sailing": false,
         "position": {
-          "x": 0,
-          "y": 0,
-          "z": 3
+            "x": 0,
+            "y": 0,
+            "z": 0
         },
-        "inTangent": {
-          "x": 0,
-          "y": 0,
-          "z": -2
+        "rotation": 0,
+        "bezierKeys": [
+            {
+                "position": {
+                    "x": 0,
+                    "y": 0,
+                    "z": -3
+                },
+                "inTangent": {
+                    "x": 0,
+                    "y": 0,
+                    "z": -2
+                },
+                "outTangent": {
+                    "x": 0,
+                    "y": 0,
+                    "z": 2
+                },
+                "uid": "",
+                "binding": {
+                    "active": false,
+                    "target": "",
+                    "type": "",
+                    "keyId": "",
+                    "label": "",
+                    "index": 0,
+                    "side": 0,
+                    "t": 0,
+                    "heightOffset": 0,
+                    "edgeSlotSet": false,
+                    "edgeSlot": 0
+                }
+            },
+            {
+                "position": {
+                    "x": 0,
+                    "y": 0,
+                    "z": 3
+                },
+                "inTangent": {
+                    "x": 0,
+                    "y": 0,
+                    "z": -2
+                },
+                "outTangent": {
+                    "x": 0,
+                    "y": 0,
+                    "z": 2
+                },
+                "uid": "",
+                "binding": {
+                    "active": false,
+                    "target": "",
+                    "type": "",
+                    "keyId": "",
+                    "label": "",
+                    "index": 0,
+                    "side": 0,
+                    "t": 0,
+                    "heightOffset": 0,
+                    "edgeSlotSet": false,
+                    "edgeSlot": 0
+                }
+            }
+        ],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+            "x": 0,
+            "y": 0,
+            "z": 0
         },
-        "outTangent": {
-          "x": 0,
-          "y": 0,
-          "z": 2
+        "roofLayerOffset": {
+            "x": 0,
+            "y": 0,
+            "z": 0
         },
-        "uid": "",
-        "binding": {
-          "active": false,
-          "target": "",
-          "type": "",
-          "keyId": "",
-          "label": "",
-          "index": 0,
-          "side": 0,
-          "t": 0,
-          "heightOffset": 0,
-          "edgeSlotSet": false,
-          "edgeSlot": 0
-        }
-      }
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+    },
+    "composition": {
+        "version": 0,
+        "yachtRoute": {
+            "points": [],
+            "speed": 6
+        },
+        "items": [],
+        "hotbar": [],
+        "hotbarSlot": 0
+    },
+    "entrancePosition": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+    },
+    "entranceRotation": 0,
+    "sortOrder": 4,
+    "replacements": [
+        4,
+        14,
+        16,
+        26
     ],
-    "anchorsFromEnd": false,
-    "anchorPhase": 0.5,
-    "demoEntranceConnected": false,
-    "branchParent": "",
-    "branchEndEntrance": "",
-    "branchSegment": 0,
-    "branchSide": 0,
-    "branchT": 0,
-    "pathWidth": 3,
-    "entranceInitialized": false,
-    "baseFloorOffset": {
-      "x": 0,
-      "y": 0,
-      "z": 0
-    },
-    "roofLayerOffset": {
-      "x": 0,
-      "y": 0,
-      "z": 0
-    },
-    "boardwalkLength": 0,
-    "scale": 1,
-    "windows": [],
-    "blocks": []
-  },
-  "composition": {
-    "version": 0,
-    "yachtRoute": {
-      "points": [],
-      "speed": 6
-    },
-    "items": [],
-    "hotbar": [],
-    "hotbarSlot": 0
-  },
-  "entrancePosition": {
-    "x": 0,
-    "y": 0,
-    "z": 0
-  },
-  "entranceRotation": 0,
-  "sortOrder": 4,
-  "replacements": [
-    4,
-    14,
-    16,
-    26
-  ],
-  "walkAllowed": true,
-  "rootVisualId": 4
+    "walkAllowed": true,
+    "rootVisualId": 4,
+    "hierarchyInteraction": "curve"
 }

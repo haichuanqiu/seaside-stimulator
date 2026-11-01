@@ -1,47 +1,20 @@
-# Unity 目录整理
+# 项目目录与资源维护
 
-正式内容按类型存放：
+Assets 按资源类型组织：Script、Material、Mesh、Texture、Shader、Prefab、Data、Resources、Scenes、Settings、Input、Documentation 和 Remove。不要为一次功能添加平行的资源根目录。
 
-| 文件夹 | 内容 |
-| --- | --- |
-| `Assets/Script/` | 游戏脚本按功能放在 `Runtime/`；编辑器检查在 `Editor/Checks/`、工具在 `Editor/Tools/`；Clipper2 及许可证在 `ThirdParty/Clipper2/` |
-| `Assets/Material/` | 独立 `.mat` 材质 |
-| `Assets/Prefab/` | 场景物品、建筑、环境及船和码头 Prefab |
-| `Assets/Mesh/` | 独立网格 |
-| `Assets/Texture/` | 纹理 |
-| `Assets/Shader/` | 着色器 |
-| `Assets/Data/Presets/` | 每个预设一份 JSON |
-| `Assets/Data/Scenes/` | 初始场景 JSON |
-| `Assets/Data/Routes/` | 航线 JSON |
-| `Assets/Resources/Resort/` | 运行时加载的内容索引、游艇配置；两者引用上述文件 |
-| `Assets/Scenes/` | Unity 场景 |
-| `Assets/Settings/` | 渲染配置 |
-| `Assets/Input/` | 输入配置 |
-| `Assets/Documentation/` | 与资产关联的说明 |
+Script 分为 Runtime（按功能）、Editor（Checks/Tools）、ThirdParty（依赖与许可证）。Docs 存放项目级开发约定；Assets/Documentation 存放与资产功能紧密相关的说明。
 
-277 个原来内嵌在资源包中的材质、网格、纹理已复制为独立资产，并更新所有正式资产引用。移动保留原有 GUID 和 meta；没有删除任何资源或脚本。旧的空目录也移入归档。
+Resources/Resort 只保留需要按路径加载的内容索引和配置，其他资产通过索引引用。预设、初始场景、航线分别放 Data/Presets、Scenes、Routes，一份预设一个文件。
 
-## 待人工确认的归档
+公共材质和网格放 Material/Shared、Mesh/Shared。合并重复资源前比较完整参数或网格内容并更新引用；不能只看名字和颜色。移动 Unity 资源需要保留 GUID 与 meta，优先使用 AssetDatabase 工具。
 
-`Assets/Remove/` 保留候选清理内容：
+Remove 是用户待确认的资源归档，不自动删除。其脚本仍可能编译，资源仍可导入。未来清理前须确认正式内容、项目设置、动态加载和编辑器工具不依赖它。
 
-- `AssetBundles/`：拆分之前的 35 个资源包，保留原内嵌资源。
-- `LegacyPalace/`：已被独立预设替代的旧行宫 Prefab 及其旧网格、材质、纹理。
-- `Template/`：未使用的模板示例场景、Readme 及说明脚本 / 图标。
-- `Screenshots/`：开发过程截图，当前游戏不引用。
-- `Script/ResortVisualAssets.cs`：仅用于识别归档资源包的旧类型；与资源包一起保留，方便人工检查。
-- `OldFolders/`：搬空后的原目录及目录 meta。
+保留以下清单，供追查原资源及人工确认归档是否可删：
 
-归档仍位于 Assets 内，因此说明脚本和旧资源包类型仍可被 Unity 导入或编译。它们没有被移除或禁用；正式内容对归档资源的依赖检查为零。请验证后再决定删除。
+- AssetMoves.tsv：原目录与现目录映射。
+- AssetExtractions.tsv：内嵌资源拆分映射。
+- MaterialCleanup.tsv、MeshCleanup.tsv：重复资源与保留资源映射。
+- OrganizationPass2.tsv：第二次归档整理映射。
 
-兼容旧存档的迁移脚本、编辑器检查工具、按 Shader 名称加载的着色器仍有用途，保留在正式目录。`SampleSceneProfile.asset` 虽然名称像示例，但仍有正式引用，保留在 Settings。
-
-完整逐文件移动清单（含 GUID）见 [AssetMoves.tsv](AssetMoves.tsv)，资源包拆分清单见 [AssetExtractions.tsv](AssetExtractions.tsv)。这两份清单记录本次整理，今后新资源不自动加入。
-
-## 验证
-
-重新编译通过；正式内容没有指向 Remove 的依赖；全部移动文件 GUID 保持不变；正式 Prefab 没有缺失脚本或断开的序列化引用。运行场景后验证了 36 份独立预设、1417 处持久化网格引用、六次组合建筑实例、目录分类、布局保存读取、船舶保存 / 旧存档迁移，以及码头移动 / 旋转 / 缩放与泊位联动。
-
-## 材质去重补充
-
-材质已从 228 份归并为 36 份，192 份重复文件保留在 `Assets/Remove/Material/Duplicates/`。公共材质在 `Assets/Material/Shared/`，详细说明见 [MaterialCleanup.md](MaterialCleanup.md)。
+这些清单是追溯数据，不是当前资源总数或运行验证报告。Library、Temp、Logs、生成的 csproj/slnx 不手工维护，也不搬入 Assets。

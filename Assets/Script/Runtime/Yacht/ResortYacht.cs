@@ -35,6 +35,6 @@ public partial class ResortEditor {
   }else yachtRider=false;
  }
  bool YachtFootprint(Vector3 p){var local=yacht.transform.InverseTransformPoint(p);return Mathf.Abs(local.x)<3.7f&&Mathf.Abs(local.z)<6.7f&&local.y>.5f&&local.y<9;}
- void BoardYacht(){if(!EnterWalk())return;ReturnToYacht();walkYaw=yacht.transform.eulerAngles.y;UpdateWalkCamera();message="已登船 · 船尾金色驾驶位站满 1 秒启航 / 停船";}
+ void BoardYacht(){if(!yacht){message="码头目前没有帆船";return;}if(!EnterWalk())return;ReturnToYacht();walkYaw=yacht.transform.eulerAngles.y;UpdateWalkCamera();message="已登船 · 船尾金色驾驶位站满 1 秒启航 / 停船";}
 }
 }

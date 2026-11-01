@@ -13,6 +13,7 @@ public partial class ResortEditor {
  }
  int CurrentGroupLayer(Placed house)=>selectionDepth==SelectionDepth.Floor||StructureScope?Layers(house.data)[Mathf.Clamp(activeLevel,0,Layers(house.data).Count-1)].id:0;
  Vector3 GroupPosition(Placed house,int layer){
+  if(HouseExteriorScopeActive)return HouseExteriorPosition(house);
   if(layer==0)return house.data.position;
   var layers=Layers(house.data);var definition=layers.Find(l=>l.id==layer);Vector3 center=layer==RoofStoreyId?house.data.roofLayerOffset:house.data.baseFloorOffset;int n=0;Vector3 sum=Vector3.zero;
   foreach(var block in house.data.blocks)if(block.storey==layer){sum+=block.origin;n++;}if(n>0)center=sum/n;
@@ -20,11 +21,12 @@ public partial class ResortEditor {
  }
  void MoveHierarchyGroup(Placed house,int layer,Vector3 delta){
   if(delta.sqrMagnitude<.00000001f)return;
+  if(HouseExteriorScopeActive){TransformHouseExterior(house,delta,Vector2.one);return;}
   if(selectedBlock!=null){TransformRoomBlock(delta,Vector2.one);return;}
   if(StructureScope){TransformStructure(house,layer,delta,Vector2.one);return;}
   if(layer==0||house.data.kind==BoardwalkGroupKind){house.data.position+=delta;house.go.transform.position=house.data.position;SyncOwnedTransforms();return;}
   var local=house.go.transform.InverseTransformVector(delta);
-  foreach(var child in objects)if(child.data.owner==house.data.uid&&child.data.storey==layer){child.data.position+=delta;child.go.transform.position=child.data.position;}
+  foreach(var child in objects)if(child.data.owner==house.data.uid&&child.data.storey==layer&&!IsHouseExteriorMember(child,house)){child.data.position+=delta;child.go.transform.position=child.data.position;}
   // Storeys carry their room volumes, walls, openings and independently placed contents.
   var movedWindows=new HashSet<WindowOpening>();
   foreach(var wall in house.go.GetComponentsInChildren<ResortWall>(true)){
@@ -39,7 +41,7 @@ public partial class ResortEditor {
   else{
    foreach(var block in house.data.blocks)if(block.storey==layer)block.origin+=local;
    foreach(var storey in house.data.storeys)if(storey.id==layer)storey.height+=local.y;
-   if(layer==house.data.baseStorey)house.data.baseFloorOffset+=local;
+
   }
   var building=house.go.GetComponent<ResortBuilding>();if(building)building.Initialize(house.data.blocks,house.data.windows);
   InitializeFloors(house);var updated=Layers(house.data);activeLevel=Mathf.Max(0,updated.FindIndex(l=>l.id==layer));RefreshCutaway();RefreshFloorVisuals();

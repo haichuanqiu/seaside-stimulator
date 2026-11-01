@@ -1,0 +1,5 @@
+// Hierarchy/ResortSceneHierarchy.cs
+ void OnLegacyHierarchySelection(Placed item){NavigateToPlacedItem(item);}
+
+// Buildings/ResortHousePresets.cs
+ void AddWaterVillaPreset(int kind,Vector3 position,float angle,float scale){InstantiateCompositePreset(kind,position,angle,scale);}
