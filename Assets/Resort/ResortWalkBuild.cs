@@ -1,0 +1,57 @@
+using System;
+using UnityEngine;
+namespace Seaside {
+public partial class ResortEditor {
+ GameObject walkGhost;Material walkGhostMaterial;int walkGhostKind=-1;float walkRotation,walkGhostBottom;
+ RaycastHit walkHit;bool walkHasHit,walkPlacementValid;Vector3 walkPlacePosition;[NonSerialized] Placed walkAimItem,walkPlaceOwner;WindowHandle walkAimWindow;ResortWall walkPlaceWall;Vector2 walkWindowCenter;
+ string walkDeleteKey,walkAimName="";float walkDeleteProgress;
+ int WalkKind=>walkHotbar[Mathf.Clamp(walkSlot,0,8)];
+ void EnsureWalkGhost(){
+  int kind=WalkKind;if(walkGhost&&walkGhostKind==kind)return;if(walkGhost)Destroy(walkGhost);walkGhostKind=kind;
+  if(!walkGhostMaterial)walkGhostMaterial=new Material(Shader.Find("Seaside/PlacementGhost"));
+  if(ResortItemCatalog.Has(kind,ItemFeatures.WallOpening))walkGhost=ResortWall.Frame(ResortItemCatalog.Get(kind).OpeningWidth,ResortItemCatalog.Get(kind).OpeningHeight,walkGhostMaterial,false,kind==20,kind==29);
+  else if(kind==13){walkGhost=new GameObject("房间体块预览");ResortGeometry.Part(walkGhost.transform,"Room volume ghost",Vector3.up*1.65f,new Vector3(3,3.3f,3),walkGhostMaterial);}
+  else walkGhost=ResortGeometry.Create(kind);
+  walkGhost.name="Walk In 摆放预览";walkGhost.AddComponent<PlacementPreview>();foreach(var collider in walkGhost.GetComponentsInChildren<Collider>(true))collider.enabled=false;
+  foreach(var renderer in walkGhost.GetComponentsInChildren<Renderer>(true)){var materials=renderer.sharedMaterials;for(int i=0;i<materials.Length;i++)materials[i]=walkGhostMaterial;renderer.sharedMaterials=materials;renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;}
+  walkGhost.transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);walkGhostBottom=0;bool any=false;foreach(var filter in walkGhost.GetComponentsInChildren<MeshFilter>())foreach(var v in filter.sharedMesh.vertices){float y=filter.transform.TransformPoint(v).y;if(!any||y<walkGhostBottom){any=true;walkGhostBottom=y;}}
+ }
+ bool WalkGroundAnchored(int kind)=>ResortItemCatalog.Has(kind,ItemFeatures.GroundAnchored);
+ void UpdateWalkAim(){
+  walkAimItem=null;walkAimWindow=null;walkHasHit=false;walkAimName="";walkPlaceWall=null;walkPlacementValid=false;selected=null;selectedFloor=null;selectedWindow=null;selectedBlock=null;selectionDepth=SelectionDepth.Item;
+  var ray=new Ray(cam.transform.position,cam.transform.forward);var hits=Physics.RaycastAll(ray,WalkReach,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
+  foreach(var hit in hits){if(hit.collider.GetComponentInParent<PlacementPreview>())continue;walkHit=hit;walkHasHit=true;walkAimItem=WalkPlaced(hit.transform);walkAimWindow=hit.transform.GetComponentInParent<WindowHandle>();break;}
+  if(walkAimWindow){walkAimName=walkAimWindow.opening.door?"自动开关木门":walkAimWindow.opening.panoramic?"落地排窗":"通透窗户";selectedWindow=walkAimWindow;}
+  else if(walkAimItem!=null){walkAimName=IsContainer(walkAimItem.data.kind)?"结构面（请在编辑模式调整）":ResortGeometry.Names[walkAimItem.data.kind];if(!IsContainer(walkAimItem.data.kind))selected=walkAimItem;}
+  if(walkEmptyHand){if(walkGhost)walkGhost.SetActive(false);return;}EnsureWalkGhost();walkGhost.SetActive(false);if(!walkHasHit)return;
+  walkPlaceOwner=walkAimItem==null?CurrentHouse():IsContainer(walkAimItem.data.kind)?walkAimItem:FindItem(walkAimItem.data.owner);
+  int kind=WalkKind;
+  if(ResortItemCatalog.Has(kind,ItemFeatures.WallOpening)){walkPlaceWall=walkHit.transform.GetComponentInParent<ResortWall>();if(walkPlaceWall){var local=walkPlaceWall.transform.InverseTransformPoint(walkHit.point);walkPlacementValid=walkPlaceWall.Fit(local.x,local.y,ResortItemCatalog.Get(kind).OpeningWidth,ResortItemCatalog.Get(kind).OpeningHeight,out walkWindowCenter,null,kind==29);walkGhost.transform.SetPositionAndRotation(walkPlaceWall.transform.TransformPoint(new Vector3(walkWindowCenter.x,walkWindowCenter.y,0)),walkPlaceWall.transform.rotation);walkGhost.transform.localScale=walkPlaceWall.transform.lossyScale;}}
+  else{
+   walkPlacePosition=walkHit.point+Vector3.up*(WalkGroundAnchored(kind)?.01f:-walkGhostBottom+.01f);if(IsRoof(kind)&&walkPlaceOwner!=null&&walkPlaceOwner.data.kind==0)walkPlacePosition.y=walkPlaceOwner.go.transform.TransformPoint(Vector3.up*RoofHeight(walkPlaceOwner.data)).y;
+   if(snap){walkPlacePosition.x=Mathf.Round(walkPlacePosition.x*2)/2;walkPlacePosition.z=Mathf.Round(walkPlacePosition.z*2)/2;}
+   walkGhost.transform.SetPositionAndRotation(walkPlacePosition,Quaternion.Euler(0,walkRotation,0));walkGhost.transform.localScale=Vector3.one;walkPlacementValid=walkHit.normal.y>.55f;
+   if((kind==13||IsRoof(kind))&&(walkPlaceOwner==null||walkPlaceOwner.data.kind!=0))walkPlacementValid=false;
+   if(walkPlacementValid){bool any=false;var bounds=new Bounds();foreach(var r in walkGhost.GetComponentsInChildren<Renderer>()){if(!any){bounds=r.bounds;any=true;}else bounds.Encapsulate(r.bounds);}var foot=walkBody.transform.position;if(any&&bounds.min.y<foot.y+WalkHeight&&bounds.max.y>foot.y+.3f&&foot.x>bounds.min.x-.28f&&foot.x<bounds.max.x+.28f&&foot.z>bounds.min.z-.28f&&foot.z<bounds.max.z+.28f)walkPlacementValid=false;}
+  }
+  if(ResortItemCatalog.Has(kind,ItemFeatures.WallOpening)){if(!walkPlaceWall)return;}
+  walkGhost.SetActive(!walkInventory&&!walkPaused);walkGhostMaterial.SetColor("_BaseColor",walkPlacementValid?new Color(.18f,1,.72f,.35f):new Color(1,.25f,.16f,.3f));
+ }
+ bool PlaceWalkItem(){
+  if(!walkMode||!walkPlacementValid||walkInventory||walkPaused||walkEmptyHand)return false;int kind=WalkKind;
+  if(ResortItemCatalog.Has(kind,ItemFeatures.WallOpening)){var wall=walkPlaceWall;if(!wall)return false;Remember();var opening=new WindowOpening{wall=wall.index,door=kind==29,panoramic=kind==20,x=walkWindowCenter.x,y=walkWindowCenter.y,width=ResortItemCatalog.Get(kind).OpeningWidth,height=ResortItemCatalog.Get(kind).OpeningHeight,anchored=wall.transform.parent.GetComponent<ResortBuilding>()!=null,anchor=wall.transform.parent.InverseTransformPoint(wall.transform.TransformPoint(new Vector3(walkWindowCenter.x,walkWindowCenter.y,0)))};wall.openings.Add(opening);wall.Rebuild();message="已在墙上开窗";}
+  else if(kind==13){if(walkPlaceOwner==null||walkPlaceOwner.data.kind!=0)return false;room=walkPlaceOwner.go;var block=new RoomBlock{origin=room.transform.InverseTransformPoint(walkPlacePosition),size=new Vector3(3,3.3f,3)};if(!CommitBlock(block))return false;}
+  else{Remember();var definition=new Item{kind=kind,owner=walkPlaceOwner?.data.uid};if(kind==4)definition.bezierKeys=BezierBoardwalk.Default();if(walkPlaceOwner!=null){var tag=walkHit.transform.GetComponentInParent<FloorMembership>();definition.storey=IsRoof(kind)?RoofStoreyId:tag?tag.storey:ClosestStorey(walkPlaceOwner,walkPlaceOwner.go.transform.InverseTransformPoint(walkHit.point).y);}Add(kind,walkPlacePosition,walkRotation,1,null,null,definition);message="已放置 "+ResortGeometry.Names[kind];}
+  interior=false;floorPreview=false;Physics.SyncTransforms();walkIgnoreInputUntil=Time.unscaledTime+.15f;ResetWalkDeletion();return true;
+ }
+ string WalkRemovalKey(){if(walkAimWindow)return "window:"+walkAimWindow.opening.GetHashCode();return walkAimItem!=null&&!IsContainer(walkAimItem.data.kind)?walkAimItem.data.uid:null;}
+ void ResetWalkDeletion(){walkDeleteKey=null;walkDeleteProgress=0;}
+ bool TickWalkDeletion(bool held,float delta){
+  string key=WalkRemovalKey();if(!held||key==null||walkInventory||walkPaused){ResetWalkDeletion();return false;}if(key!=walkDeleteKey){walkDeleteKey=key;walkDeleteProgress=0;}walkDeleteProgress+=Mathf.Max(0,delta);if(walkGhost)walkGhost.SetActive(false);
+  if(walkDeleteProgress<WalkDeleteDuration)return false;Remember();
+  if(walkAimWindow){var wall=walkAimWindow.wall;wall.openings.Remove(walkAimWindow.opening);wall.Rebuild();selectedWindow=null;walkAimWindow=null;message="已拆除窗户并补回墙面";}
+  else{var p=walkAimItem;objects.Remove(p);p.go.SetActive(false);Destroy(p.go);selected=null;walkAimItem=null;message="已拆除物品 · Ctrl+Z 可撤销";}
+  ResetWalkDeletion();Physics.SyncTransforms();return true;
+ }
+}
+}

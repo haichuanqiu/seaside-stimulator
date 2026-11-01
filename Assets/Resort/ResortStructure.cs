@@ -1,0 +1,130 @@
+using System.Collections.Generic;
+using UnityEngine;
+namespace Seaside {
+public partial class ResortEditor {
+ bool outdoorArea;
+ bool StructureScope=>selectionDepth==SelectionDepth.Structure||selectionDepth==SelectionDepth.Area;
+ string AreaName=>outdoorArea?"室外":"室内";
+ int StructureLayer(Placed house)=>Layers(house.data)[Mathf.Clamp(activeLevel,0,Layers(house.data).Count-1)].id;
+ static Vector3 ItemScale(Item data){var planar=data.planarScale;if(planar.x<=0||planar.y<=0)planar=Vector2.one;return new Vector3(planar.x,1,planar.y)*data.scale;}
+ StoreyStructure StructureState(Placed house,int layer,bool outdoor){
+  if(house.data.structures==null)house.data.structures=new List<StoreyStructure>();
+  var state=house.data.structures.Find(s=>s.storey==layer&&s.outdoor==outdoor);if(state==null){state=new StoreyStructure{storey=layer,outdoor=outdoor};house.data.structures.Add(state);}return state;
+ }
+ bool OutdoorItem(Placed item,Placed house){
+  if(item.data.area!=0)return item.data.area==2;
+  if(item.data.kind==2||item.data.kind==1||item.data.kind==3||item.data.kind==31||IsRoof(item.data.kind)||item.data.kind==16||item.data.kind==26||item.data.kind==22)return true;
+  if(item.data.kind==14)return false;
+  var local=house.go.transform.InverseTransformPoint(item.go.transform.position);
+  foreach(var b in house.data.blocks)if(b.storey==item.data.storey&&local.x>=b.Min.x&&local.x<=b.Max.x&&local.z>=b.Min.z&&local.z<=b.Max.z)return false;
+  return true;
+ }
+ static bool OutdoorSurface(FloorMembership tag)=>!tag.wall&&!tag.name.StartsWith("Module");
+ static bool StructuralItem(Placed item)=>item.data.kind==14||item.data.kind==16||item.data.kind==26;
+ void SelectArea(bool outdoor,bool structure=false){parentRoomBlock=null;Cancel();outdoorArea=outdoor;selected=CurrentHouse();selectionDepth=structure?SelectionDepth.Structure:SelectionDepth.Area;childrenScroll=Vector2.zero;browseCatalog=false;}
+ bool RouteAreaSelection(Placed item,Placed house,FloorMembership surface,WindowHandle window){
+  bool outside=!window&&(IsContainer(item.data.kind)?surface&&OutdoorSurface(surface):OutdoorItem(item,house));
+  bool hard=!window&&(surface&&!surface.itemMember||StructuralItem(item));
+  if(selectionDepth==SelectionDepth.Floor){SelectArea(outside);return true;}
+  if(StructureScope&&outdoorArea!=outside){SelectArea(outside);return true;}
+  if(selectionDepth==SelectionDepth.Area&&hard){SelectArea(outside,true);return true;}
+  if(selectionDepth==SelectionDepth.Structure&&!hard){SelectArea(outside);return true;}return false;
+ }
+ List<ChildEntry> AreaChildren()=>AreaChildren(selectionDepth,outdoorArea);
+ // Query another branch without temporarily changing the live editor selection.
+ List<ChildEntry> AreaChildren(SelectionDepth depth,bool exteriorArea){
+  var all=RawFloorChildren();var result=new List<ChildEntry>();
+  if(depth==SelectionDepth.Floor){result.Add(new ChildEntry{label="室内",area=0});result.Add(new ChildEntry{label="室外",area=1});return result;}
+  bool structure=depth==SelectionDepth.Structure;if(structure&&!exteriorArea){var owner=CurrentHouse();int layer=StructureLayer(owner);foreach(var block in owner.data.blocks)if(block.storey==layer)result.Add(new ChildEntry{block=block,label=BlockName(block)});return result;}if(!structure)result.Add(new ChildEntry{label="结构 · 墙体 / 地板",area=exteriorArea?1:0,structure=true});
+  var house=CurrentHouse();foreach(var child in all){
+   bool outdoor=child.item!=null?OutdoorItem(child.item,house):child.surface?OutdoorSurface(child.surface):false;
+   if(outdoor!=exteriorArea)continue;
+   bool hard=child.surface||child.block!=null||child.item!=null&&StructuralItem(child.item);
+   if(hard==structure){if(child.surface&&child.surface.name=="Deck")child.label="海上地板";result.Add(child);}
+  }return result;
+ }
+ List<Renderer> StructureRenderers(){
+  var result=new List<Renderer>();var house=CurrentHouse();if(house==null)return result;
+  foreach(var child in RawFloorChildren()){
+   bool exterior=child.item!=null?OutdoorItem(child.item,house):child.surface?OutdoorSurface(child.surface):false;if(exterior!=outdoorArea)continue;
+   bool hard=child.surface||child.block!=null||child.item!=null&&StructuralItem(child.item);if(selectionDepth==SelectionDepth.Structure&&!hard)continue;
+   if(child.surface){foreach(var r in child.surface.GetComponentsInChildren<Renderer>())if(!r.GetComponentInParent<WindowHandle>())result.Add(r);}
+   else if(child.item!=null)result.AddRange(child.item.go.GetComponentsInChildren<Renderer>());
+   else if(child.window)result.AddRange(child.window.GetComponentsInChildren<Renderer>());
+  }return result;
+ }
+ Vector3 StructurePosition(Placed house,int layer){
+  if(!outdoorArea){Vector3 sum=Vector3.zero;int count=0;foreach(var b in house.data.blocks)if(b.storey==layer){sum+=b.origin;count++;}return count>0?house.go.transform.TransformPoint(sum/count):GroupPosition(house,layer);}
+  var state=StructureState(house,layer,true);var p=house.data.baseFloorOffset+state.offset;return house.go.transform.TransformPoint(p);
+ }
+ void TransformStructure(Placed house,int layer,Vector3 worldDelta,Vector2 ratio,Vector3? resizePivot=null,bool repositionContents=false){
+  var state=StructureState(house,layer,outdoorArea);var local=house.go.transform.InverseTransformVector(worldDelta);var pivot=resizePivot??house.go.transform.InverseTransformPoint(StructurePosition(house,layer));
+  // Capture membership before resizing/moving the volume changes spatial classification.
+  var contents=new List<Placed>();foreach(var p in objects)if(p.data.owner==house.data.uid&&p.data.storey==layer&&OutdoorItem(p,house)==outdoorArea)contents.Add(p);
+  if(!outdoorArea){
+   foreach(var opening in house.data.windows){
+    int axis=-1,sign=1;
+    foreach(var b in house.data.blocks)if(b.storey==layer&&b.TryOpeningFace(opening,false,out axis,out sign))break;
+    if(axis<0)continue;opening.defaultEntranceDoor=false;var anchor=opening.anchor;
+    // Preserve the independent window's size and position along its wall.
+    if(repositionContents)anchor=GroupResizeRules.Point(anchor,pivot,ratio);else anchor[axis]=pivot[axis]+(anchor[axis]-pivot[axis])*(axis==0?ratio.x:ratio.y);anchor+=local;opening.anchor=anchor;opening.anchored=true;opening.wall=ResortBuilding.PlaneIndex(axis,sign,anchor[axis]);
+   }
+   foreach(var b in house.data.blocks)if(b.storey==layer){var d=b.origin-pivot;b.origin=pivot+new Vector3(d.x*ratio.x,d.y,d.z*ratio.y)+local;b.size=new Vector3(b.size.x*ratio.x,b.size.y,b.size.z*ratio.y);}
+   if(layer==RoofStoreyId)house.data.roofLayerOffset+=local;
+   RebuildHouseEnvelope(house);
+  }
+  if(outdoorArea){var canonical=house.data.baseFloorOffset+state.offset;state.offset+=new Vector3((canonical.x-pivot.x)*(ratio.x-1),0,(canonical.z-pivot.z)*(ratio.y-1));}
+  state.offset+=local;state.scaleX*=ratio.x;state.scaleZ*=ratio.y;
+  foreach(var p in contents){
+   bool structural=StructuralItem(p)||repositionContents&&IsRoof(p.data.kind);
+   if(structural||repositionContents)GroupResizeRules.Apply(p.data,house.go.transform.localToWorldMatrix,pivot,ratio,structural);
+   p.data.position+=worldDelta;if(structural)p.go.transform.localScale=ItemScale(p.data);
+   p.go.transform.position=p.data.position;InitializeFloors(p);
+  }
+  InitializeFloors(house);RefreshCutaway();RefreshFloorVisuals();NegativeSpaceSystem.Refresh();
+ }
+ void ApplyExteriorStructure(Placed house){
+  foreach(Transform child in house.go.transform){
+   if(child.name!="Deck"&&child.name!="Deck seam"&&child.name!="Stilt")continue;
+   var tag=child.GetComponent<FloorMembership>();int layer=tag&&tag.storey!=0?tag.storey:house.data.baseStorey;var state=StructureState(house,layer,true);
+   var applied=child.GetComponent<StructureGeometryState>()??child.gameObject.AddComponent<StructureGeometryState>();var basePoint=house.data.baseFloorOffset;
+   var p=child.localPosition-basePoint-applied.offset;child.localPosition=basePoint+state.offset+new Vector3(p.x/applied.scale.x*state.scaleX,p.y,p.z/applied.scale.y*state.scaleZ);
+   child.localScale=Vector3.Scale(child.localScale,new Vector3(state.scaleX/applied.scale.x,1,state.scaleZ/applied.scale.y));applied.offset=state.offset;applied.scale=new Vector2(state.scaleX,state.scaleZ);
+  }
+ }
+ void DrawStructureControls(Placed house,float x,float y,bool onlyDeck=false){
+  int layer=StructureLayer(house);var state=StructureState(house,layer,outdoorArea);var position=StructurePosition(house,layer);var next=position;
+  for(int row=0;row<3;row++){int a=row==0?0:row==1?2:1;GUI.Label(new Rect(x,y+row*80,185,24),(a==0?"横向 X":a==2?"纵向 Z":"高度 Y")+"  "+position[a].ToString("F3")+" m",small);next[a]=FineSlider(new Rect(x,y+row*80+29,185,20),position[a],-100,250,false,PositionAnchors(a),"structure:"+house.data.uid+":"+layer+":"+outdoorArea+":"+a);}
+  GUI.Label(new Rect(x,y+240,185,24),"横向缩放 X  "+state.scaleX.ToString("F2"),small);float sx=FineSlider(new Rect(x,y+269,185,20),state.scaleX,.2f,5,false,null,"structureScaleX:"+outdoorArea);
+  GUI.Label(new Rect(x,y+320,185,24),"纵向缩放 Y（地图纵向） "+state.scaleZ.ToString("F2"),small);float sz=FineSlider(new Rect(x,y+349,185,20),state.scaleZ,.2f,5,false,null,"structureScaleZ:"+outdoorArea);
+  if((next-position).sqrMagnitude>.0000001f||Mathf.Abs(sx-state.scaleX)>.00001f||Mathf.Abs(sz-state.scaleZ)>.00001f){BeginParameterChange();TransformStructure(house,layer,next-position,new Vector2(sx/state.scaleX,sz/state.scaleZ));}
+ }
+ bool DrawStructureInspector(float x){
+  if(preview||!room)return false;
+  bool deck=selectedFloor&&selected!=null&&selected.data.kind==0&&selectedFloor.name=="Deck";
+  bool leaf=selected!=null&&selectedBlock==null&&selectionDepth==SelectionDepth.Item&&StructuralItem(selected);
+  if(!StructureScope&&!deck&&!leaf)return false;var house=CurrentHouse();if(house==null||house.data.kind!=0)return false;
+  if(leaf)return DrawPlanarFloorInspector(x,selected);
+  if(deck)outdoorArea=true;
+  hierarchyInspectorScroll=GUI.BeginScrollView(new Rect(x,235,205,Mathf.Max(180,Screen.height/UIScale-300)),hierarchyInspectorScroll,new Rect(0,0,185,690));
+  GUI.Label(new Rect(0,0,185,34),"当前选择的结构参数",small);
+  GUI.Label(new Rect(0,44,185,64),AreaName+(deck?" · 海上地板":" · 结构")+"\n移动带动本区域本层物品\n缩放仅改变结构，物品位置不变",small);DrawStructureControls(house,0,116,deck);
+  DrawHierarchyRepositionButton(new Rect(0,510,185,32));
+  GUI.Label(new Rect(0,556,185,65),"结构和物品统一在左侧“场景”选择\n窗户与家具并列，不归入结构",small);
+  GUI.EndScrollView();return true;
+ }
+ bool DrawPlanarFloorInspector(float x,Placed item){
+  selectedInspectorScroll=GUI.BeginScrollView(new Rect(x,235,205,Mathf.Max(180,Screen.height/UIScale-300)),selectedInspectorScroll,new Rect(0,0,185,700));
+  GUI.Label(new Rect(0,0,185,45),"独立地板 · 横纵缩放\n不会改变家具的位置和大小",small);
+  var pos=item.data.position;var next=pos;for(int row=0;row<3;row++){int a=row==0?0:row==1?2:1;GUI.Label(new Rect(0,55+row*80,185,24),(a==0?"横向 X":a==2?"纵向 Z":"高度 Y")+"  "+pos[a].ToString("F3")+" m",small);next[a]=FineSlider(new Rect(0,84+row*80,185,20),pos[a],-100,250,false,PositionAnchors(a),"floor:"+item.data.uid+":"+a);}
+  var planar=item.data.planarScale;if(planar.x<=0||planar.y<=0)planar=Vector2.one;
+  GUI.Label(new Rect(0,300,185,24),"横向缩放 X  "+planar.x.ToString("F2"),small);float sx=FineSlider(new Rect(0,329,185,20),planar.x,.2f,5,false,null,"floorScaleX");
+  GUI.Label(new Rect(0,380,185,24),"纵向缩放 Y  "+planar.y.ToString("F2"),small);float sz=FineSlider(new Rect(0,409,185,20),planar.y,.2f,5,false,null,"floorScaleY");
+  GUI.Label(new Rect(0,460,185,24),"旋转  "+item.data.rotation.ToString("F1")+"°",small);float turn=FineSlider(new Rect(0,489,185,20),Mathf.Repeat(item.data.rotation,360),0,360,false,null,"floorTurn");
+  if((next-pos).sqrMagnitude>.0000001f||Mathf.Abs(sx-planar.x)>.00001f||Mathf.Abs(sz-planar.y)>.00001f||Mathf.Abs(Mathf.DeltaAngle(turn,item.data.rotation))>.00001f){BeginParameterChange();item.data.position=next;item.data.rotation=turn;item.data.planarScale=new Vector2(sx,sz);item.go.transform.SetPositionAndRotation(next,Quaternion.Euler(0,turn,0));item.go.transform.localScale=ItemScale(item.data);InitializeFloors(item);NegativeSpaceSystem.Refresh();}
+  if(GUI.Button(new Rect(0,645,88,34),"重新拖动",button))BeginCopyOrMove(true);DrawPositionEditButton(new Rect(95,645,88,34));
+  GUI.Label(new Rect(0,550,185,34),"层级选择在左侧“场景”栏",small);
+  if(GUI.Button(new Rect(0,595,88,34),"复制",button))BeginCopyOrMove(false);if(GUI.Button(new Rect(95,595,88,34),"删除",button))Delete();GUI.EndScrollView();return true;
+ }
+}
+}
