@@ -1,0 +1,4032 @@
+{
+  "layout": {
+    "version": 2,
+    "yachtRoute": {
+      "points": [
+        {
+          "x": 34,
+          "y": 0,
+          "z": 16
+        },
+        {
+          "x": 65,
+          "y": 0,
+          "z": 10
+        },
+        {
+          "x": 150,
+          "y": 0,
+          "z": -45
+        },
+        {
+          "x": 260,
+          "y": 0,
+          "z": -140
+        },
+        {
+          "x": 170,
+          "y": 0,
+          "z": -270
+        },
+        {
+          "x": -70,
+          "y": 0,
+          "z": -300
+        },
+        {
+          "x": -260,
+          "y": 0,
+          "z": -180
+        },
+        {
+          "x": -270,
+          "y": 0,
+          "z": 65
+        },
+        {
+          "x": -130,
+          "y": 0,
+          "z": 220
+        },
+        {
+          "x": 100,
+          "y": 0,
+          "z": 230
+        },
+        {
+          "x": 245,
+          "y": 0,
+          "z": 100
+        },
+        {
+          "x": 130,
+          "y": 0,
+          "z": 55
+        },
+        {
+          "x": 60,
+          "y": 0,
+          "z": 30
+        }
+      ],
+      "speed": 6
+    },
+    "items": [
+      {
+        "uid": "sea-boardwalks",
+        "owner": "",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 0,
+        "baseStorey": 1,
+        "storeys": [
+          {
+            "id": 1,
+            "height": 0.27000001072883606
+          }
+        ],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 0,
+        "kind": 28,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 0,
+          "y": 1.100000023841858,
+          "z": 0
+        },
+        "rotation": 0,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "demo-boardwalk-main",
+        "owner": "sea-boardwalks",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 0,
+        "kind": 4,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 0,
+          "y": 1.100000023841858,
+          "z": -9
+        },
+        "rotation": 0,
+        "bezierKeys": [
+          {
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": -27
+            },
+            "inTangent": {
+              "x": 0,
+              "y": 0,
+              "z": -18
+            },
+            "outTangent": {
+              "x": 0,
+              "y": 0,
+              "z": 18
+            },
+            "uid": "88615c3a0af747399c2c6565a1342e8d",
+            "binding": {
+              "active": false,
+              "target": "",
+              "type": "",
+              "keyId": "",
+              "label": "",
+              "index": 0,
+              "side": 0,
+              "t": 0,
+              "heightOffset": 0,
+              "edgeSlotSet": false,
+              "edgeSlot": 0
+            }
+          },
+          {
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 27
+            },
+            "inTangent": {
+              "x": 0,
+              "y": 0,
+              "z": -18
+            },
+            "outTangent": {
+              "x": 0,
+              "y": 0,
+              "z": 18
+            },
+            "uid": "",
+            "binding": {
+              "active": false,
+              "target": "",
+              "type": "",
+              "keyId": "",
+              "label": "",
+              "index": 0,
+              "side": 0,
+              "t": 0,
+              "heightOffset": 0,
+              "edgeSlotSet": false,
+              "edgeSlot": 0
+            }
+          }
+        ],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "ba77ecacc9a84992ae8c4d2dae19d303",
+        "owner": "sea-boardwalks",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 0,
+        "kind": 4,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -1.4199999570846558,
+          "y": 1.100000023841858,
+          "z": 7
+        },
+        "rotation": -90,
+        "bezierKeys": [
+          {
+            "position": {
+              "x": 0.5000019669532776,
+              "y": -2.9802322387695312e-8,
+              "z": 0.07999998331069946
+            },
+            "inTangent": {
+              "x": -1.1920928955078125e-7,
+              "y": 0,
+              "z": -1.0376989841461182
+            },
+            "outTangent": {
+              "x": 1.1920928955078125e-7,
+              "y": 0,
+              "z": 1.0376989841461182
+            },
+            "uid": "",
+            "binding": {
+              "active": true,
+              "target": "demo-boardwalk-main",
+              "type": "edge",
+              "keyId": "88615c3a0af747399c2c6565a1342e8d",
+              "label": "栈道左侧锚点",
+              "index": 0,
+              "side": -1,
+              "t": 0.8055555820465088,
+              "heightOffset": 0,
+              "edgeSlotSet": true,
+              "edgeSlot": 14
+            }
+          },
+          {
+            "position": {
+              "x": 1.7858519554138184,
+              "y": -0.010000020265579224,
+              "z": 2.915112257003784
+            },
+            "inTangent": {
+              "x": 0.26857608556747437,
+              "y": 0,
+              "z": -1.002340316772461
+            },
+            "outTangent": {
+              "x": -0.26857608556747437,
+              "y": 0,
+              "z": 1.002340316772461
+            },
+            "uid": "",
+            "binding": {
+              "active": true,
+              "target": "8ca9a683777c42ed88830dc3a46ebe41",
+              "type": "entrance",
+              "keyId": "",
+              "label": "房屋入口锚点",
+              "index": 0,
+              "side": 0,
+              "t": 0,
+              "heightOffset": 0,
+              "edgeSlotSet": false,
+              "edgeSlot": 0
+            }
+          }
+        ],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": -1,
+        "branchT": 0.8055555820465088,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "fed729b4f79846b8b2306fd96bf54efd",
+        "owner": "sea-boardwalks",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 0,
+        "kind": 4,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 1.4199999570846558,
+          "y": 1.100000023841858,
+          "z": 7
+        },
+        "rotation": 90,
+        "bezierKeys": [
+          {
+            "position": {
+              "x": -0.5000019669532776,
+              "y": -2.9802322387695312e-8,
+              "z": 0.07999998331069946
+            },
+            "inTangent": {
+              "x": 1.1920928955078125e-7,
+              "y": 0,
+              "z": -1.0376989841461182
+            },
+            "outTangent": {
+              "x": -1.1920928955078125e-7,
+              "y": 0,
+              "z": 1.0376989841461182
+            },
+            "uid": "",
+            "binding": {
+              "active": true,
+              "target": "demo-boardwalk-main",
+              "type": "edge",
+              "keyId": "88615c3a0af747399c2c6565a1342e8d",
+              "label": "栈道右侧锚点",
+              "index": 0,
+              "side": 1,
+              "t": 0.8055555820465088,
+              "heightOffset": 0,
+              "edgeSlotSet": true,
+              "edgeSlot": 14
+            }
+          },
+          {
+            "position": {
+              "x": -1.7858519554138184,
+              "y": -0.010000020265579224,
+              "z": 2.915112257003784
+            },
+            "inTangent": {
+              "x": -0.26857608556747437,
+              "y": 0,
+              "z": -1.002340316772461
+            },
+            "outTangent": {
+              "x": 0.26857608556747437,
+              "y": 0,
+              "z": 1.002340316772461
+            },
+            "uid": "",
+            "binding": {
+              "active": true,
+              "target": "63bdaa87fcbd4a33b0dc71f7aa1301f5",
+              "type": "entrance",
+              "keyId": "",
+              "label": "房屋入口锚点",
+              "index": 0,
+              "side": 0,
+              "t": 0,
+              "heightOffset": 0,
+              "edgeSlotSet": false,
+              "edgeSlot": 0
+            }
+          }
+        ],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 1,
+        "branchT": 0.8055555820465088,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "f43426950e1045beb315771daea196c3",
+        "owner": "sea-boardwalks",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 0,
+        "kind": 4,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -1.4199999570846558,
+          "y": 1.100000023841858,
+          "z": -10
+        },
+        "rotation": -90,
+        "bezierKeys": [
+          {
+            "position": {
+              "x": 2.49999737739563,
+              "y": -2.9802322387695312e-8,
+              "z": 0.07999992370605469
+            },
+            "inTangent": {
+              "x": -1.1920928955078125e-7,
+              "y": 0,
+              "z": -0.9745635390281677
+            },
+            "outTangent": {
+              "x": 1.1920928955078125e-7,
+              "y": 0,
+              "z": 0.9745635390281677
+            },
+            "uid": "",
+            "binding": {
+              "active": true,
+              "target": "demo-boardwalk-main",
+              "type": "edge",
+              "keyId": "88615c3a0af747399c2c6565a1342e8d",
+              "label": "栈道左侧锚点",
+              "index": 0,
+              "side": -1,
+              "t": 0.5277777314186096,
+              "heightOffset": 0,
+              "edgeSlotSet": true,
+              "edgeSlot": 9
+            }
+          },
+          {
+            "position": {
+              "x": 1.7858519554138184,
+              "y": -0.010000020265579224,
+              "z": 2.915112257003784
+            },
+            "inTangent": {
+              "x": 0.25223541259765625,
+              "y": 0,
+              "z": -0.9413560628890991
+            },
+            "outTangent": {
+              "x": -0.25223541259765625,
+              "y": 0,
+              "z": 0.9413560628890991
+            },
+            "uid": "",
+            "binding": {
+              "active": true,
+              "target": "592c6f8916d9426092e107c3747d7c33",
+              "type": "entrance",
+              "keyId": "",
+              "label": "房屋入口锚点",
+              "index": 0,
+              "side": 0,
+              "t": 0,
+              "heightOffset": 0,
+              "edgeSlotSet": false,
+              "edgeSlot": 0
+            }
+          }
+        ],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": -1,
+        "branchT": 0.5277777314186096,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "7e0b6db7e71e4d3c8511073876966a1a",
+        "owner": "sea-boardwalks",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 0,
+        "kind": 4,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 1.4199999570846558,
+          "y": 1.100000023841858,
+          "z": -10
+        },
+        "rotation": 90,
+        "bezierKeys": [
+          {
+            "position": {
+              "x": -2.49999737739563,
+              "y": -2.9802322387695312e-8,
+              "z": 0.07999992370605469
+            },
+            "inTangent": {
+              "x": 1.1920928955078125e-7,
+              "y": 0,
+              "z": -0.9745635390281677
+            },
+            "outTangent": {
+              "x": -1.1920928955078125e-7,
+              "y": 0,
+              "z": 0.9745635390281677
+            },
+            "uid": "",
+            "binding": {
+              "active": true,
+              "target": "demo-boardwalk-main",
+              "type": "edge",
+              "keyId": "88615c3a0af747399c2c6565a1342e8d",
+              "label": "栈道右侧锚点",
+              "index": 0,
+              "side": 1,
+              "t": 0.5277777314186096,
+              "heightOffset": 0,
+              "edgeSlotSet": true,
+              "edgeSlot": 9
+            }
+          },
+          {
+            "position": {
+              "x": -1.7858519554138184,
+              "y": -0.010000020265579224,
+              "z": 2.915112257003784
+            },
+            "inTangent": {
+              "x": -0.25223541259765625,
+              "y": 0,
+              "z": -0.9413560628890991
+            },
+            "outTangent": {
+              "x": 0.25223541259765625,
+              "y": 0,
+              "z": 0.9413560628890991
+            },
+            "uid": "",
+            "binding": {
+              "active": true,
+              "target": "380c3fb0b4834a55b18812a168bc085b",
+              "type": "entrance",
+              "keyId": "",
+              "label": "房屋入口锚点",
+              "index": 0,
+              "side": 0,
+              "t": 0,
+              "heightOffset": 0,
+              "edgeSlotSet": false,
+              "edgeSlot": 0
+            }
+          }
+        ],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 1,
+        "branchT": 0.5277777314186096,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "1aaa937e6ce64a7487a3ffa7a185eeac",
+        "owner": "sea-boardwalks",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 0,
+        "kind": 4,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -1.4199999570846558,
+          "y": 1.100000023841858,
+          "z": -27
+        },
+        "rotation": -90,
+        "bezierKeys": [
+          {
+            "position": {
+              "x": 1.4999982118606567,
+              "y": -2.9802322387695312e-8,
+              "z": 0.07999992370605469
+            },
+            "inTangent": {
+              "x": -1.1920928955078125e-7,
+              "y": 0,
+              "z": -0.9498347640037537
+            },
+            "outTangent": {
+              "x": 1.1920928955078125e-7,
+              "y": 0,
+              "z": 0.9498347640037537
+            },
+            "uid": "",
+            "binding": {
+              "active": true,
+              "target": "demo-boardwalk-main",
+              "type": "edge",
+              "keyId": "88615c3a0af747399c2c6565a1342e8d",
+              "label": "栈道左侧锚点",
+              "index": 0,
+              "side": -1,
+              "t": 0.1944444477558136,
+              "heightOffset": 0,
+              "edgeSlotSet": true,
+              "edgeSlot": 3
+            }
+          },
+          {
+            "position": {
+              "x": 1.7858529090881348,
+              "y": -0.010000020265579224,
+              "z": 2.915112257003784
+            },
+            "inTangent": {
+              "x": 0.24583515524864197,
+              "y": 0,
+              "z": -0.9174699783325195
+            },
+            "outTangent": {
+              "x": -0.24583515524864197,
+              "y": 0,
+              "z": 0.9174699783325195
+            },
+            "uid": "",
+            "binding": {
+              "active": true,
+              "target": "ce36c67f8cf64efebbe06f0e902fdc6f",
+              "type": "entrance",
+              "keyId": "",
+              "label": "房屋入口锚点",
+              "index": 0,
+              "side": 0,
+              "t": 0,
+              "heightOffset": 0,
+              "edgeSlotSet": false,
+              "edgeSlot": 0
+            }
+          }
+        ],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": -1,
+        "branchT": 0.1944444477558136,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "2cd7eff8c2cd4b72ac061cd6fff8df3c",
+        "owner": "sea-boardwalks",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 0,
+        "kind": 4,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 1.4199999570846558,
+          "y": 1.100000023841858,
+          "z": -27
+        },
+        "rotation": 90,
+        "bezierKeys": [
+          {
+            "position": {
+              "x": -1.4999982118606567,
+              "y": -2.9802322387695312e-8,
+              "z": 0.07999992370605469
+            },
+            "inTangent": {
+              "x": 1.1920928955078125e-7,
+              "y": 0,
+              "z": -0.9498347640037537
+            },
+            "outTangent": {
+              "x": -1.1920928955078125e-7,
+              "y": 0,
+              "z": 0.9498347640037537
+            },
+            "uid": "",
+            "binding": {
+              "active": true,
+              "target": "demo-boardwalk-main",
+              "type": "edge",
+              "keyId": "88615c3a0af747399c2c6565a1342e8d",
+              "label": "栈道右侧锚点",
+              "index": 0,
+              "side": 1,
+              "t": 0.1944444477558136,
+              "heightOffset": 0,
+              "edgeSlotSet": true,
+              "edgeSlot": 3
+            }
+          },
+          {
+            "position": {
+              "x": -1.7858529090881348,
+              "y": -0.010000020265579224,
+              "z": 2.915112257003784
+            },
+            "inTangent": {
+              "x": -0.24583515524864197,
+              "y": 0,
+              "z": -0.9174699783325195
+            },
+            "outTangent": {
+              "x": 0.24583515524864197,
+              "y": 0,
+              "z": 0.9174699783325195
+            },
+            "uid": "",
+            "binding": {
+              "active": true,
+              "target": "9842e004d9c3481dafeea691b51502a7",
+              "type": "entrance",
+              "keyId": "",
+              "label": "房屋入口锚点",
+              "index": 0,
+              "side": 0,
+              "t": 0,
+              "heightOffset": 0,
+              "edgeSlotSet": false,
+              "edgeSlot": 0
+            }
+          }
+        ],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 1,
+        "branchT": 0.1944444477558136,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "1ca2e2ae88fd43fab93a02a3da66a5d1",
+        "owner": "bdd5b824a48641978be67a0512f46a62",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 1,
+        "kind": 5,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -11.20705509185791,
+          "y": 1.3600000143051147,
+          "z": 7.772740840911865
+        },
+        "rotation": 345,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "2f0e0e8a0af043498ed6a8b3f312bfdb",
+        "owner": "bdd5b824a48641978be67a0512f46a62",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": -1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 27,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -11,
+          "y": 4.659999847412109,
+          "z": 7
+        },
+        "rotation": 345,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "8ca9a683777c42ed88830dc3a46ebe41",
+        "owner": "bdd5b824a48641978be67a0512f46a62",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 31,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -5.494223117828369,
+          "y": 1.3350000381469727,
+          "z": 8.475268363952637
+        },
+        "rotation": -105,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "bdd5b824a48641978be67a0512f46a62",
+        "owner": "",
+        "preset": "",
+        "contentsDetached": true,
+        "roofsDetached": true,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 0,
+        "baseStorey": 1,
+        "storeys": [
+          {
+            "id": 1,
+            "height": 0.25999999046325684
+          }
+        ],
+        "floorOverrides": [],
+        "structures": [
+          {
+            "storey": 1,
+            "outdoor": true,
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaleX": 1,
+            "scaleZ": 1
+          }
+        ],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 0,
+        "kind": 0,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -11,
+          "y": 1.100000023841858,
+          "z": 7
+        },
+        "rotation": -15,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": true,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": true,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [
+          {
+            "anchored": true,
+            "panoramic": false,
+            "door": true,
+            "defaultEntranceDoor": true,
+            "anchor": {
+              "x": 3,
+              "y": 1.4600000381469727,
+              "z": -2.60770320892334e-7
+            },
+            "wall": 304001,
+            "x": 0,
+            "y": 0,
+            "width": 1.2999999523162842,
+            "height": 2.4000000953674316
+          }
+        ],
+        "blocks": [
+          {
+            "uid": "1c2894d1d5604fcf9ccc94cc976cdebc",
+            "storey": 1,
+            "origin": {
+              "x": 0,
+              "y": 0.25999999046325684,
+              "z": 0
+            },
+            "size": {
+              "x": 6,
+              "y": 3.299999952316284,
+              "z": 5.199999809265137
+            }
+          }
+        ]
+      },
+      {
+        "uid": "6ec77992703a46429c932d896fb71b6c",
+        "owner": "bdd5b824a48641978be67a0512f46a62",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 1,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -17,
+          "y": 1.350000023841858,
+          "z": 7
+        },
+        "rotation": 0,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 0.800000011920929,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "b8d403b6865e4099a1f776f4033cda71",
+        "owner": "bdd5b824a48641978be67a0512f46a62",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 3,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -11,
+          "y": 1.5,
+          "z": 1.5
+        },
+        "rotation": 0,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "b1f5e49914a843b09bd89a844546a222",
+        "owner": "0f7621255d714067b5d7589c8dda3ddd",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 1,
+        "kind": 5,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 11.20705509185791,
+          "y": 1.3600000143051147,
+          "z": 7.772740840911865
+        },
+        "rotation": 15.000000953674316,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "da54a10cce1a4a01bbf808e56e3f3efe",
+        "owner": "0f7621255d714067b5d7589c8dda3ddd",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": -1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 27,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 11,
+          "y": 4.659999847412109,
+          "z": 7
+        },
+        "rotation": 15.000000953674316,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "63bdaa87fcbd4a33b0dc71f7aa1301f5",
+        "owner": "0f7621255d714067b5d7589c8dda3ddd",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 31,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 5.494223117828369,
+          "y": 1.3350000381469727,
+          "z": 8.475268363952637
+        },
+        "rotation": 105,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "0f7621255d714067b5d7589c8dda3ddd",
+        "owner": "",
+        "preset": "",
+        "contentsDetached": true,
+        "roofsDetached": true,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 0,
+        "baseStorey": 1,
+        "storeys": [
+          {
+            "id": 1,
+            "height": 0.25999999046325684
+          }
+        ],
+        "floorOverrides": [],
+        "structures": [
+          {
+            "storey": 1,
+            "outdoor": true,
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaleX": 1,
+            "scaleZ": 1
+          }
+        ],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 0,
+        "kind": 0,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 11,
+          "y": 1.100000023841858,
+          "z": 7
+        },
+        "rotation": 15,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": true,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": true,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [
+          {
+            "anchored": true,
+            "panoramic": false,
+            "door": true,
+            "defaultEntranceDoor": true,
+            "anchor": {
+              "x": -3,
+              "y": 1.4600000381469727,
+              "z": -2.60770320892334e-7
+            },
+            "wall": 98000,
+            "x": 0,
+            "y": 0,
+            "width": 1.2999999523162842,
+            "height": 2.4000000953674316
+          }
+        ],
+        "blocks": [
+          {
+            "uid": "ad7bb753ed484fe68a6fd2a180a91af5",
+            "storey": 1,
+            "origin": {
+              "x": 0,
+              "y": 0.25999999046325684,
+              "z": 0
+            },
+            "size": {
+              "x": 6,
+              "y": 3.299999952316284,
+              "z": 5.199999809265137
+            }
+          }
+        ]
+      },
+      {
+        "uid": "e06fd9a5219a4eaa9d3373d4ce53a120",
+        "owner": "0f7621255d714067b5d7589c8dda3ddd",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 1,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 17,
+          "y": 1.350000023841858,
+          "z": 7
+        },
+        "rotation": 0,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 0.800000011920929,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "9d246757398f4cb9a06d81386871ed3a",
+        "owner": "0f7621255d714067b5d7589c8dda3ddd",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 3,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 11,
+          "y": 1.5,
+          "z": 1.5
+        },
+        "rotation": 0,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "9d2f699c5daf4506bc5ec696a820394e",
+        "owner": "fea14c6cc01d41588f43c3db4413e3f8",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 1,
+        "kind": 5,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -11.20705509185791,
+          "y": 1.3600000143051147,
+          "z": -9.227259635925293
+        },
+        "rotation": 345,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "8df9b01a2aa04595b7edc4a3eab1daf8",
+        "owner": "fea14c6cc01d41588f43c3db4413e3f8",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": -1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 27,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -11,
+          "y": 4.659999847412109,
+          "z": -10
+        },
+        "rotation": 345,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "592c6f8916d9426092e107c3747d7c33",
+        "owner": "fea14c6cc01d41588f43c3db4413e3f8",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 31,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -5.494223117828369,
+          "y": 1.3350000381469727,
+          "z": -8.524731636047363
+        },
+        "rotation": -105,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "fea14c6cc01d41588f43c3db4413e3f8",
+        "owner": "",
+        "preset": "",
+        "contentsDetached": true,
+        "roofsDetached": true,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 0,
+        "baseStorey": 1,
+        "storeys": [
+          {
+            "id": 1,
+            "height": 0.25999999046325684
+          }
+        ],
+        "floorOverrides": [],
+        "structures": [
+          {
+            "storey": 1,
+            "outdoor": true,
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaleX": 1,
+            "scaleZ": 1
+          }
+        ],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 0,
+        "kind": 0,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -11,
+          "y": 1.100000023841858,
+          "z": -10
+        },
+        "rotation": -15,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": true,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": true,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [
+          {
+            "anchored": true,
+            "panoramic": false,
+            "door": true,
+            "defaultEntranceDoor": true,
+            "anchor": {
+              "x": 3,
+              "y": 1.4600000381469727,
+              "z": -2.60770320892334e-7
+            },
+            "wall": 304001,
+            "x": 0,
+            "y": 0,
+            "width": 1.2999999523162842,
+            "height": 2.4000000953674316
+          }
+        ],
+        "blocks": [
+          {
+            "uid": "0974dcee227448a8bcd5b2c0324f7b09",
+            "storey": 1,
+            "origin": {
+              "x": 0,
+              "y": 0.25999999046325684,
+              "z": 0
+            },
+            "size": {
+              "x": 6,
+              "y": 3.299999952316284,
+              "z": 5.199999809265137
+            }
+          }
+        ]
+      },
+      {
+        "uid": "9f8f35a5f6d347eca9654be66d475741",
+        "owner": "fea14c6cc01d41588f43c3db4413e3f8",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 1,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -17,
+          "y": 1.350000023841858,
+          "z": -10
+        },
+        "rotation": 0,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 0.800000011920929,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "2347092b73ed43959239d29fd0defb76",
+        "owner": "fea14c6cc01d41588f43c3db4413e3f8",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 3,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -11,
+          "y": 1.5,
+          "z": -15.5
+        },
+        "rotation": 0,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "eb6cf420751542b28cc1a431eed1980b",
+        "owner": "ff65b08a3bb543718571450d1f676197",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 1,
+        "kind": 5,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 11.20705509185791,
+          "y": 1.3600000143051147,
+          "z": -9.227259635925293
+        },
+        "rotation": 15.000000953674316,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "8bcd9dae7c2e45468414628690253654",
+        "owner": "ff65b08a3bb543718571450d1f676197",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": -1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 27,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 11,
+          "y": 4.659999847412109,
+          "z": -10
+        },
+        "rotation": 15.000000953674316,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "380c3fb0b4834a55b18812a168bc085b",
+        "owner": "ff65b08a3bb543718571450d1f676197",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 31,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 5.494223117828369,
+          "y": 1.3350000381469727,
+          "z": -8.524731636047363
+        },
+        "rotation": 105,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "ff65b08a3bb543718571450d1f676197",
+        "owner": "",
+        "preset": "",
+        "contentsDetached": true,
+        "roofsDetached": true,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 0,
+        "baseStorey": 1,
+        "storeys": [
+          {
+            "id": 1,
+            "height": 0.25999999046325684
+          }
+        ],
+        "floorOverrides": [],
+        "structures": [
+          {
+            "storey": 1,
+            "outdoor": true,
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaleX": 1,
+            "scaleZ": 1
+          }
+        ],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 0,
+        "kind": 0,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 11,
+          "y": 1.100000023841858,
+          "z": -10
+        },
+        "rotation": 15,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": true,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": true,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [
+          {
+            "anchored": true,
+            "panoramic": false,
+            "door": true,
+            "defaultEntranceDoor": true,
+            "anchor": {
+              "x": -3,
+              "y": 1.4600000381469727,
+              "z": -2.60770320892334e-7
+            },
+            "wall": 98000,
+            "x": 0,
+            "y": 0,
+            "width": 1.2999999523162842,
+            "height": 2.4000000953674316
+          }
+        ],
+        "blocks": [
+          {
+            "uid": "5f4a9d019a9f4235b1dbbbfafbab44af",
+            "storey": 1,
+            "origin": {
+              "x": 0,
+              "y": 0.25999999046325684,
+              "z": 0
+            },
+            "size": {
+              "x": 6,
+              "y": 3.299999952316284,
+              "z": 5.199999809265137
+            }
+          }
+        ]
+      },
+      {
+        "uid": "36fcff671f7d4dd998804d0fec7b35b6",
+        "owner": "ff65b08a3bb543718571450d1f676197",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 1,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 17,
+          "y": 1.350000023841858,
+          "z": -10
+        },
+        "rotation": 0,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 0.800000011920929,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "d8b996cd788e4560ba04e5d580c02e86",
+        "owner": "ff65b08a3bb543718571450d1f676197",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 3,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 11,
+          "y": 1.5,
+          "z": -15.5
+        },
+        "rotation": 0,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "43bc7e45a02a40739b9cedecde46b286",
+        "owner": "69ccff8606364b508860c1df44cd8d1e",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 1,
+        "kind": 5,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -11.20705509185791,
+          "y": 1.3600000143051147,
+          "z": -26.227258682250977
+        },
+        "rotation": 345,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "4d6acc33dd9b4d6bafc5dae2658b075f",
+        "owner": "69ccff8606364b508860c1df44cd8d1e",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": -1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 27,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -11,
+          "y": 4.659999847412109,
+          "z": -27
+        },
+        "rotation": 345,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "ce36c67f8cf64efebbe06f0e902fdc6f",
+        "owner": "69ccff8606364b508860c1df44cd8d1e",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 31,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -5.494223117828369,
+          "y": 1.3350000381469727,
+          "z": -25.524730682373047
+        },
+        "rotation": -105,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "69ccff8606364b508860c1df44cd8d1e",
+        "owner": "",
+        "preset": "",
+        "contentsDetached": true,
+        "roofsDetached": true,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 0,
+        "baseStorey": 1,
+        "storeys": [
+          {
+            "id": 1,
+            "height": 0.25999999046325684
+          }
+        ],
+        "floorOverrides": [],
+        "structures": [
+          {
+            "storey": 1,
+            "outdoor": true,
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaleX": 1,
+            "scaleZ": 1
+          }
+        ],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 0,
+        "kind": 0,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -11,
+          "y": 1.100000023841858,
+          "z": -27
+        },
+        "rotation": -15,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": true,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": true,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [
+          {
+            "anchored": true,
+            "panoramic": false,
+            "door": true,
+            "defaultEntranceDoor": true,
+            "anchor": {
+              "x": 3,
+              "y": 1.4600000381469727,
+              "z": 6.593763828277588e-7
+            },
+            "wall": 304001,
+            "x": 0,
+            "y": 0,
+            "width": 1.2999999523162842,
+            "height": 2.4000000953674316
+          }
+        ],
+        "blocks": [
+          {
+            "uid": "b464fc4bf8484f0ebdfa928e3b97b4fc",
+            "storey": 1,
+            "origin": {
+              "x": 0,
+              "y": 0.25999999046325684,
+              "z": 0
+            },
+            "size": {
+              "x": 6,
+              "y": 3.299999952316284,
+              "z": 5.199999809265137
+            }
+          }
+        ]
+      },
+      {
+        "uid": "8a6571c5c0ee4bef99bd23c0991c51c6",
+        "owner": "69ccff8606364b508860c1df44cd8d1e",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 1,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -17,
+          "y": 1.350000023841858,
+          "z": -27
+        },
+        "rotation": 0,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 0.800000011920929,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "1b8a8dccf7494c4f9bf8ac4dad8851cf",
+        "owner": "69ccff8606364b508860c1df44cd8d1e",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 3,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -11,
+          "y": 1.5,
+          "z": -32.5
+        },
+        "rotation": 0,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "457aeabcb339429093a4552abd22a3b9",
+        "owner": "90ab7e852c9e4093801e26cac28e4a39",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 1,
+        "kind": 5,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 11.20705509185791,
+          "y": 1.3600000143051147,
+          "z": -26.227258682250977
+        },
+        "rotation": 15.000000953674316,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "c94c8fc0c2a44905b9dfb7c0bc76d0d0",
+        "owner": "90ab7e852c9e4093801e26cac28e4a39",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": -1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 27,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 11,
+          "y": 4.659999847412109,
+          "z": -27
+        },
+        "rotation": 15.000000953674316,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "9842e004d9c3481dafeea691b51502a7",
+        "owner": "90ab7e852c9e4093801e26cac28e4a39",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 31,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 5.494223117828369,
+          "y": 1.3350000381469727,
+          "z": -25.524730682373047
+        },
+        "rotation": 105,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "90ab7e852c9e4093801e26cac28e4a39",
+        "owner": "",
+        "preset": "",
+        "contentsDetached": true,
+        "roofsDetached": true,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 0,
+        "baseStorey": 1,
+        "storeys": [
+          {
+            "id": 1,
+            "height": 0.25999999046325684
+          }
+        ],
+        "floorOverrides": [],
+        "structures": [
+          {
+            "storey": 1,
+            "outdoor": true,
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaleX": 1,
+            "scaleZ": 1
+          }
+        ],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 0,
+        "kind": 0,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 11,
+          "y": 1.100000023841858,
+          "z": -27
+        },
+        "rotation": 15,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": true,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": true,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [
+          {
+            "anchored": true,
+            "panoramic": false,
+            "door": true,
+            "defaultEntranceDoor": true,
+            "anchor": {
+              "x": -3,
+              "y": 1.4600000381469727,
+              "z": 6.593763828277588e-7
+            },
+            "wall": 98000,
+            "x": 0,
+            "y": 0,
+            "width": 1.2999999523162842,
+            "height": 2.4000000953674316
+          }
+        ],
+        "blocks": [
+          {
+            "uid": "dc08b0a231204c81bb05f21021dd9bbf",
+            "storey": 1,
+            "origin": {
+              "x": 0,
+              "y": 0.25999999046325684,
+              "z": 0
+            },
+            "size": {
+              "x": 6,
+              "y": 3.299999952316284,
+              "z": 5.199999809265137
+            }
+          }
+        ]
+      },
+      {
+        "uid": "961fc8f0abd0416a91fa4d970a512d16",
+        "owner": "90ab7e852c9e4093801e26cac28e4a39",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 1,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 17,
+          "y": 1.350000023841858,
+          "z": -27
+        },
+        "rotation": 0,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 0.800000011920929,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "0083d95b1a8c4819991f154ea283d0e2",
+        "owner": "90ab7e852c9e4093801e26cac28e4a39",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 3,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 11,
+          "y": 1.5,
+          "z": -32.5
+        },
+        "rotation": 0,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "c7358fe559d1441a96ad63f8fba287c0",
+        "owner": "bdd5b824a48641978be67a0512f46a62",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 2,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": -17,
+          "y": 1.100000023841858,
+          "z": 4
+        },
+        "rotation": -60,
+        "bezierKeys": [
+          {
+            "position": {
+              "x": 0,
+              "y": 3.7800002098083496,
+              "z": -3.5
+            },
+            "inTangent": {
+              "x": -1.1399999856948853,
+              "y": 0.6166666746139526,
+              "z": -1.1666666269302368
+            },
+            "outTangent": {
+              "x": 1.1399999856948853,
+              "y": -0.6166666746139526,
+              "z": 1.1666666269302368
+            },
+            "uid": "",
+            "binding": {
+              "active": false,
+              "target": "",
+              "type": "",
+              "keyId": "",
+              "label": "",
+              "index": 0,
+              "side": 0,
+              "t": 0,
+              "heightOffset": 0,
+              "edgeSlotSet": false,
+              "edgeSlot": 0
+            }
+          },
+          {
+            "position": {
+              "x": 1.7033401727676392,
+              "y": 1.9300000667572021,
+              "z": 0
+            },
+            "inTangent": {
+              "x": 0.3685500919818878,
+              "y": 0.6166666746139526,
+              "z": -1.1666666269302368
+            },
+            "outTangent": {
+              "x": -0.3685500919818878,
+              "y": -0.6166666746139526,
+              "z": 1.1666666269302368
+            },
+            "uid": "",
+            "binding": {
+              "active": false,
+              "target": "",
+              "type": "",
+              "keyId": "",
+              "label": "",
+              "index": 0,
+              "side": 0,
+              "t": 0,
+              "heightOffset": 0,
+              "edgeSlotSet": false,
+              "edgeSlot": 0
+            }
+          },
+          {
+            "position": {
+              "x": -1.101344108581543,
+              "y": 0.07999998331069946,
+              "z": 3.5
+            },
+            "inTangent": {
+              "x": 0.9017032980918884,
+              "y": 0.6166666746139526,
+              "z": -1.1666666269302368
+            },
+            "outTangent": {
+              "x": -0.9017032980918884,
+              "y": -0.6166666746139526,
+              "z": 1.1666666269302368
+            },
+            "uid": "",
+            "binding": {
+              "active": false,
+              "target": "",
+              "type": "",
+              "keyId": "",
+              "label": "",
+              "index": 0,
+              "side": 0,
+              "t": 0,
+              "heightOffset": 0,
+              "edgeSlotSet": false,
+              "edgeSlot": 0
+            }
+          }
+        ],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 1.5,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "dfd17fb350e641f0a8e10664b5770812",
+        "owner": "0f7621255d714067b5d7589c8dda3ddd",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 8,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 7,
+          "y": 1.350000023841858,
+          "z": 20
+        },
+        "rotation": 180,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "c2e657f442184542b615ff085ffe6f28",
+        "owner": "0f7621255d714067b5d7589c8dda3ddd",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 10,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 7,
+          "y": 1.399999976158142,
+          "z": 22
+        },
+        "rotation": 0,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "f362e1d6c61b44d7b0820920958a19fe",
+        "owner": "0f7621255d714067b5d7589c8dda3ddd",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 8,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 9,
+          "y": 1.350000023841858,
+          "z": 20
+        },
+        "rotation": 180,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "34807e290226467fa830cee8418b181d",
+        "owner": "0f7621255d714067b5d7589c8dda3ddd",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 8,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 11,
+          "y": 1.350000023841858,
+          "z": 20
+        },
+        "rotation": 180,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "e78707cf64034b4da72fe9d44ee8aaf5",
+        "owner": "0f7621255d714067b5d7589c8dda3ddd",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 10,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 11,
+          "y": 1.399999976158142,
+          "z": 22
+        },
+        "rotation": 0,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "d9f81fc65df34c81af60ff111c0858a8",
+        "owner": "0f7621255d714067b5d7589c8dda3ddd",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 8,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 13,
+          "y": 1.350000023841858,
+          "z": 20
+        },
+        "rotation": 180,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "17962129770e44a4bdd237caac037a7b",
+        "owner": "",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 0,
+        "baseStorey": 1,
+        "storeys": [
+          {
+            "id": 1,
+            "height": 1.1399999856948853
+          }
+        ],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 0,
+        "kind": 34,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 28,
+          "y": 0,
+          "z": 15
+        },
+        "rotation": 0,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      },
+      {
+        "uid": "3020c493d80a42c1b1ce839c8f8858de",
+        "owner": "17962129770e44a4bdd237caac037a7b",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofCorners": 8,
+        "storey": 1,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+          "x": 1,
+          "y": 1
+        },
+        "area": 2,
+        "kind": 35,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+          "x": 34,
+          "y": 0,
+          "z": 16
+        },
+        "rotation": 0,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0,
+        "pathWidth": 3,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "roofLayerOffset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "boardwalkLength": 0,
+        "scale": 1,
+        "windows": [],
+        "blocks": []
+      }
+    ],
+    "hotbar": [
+      -1,
+      6,
+      7,
+      11,
+      12,
+      3,
+      14,
+      19,
+      29
+    ],
+    "hotbarSlot": 0
+  },
+  "settings": {
+    "background": {
+      "r": 0.6299999952316284,
+      "g": 0.8299999833106995,
+      "b": 0.8500000238418579,
+      "a": 1
+    },
+    "ambientLight": {
+      "r": 0.6299999952316284,
+      "g": 0.7599999904632568,
+      "b": 0.7599999904632568,
+      "a": 1
+    },
+    "fieldOfView": 48,
+    "nearClip": 0.30000001192092896,
+    "farClip": 3000,
+    "fogStart": 80,
+    "fogEnd": 420,
+    "target": {
+      "x": 0,
+      "y": 0,
+      "z": 5
+    },
+    "yaw": 35,
+    "pitch": 47,
+    "distance": 86,
+    "placementHeight": 1.1,
+    "walkFieldOfView": 72,
+    "walkNearClip": 0.12
+  }
+}

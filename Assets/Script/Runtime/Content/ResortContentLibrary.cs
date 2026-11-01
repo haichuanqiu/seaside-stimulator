@@ -1,0 +1,34 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+namespace Seaside {
+[Serializable] public class ResortPresetDefinition {
+ public int id,sortOrder,rootVisualId;public string name,symbol;public CatalogSection section;public ItemFeatures features;public float openingWidth,openingHeight;
+ public ResortEditor.Item template;public ResortEditor.Layout composition;
+ public Vector3 entrancePosition;public float entranceRotation;
+ public int[] replacements;public bool walkAllowed;
+}
+[Serializable] public class ResortSceneSettings {
+ public Color background,ambientLight;public float fieldOfView,nearClip,farClip,fogStart,fogEnd;
+ public Vector3 target;public float yaw,pitch,distance;
+ public float placementHeight,walkFieldOfView,walkNearClip;
+}
+[Serializable] public class ResortInitialScene {public ResortEditor.Layout layout;public ResortSceneSettings settings;}
+[Serializable] public class ResortContentReference {public TextAsset definition;public GameObject visual;}
+[CreateAssetMenu(menuName="Coral Atelier/Content library")]
+public sealed class ResortContentLibrary:ScriptableObject {
+ public List<ResortContentReference> presets=new List<ResortContentReference>();
+ public TextAsset initialScene;public GameObject environment;public string[] sectionNames;
+ static ResortContentLibrary current;Dictionary<int,ResortPresetDefinition> definitions;Dictionary<int,GameObject> visuals;ResortInitialScene scene;
+ public static ResortContentLibrary Current {get{if(!current)current=Resources.Load<ResortContentLibrary>("Resort/ContentLibrary");if(!current)throw new InvalidOperationException("Missing ContentLibrary asset");return current;}}
+ void OnEnable(){definitions=null;visuals=null;scene=null;}
+ void Read(){if(definitions!=null)return;definitions=new Dictionary<int,ResortPresetDefinition>();visuals=new Dictionary<int,GameObject>();foreach(var entry in presets){var value=JsonUtility.FromJson<ResortPresetDefinition>(entry.definition.text);if(value==null||definitions.ContainsKey(value.id)||!entry.visual)throw new InvalidOperationException("Invalid preset asset: "+entry.definition.name);definitions.Add(value.id,value);visuals.Add(value.id,entry.visual);}}
+ public ResortInitialScene Scene {get{if(scene==null)scene=JsonUtility.FromJson<ResortInitialScene>(initialScene.text);return scene;}}
+ public ResortPresetDefinition Get(int id){Read();if(!definitions.TryGetValue(id,out var value))throw new InvalidOperationException("Missing preset "+id);return value;}
+ public GameObject Visual(int id){Read();return visuals[id];}
+ public Material Material(int id,string childName,int slot=0){foreach(var renderer in Visual(id).GetComponentsInChildren<Renderer>(true))if(renderer.name==childName)return renderer.sharedMaterials[slot];throw new InvalidOperationException("Missing preset material "+id+" / "+childName);}
+ public GameObject CreateVisual(int id){var go=Instantiate(Visual(id));go.name=Get(id).name;return go;}
+ public ResortEditor.Item DefaultItem(int id)=>YachtConfiguration.Copy(Get(id).template);
+ public int PresetFor(ResortEditor.Item item){Read();if(!string.IsNullOrEmpty(item.preset))foreach(var value in definitions.Values)if(value.template!=null&&value.template.preset==item.preset)return value.id;return item.kind;}
+}
+}

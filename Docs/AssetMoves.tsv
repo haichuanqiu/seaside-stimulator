@@ -1,0 +1,398 @@
+Assets/Resort/Prefabs/LagoonPalace/Material_73 1.asset	Assets/Remove/LegacyPalace/Material/Material_73 1.asset	00d2f1f4958becb4699ce8c7a807b96e
+Assets/Resort/Resources/Resort/Presets/34-游艇码头.json	Assets/Data/Presets/34-游艇码头.json	1070545fd7d33c340a6f9993443491c0
+Assets/Resort/Resources/Resort/Visuals/02-海上滑梯-data.asset	Assets/Remove/AssetBundles/02-海上滑梯-data.asset	10e2b3f3e486cc6469ca80ecd88f3206
+Assets/Resort/Prefabs/LagoonPalace/Material_32 1.asset	Assets/Remove/LegacyPalace/Material/Material_32 1.asset	102cc677bd3800e4f81e16ca537e86f7
+Assets/Settings/SampleSceneProfile.asset	Assets/Settings/SampleSceneProfile.asset	10fc4df2da32a41aaa32d77bc913491c
+Assets/Resort/Resources/Resort/YachtAssets/Mesh_8.asset	Assets/Mesh/Yacht/Mesh_8.asset	20d5221dbbeda2d4fbec3970417fbbcd
+Assets/Resort/Resources/Resort/Presets/20-落地排窗.json	Assets/Data/Presets/20-落地排窗.json	3051bc07019cfc648864c7b45569e399
+Assets/Resort/Prefabs/LagoonPalace/Material_18 1.asset	Assets/Remove/LegacyPalace/Material/Material_18 1.asset	30920ea532cfdeb4b81f807a80f1798e
+Assets/Resort/RoomVolumeClip.cs	Assets/Script/RoomVolumeClip.cs	301d061811fc15c4381263d8a6438db0
+Assets/Resort/Resources/Resort/YachtAssets/Material_1.asset	Assets/Material/Yacht/Material_1.mat	5055c69787ee6be46aba29a0b44977d2
+Assets/Resort/Prefabs/LagoonPalace/Material_88 1.asset	Assets/Remove/LegacyPalace/Material/Material_88 1.asset	50977b41d61cbc844b86b85900da49e6
+Assets/Resort/Prefabs/LagoonPalace/Material_79 1.asset	Assets/Remove/LegacyPalace/Material/Material_79 1.asset	50b7543c399c083499a3ce835eb1744e
+Assets/Resort/ResortRoomDefaults.cs	Assets/Script/ResortRoomDefaults.cs	600fb3d2ecd0a3349909465ac8bd4e1a
+Assets/Resort/Prefabs/LagoonPalace/Mesh_115 1.asset	Assets/Remove/LegacyPalace/Mesh/Mesh_115 1.asset	9060d21e589a8af4f84e645478f00bc4
+Assets/Resort/Prefabs/LagoonPalace/Mesh_111 1.asset	Assets/Remove/LegacyPalace/Mesh/Mesh_111 1.asset	a0f286a35b87f684b9408d5eb3507898
+Assets/Resort/CuttableSolid.cs	Assets/Script/CuttableSolid.cs	b0405e18f957e5947846c93ebeabaa3c
+Assets/Resort/Resources/Resort/Visuals/17-双翼海景行宫（预设）-data.asset	Assets/Remove/AssetBundles/17-双翼海景行宫（预设）-data.asset	c078ab79bb948e0438f38fc673367361
+Assets/Resort/Resources/Resort/Visuals/33-水屋·泳池滑梯套房（预设）-data.asset	Assets/Remove/AssetBundles/33-水屋·泳池滑梯套房（预设）-data.asset	d0401299e25aaea4083ec9e76b288c32
+Assets/Resort/Resources/Resort/Visuals/28-海上木栈道.prefab	Assets/Prefab/Resort/28-海上木栈道.prefab	d01eb2dceb2ed81478bac41e8a9e0c68
+Assets/Screenshots/boardwalk-group.png	Assets/Remove/Screenshots/boardwalk-group.png	e0b6960a13939b54aa1b07eb451e6908
+Assets/Resort/Resources/Resort/Presets/03-悬空网床.json	Assets/Data/Presets/03-悬空网床.json	e0db2ce81ac7b4e45a2d9940d0a2938b
+Assets/Resort/Prefabs/LagoonPalace/Material_29 1.asset	Assets/Remove/LegacyPalace/Material/Material_29 1.asset	e07cc9fc81766a444a77117d027ffac8
+Assets/Resort/Resources/Resort/Presets/19-直跑楼梯.json	Assets/Data/Presets/19-直跑楼梯.json	e01e4a6bf2b4d14479eac425243fb99e
+Assets/Resort/Prefabs/LagoonPalace/Mesh_116 1.asset	Assets/Remove/LegacyPalace/Mesh/Mesh_116 1.asset	f0f1626f820a4414dac515e909d36e32
+Assets/Resort/ResortGeometry.cs	Assets/Script/ResortGeometry.cs	f0fa6c06351cbb140b73037c96d04a14
+Assets/Resort/Editor/ResortArchitectureChecks.cs	Assets/Script/Editor/ResortArchitectureChecks.cs	f0cfdfdcedde94f4cb089561a246391d
+Assets/Resort/NegativeSpaceSource.cs	Assets/Script/NegativeSpaceSource.cs	114d029cd28ff6b429c54124fa268baf
+Assets/Resort/Prefabs/LagoonPalace/Material_68 1.asset	Assets/Remove/LegacyPalace/Material/Material_68 1.asset	31786684e7b000243b21aa4886c1befb
+Assets/Resort/Resources/Resort/Presets/27-原配圆形茅草屋顶.json	Assets/Data/Presets/27-原配圆形茅草屋顶.json	31beca424a878444891498f7811ce6b8
+Assets/Screenshots/hierarchy-floor-children.png	Assets/Remove/Screenshots/hierarchy-floor-children.png	41f21352211254a4abcf78416cf796cb
+Assets/Resort/Prefabs/LagoonPalace/Material_65 1.asset	Assets/Remove/LegacyPalace/Material/Material_65 1.asset	5181f97c472b2934eb06f556948be491
+Assets/Resort/Resources/Resort/Presets/07-餐桌.json	Assets/Data/Presets/07-餐桌.json	619159bb3dd15614a889203ae9da9159
+Assets/Resort/Prefabs/LagoonPalace/Material_64 1.asset	Assets/Remove/LegacyPalace/Material/Material_64 1.asset	61ef6228efed4b045a309cf3003b424b
+Assets/Resort/Resources/Resort/Visuals/33-水屋·泳池滑梯套房（预设）.prefab	Assets/Prefab/Resort/33-水屋·泳池滑梯套房（预设）.prefab	71b06f705e136c64b886d3e03562adb9
+Assets/Resort/Resources/Resort/YachtAssets/Material_10.asset	Assets/Material/Yacht/Material_10.mat	71a24e643f67d104abf68ac8e844e7d8
+Assets/Resort/ResortRoomBlockHierarchy.cs	Assets/Script/ResortRoomBlockHierarchy.cs	710667c1e03842341bac36fdfb34205b
+Assets/Resort/Prefabs/LagoonPalace/Material_46 1.asset	Assets/Remove/LegacyPalace/Material/Material_46 1.asset	7199dd59878b1f44dabaf31088f1af30
+Assets/Readme.asset	Assets/Remove/Template/Readme.asset	8105016687592461f977c054a80ce2f2
+Assets/Resort/Resources/Resort/Scenes/InitialScene.json	Assets/Data/Scenes/InitialScene.json	81c7f16a74b0de14782d0163ab2c38d4
+Assets/Resort/Resources/Resort/Presets/02-海上滑梯.json	Assets/Data/Presets/02-海上滑梯.json	91474eb03ad649b43a1a8b08d0515a22
+Assets/Resort/ResortInterior.cs	Assets/Script/ResortInterior.cs	a12891ccd8cd2ad4192385fe4f80c6cc
+Assets/Resort/Resources/Resort/Presets/16-阳台.json	Assets/Data/Presets/16-阳台.json	a1dae3dd247870f42a3c15ee86977491
+Assets/Resort/Resources/Resort/Visuals/03-悬空网床.prefab	Assets/Prefab/Resort/03-悬空网床.prefab	a1ad5c384aa87d04089c956752a54983
+Assets/Resort/Prefabs/LagoonPalace/Material_23 1.asset	Assets/Remove/LegacyPalace/Material/Material_23 1.asset	a16e2fe2828993449888c63c934a8e35
+Assets/Resort/Editor/StoreyChecks.cs	Assets/Script/Editor/StoreyChecks.cs	c116281d7d6bdda4f824db25287f7d15
+Assets/Resort/Resources/Resort/Visuals/21-木质栏杆-data.asset	Assets/Remove/AssetBundles/21-木质栏杆-data.asset	c18a6cb051d69754e895659167ce89f9
+Assets/Resort/ResortStairOpening.cs	Assets/Script/ResortStairOpening.cs	d1009f62f1b851749afd6a6a53269697
+Assets/Resort/Prefabs/LagoonPalace/Material_10 1.asset	Assets/Remove/LegacyPalace/Material/Material_10 1.asset	f1e18d492c68be14e981b96df88b639a
+Assets/Resort/Prefabs/LagoonPalace/Material_55 1.asset	Assets/Remove/LegacyPalace/Material/Material_55 1.asset	f16d11052a999024baeb1721217d1f55
+Assets/Resort/ThirdParty/Clipper2/HashCode.cs	Assets/Script/ThirdParty/Clipper2/HashCode.cs	f1ad4994bde67fb468699c3e4bf2c169
+Assets/Resort/Prefabs/LagoonPalace/Material_36 1.asset	Assets/Remove/LegacyPalace/Material/Material_36 1.asset	020c45d62ca53fb4c8491ad4f47dfab5
+Assets/Resort/Prefabs/LagoonPalace/Material_17 1.asset	Assets/Remove/LegacyPalace/Material/Material_17 1.asset	023fcb20776a05b409938aeb6d132a59
+Assets/Resort/ResortModules.cs	Assets/Script/ResortModules.cs	12524feb366a83a4d98aa42305ccca63
+Assets/Resort/Resources/Resort/Visuals/19-直跑楼梯-data.asset	Assets/Remove/AssetBundles/19-直跑楼梯-data.asset	1204e7fe2d589fe4aa47853650f2ea27
+Assets/Resort/Resources/Resort/ContentLibrary.asset	Assets/Resources/Resort/ContentLibrary.asset	2219485617c671544a4673180eb60dbc
+Assets/Resort/ResortHousePresets.cs	Assets/Script/ResortHousePresets.cs	22eaf324a96d4344599c49d70fb2952c
+Assets/Resort/BezierAnchorBinding.cs	Assets/Script/BezierAnchorBinding.cs	52640d1aef4172647ac9ef89d37b47ff
+Assets/Resort/Prefabs/LagoonPalace/Material_34 1.asset	Assets/Remove/LegacyPalace/Material/Material_34 1.asset	620b95c4a2207b844b00d30b74ed3d32
+Assets/Resort/ResortWalkUI.cs	Assets/Script/ResortWalkUI.cs	62fc26fbb138f52448c2df526dc2196b
+Assets/TutorialInfo/Icons/URP.png	Assets/Remove/Template/TutorialInfo/Icons/URP.png	727a75301c3d24613a3ebcec4a24c2c8
+Assets/Resort/Prefabs/LagoonPalace/Material_44 1.asset	Assets/Remove/LegacyPalace/Material/Material_44 1.asset	72bbea521bfc2f1429ecee11111cd9bd
+Assets/Resort/Resources/Resort/Visuals/09-椰子树.prefab	Assets/Prefab/Resort/09-椰子树.prefab	82636d68e59c9f043af48086429955ae
+Assets/Resort/Prefabs/LagoonPalace/Material_50 1.asset	Assets/Remove/LegacyPalace/Material/Material_50 1.asset	82cae0b4ed0f43b4da1b022377cf37b1
+Assets/Resort/Prefabs/LagoonPalace/Material_52 1.asset	Assets/Remove/LegacyPalace/Material/Material_52 1.asset	824fc2ad89025864ba4deb74db6ee57f
+Assets/Screenshots/walk-in-inventory.png	Assets/Remove/Screenshots/walk-in-inventory.png	a27354da977e14f4bb4bab49b0fbeb8b
+Assets/Screenshots/whole-building-cutaway.png	Assets/Remove/Screenshots/whole-building-cutaway.png	a26aa05a2a61a704083861bee395dfff
+Assets/Resort/ResortWalkMode.cs	Assets/Script/ResortWalkMode.cs	a24ecd01192cb51419a6505af1a670fc
+Assets/Resort/Prefabs/LagoonPalace/Material_63 1.asset	Assets/Remove/LegacyPalace/Material/Material_63 1.asset	b24181401b635be438917a0da1b7ee9d
+Assets/Resort/ResortSlidePath.cs	Assets/Script/ResortSlidePath.cs	b2292c7e801118a409910941e51ce7a6
+Assets/Resort/Resources/Resort/Visuals/00-水上别墅-data.asset	Assets/Remove/AssetBundles/00-水上别墅-data.asset	c2ea4ea33b5ae7444a3015829228e600
+Assets/Resort/Resources/Resort/Visuals/Environment.prefab	Assets/Prefab/Resort/Environment.prefab	c20e10c9091ce7348b90b6844be1bcb8
+Assets/Resort/Prefabs/LagoonPalace/Material_69 1.asset	Assets/Remove/LegacyPalace/Material/Material_69 1.asset	c29e1407ed1bc15459535cfa0f0dbdcc
+Assets/Resort/Prefabs/LagoonPalace/Material_66 1.asset	Assets/Remove/LegacyPalace/Material/Material_66 1.asset	d24aef4572594be4eae95e6a1254c831
+Assets/Resort/ResortHeightMarkers.cs	Assets/Script/ResortHeightMarkers.cs	d2dc89db41b05534e8542f7e66fffb24
+Assets/Resort/ResortEditor.cs	Assets/Script/ResortEditor.cs	e2e27dc4a8ea0264193b8a1b6ffb08c7
+Assets/Resort/Prefabs/LagoonPalace/Material_27 1.asset	Assets/Remove/LegacyPalace/Material/Material_27 1.asset	e2049defda98f754c9193a7ce8c45e02
+Assets/Resort/ResortWalkBuild.cs	Assets/Script/ResortWalkBuild.cs	f2279dfca1f0ed4468225f41e4ed1081
+Assets/Resort/ResortSelectionVisual.cs	Assets/Script/ResortSelectionVisual.cs	03df736126efe8846875dc27139c6f93
+Assets/Resort/ResortPositionHandles.cs	Assets/Script/ResortPositionHandles.cs	13a34e80774036f40b9b6014b05fc030
+Assets/Resort/Prefabs/LagoonPalace/Material_72 1.asset	Assets/Remove/LegacyPalace/Material/Material_72 1.asset	232abfa0ff856e94681bebd47c8cf428
+Assets/Resort/Prefabs/LagoonPalace/Material_98 1.asset	Assets/Remove/LegacyPalace/Material/Material_98 1.asset	439426b9c7ddf2d4ebd152328e46f5c5
+Assets/Resort/ResortDefaultConnections.cs	Assets/Script/ResortDefaultConnections.cs	4326f249b76d5f842b2e53df33f0c6e6
+Assets/Resort/ResortStructure.cs	Assets/Script/ResortStructure.cs	53598d4acc956164ab319230ca90feb6
+Assets/Resort/Prefabs/LagoonPalace/Material_45 1.asset	Assets/Remove/LegacyPalace/Material/Material_45 1.asset	532bdb7cf660e194ab244b0e134dd49f
+Assets/Resort/StoreyStructure.cs	Assets/Script/StoreyStructure.cs	534b57a791b812c438027ee562eaa595
+Assets/Resort/Resources/Resort/Visuals/26-弧形露台-data.asset	Assets/Remove/AssetBundles/26-弧形露台-data.asset	638046f9ab037a0428ab30b998f04568
+Assets/Resort/Resources/Resort/Visuals/16-阳台-data.asset	Assets/Remove/AssetBundles/16-阳台-data.asset	634c25c697474174d9787dfbbb9bd099
+Assets/Resort/YachtGeometry.cs	Assets/Script/YachtGeometry.cs	73393e2f14442ec47ba60a97c8bdf495
+Assets/Resort/Resources/Resort/Visuals/12-通透窗户-data.asset	Assets/Remove/AssetBundles/12-通透窗户-data.asset	73e90efd974fe814c8371c4ffea9f03f
+Assets/Resort/Prefabs/LagoonPalace/Mesh_112 1.asset	Assets/Remove/LegacyPalace/Mesh/Mesh_112 1.asset	83dc36674096a804984c74c7aaf9d12c
+Assets/Resort/Resources/Resort/Presets/01-私人泳池.json	Assets/Data/Presets/01-私人泳池.json	93f4909cd4ddfbb4e9eaf04a48054bcb
+Assets/Resort/Prefabs/LagoonPalace/Material_74 1.asset	Assets/Remove/LegacyPalace/Material/Material_74 1.asset	e3dcf52ee737eb84fb278f7af352b90e
+Assets/Resort/Prefabs/LagoonPalace/Material_85 1.asset	Assets/Remove/LegacyPalace/Material/Material_85 1.asset	f36a2dcf6a62e8b4ebc3436b4fd290c9
+Assets/Resort/Resources/Resort/Presets/12-通透窗户.json	Assets/Data/Presets/12-通透窗户.json	0439be666b9d2d14fa2c053ca07d625c
+Assets/Resort/ResortNearestAnchor.cs	Assets/Script/ResortNearestAnchor.cs	045ad6984b210b3458954e79d16f83f8
+Assets/Resort/Resources/Resort/Visuals/Environment-data.asset	Assets/Remove/AssetBundles/Environment-data.asset	04bb7b8010592b244b90b0d5a14a7038
+Assets/Resort/Resources/Resort/Visuals/20-落地排窗.prefab	Assets/Prefab/Resort/20-落地排窗.prefab	1490dbead741b57429bef80923e9dd95
+Assets/Resort/Resources/Resort/Presets/11-室内绿植.json	Assets/Data/Presets/11-室内绿植.json	14329d1ae1d578c4c957d1cd94d203d2
+Assets/Resort/RoomClippedItem.cs	Assets/Script/RoomClippedItem.cs	14fce26d91738a6489f5312d06c5c086
+Assets/Resort/Prefabs/LagoonPalace/Material_2 1.asset	Assets/Remove/LegacyPalace/Material/Material_2 1.asset	149d89b32131ba441850987842abf152
+Assets/Resort/Prefabs/LagoonPalace/Mesh_123 1.asset	Assets/Remove/LegacyPalace/Mesh/Mesh_123 1.asset	2478a11954bf71b4e82ebc964ac4f08b
+Assets/Resort/Resources/Resort/Visuals/13-房间体块-data.asset	Assets/Remove/AssetBundles/13-房间体块-data.asset	444798651ad87874d935059f11d206b3
+Assets/Resort/Prefabs/LagoonPalace/Mesh_119 1.asset	Assets/Remove/LegacyPalace/Mesh/Mesh_119 1.asset	44476b9b15593e44ca6c5ce994438eda
+Assets/Screenshots/wall-footprint.png	Assets/Remove/Screenshots/wall-footprint.png	54452ae4d1e946b408a2a54b4332ec18
+Assets/Resort/Prefabs/LagoonPalace/Material_67 1.asset	Assets/Remove/LegacyPalace/Material/Material_67 1.asset	6420f4f6c5ccfc245ab0191a621daf8a
+Assets/Resort/Prefabs/LagoonPalace/Mesh_122 1.asset	Assets/Remove/LegacyPalace/Mesh/Mesh_122 1.asset	64370ab1ed16f6d41b35e9424f0aac21
+Assets/Resort/Resources/Resort/Presets/32-水屋·私人泳池与网床（预设）.json	Assets/Data/Presets/32-水屋·私人泳池与网床（预设）.json	647a399014d224f4abcedc9415160005
+Assets/Resort/Prefabs/LagoonPalace/Material_108 1.asset	Assets/Remove/LegacyPalace/Material/Material_108 1.asset	74f5dcbe7ef85ff45bb955a726407cb5
+Assets/Resort/Prefabs/LagoonPalace/Material_81 1.asset	Assets/Remove/LegacyPalace/Material/Material_81 1.asset	84e6a787771009248809dd5e82bde5cf
+Assets/Resort/Resources/Resort/Visuals/16-阳台.prefab	Assets/Prefab/Resort/16-阳台.prefab	84189701be2fcbb44afb394ce4b86329
+Assets/Resort/Resources/Resort/Visuals/29-自动开关木门-data.asset	Assets/Remove/AssetBundles/29-自动开关木门-data.asset	945cb444286393e44993ed03cbf36c5f
+Assets/Resort/ResortWallStoreys.cs	Assets/Script/ResortWallStoreys.cs	a429bf4654feb8c4a9ad7beeb02e4f1c
+Assets/Resort/Resources/Resort/Visuals/24-海景凉亭.prefab	Assets/Prefab/Resort/24-海景凉亭.prefab	b4f5d96bcb78a984abe399bb2f4cb3d4
+Assets/Resort/Resources/Resort/Visuals/15-圆锥屋顶.prefab	Assets/Prefab/Resort/15-圆锥屋顶.prefab	d425be25fb5bdfc46aed61b72618efb5
+Assets/Resort/ThirdParty/Clipper2/PooledList.cs	Assets/Script/ThirdParty/Clipper2/PooledList.cs	d4a6dd06b32aa3e4c90bac9eb277ada0
+Assets/Resort/Prefabs/LagoonPalace/Material_25 1.asset	Assets/Remove/LegacyPalace/Material/Material_25 1.asset	f4c590d3e772e6b48a28167df6c4d561
+Assets/Resort/Prefabs/LagoonPalace/Material_51 1.asset	Assets/Remove/LegacyPalace/Material/Material_51 1.asset	05a1521cc8ce08b4b9772a3e773a9fe9
+Assets/Resort/Resources/Resort/Visuals/31-房屋入口.prefab	Assets/Prefab/Resort/31-房屋入口.prefab	05b9906c799396d4ca9f7f1d66aa2129
+Assets/InputSystem_Actions.inputactions	Assets/Input/InputSystem_Actions.inputactions	052faaac586de48259a63d0c4782560b
+Assets/Resort/Resources/Resort/Visuals/06-沙发-data.asset	Assets/Remove/AssetBundles/06-沙发-data.asset	156f0eb422e63254986bb93b92cdbadf
+Assets/Resort/ResortSliderAnchorInput.cs	Assets/Script/ResortSliderAnchorInput.cs	2584ff3d965a49945a575d2db2527c5f
+Assets/Resort/Resources/Resort/YachtAssets/Mesh_9.asset	Assets/Mesh/Yacht/Mesh_9.asset	25fd9574f1a14114583f204c45a53d33
+Assets/Resort/Resources/Resort/Visuals/19-直跑楼梯.prefab	Assets/Prefab/Resort/19-直跑楼梯.prefab	357b4141e068d1c4f8227545e9b108df
+Assets/Resort/ResortBoardwalkDrawing.cs	Assets/Script/ResortBoardwalkDrawing.cs	55cc7dfa8117d724e9f9dc0eb5d98017
+Assets/Resort/Resources/Resort/Visuals/23-圆形下沉休息区-data.asset	Assets/Remove/AssetBundles/23-圆形下沉休息区-data.asset	6586df4ca0354d74f86a9e8c785ef516
+Assets/Resort/Prefabs/LagoonPalace/Material_107 1.asset	Assets/Remove/LegacyPalace/Material/Material_107 1.asset	653d703466694ea43aab492cf2309da8
+Assets/Resort/ResortReplacement.cs	Assets/Script/ResortReplacement.cs	7570bd463ef52cd499e5eff84dd8de89
+Assets/Screenshots/modular-interior.png	Assets/Remove/Screenshots/modular-interior.png	75d977fe431e97446a5a5568e4a0142d
+Assets/Resort/Prefabs/LagoonPalace/Material_30 1.asset	Assets/Remove/LegacyPalace/Material/Material_30 1.asset	752ef73d8c6460644abf7f1591a5f7f4
+Assets/Resort/Resources/Resort/YachtAssets/Mesh_7.asset	Assets/Mesh/Yacht/Mesh_7.asset	8563b91733cecc24c97f10aca7ea1d4c
+Assets/Resort/FloorMembership.cs	Assets/Script/FloorMembership.cs	855c37db179aa6945b9b40a4525b0436
+Assets/Resort/Resources/Resort/Presets/22-弧形泳池.json	Assets/Data/Presets/22-弧形泳池.json	9542e9121e976684ea5238cb1238da0e
+Assets/Resort/Resources/Resort/Visuals/00-水上别墅.prefab	Assets/Prefab/Resort/00-水上别墅.prefab	9593627100a63934991283f0dcf0b7aa
+Assets/Resort/Resources/Resort/Presets/21-木质栏杆.json	Assets/Data/Presets/21-木质栏杆.json	95e49ef4dedeb6c46b4a1bbe9a2f0d1a
+Assets/Resort/ResortGroupMovement.cs	Assets/Script/ResortGroupMovement.cs	9599928c298fd1a4592819eece6d1f43
+Assets/Resort/Resources/Resort/Visuals/04-木栈道.prefab	Assets/Prefab/Resort/04-木栈道.prefab	a52d87020dba0024cbec9e8f13b8c989
+Assets/Resort/Resources/Resort/Visuals/25-圆形餐桌.prefab	Assets/Prefab/Resort/25-圆形餐桌.prefab	a5de3c4b709bfd9459b414912df191cb
+Assets/Resort/ThirdParty/Clipper2/Clipper.Triangulation.cs	Assets/Script/ThirdParty/Clipper2/Clipper.Triangulation.cs	d54770c1f419126479314910f1e3021b
+Assets/Resort/ResortHierarchy.cs	Assets/Script/ResortHierarchy.cs	d538a74f083534f4cb956e24a2a5bd4f
+Assets/Resort/Resources/Resort/Presets/33-水屋·泳池滑梯套房（预设）.json	Assets/Data/Presets/33-水屋·泳池滑梯套房（预设）.json	d51a6e9e6d986ec4b8d25e0110a1ba81
+Assets/Resort/ResortVisualAssets.cs	Assets/Remove/Script/ResortVisualAssets.cs	e57acaf6b2d0b5d48b1456bcd1adfbb3
+Assets/Resort/Resources/Resort/YachtAssets/Material_11.asset	Assets/Material/Yacht/Material_11.mat	e5fe0e8392f27b64d88f4ab2aa5de117
+Assets/Resort/Prefabs/LagoonPalace/Material_84 1.asset	Assets/Remove/LegacyPalace/Material/Material_84 1.asset	06a0e0b1bec4a8b4990d5387764ba7f2
+Assets/Screenshots/standalone-catalog.png	Assets/Remove/Screenshots/standalone-catalog.png	06d95b3998feeb647a61305da4440950
+Assets/Resort/Prefabs/LagoonPalace/Material_97 1.asset	Assets/Remove/LegacyPalace/Material/Material_97 1.asset	06affa47948b51941aab34e690a214bb
+Assets/Resort/ResortSliderRange.cs	Assets/Script/ResortSliderRange.cs	16e268f86856fa14491bbe0478cb97b8
+Assets/Resort/SupportedWallFootprint.cs	Assets/Script/SupportedWallFootprint.cs	169a581c9a0323e479c662a366f9a15c
+Assets/Resort/Editor/ResortBuildingChecks.cs	Assets/Script/Editor/ResortBuildingChecks.cs	26bd8db2f7c7d424ebd7d3a1d2f6f6d8
+Assets/Resort/StructureGeometryState.cs	Assets/Script/StructureGeometryState.cs	362a4306b96d1794a8a2831f029da6d5
+Assets/Resort/Resources/Resort/Presets/00-水上别墅.json	Assets/Data/Presets/00-水上别墅.json	367b2b5da3c196c4c8ed24694d6455bc
+Assets/Resort/Resources/Resort/Visuals/08-日光躺椅.prefab	Assets/Prefab/Resort/08-日光躺椅.prefab	36ee97ee036e7aa4db5a79735d692aba
+Assets/Resort/Prefabs/LagoonPalace/Material_57 1.asset	Assets/Remove/LegacyPalace/Material/Material_57 1.asset	46546f07e7a92ac4fabf8af97741296b
+Assets/Resort/ResortStoreys.cs	Assets/Script/ResortStoreys.cs	46eb85b3fd6ea4f42aa430501ed87084
+Assets/Resort/Prefabs/LagoonPalace/Material_24 1.asset	Assets/Remove/LegacyPalace/Material/Material_24 1.asset	5632a92cd933e6140981b9ed8bb92490
+Assets/Resort/ResortAtmosphere.cs	Assets/Script/ResortAtmosphere.cs	667f679f4bf57454a9114fa36d368282
+Assets/Screenshots/multilevel-cutaway-fixed.png	Assets/Remove/Screenshots/multilevel-cutaway-fixed.png	86a5a49c387d17449a9a07fe57a8ed84
+Assets/Resort/Prefabs/LagoonPalace/Material_89 1.asset	Assets/Remove/LegacyPalace/Material/Material_89 1.asset	86e7b35003a80994cae5ea4e9661fa2b
+Assets/Resort/Prefabs/LagoonPalace/Material_53 1.asset	Assets/Remove/LegacyPalace/Material/Material_53 1.asset	86291f580831e5c45869e6d56a15d1ec
+Assets/Resort/Resources/Resort/Presets/30-地板空间.json	Assets/Data/Presets/30-地板空间.json	96111a6a923366f43843ceba1f5a837c
+Assets/Resort/ResortRoomBlockInspector.cs	Assets/Script/ResortRoomBlockInspector.cs	96b9180e40512984992df30fcba53ff5
+Assets/Resort/Resources/Resort/Visuals/31-房屋入口-data.asset	Assets/Remove/AssetBundles/31-房屋入口-data.asset	964d29e0eb066de49af47949c55b7841
+Assets/Resort/Prefabs/LagoonPalace/Mesh_120 1.asset	Assets/Remove/LegacyPalace/Mesh/Mesh_120 1.asset	a6286f7d8cd57aa48b30dc0ace9c3a26
+Assets/Resort/ResortDemoBoardwalks.cs	Assets/Script/ResortDemoBoardwalks.cs	a6695bf2bd6ca90419a98bc022e43085
+Assets/Resort/ThirdParty/Clipper2/Clipper.Minkowski.cs	Assets/Script/ThirdParty/Clipper2/Clipper.Minkowski.cs	b6f172af4436b5d42a55f2397a34de16
+Assets/Resort/Prefabs/LagoonPalace/Material_49 1.asset	Assets/Remove/LegacyPalace/Material/Material_49 1.asset	b674a2379b9b9c44881b416c7b6fa418
+Assets/Resort/Prefabs/LagoonPalace/Material_90 1.asset	Assets/Remove/LegacyPalace/Material/Material_90 1.asset	c6dd5edab62fec64482565cc59239964
+Assets/Resort/Resources/Resort/Visuals/27-原配圆形茅草屋顶.prefab	Assets/Prefab/Resort/27-原配圆形茅草屋顶.prefab	d6a658baffcd96347970a8fadcf7be28
+Assets/Resort/ResortPointerInput.cs	Assets/Script/ResortPointerInput.cs	d6279492f555e9f449b55a570e504596
+Assets/Resort/Prefabs/LagoonPalace/Material_43 1.asset	Assets/Remove/LegacyPalace/Material/Material_43 1.asset	d6e84f4519aea6e4fbd990a1960f288a
+Assets/Resort/Prefabs/LagoonPalace/Material_8 1.asset	Assets/Remove/LegacyPalace/Material/Material_8 1.asset	e67489db37a5ad441a909c5a7af30eb6
+Assets/Resort/Resources/Resort/Visuals/13-房间体块.prefab	Assets/Prefab/Resort/13-房间体块.prefab	e648fcdda254d8746bf77d9e115dc4cf
+Assets/Resort/ThirdParty/Clipper2/Clipper.RectClip.cs	Assets/Script/ThirdParty/Clipper2/Clipper.RectClip.cs	e629302ebf4c03746a71ac44ff9cd83f
+Assets/Resort/Resources/Resort/Visuals/14-室内硬装-data.asset	Assets/Remove/AssetBundles/14-室内硬装-data.asset	f6b31753c686d984fac60742f8821759
+Assets/Resort/Prefabs/LagoonPalace/Material_42 1.asset	Assets/Remove/LegacyPalace/Material/Material_42 1.asset	f6a89366fc9a4614cb2c964b1d59c04b
+Assets/Resort/ResortHierarchyPlacement.cs	Assets/Script/ResortHierarchyPlacement.cs	0753d7ba81b06584195c9592da2f036c
+Assets/Resort/GroupResizeRules.cs	Assets/Script/GroupResizeRules.cs	071994b26d28a1a419043f6d01d817db
+Assets/Resort/Prefabs/LagoonPalace/Mesh_110 1.asset	Assets/Remove/LegacyPalace/Mesh/Mesh_110 1.asset	1712ed2bda000534aa619e048b760a4c
+Assets/Resort/Resources/Resort/Visuals/22-弧形泳池-data.asset	Assets/Remove/AssetBundles/22-弧形泳池-data.asset	27a177396c209e04b93688474543587f
+Assets/Resort/Prefabs/LagoonPalace/Material_86 1.asset	Assets/Remove/LegacyPalace/Material/Material_86 1.asset	27c16665f7581be49b5ec2390dc51cf1
+Assets/Resort/Prefabs/LagoonPalace/Material_21 1.asset	Assets/Remove/LegacyPalace/Material/Material_21 1.asset	27e6f38ad27f4e04495c5c5a78bbcbb4
+Assets/Resort/Resources/Resort/Presets/15-圆锥屋顶.json	Assets/Data/Presets/15-圆锥屋顶.json	370ca33240ffe994d84bcdf961913883
+Assets/Resort/Resources/Resort/Presets/24-海景凉亭.json	Assets/Data/Presets/24-海景凉亭.json	4746b37601c37fa4f950635b66c2793b
+Assets/Resort/Resources/Resort/Presets/29-自动开关木门.json	Assets/Data/Presets/29-自动开关木门.json	4798fa4aead072c449e8de76007e4021
+Assets/TutorialInfo/Scripts/Editor/ReadmeEditor.cs	Assets/Remove/Template/TutorialInfo/Scripts/Editor/ReadmeEditor.cs	476cc7d7cd9874016adc216baab94a0a
+Assets/Resort/Prefabs/LagoonPalace/Material_31 1.asset	Assets/Remove/LegacyPalace/Material/Material_31 1.asset	572b00cc823662345b8a319821a68125
+Assets/Resort/Prefabs/LagoonPalace/Material_4 1.asset	Assets/Remove/LegacyPalace/Material/Material_4 1.asset	57dfa4151f8950745a86ac9727484d6c
+Assets/Resort/Prefabs/LagoonPalace/Material_109 1.asset	Assets/Remove/LegacyPalace/Material/Material_109 1.asset	6732f907f449a504bafea537e607775e
+Assets/Resort/Prefabs/LagoonPalace/Material_83 1.asset	Assets/Remove/LegacyPalace/Material/Material_83 1.asset	67f57509d508a924282059bac10f95ad
+Assets/Resort/Resources/Resort/Presets/25-圆形餐桌.json	Assets/Data/Presets/25-圆形餐桌.json	67bc314414f75344685ea3ade9706574
+Assets/Resort/Prefabs/LagoonPalace/Material_1 1.asset	Assets/Remove/LegacyPalace/Material/Material_1 1.asset	67fff8f7f8194fb42b0baa217bc134f1
+Assets/Resort/ResortLifecycle.cs	Assets/Script/ResortLifecycle.cs	77c7e1dd66c448549b7f07d23f5b44bb
+Assets/Resort/Resources/Resort/Presets/26-弧形露台.json	Assets/Data/Presets/26-弧形露台.json	778806cce3985e645ac7525df36f15ca
+Assets/Resort/ResortBezierBranches.cs	Assets/Script/ResortBezierBranches.cs	874b0b4f01138ed499dc930c84c5fa92
+Assets/Resort/Prefabs/LagoonPalace/Material_76 1.asset	Assets/Remove/LegacyPalace/Material/Material_76 1.asset	9751f851b5375a44e802258644e338da
+Assets/Screenshots/supported-wall-footprints.png	Assets/Remove/Screenshots/supported-wall-footprints.png	9764d274019add946a60efd1aa7fe62f
+Assets/Resort/Resources/Resort/Visuals/25-圆形餐桌-data.asset	Assets/Remove/AssetBundles/25-圆形餐桌-data.asset	9715fa53f284da542b29a2c02b14dd86
+Assets/Resort/ResortYachtHelm.cs	Assets/Script/ResortYachtHelm.cs	979a5b63febe7a140b8a3790fb063c4a
+Assets/Resort/Prefabs/LagoonPalace/Material_75 1.asset	Assets/Remove/LegacyPalace/Material/Material_75 1.asset	a7037a9df34cf2c4b88132660a28e682
+Assets/Screenshots/builtin-roof-layer.png	Assets/Remove/Screenshots/builtin-roof-layer.png	b77369be8ffdc6b40bdfa0e14fa049f7
+Assets/Resort/Prefabs/LagoonPalace/Material_14 1.asset	Assets/Remove/LegacyPalace/Material/Material_14 1.asset	b7fc2566fa42db1479afa8cdd504cc6d
+Assets/Resort/Prefabs/LagoonPalace/Material_94 1.asset	Assets/Remove/LegacyPalace/Material/Material_94 1.asset	d747cffd4bbcf4246804ec228badd237
+Assets/Resort/Prefabs/LagoonPalace/Material_92 1.asset	Assets/Remove/LegacyPalace/Material/Material_92 1.asset	d74848e912eea1741948b55c74230b18
+Assets/Resort/Resources/Resort/Visuals/08-日光躺椅-data.asset	Assets/Remove/AssetBundles/08-日光躺椅-data.asset	d7c909d476bb30341a327019ad3473c3
+Assets/Resort/ResortYacht.cs	Assets/Script/ResortYacht.cs	d75c699a091404944b86524041dc5c4e
+Assets/Resort/Editor/BoardwalkGroupChecks.cs	Assets/Script/Editor/BoardwalkGroupChecks.cs	d75fc4e3c7d44954f9c94dcb9e6ff603
+Assets/Resort/Editor/ResortSetup.cs	Assets/Script/Editor/ResortSetup.cs	e7c6c1270a0dd39408b0a54d8e48361a
+Assets/Resort/Editor/NegativeSpaceChecks.cs	Assets/Script/Editor/NegativeSpaceChecks.cs	e7cff57c95724f44f9da6d5496e3d857
+Assets/Resort/ResortBoardwalks.cs	Assets/Script/ResortBoardwalks.cs	2814d83d87c176845a657b49ed0a4a5d
+Assets/Resort/ResortWindows.cs	Assets/Script/ResortWindows.cs	2849588fa8b749a4286101215c6596e5
+Assets/Resort/ResortEdgeAnchorBinding.cs	Assets/Script/ResortEdgeAnchorBinding.cs	28fc68f12cfa7b542921eb788623f3f0
+Assets/Resort/Resources/Resort/Visuals/10-遮阳伞-data.asset	Assets/Remove/AssetBundles/10-遮阳伞-data.asset	380cf182ce9cbec49bddcabcf2c68d0b
+Assets/Resort/Prefabs/LagoonPalace/Material_40 1.asset	Assets/Remove/LegacyPalace/Material/Material_40 1.asset	386cafd6961ebc647b6aeac97a73f96e
+Assets/Resort/Prefabs/LagoonPalace/Material_15 1.asset	Assets/Remove/LegacyPalace/Material/Material_15 1.asset	4812db04be69e77468530c95d71a9ef2
+Assets/Resort/BuildingSurface.cs	Assets/Script/BuildingSurface.cs	482293fefd32ddf4facae27c891ff179
+Assets/Resort/Prefabs/LagoonPalace/Material_103 1.asset	Assets/Remove/LegacyPalace/Material/Material_103 1.asset	5828e973c9014b1449bcd52995d41372
+Assets/Resort/Resources/Resort/YachtAssets/WorldTextDepth.asset	Assets/Material/Yacht/WorldTextDepth.mat	68417ad5275be6c42a42c082b42b2fbe
+Assets/Resort/Resources/Resort/Presets/14-室内硬装.json	Assets/Data/Presets/14-室内硬装.json	6881c66f1943f3d4ea504818b3abc955
+Assets/Resort/Prefabs/LagoonPalace/Material_39 1.asset	Assets/Remove/LegacyPalace/Material/Material_39 1.asset	6878583edc6dca448aefe90ec5510ffb
+Assets/Resort/Prefabs/LagoonPalace/Material_38 1.asset	Assets/Remove/LegacyPalace/Material/Material_38 1.asset	88b6b4df0c4c61e4db57bcdc4897ba78
+Assets/Resort/Resources/Resort/Presets/17-双翼海景行宫（预设）.json	Assets/Data/Presets/17-双翼海景行宫（预设）.json	9870f8c16acb03a459749ac942bc150d
+Assets/Resort/ResortWall.cs	Assets/Script/ResortWall.cs	9847af0db29b24e44bd29fd29bc72f25
+Assets/Resort/Prefabs/LagoonPalace/Material_101 1.asset	Assets/Remove/LegacyPalace/Material/Material_101 1.asset	98afc29969819cc4bba6e800bab281ea
+Assets/Resort/Resources/Resort/YachtAssets/珊瑚号双体帆船.prefab	Assets/Prefab/Yacht/珊瑚号双体帆船.prefab	a8b6333a2213e0d4cbfd756d66d08fa3
+Assets/Resort/Prefabs/LagoonPalace/Mesh_117 1.asset	Assets/Remove/LegacyPalace/Mesh/Mesh_117 1.asset	a89b36680913c4c4180f978d9a2ed987
+Assets/Resort/WindowHandle.cs	Assets/Script/WindowHandle.cs	c892b10d37c16344d9b055c5a901139c
+Assets/Resort/Editor/ItemPlacementChecks.cs	Assets/Script/Editor/ItemPlacementChecks.cs	e83f56ed376f3de43b5c637bc5f4df28
+Assets/Resort/Resources/Resort/Visuals/27-原配圆形茅草屋顶-data.asset	Assets/Remove/AssetBundles/27-原配圆形茅草屋顶-data.asset	f86a35bc5a6c1c240b50e7ad277c7954
+Assets/Resort/Prefabs/LagoonPalace/Mesh_114 1.asset	Assets/Remove/LegacyPalace/Mesh/Mesh_114 1.asset	0921fd09ea745b6499e14c76f4d02b73
+Assets/Resort/Resources/Resort/Presets/35-双体帆船.json	Assets/Data/Presets/35-双体帆船.json	0964e7ca1a55f7b4abb9fcd42356bbee
+Assets/Resort/ResortRoofLayer.cs	Assets/Script/ResortRoofLayer.cs	09b9558a5e054e74c816965e97824420
+Assets/Resort/ResortSidebar.cs	Assets/Script/ResortSidebar.cs	19f8305196b1fb642bae89cc560e53f3
+Assets/Resort/Resources/Resort/YachtAssets/Material_3.asset	Assets/Material/Yacht/Material_3.mat	19ce339aed6372641b3c106fa442aa4b
+Assets/Resort/ThirdParty/Clipper2/Clipper.Core.cs	Assets/Script/ThirdParty/Clipper2/Clipper.Core.cs	291699e791cce5d48ba1da794745c4e4
+Assets/Resort/Prefabs/LagoonPalace/Material_62 1.asset	Assets/Remove/LegacyPalace/Material/Material_62 1.asset	298bca3da50ec034b954256f39ea65b8
+Assets/Resort/Resources/Resort/Visuals/11-室内绿植-data.asset	Assets/Remove/AssetBundles/11-室内绿植-data.asset	39b591487a3e496449dc8598f30854c5
+Assets/Resort/Resources/Resort/YachtAssets/Material_5.asset	Assets/Material/Yacht/Material_5.mat	39cfb180e01ea5b47bb68041b1aa8465
+Assets/Resort/Prefabs/LagoonPalace/Material_106 1.asset	Assets/Remove/LegacyPalace/Material/Material_106 1.asset	49441ec747aceda478e3b65be222c211
+Assets/Resort/Resources/Resort/Visuals/14-室内硬装.prefab	Assets/Prefab/Resort/14-室内硬装.prefab	6966d6d63ce5623488d8f067a370adfc
+Assets/Resort/Prefabs/LagoonPalace/Material_28 1.asset	Assets/Remove/LegacyPalace/Material/Material_28 1.asset	695fb59a7b6be594d890ea2297722bd1
+Assets/Resort/BezierWaterSlide.cs	Assets/Script/BezierWaterSlide.cs	79525c8e72347634dad6aaa0e6b1ef61
+Assets/Resort/Resources/Resort/Visuals/21-木质栏杆.prefab	Assets/Prefab/Resort/21-木质栏杆.prefab	79d8d9fc82f94f44ebe6b960efbcc1ed
+Assets/Scenes/SampleScene.unity	Assets/Remove/Template/SampleScene.unity	99c9720ab356a0642a771bea13969a05
+Assets/Resort/Prefabs/LagoonPalace/Material_41 1.asset	Assets/Remove/LegacyPalace/Material/Material_41 1.asset	997c0ad9cac678142b723b5e1a66bcf9
+Assets/Screenshots/hierarchy-item-replacement.png	Assets/Remove/Screenshots/hierarchy-item-replacement.png	a9ba6e13848dafb42960c404dee72f53
+Assets/Resort/ResortItemPlacement.cs	Assets/Script/ResortItemPlacement.cs	c950490e36ea8fc4aad3065af48b7ff7
+Assets/Resort/Prefabs/LagoonPalace/Material_13 1.asset	Assets/Remove/LegacyPalace/Material/Material_13 1.asset	c99f807b987f28a478d58970c58d750d
+Assets/Resort/Resources/Resort/Visuals/12-通透窗户.prefab	Assets/Prefab/Resort/12-通透窗户.prefab	e93fe790a047667468f2d0286540d3cf
+Assets/Resort/Resources/Resort/Presets/10-遮阳伞.json	Assets/Data/Presets/10-遮阳伞.json	f9684ab4f06aea1468039b801ec1a44b
+Assets/Resort/BezierBoardwalk.cs	Assets/Script/BezierBoardwalk.cs	f9abe2d90ed23424abd6523ae36b8778
+Assets/Resort/Resources/Resort/Presets/08-日光躺椅.json	Assets/Data/Presets/08-日光躺椅.json	f91ec47e1d912e14fa2135e8029c3d16
+Assets/Resort/Prefabs/LagoonPalace/Material_9 1.asset	Assets/Remove/LegacyPalace/Material/Material_9 1.asset	0a82dc5df346e584f88ad90451129a92
+Assets/Resort/Resources/Resort/Visuals/30-地板空间-data.asset	Assets/Remove/AssetBundles/30-地板空间-data.asset	2a5009ba2305daf41912336838d4e362
+Assets/Resort/Resources/Resort/Visuals/18-八角茅草屋顶.prefab	Assets/Prefab/Resort/18-八角茅草屋顶.prefab	2aa8f97e1472b6642bf365d06ec7ddbc
+Assets/Resort/ResortPersistence.cs	Assets/Script/ResortPersistence.cs	4ab51957a08f5d34aa2f53186208fb67
+Assets/Resort/Resources/Resort/Presets/06-沙发.json	Assets/Data/Presets/06-沙发.json	4a2610e2424d9204ba17650c85c9aca2
+Assets/Resort/Resources/Resort/Visuals/32-水屋·私人泳池与网床（预设）.prefab	Assets/Prefab/Resort/32-水屋·私人泳池与网床（预设）.prefab	5a62b09338d5e4343af1d385c18fe8d3
+Assets/Resort/Prefabs/LagoonPalace/Material_47 1.asset	Assets/Remove/LegacyPalace/Material/Material_47 1.asset	6a6b81266f2e07f4195ef932845b8ad6
+Assets/Screenshots/storey-color-preview.png	Assets/Remove/Screenshots/storey-color-preview.png	7a2f05c7ccb41a34688d5c76834b0e2a
+Assets/Resort/Resources/Resort/Visuals/28-海上木栈道-data.asset	Assets/Remove/AssetBundles/28-海上木栈道-data.asset	ba00946c311db724b826cd40ce864088
+Assets/Resort/ResortAccessoryGeometry.cs	Assets/Script/ResortAccessoryGeometry.cs	ba8b600ed8ded92468949097a7fdb793
+Assets/Resort/ResortSceneObjects.cs	Assets/Script/ResortSceneObjects.cs	ba6c63dbd6ebe354c97135e7ff91d07f
+Assets/Resort/Resources/Resort/Visuals/30-地板空间.prefab	Assets/Prefab/Resort/30-地板空间.prefab	ba7ed14cc07e58f49840dc3eb5e1d1f6
+Assets/Resort/Resources/Resort/Presets/23-圆形下沉休息区.json	Assets/Data/Presets/23-圆形下沉休息区.json	ca2e5c2fc8c562741af521e98d0ef7e8
+Assets/Resort/Resources/Resort/Visuals/01-私人泳池.prefab	Assets/Prefab/Resort/01-私人泳池.prefab	da813e83cb1ddfe45a3b0772843c92a3
+Assets/Resort/PalaceDetails.cs	Assets/Script/PalaceDetails.cs	da053d53768d13f4db95c504caad90ed
+Assets/Resort/Prefabs/LagoonPalace/Material_102 1.asset	Assets/Remove/LegacyPalace/Material/Material_102 1.asset	daf9270c5fd1ebf48b77faaea9e80e49
+Assets/Resort/Resources/Resort/Visuals/07-餐桌.prefab	Assets/Prefab/Resort/07-餐桌.prefab	dada190e48090dd48bf162d91b8617c6
+Assets/Resort/Resources/Resort/Visuals/01-私人泳池-data.asset	Assets/Remove/AssetBundles/01-私人泳池-data.asset	da2bfba4d2ee0ab4bb74d1546e0ef876
+Assets/Resort/Resources/Resort/Presets/18-八角茅草屋顶.json	Assets/Data/Presets/18-八角茅草屋顶.json	eae7ff6377f411a4b899a2feded6171f
+Assets/Resort/Prefabs/LagoonPalace/Material_58 1.asset	Assets/Remove/LegacyPalace/Material/Material_58 1.asset	eab8c4144888a6f45b7302e5638bd41d
+Assets/TutorialInfo/Layout.wlt	Assets/Remove/Template/TutorialInfo/Layout.wlt	eabc9546105bf4accac1fd62a63e88e6
+Assets/Resort/Prefabs/LagoonPalace/Material_91 1.asset	Assets/Remove/LegacyPalace/Material/Material_91 1.asset	faa0c1562d2f0c64d8518a5283c35381
+Assets/Resort/Editor/CatalogChecks.cs	Assets/Script/Editor/CatalogChecks.cs	fa416973519bfad4ab97ab4d28f15428
+Assets/Resort/ResortAnchorBinding.cs	Assets/Script/ResortAnchorBinding.cs	fae2b0e603f78e743a489e6b57a59d0d
+Assets/Resort/Editor/WalkChecks.cs	Assets/Script/Editor/WalkChecks.cs	fae6911cc66194347ad464db1cfeca3f
+Assets/Resort/ResortCatalog.cs	Assets/Script/ResortCatalog.cs	fad9f1d31e2fff045a833e823ff324b4
+Assets/Resort/YachtConfiguration.cs	Assets/Script/YachtConfiguration.cs	fa7b01b4d1b2b8649a78a9fb329fd1fa
+Assets/Resort/Prefabs/LagoonPalace/Material_60 1.asset	Assets/Remove/LegacyPalace/Material/Material_60 1.asset	1bd1eb5f4ee349a4391bbb28f6c93364
+Assets/Resort/Resources/Resort/Visuals/32-水屋·私人泳池与网床（预设）-data.asset	Assets/Remove/AssetBundles/32-水屋·私人泳池与网床（预设）-data.asset	1b6232d2c3a0f604984878be9a48c746
+Assets/Resort/ThirdParty/Clipper2/Clipper.Engine.cs	Assets/Script/ThirdParty/Clipper2/Clipper.Engine.cs	1bd99cadfa939da49b163d0cb6103a28
+Assets/Resort/LagoonPalace.cs	Assets/Script/LagoonPalace.cs	1b2d698888beb3440972cc8a65426bda
+Assets/Resort/Resources/Resort/Visuals/05-双人床.prefab	Assets/Prefab/Resort/05-双人床.prefab	1b5e27577fae36d4c8988056ae1aada9
+Assets/Screenshots/wall-storey-preview.png	Assets/Remove/Screenshots/wall-storey-preview.png	2ba17970262ca444ba3d9e91b2ebd5c2
+Assets/Resort/Prefabs/LagoonPalace/Material_48 1.asset	Assets/Remove/LegacyPalace/Material/Material_48 1.asset	3b0ad2473ea2561498a972c8fbcbb764
+Assets/Resort/Prefabs/LagoonPalace/Material_33 1.asset	Assets/Remove/LegacyPalace/Material/Material_33 1.asset	5ba1b8d429c6d4a479bf8c95e9af7e9f
+Assets/Resort/Prefabs/LagoonPalace/Material_87 1.asset	Assets/Remove/LegacyPalace/Material/Material_87 1.asset	6b79f947dd6b2734a94887736fff6164
+Assets/Resort/ResortContentLoading.cs	Assets/Script/ResortContentLoading.cs	6b89dbe9abec8754287460134e52592f
+Assets/Resort/ResortBuiltInRoofs.cs	Assets/Script/ResortBuiltInRoofs.cs	7bdc3c93674eec54a90c130a63e38158
+Assets/Resort/Prefabs/LagoonPalace/Material_100 1.asset	Assets/Remove/LegacyPalace/Material/Material_100 1.asset	8b15806690b46e543bde55be31336ce7
+Assets/Resort/ResortDemoSpacing.cs	Assets/Script/ResortDemoSpacing.cs	9bdb13252f5cfb44ead5d2a790a3a518
+Assets/Resort/Prefabs/LagoonPalace/Material_56 1.asset	Assets/Remove/LegacyPalace/Material/Material_56 1.asset	9b2fa73ec093c3341a0e38780a833106
+Assets/Resort/NegativeSpace.md	Assets/Documentation/NegativeSpace.md	ab913acd23b3b7d4e9f655307c214035
+Assets/Resort/Prefabs/LagoonPalace/Mesh_118 1.asset	Assets/Remove/LegacyPalace/Mesh/Mesh_118 1.asset	abdcd32a5e765054a85601a7a218e7d7
+Assets/Screenshots/palace-interior.png	Assets/Remove/Screenshots/palace-interior.png	cba1cf61a2644b44a9c46fb4b6bd5e10
+Assets/Resort/Resources/Resort/Visuals/03-悬空网床-data.asset	Assets/Remove/AssetBundles/03-悬空网床-data.asset	cbe1a004864c05747819a2adbaffa222
+Assets/Resort/Prefabs/LagoonPalace/Material_77 1.asset	Assets/Remove/LegacyPalace/Material/Material_77 1.asset	db22f20fc06d16642963537c7af45137
+Assets/Screenshots/item-placement-preview.png	Assets/Remove/Screenshots/item-placement-preview.png	db83bb16a9e4c4a47a8909f6790a706b
+Assets/Resort/Resources/Resort/Visuals/06-沙发.prefab	Assets/Prefab/Resort/06-沙发.prefab	db0b7310204b044418a900f8581ce63e
+Assets/Resort/ResortEntrance.cs	Assets/Script/ResortEntrance.cs	dbad99f01a2a48a4693c2bce462f7648
+Assets/Resort/Prefabs/LagoonPalace/Material_22 1.asset	Assets/Remove/LegacyPalace/Material/Material_22 1.asset	eb53e2da23023d946ae3bb7009625ea1
+Assets/Resort/Resources/Resort/YachtAssets/游艇码头.prefab	Assets/Prefab/Yacht/游艇码头.prefab	eb73ff124247b88408f8029ba04d8590
+Assets/Resort/ResortAutoDoor.cs	Assets/Script/ResortAutoDoor.cs	ebbb59cf4581d4c46a14647a4ebcc51f
+Assets/Resort/Editor/FootprintChecks.cs	Assets/Script/Editor/FootprintChecks.cs	fb60f29c3f963fe4899243c32e6a5150
+Assets/Resort/Resources/Resort/Visuals/17-双翼海景行宫（预设）.prefab	Assets/Prefab/Resort/17-双翼海景行宫（预设）.prefab	fb4713348fc88f34fac7797adf43465a
+Assets/Resort/Prefabs/LagoonPalace/Mesh_121 1.asset	Assets/Remove/LegacyPalace/Mesh/Mesh_121 1.asset	fba8409662f97044eb7464984192276c
+Assets/Resort/WorldTextDepth.shader	Assets/Shader/WorldTextDepth.shader	fb5c712a21fe721479d8d241e4a8b7ed
+Assets/Screenshots/window-interior.png	Assets/Remove/Screenshots/window-interior.png	fb4e1995664ee0b46bc698c9c6240600
+Assets/Resort/Resources/Resort/Routes/OffshoreLoop.json	Assets/Data/Routes/OffshoreLoop.json	0cc7b1746c4a80e4a90c1fe46ef8a96c
+Assets/Resort/Resources/Resort/YachtAssets/Material_0.asset	Assets/Material/Yacht/Material_0.mat	0cceecb631dac0c429e0863ac74d2daa
+Assets/Resort/Prefabs/LagoonPalace/Material_61 1.asset	Assets/Remove/LegacyPalace/Material/Material_61 1.asset	1c6150867e86bd545acd414c1e59aa74
+Assets/Resort/Editor/ContentAssetChecks.cs	Assets/Script/Editor/ContentAssetChecks.cs	1c65520a162e70e4bb76a6fbc44df273
+Assets/Resort/Resources/Resort/Visuals/26-弧形露台.prefab	Assets/Prefab/Resort/26-弧形露台.prefab	1caaec9e555c56842829a4be9ba1f880
+Assets/Resort/Prefabs/LagoonPalace/Material_78 1.asset	Assets/Remove/LegacyPalace/Material/Material_78 1.asset	2c193142988fd174a908cc3c5f6be22a
+Assets/Resort/Editor/PalacePresetTools.cs	Assets/Script/Editor/PalacePresetTools.cs	3ca117cafa4659f4e8be27aeef6e238d
+Assets/Resort/ResortYachtEditor.cs	Assets/Script/ResortYachtEditor.cs	3c9309e2af5f5b748b49ddf2e33f97ff
+Assets/Resort/ResortItemCatalog.cs	Assets/Script/ResortItemCatalog.cs	3cb47a8aeb519fe4ca956c5fb3dd14c6
+Assets/Resort/Prefabs/LagoonPalace/Material_70 1.asset	Assets/Remove/LegacyPalace/Material/Material_70 1.asset	3c1b50bfffa58ff469e8c29cf5cbbb21
+Assets/Resort/Prefabs/LagoonPalace/Material_99 1.asset	Assets/Remove/LegacyPalace/Material/Material_99 1.asset	4c62c405bbdaab44299f2443ee2a84e9
+Assets/Resort/Resources/Resort/Presets/04-木栈道.json	Assets/Data/Presets/04-木栈道.json	4c9bf0b9d0ae2d74eb212fc15be9e7a7
+Assets/Resort/Resources/Resort/Visuals/29-自动开关木门.prefab	Assets/Prefab/Resort/29-自动开关木门.prefab	5c321df2f863a3649aec7f421c565419
+Assets/Resort/Prefabs/LagoonPalace/Material_95 1.asset	Assets/Remove/LegacyPalace/Material/Material_95 1.asset	5c9e3d8373193c04283e9750491b8ba5
+Assets/Resort/Prefabs/LagoonPalace/Material_20 1.asset	Assets/Remove/LegacyPalace/Material/Material_20 1.asset	5c9e5fdc0ad6f1c4d9a1f9ab305df4d0
+Assets/Resort/Prefabs/LagoonPalace/Material_5 1.asset	Assets/Remove/LegacyPalace/Material/Material_5 1.asset	6c478fca3f94d0b4481a024339a22f6a
+Assets/Resort/ThirdParty/Clipper2/Clipper.Offset.cs	Assets/Script/ThirdParty/Clipper2/Clipper.Offset.cs	7c0160ba03de7194180d7e7f6f8ced38
+Assets/Resort/ResortSceneData.cs	Assets/Script/ResortSceneData.cs	9c1423f572cf1c547a71f3eebfa37fe1
+Assets/Resort/Prefabs/LagoonPalace/Material_82 1.asset	Assets/Remove/LegacyPalace/Material/Material_82 1.asset	9c46f8aeee631b7409b18e4f4af6e2ca
+Assets/Resort/LayerGeometryOffset.cs	Assets/Script/LayerGeometryOffset.cs	bce302709f7fe2c40af8c92eee307328
+Assets/Resort/Resources/Resort/Presets/28-海上木栈道.json	Assets/Data/Presets/28-海上木栈道.json	bcd69a0e59c4ec94ab06be2f1aafaa36
+Assets/Resort/ThirdParty/Clipper2/Clipper.cs	Assets/Script/ThirdParty/Clipper2/Clipper.cs	bc0cd6d56fce42f49b568f107a6ad0c2
+Assets/Resort/ResortBezierGizmos.cs	Assets/Script/ResortBezierGizmos.cs	cc56e2ff2e97f6540a2946151f3d85b0
+Assets/Resort/Resources/Resort/Presets/13-房间体块.json	Assets/Data/Presets/13-房间体块.json	dc214297a7dd6864c8890b328c1644c7
+Assets/Screenshots/modular-exterior.png	Assets/Remove/Screenshots/modular-exterior.png	dc79e5227a285144cb02844d554fcb3a
+Assets/Resort/Prefabs/LagoonPalace/Material_12 1.asset	Assets/Remove/LegacyPalace/Material/Material_12 1.asset	dc5d9b08c51efd54cb4b63ef4d71aaf2
+Assets/Resort/ResortWalkLook.cs	Assets/Script/ResortWalkLook.cs	ecc841eafca87f94ea2dd3dd193d8aae
+Assets/TutorialInfo/Scripts/Readme.cs	Assets/Remove/Template/TutorialInfo/Scripts/Readme.cs	fcf7219bab7fe46a1ad266029b2fee19
+Assets/Resort/Prefabs/LagoonPalace/Material_37 1.asset	Assets/Remove/LegacyPalace/Material/Material_37 1.asset	fc4c8b93ee67555409f11612a6394b2c
+Assets/Resort/Prefabs/LagoonPalace/Material_19 1.asset	Assets/Remove/LegacyPalace/Material/Material_19 1.asset	fcbc0fe9387fac6489aa6b6ab5589339
+Assets/Screenshots/resort.png	Assets/Remove/Screenshots/resort.png	0da3431217950ca4abc7cbbff64c9e56
+Assets/Resort/ResortContentLibrary.cs	Assets/Script/ResortContentLibrary.cs	1de16e0d92674924d8b3fc8d13827c91
+Assets/Screenshots/net-negative-space.png	Assets/Remove/Screenshots/net-negative-space.png	1d87ff1fc0af18944a636b2b59115b18
+Assets/Resort/Editor/RoofLayerChecks.cs	Assets/Script/Editor/RoofLayerChecks.cs	3d201d34ecf1beb4abf83f8f7d2ba359
+Assets/Resort/Resources/Resort/Visuals/04-木栈道-data.asset	Assets/Remove/AssetBundles/04-木栈道-data.asset	4d9703fe961ee334ea71d1c59e216c95
+Assets/Resort/Resources/Resort/Visuals/15-圆锥屋顶-data.asset	Assets/Remove/AssetBundles/15-圆锥屋顶-data.asset	5d019e683447c7549b9aa5df7b625d95
+Assets/Resort/Prefabs/LagoonPalace/Material_96 1.asset	Assets/Remove/LegacyPalace/Material/Material_96 1.asset	5d73e3e33d30f6a489508c0626c725f6
+Assets/Resort/Resources/Resort/Visuals/11-室内绿植.prefab	Assets/Prefab/Resort/11-室内绿植.prefab	6d8431f57405aaa4791bf3e36d784339
+Assets/Resort/WorldTextDepth.cs	Assets/Script/WorldTextDepth.cs	7d63e3dbee31cda49a7ba2fd275290d3
+Assets/Resort/Prefabs/LagoonPalace/Material_59 1.asset	Assets/Remove/LegacyPalace/Material/Material_59 1.asset	9d644d221bbba924796f9d3f23a7e5ac
+Assets/Resort/Prefabs/LagoonPalace/Material_105 1.asset	Assets/Remove/LegacyPalace/Material/Material_105 1.asset	ad709c44cf2ee66458987c5151edbe27
+Assets/Screenshots/roof-layer.png	Assets/Remove/Screenshots/roof-layer.png	bd971e7c8eef82046a5c68b734ce1376
+Assets/Resort/Resources/Resort/Visuals/22-弧形泳池.prefab	Assets/Prefab/Resort/22-弧形泳池.prefab	bd58fac1035d5a44da870349cf06787a
+Assets/Resort/Prefabs/LagoonPalace/Material_16 1.asset	Assets/Remove/LegacyPalace/Material/Material_16 1.asset	bdd8f8d87308f17469cddf96f34f4f0f
+Assets/Resort/Resources/Resort/Visuals/20-落地排窗-data.asset	Assets/Remove/AssetBundles/20-落地排窗-data.asset	bdcac6349d2974949a991e222c269537
+Assets/Resort/Resources/Resort/Presets/05-双人床.json	Assets/Data/Presets/05-双人床.json	cdaf0b8c6aa999b48bc8d56bb470697d
+Assets/Resort/Prefabs/LagoonPalace/Material_71 1.asset	Assets/Remove/LegacyPalace/Material/Material_71 1.asset	dda4345adad0f3a4f83d77ea5ff11050
+Assets/Screenshots/interior.png	Assets/Remove/Screenshots/interior.png	ddda09d6486871e48be41c28be400c92
+Assets/Resort/Prefabs/LagoonPalace/Mesh_113 1.asset	Assets/Remove/LegacyPalace/Mesh/Mesh_113 1.asset	ddef1bcd41c24ce44b0b7e0f1a003405
+Assets/Resort/Resources/Resort/Visuals/07-餐桌-data.asset	Assets/Remove/AssetBundles/07-餐桌-data.asset	ed0e61b0744d5af48b95797ee2ec2e75
+Assets/Resort/Prefabs/LagoonPalace/Material_80 1.asset	Assets/Remove/LegacyPalace/Material/Material_80 1.asset	fda8cf3f4ed5f5e4fa481782b86d230f
+Assets/Resort/Prefabs/LagoonPalace/Material_26 1.asset	Assets/Remove/LegacyPalace/Material/Material_26 1.asset	fd49ae0f809fa1744be44e2e8525d19b
+Assets/Resort/Prefabs/LagoonPalace/Material_104 1.asset	Assets/Remove/LegacyPalace/Material/Material_104 1.asset	0e63026075979b348bac137bf75833ad
+Assets/Resort/RoofGeometrySpec.cs	Assets/Script/RoofGeometrySpec.cs	0edf04d01a5df944e9de598b5a56efd6
+Assets/Resort/Resources/Resort/YachtConfiguration.asset	Assets/Resources/Resort/YachtConfiguration.asset	4ec276cb227c5f547bfcabe1eeacaf60
+Assets/Resort/Resources/Resort/Visuals/23-圆形下沉休息区.prefab	Assets/Prefab/Resort/23-圆形下沉休息区.prefab	4e469269395061d488619c8168e93ab9
+Assets/Resort/Resources/Resort/Visuals/18-八角茅草屋顶-data.asset	Assets/Remove/AssetBundles/18-八角茅草屋顶-data.asset	4e6b563c6661106478ed8e7915f08b58
+Assets/Resort/Resources/Resort/Presets/09-椰子树.json	Assets/Data/Presets/09-椰子树.json	5e09290fc3751334b8c4a6df083e3946
+Assets/Resort/PlacementGhost.shader	Assets/Shader/PlacementGhost.shader	6e192fb07e08062499dc51898d5deac7
+Assets/Resort/Prefabs/LagoonPalace/LagoonPalace.prefab	Assets/Remove/LegacyPalace/Prefab/LagoonPalace.prefab	6e89544b1de3e9346bf3ec3618880e0d
+Assets/Resort/Resources/Resort/Visuals/05-双人床-data.asset	Assets/Remove/AssetBundles/05-双人床-data.asset	6eba79d7da4ee914fb8606ae9a2febda
+Assets/Resort/Editor/HierarchyChecks.cs	Assets/Script/Editor/HierarchyChecks.cs	8e0215274cb279d4eb1c7b83522fbfb6
+Assets/Screenshots/palace-exterior.png	Assets/Remove/Screenshots/palace-exterior.png	8e5990fb5338b6642b4ba3bd3f1816d0
+Assets/Resort/WaterVillaLayout.cs	Assets/Script/WaterVillaLayout.cs	8eab914dcd8b01f48b70c9da5f75d3b0
+Assets/Resort/Resources/Resort/Visuals/24-海景凉亭-data.asset	Assets/Remove/AssetBundles/24-海景凉亭-data.asset	8e0fe707272e9b245a61c4ed8c77e4ae
+Assets/Resort/ResortBuilding.cs	Assets/Script/ResortBuilding.cs	ae353025a8ec8f0428bae0b086af1a8f
+Assets/Resort/Prefabs/LagoonPalace/Material_3 1.asset	Assets/Remove/LegacyPalace/Material/Material_3 1.asset	ae9e5731aeb641e4f8e70db3e43c26e0
+Assets/Resort/NegativeSpaceProfile.cs	Assets/Script/NegativeSpaceProfile.cs	de4bd586e7998004791f86cd4fc7e18f
+Assets/Resort/Prefabs/LagoonPalace/Material_6 1.asset	Assets/Remove/LegacyPalace/Material/Material_6 1.asset	fe60fc8e2edb15c45bc88abb42387512
+Assets/Resort/ResortMarina.cs	Assets/Script/ResortMarina.cs	0f5f1cca34b754c40a521e2083ea7a59
+Assets/Resort/Resources/Resort/YachtAssets/Mesh_6.asset	Assets/Mesh/Yacht/Mesh_6.asset	1fe9d96d85ed9144d9f0361a4a9972d6
+Assets/Resort/Resources/Resort/Visuals/02-海上滑梯.prefab	Assets/Prefab/Resort/02-海上滑梯.prefab	2f69780b4b07f16418ac75687d85428f
+Assets/Resort/Editor/BuiltInRoofChecks.cs	Assets/Script/Editor/BuiltInRoofChecks.cs	2fabdeb0389028845bed0a38e3ee0a29
+Assets/Resort/ResortBezierEditor.cs	Assets/Script/ResortBezierEditor.cs	4f30f35dc4b0f824593b52629a89c5aa
+Assets/Screenshots/resort-current.png	Assets/Remove/Screenshots/resort-current.png	4f2c4635a68ab3e4daf0ccf59c0cf53c
+Assets/Resort/Resources/Resort/Visuals/10-遮阳伞.prefab	Assets/Prefab/Resort/10-遮阳伞.prefab	4f1f5e54f415ffd458945970a9f5d8c1
+Assets/Resort/Prefabs/LagoonPalace/Material_54 1.asset	Assets/Remove/LegacyPalace/Material/Material_54 1.asset	5f95909eeb97bcd4ebeb685fc7ec1260
+Assets/Resort/Resources/Resort/Presets/31-房屋入口.json	Assets/Data/Presets/31-房屋入口.json	5f9ef7f84306b3745bea4f95cc8c1d48
+Assets/Resort/Lagoon.shader	Assets/Shader/Lagoon.shader	7fc4abbc3a5afb8429ffab496eef4d48
+Assets/Resort/Resources/Resort/YachtAssets/Material_2.asset	Assets/Material/Yacht/Material_2.mat	7fa8f977344196e40b16b1b904240949
+Assets/Resort/Resources/Resort/YachtAssets/Material_4.asset	Assets/Material/Yacht/Material_4.mat	af3617f40e62cda4ca4de96e212bf080
+Assets/Resort/Prefabs/LagoonPalace/Material_93 1.asset	Assets/Remove/LegacyPalace/Material/Material_93 1.asset	af79078c5ea942d458f145b89fce4b9b
+Assets/Resort/Prefabs/LagoonPalace/Material_7 1.asset	Assets/Remove/LegacyPalace/Material/Material_7 1.asset	bfb03a268a2355d4688d549678bf5c80
+Assets/Resort/Resources/Resort/Visuals/09-椰子树-data.asset	Assets/Remove/AssetBundles/09-椰子树-data.asset	bfa490937bab3f84683cac79d4fdd139
+Assets/Resort/Prefabs/LagoonPalace/Material_0 1.asset	Assets/Remove/LegacyPalace/Material/Material_0 1.asset	cf4c5314c9354ea4ca7f9a07885f8b24
+Assets/Resort/Prefabs/LagoonPalace/ThatchTexture_11 1.asset	Assets/Remove/LegacyPalace/Texture/ThatchTexture_11 1.asset	eff398b7ef12065448807b806f864439
+Assets/Resort/ResortFloorSpace.cs	Assets/Script/ResortFloorSpace.cs	ef44eee9f327d4148bb0da1a9a93f3a0
+Assets/Resort/Prefabs/LagoonPalace/Material_35 1.asset	Assets/Remove/LegacyPalace/Material/Material_35 1.asset	ef8b6455804df6542b0b1f57b23981ea
+Assets/Screenshots/walk-in-first-person.png	Assets/Remove/Screenshots/walk-in-first-person.png	ffcafc5bfa3b08a4497b426cd8b469fa
+Assets/Resort/ThirdParty/Clipper2/LICENSE.txt	Assets/Script/ThirdParty/Clipper2/LICENSE.txt	d3715b51c1d793b429a701b3da5473fe
+Assets/Resort/ThirdParty/Clipper2/SOURCE.txt	Assets/Script/ThirdParty/Clipper2/SOURCE.txt	d866ffafbc1b8a54aa922d34e7530391

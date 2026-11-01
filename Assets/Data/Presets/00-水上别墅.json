@@ -1,0 +1,138 @@
+{
+  "id": 0,
+  "name": "水上别墅",
+  "symbol": "屋",
+  "section": 0,
+  "features": 0,
+  "openingWidth": 0,
+  "openingHeight": 0,
+  "template": {
+    "uid": "",
+    "owner": "",
+    "preset": "",
+    "contentsDetached": false,
+    "roofsDetached": false,
+    "roofLayered": false,
+    "roofShape": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "roofCorners": 8,
+    "storey": 0,
+    "baseStorey": 1,
+    "storeys": [
+      {
+        "id": 1,
+        "height": 0.25999999046325684
+      }
+    ],
+    "floorOverrides": [],
+    "structures": [
+      {
+        "storey": 1,
+        "outdoor": true,
+        "offset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scaleX": 1,
+        "scaleZ": 1
+      }
+    ],
+    "planarScale": {
+      "x": 1,
+      "y": 1
+    },
+    "area": 0,
+    "kind": 0,
+    "routeLeg": 1,
+    "sailing": false,
+    "position": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "rotation": 0,
+    "bezierKeys": [],
+    "anchorsFromEnd": false,
+    "anchorPhase": 0.5,
+    "demoEntranceConnected": false,
+    "branchParent": "",
+    "branchEndEntrance": "",
+    "branchSegment": 0,
+    "branchSide": 0,
+    "branchT": 0,
+    "pathWidth": 3,
+    "entranceInitialized": false,
+    "baseFloorOffset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "roofLayerOffset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "boardwalkLength": 0,
+    "scale": 1,
+    "windows": [
+      {
+        "anchored": true,
+        "panoramic": false,
+        "door": true,
+        "defaultEntranceDoor": true,
+        "anchor": {
+          "x": 3,
+          "y": 1.4600000381469727,
+          "z": 0
+        },
+        "wall": 304001,
+        "x": 0,
+        "y": 0,
+        "width": 1.2999999523162842,
+        "height": 2.4000000953674316
+      }
+    ],
+    "blocks": [
+      {
+        "uid": "",
+        "storey": 1,
+        "origin": {
+          "x": 0,
+          "y": 0.25999999046325684,
+          "z": 0
+        },
+        "size": {
+          "x": 6,
+          "y": 3.299999952316284,
+          "z": 5.199999809265137
+        }
+      }
+    ]
+  },
+  "composition": {
+    "version": 0,
+    "yachtRoute": {
+      "points": [],
+      "speed": 6
+    },
+    "items": [],
+    "hotbar": [],
+    "hotbarSlot": 0
+  },
+  "entrancePosition": {
+    "x": 5.699999809265137,
+    "y": 0.23499999940395355,
+    "z": 0
+  },
+  "entranceRotation": -90,
+  "sortOrder": 0,
+  "replacements": [
+    0
+  ],
+  "walkAllowed": false,
+  "rootVisualId": 0
+}
