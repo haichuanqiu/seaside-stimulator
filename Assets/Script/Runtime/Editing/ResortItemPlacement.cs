@@ -23,7 +23,7 @@ public partial class ResortEditor {
   foreach(var f in p.go.GetComponentsInChildren<MeshFilter>()){if(!f.sharedMesh||f.sharedMesh.vertexCount==0)continue;foreach(var v in f.sharedMesh.vertices){var point=f.transform.TransformPoint(v);if(!foundBounds){bounds=new Bounds(point,Vector3.zero);foundBounds=true;}else bounds.Encapsulate(point);}}
   if(foundBounds)bottom=bounds.min.y;
   // The anchor is the item's center in X/Z, and its actual lowest mesh point in Y.
-  var origin=new Vector3(p.go.transform.position.x,bottom+.002f,p.go.transform.position.z);var hits=Physics.RaycastAll(origin,Vector3.down,1000);System.Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
+  var origin=new Vector3(p.go.transform.position.x,bottom+.002f,p.go.transform.position.z);var hits=Physics.RaycastAll(origin,Vector3.down,1000,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);System.Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
   foreach(var hit in hits){if(hit.transform.IsChildOf(p.go.transform)||hit.normal.y<.5f||hit.transform.GetComponentInParent<PlacementPreview>())continue;var renderer=hit.transform.GetComponent<Renderer>();if(renderer&&!renderer.enabled)continue;
    Remember();p.data.position+=Vector3.up*(hit.point.y-bottom);p.go.transform.position=p.data.position;var house=FloorOwner(p);if(house!=null){p.data.owner=house.data.uid;p.data.storey=IsRoof(p.data.kind)?RoofStoreyId:ClosestStorey(house,house.go.transform.InverseTransformPoint(hit.point).y);}InitializeFloors(p);NavigateToPlacedItem(p);message="已吸附到下方最近平面，并更新所属楼层";return true;
   }

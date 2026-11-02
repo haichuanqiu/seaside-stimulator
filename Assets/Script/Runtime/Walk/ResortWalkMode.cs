@@ -4,9 +4,11 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 namespace Seaside {
 public partial class ResortEditor {
- bool walkMode,walkInventory,walkPaused,walkEmptyHand;GameObject walkBody;CharacterController walkController;
+ bool walkMode,walkInventory,walkPaused,walkEmptyHand,walkSwimming;GameObject walkBody;CharacterController walkController;
  float walkYaw,walkPitch,walkVertical,walkIgnoreInputUntil;Vector3 walkHome;
+ float walkSwimMotion,walkCameraBob,walkCameraBobVelocity,walkCameraRoll,walkCameraRollVelocity;
  const float WalkEye=1.6f,WalkHeight=1.75f,WalkReach=6f,WalkDeleteDuration=1.1f;
+ const float WalkWaterSurface=-.05f,WalkSwimHeight=-1.25f,WalkSwimSpeed=2.45f,WalkSwimVerticalSpeed=1.65f;
  int[] walkHotbar=new int[9];int walkSlot,walkInventoryCategory=(int)CatalogSection.Furniture;Vector2 walkInventoryScroll;
  class WalkReturn {public string room,selected;public int level;public bool interior,preview;public SelectionDepth depth;public Vector3 target;public float yaw,pitch,distance,fov;}
  [NonSerialized] WalkReturn walkReturn;
@@ -16,7 +18,7 @@ public partial class ResortEditor {
   walkReturn=new WalkReturn{room=room?CurrentHouse()?.data.uid:null,selected=selected?.data.uid,level=activeLevel,interior=interior,preview=floorPreview,depth=selectionDepth,target=target,yaw=yaw,pitch=pitch,distance=distance,fov=cam.fieldOfView};
   Cancel();pendingOrbit=Vector2.zero;pendingZoom=0;selected=null;room=scope.go;interior=false;floorPreview=false;RefreshCutaway();RefreshFloorVisuals();NegativeSpaceSystem.Refresh();Physics.SyncTransforms();
   walkBody=new GameObject("Walk In · 玩家");walkBody.layer=2;walkController=walkBody.AddComponent<CharacterController>();walkController.enabled=false;walkController.height=WalkHeight;walkController.radius=.28f;walkController.center=Vector3.up*(WalkHeight/2);walkController.skinWidth=.025f;walkController.stepOffset=.34f;walkController.slopeLimit=50;
-  walkMode=true;EnableWalkMouseEvents();walkInventory=false;walkPaused=false;walkSlot=0;walkEmptyHand=true;walkHotbar[0]=-1;walkYaw=scope.go.transform.eulerAngles.y;walkRotation=walkYaw;walkPitch=10;walkVertical=0;walkHome=FindWalkSpawn(scope);walkBody.transform.position=walkHome;walkController.enabled=true;cam.fieldOfView=ResortContentLibrary.Current.Scene.settings.walkFieldOfView;cam.nearClipPlane=ResortContentLibrary.Current.Scene.settings.walkNearClip;walkIgnoreInputUntil=Time.unscaledTime+.25f;ResetWalkDeletion();SetWalkCursor();UpdateWalkCamera();message="Walk In：右键放置 · 左键长按拆除 · E 物品栏 · Esc 菜单";return true;
+  walkMode=true;EnableWalkMouseEvents();walkInventory=false;walkPaused=false;walkSwimming=false;walkSwimMotion=walkCameraBob=walkCameraBobVelocity=walkCameraRoll=walkCameraRollVelocity=0;walkSlot=0;walkEmptyHand=true;walkHotbar[0]=-1;walkYaw=scope.go.transform.eulerAngles.y;walkRotation=walkYaw;walkPitch=10;walkVertical=0;walkHome=FindWalkSpawn(scope);walkBody.transform.position=walkHome;walkController.enabled=true;cam.fieldOfView=ResortContentLibrary.Current.Scene.settings.walkFieldOfView;cam.nearClipPlane=ResortContentLibrary.Current.Scene.settings.walkNearClip;walkIgnoreInputUntil=Time.unscaledTime+.25f;ResetWalkDeletion();SetWalkCursor();UpdateWalkCamera();message="Walk In：走进海里可游泳 · E 物品栏 · Esc 菜单";return true;
  }
  Vector3 FindWalkSpawn(Placed scope){
   var candidates=new List<Vector3>();float localFloor=.26f;var layers=ActualLayers(scope.data);if(layers.Count>0)localFloor=layers[Mathf.Clamp(activeLevel,0,layers.Count-1)].height;
@@ -35,8 +37,23 @@ public partial class ResortEditor {
   if(walkReturn!=null){cam.fieldOfView=walkReturn.fov;room=FindItem(walkReturn.room)?.go;activeLevel=walkReturn.level;interior=walkReturn.interior&&room;floorPreview=walkReturn.preview;selectionDepth=room?walkReturn.depth:SelectionDepth.World;selected=FindItem(walkReturn.selected);selectedFloor=null;selectedWindow=null;selectedBlock=null;target=walkReturn.target;yaw=walkReturn.yaw;pitch=walkReturn.pitch;distance=walkReturn.distance;}
   cameraReady=false;UpdateCamera();message="已返回编辑模式 · 漫游中的摆放与拆除已保留";
  }
- void StopWalkResources(){yachtRespawn=false;yachtHelmDwell=0;yachtHelmArmed=true;ResortAutoDoor.SetViewer(null);StopWalkSlide();boardwalkDown=boardwalkUp=false;DisableWalkMouseEvents();if(walkGhost){Destroy(walkGhost);walkGhost=null;}if(walkBody){walkBody.SetActive(false);Destroy(walkBody);walkBody=null;}if(walkGhostMaterial){Destroy(walkGhostMaterial);walkGhostMaterial=null;}ResetWalkDeletion();}
- void UpdateWalkCamera(){if(!walkBody)return;ResortAutoDoor.SetViewer(walkBody.transform);walkBody.transform.rotation=Quaternion.Euler(0,walkYaw,0);cam.transform.SetPositionAndRotation(walkBody.transform.position+Vector3.up*WalkEye,Quaternion.Euler(walkPitch,walkYaw,0));}
+ void StopWalkResources(){walkSwimming=false;yachtRespawn=false;yachtHelmDwell=0;yachtHelmArmed=true;WaterPropFloat.SetViewer(null);ResortAutoDoor.SetViewer(null);StopWalkSlide();boardwalkDown=boardwalkUp=false;DisableWalkMouseEvents();if(walkGhost){Destroy(walkGhost);walkGhost=null;}if(walkBody){walkBody.SetActive(false);Destroy(walkBody);walkBody=null;}if(walkGhostMaterial){Destroy(walkGhostMaterial);walkGhostMaterial=null;}ResetWalkDeletion();}
+ void UpdateWalkCamera(){
+  if(!walkBody)return;ResortAutoDoor.SetViewer(walkBody.transform);walkBody.transform.rotation=Quaternion.Euler(0,walkYaw,0);
+  float bobTarget=0,rollTarget=0,pitchBob=0,sideBob=0;
+  if(walkSwimming){
+   float t=Time.time;float activity=Mathf.Clamp01(walkSwimMotion);
+   bobTarget=Mathf.Sin(t*1.35f)*.045f+Mathf.Sin(t*.63f+1.2f)*.025f+Mathf.Sin(t*3.8f)*.028f*activity;
+   var waterNormal=OceanWaves.Normal(walkBody.transform.position,t);float waveRoll=-Mathf.Atan2(waterNormal.x,waterNormal.y)*Mathf.Rad2Deg;
+   rollTarget=waveRoll*.32f+Mathf.Sin(t*.82f)*.7f+Mathf.Sin(t*3.1f)*1.05f*activity;
+   pitchBob=Mathf.Cos(t*.71f)*.45f+Mathf.Sin(t*3.8f+1.4f)*.65f*activity;
+   sideBob=Mathf.Sin(t*3.1f+2.1f)*.018f*activity;
+  }
+  walkCameraBob=Mathf.SmoothDamp(walkCameraBob,bobTarget,ref walkCameraBobVelocity,walkSwimming?.22f:.12f);
+  walkCameraRoll=Mathf.SmoothDampAngle(walkCameraRoll,rollTarget,ref walkCameraRollVelocity,walkSwimming?.3f:.12f);
+  var rotation=Quaternion.Euler(walkPitch+pitchBob,walkYaw,walkCameraRoll);var position=walkBody.transform.position+Vector3.up*(WalkEye+walkCameraBob)+rotation*Vector3.right*sideBob;
+  cam.transform.SetPositionAndRotation(position,rotation);
+ }
  void SetWalkInventory(bool open){walkInventory=open;walkPaused=false;walkGuiLook=Vector2.zero;walkRawLook=Vector2.zero;ResetWalkDeletion();walkIgnoreInputUntil=Time.unscaledTime+.2f;SetWalkCursor();if(walkGhost)walkGhost.SetActive(false);}
  void SelectWalkSlot(int slot){boardwalkDown=boardwalkUp=false;walkSlot=(slot+9)%9;walkEmptyHand=walkSlot==0;walkGhostKind=-1;ResetWalkDeletion();}
  void AssignWalkSlot(int kind){if(walkSlot==0){message="第一格固定为空手，请选择 2–9 格";return;}if(!WalkAllowedKind(kind))return;walkHotbar[walkSlot]=kind;walkEmptyHand=false;walkGhostKind=-1;message="已放入快捷栏 "+(walkSlot+1)+"："+ResortGeometry.Names[kind];}
@@ -47,6 +64,19 @@ public partial class ResortEditor {
   Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
   foreach(var hit in hits){if(hit.normal.y<.5f||hit.collider.GetComponentInParent<PlacementPreview>()||hit.transform.IsChildOf(walkBody.transform))continue;var support=WalkPlaced(hit.transform);return support!=null&&support.data.kind==3?7.1f:6.3f;}
   return 6.3f;
+ }
+ void MoveWalk(Vector3 input,bool run,bool rise,bool dive,float dt){
+  float localSurface=PoolWater.Surface(walkBody.transform.position,out float poolSurface)?poolSurface:OceanWaves.Height(walkBody.transform.position,Time.time);bool inWater=walkBody.transform.position.y<localSurface-.12f;
+  if(inWater){
+   if(!walkSwimming){walkSwimming=true;walkVertical=0;message="正在游泳 · Space 上浮 · Ctrl 下潜";}
+   walkSwimMotion=Mathf.MoveTowards(walkSwimMotion,input.magnitude,dt*2.6f);
+   float swimTarget=localSurface+(WalkSwimHeight-WalkWaterSurface);float vertical=rise?WalkSwimVerticalSpeed:dive?-WalkSwimVerticalSpeed:Mathf.Clamp((swimTarget-walkBody.transform.position.y)*2.2f,-1.1f,1.1f);
+   walkController.Move((input*WalkSwimSpeed+Vector3.up*vertical)*dt);
+   return;
+  }
+  walkSwimMotion=Mathf.MoveTowards(walkSwimMotion,0,dt*4);
+  if(walkSwimming){walkSwimming=false;walkVertical=-2;message="已离开水面";}
+  if(walkController.isGrounded){walkVertical=-2;if(rise)walkVertical=WalkJumpSpeed();}walkVertical-=22*dt;walkController.Move((input*(run?5.5f:3.2f)+Vector3.up*walkVertical)*dt);
  }
  void LoadWalkHotbar(Layout layout){if(layout.hotbar!=null&&layout.hotbar.Count==9){for(int i=0;i<9;i++)if(WalkAllowedKind(layout.hotbar[i]))walkHotbar[i]=layout.hotbar[i];walkSlot=Mathf.Clamp(layout.hotbarSlot,0,8);walkHotbar[0]=-1;walkEmptyHand=walkSlot==0;}}
  void UpdateWalk(){
@@ -63,8 +93,8 @@ public partial class ResortEditor {
   ApplyWalkLook(m.delta.ReadValue());
   if(TickWalkSlide(Mathf.Min(Time.deltaTime,.05f),k.fKey.wasPressedThisFrame))return;
   Vector3 input=new Vector3((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),0,(k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));input=Quaternion.Euler(0,walkYaw,0)*Vector3.ClampMagnitude(input,1);float dt=Mathf.Min(Time.deltaTime,.05f);
-  if(walkController.isGrounded){walkVertical=-2;if(k.spaceKey.wasPressedThisFrame)walkVertical=WalkJumpSpeed();}walkVertical-=22*dt;walkController.Move((input*(k.leftShiftKey.isPressed?5.5f:3.2f)+Vector3.up*walkVertical)*dt);
-  RecoverWalkFromWater();TickYachtHelm(dt);
+  MoveWalk(input,k.leftShiftKey.isPressed,k.spaceKey.isPressed,k.leftCtrlKey.isPressed||k.rightCtrlKey.isPressed,dt);
+  TickYachtHelm(dt);
   UpdateWalkCamera();UpdateWalkLocation();UpdateWalkAim();
   if(Time.unscaledTime<walkIgnoreInputUntil)return;
   if(m.middleButton.wasPressedThisFrame&&walkAimItem!=null&&!IsContainer(walkAimItem.data.kind))AssignWalkSlot(walkAimItem.data.kind);

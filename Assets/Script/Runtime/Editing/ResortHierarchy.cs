@@ -33,7 +33,9 @@ public partial class ResortEditor {
  void UndoHierarchy(){if(history.Count==0)return;var location=CurrentEditorLocation();var parent=ParentEditorLocation(location);Cancel();Restore(history.Pop());NavigateToEditorLocation(GraphNode(location.node)==null&&parent!=null?parent:location);message="已撤销";}
  void PickHierarchy(Vector2 point){
   if(PickBezierKey(point))return;ReconcileSceneHierarchy();
-  var hits=Physics.RaycastAll(cam.ScreenPointToRay(point),400);Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
+  var hits=Physics.RaycastAll(cam.ScreenPointToRay(point),400,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
+  float blocker=400;foreach(var hit in hits){var r=hit.transform.GetComponent<Renderer>();if(r&&!r.enabled||hit.transform.GetComponentInParent<PlacementPreview>())continue;blocker=hit.distance;break;}
+  if(WaterPropFloat.TryPick(cam.ScreenPointToRay(point),blocker,out var floatingProp,out _)){var floatingItem=WalkPlaced(floatingProp.transform);if(floatingItem!=null){var floatingNode=SceneEditorSelection(PlacedNode(floatingItem.data.uid));if(floatingNode!=null){NavigateToSceneNode(floatingNode.id);return;}}}
   foreach(var hit in hits){
    foreach(var primitive in primitiveObjects)if(primitive.Value&&hit.transform.IsChildOf(primitive.Value.transform)){NavigateToSceneNode(primitive.Key);return;}
    var renderer=hit.transform.GetComponent<Renderer>();if(renderer&&!renderer.enabled)continue;

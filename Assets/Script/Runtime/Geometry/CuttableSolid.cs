@@ -36,16 +36,17 @@ public class CuttableSolid:MonoBehaviour {
   }
   var clips=new Paths64();var normal=NegativeSpaceSource.Direction(axis);float min=bounds.min[(int)axis],max=bounds.max[(int)axis];
   foreach(var source in sources){
-   if(!source||!source.Eligible||source.transform==transform||transform.IsChildOf(source.transform))continue;
-   var direction=transform.InverseTransformVector(source.transform.TransformVector(NegativeSpaceSource.Direction(source.Axis)));
+   if(!source||!source.Eligible||source.transform==transform||transform.IsChildOf(source.transform)||source.excludedRoot&&transform.IsChildOf(source.excludedRoot))continue;
+   var sourceMatrix=source.SourceMatrix;
+   var direction=transform.InverseTransformVector(sourceMatrix.MultiplyVector(NegativeSpaceSource.Direction(source.Axis)));
    // A single directional source can only cut panels along that direction.
    if(direction.sqrMagnitude<.000001f||Mathf.Abs(Vector3.Dot(direction.normalized,normal))<.9999f)continue;
-   float center=transform.InverseTransformPoint(source.transform.position)[(int)axis];
+   float center=transform.InverseTransformPoint(sourceMatrix.MultiplyPoint3x4(Vector3.zero))[(int)axis];
    float half=Mathf.Abs(direction[(int)axis])*source.ContactDepth/2;
    if(center+half<min-.0001f||center-half>max+.0001f)continue;
    var projected=new Paths64();foreach(var contour in source.Contours){
     if(contour.points.Count<3)continue;var points=new List<Vector2>();
-    foreach(var p in contour.points)points.Add(NegativeSpaceSource.Project(transform.InverseTransformPoint(source.transform.TransformPoint(NegativeSpaceSource.Point(p,0,source.Axis))),axis));
+    foreach(var p in contour.points)points.Add(NegativeSpaceSource.Project(transform.InverseTransformPoint(sourceMatrix.MultiplyPoint3x4(NegativeSpaceSource.Point(p,0,source.Axis))),axis));
     projected.Add(Path(points));
    }
    // Resolve each profile's holes first; different sources then combine by union.

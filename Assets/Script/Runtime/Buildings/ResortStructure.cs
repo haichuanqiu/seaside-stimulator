@@ -12,6 +12,7 @@ public partial class ResortEditor {
   var state=house.data.structures.Find(s=>s.storey==layer&&s.outdoor==outdoor);if(state==null){state=new StoreyStructure{storey=layer,outdoor=outdoor};house.data.structures.Add(state);}return state;
  }
  bool OutdoorItem(Placed item,Placed house){
+  if(ResortItemCatalog.Has(item.data.kind,ItemFeatures.WaterSurface))return true;
   if(item.data.area!=0)return item.data.area==2;
   if(item.data.kind==2||item.data.kind==1||item.data.kind==3||item.data.kind==31||IsRoof(item.data.kind)||item.data.kind==16||item.data.kind==26||item.data.kind==22)return true;
   if(item.data.kind==14)return false;

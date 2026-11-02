@@ -13,6 +13,7 @@ public partial class ResortEditor {
    InitializeFloors(placed);
   }
   EnsureAllHouseEntrances();
+  foreach(var item in objects){BindWaterProp(item);BindPoolSpace(item);BindNegativeTriggers(item);}
   foreach(var placed in objects)if(placed.go&&placed.data.kind==2){EnsureSlideCurve(placed.data);RebuildBezier(placed);}
  }
  void OnDisable(){

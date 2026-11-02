@@ -1,0 +1,96 @@
+{
+    "hierarchyInteraction": "",
+    "id": 39,
+    "sortOrder": 39,
+    "rootVisualId": 39,
+    "name": "海盐蓝泳圈",
+    "symbol": "浮",
+    "section": 5,
+    "features": 80,
+    "openingWidth": 0.0,
+    "openingHeight": 0.0,
+    "template": {
+        "uid": "",
+        "owner": "",
+        "preset": "",
+        "contentsDetached": false,
+        "roofsDetached": false,
+        "roofLayered": false,
+        "roofShape": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+        },
+        "roofCorners": 8,
+        "storey": 0,
+        "baseStorey": 0,
+        "storeys": [],
+        "floorOverrides": [],
+        "structures": [],
+        "planarScale": {
+            "x": 1.0,
+            "y": 1.0
+        },
+        "area": 2,
+        "kind": 39,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+            "x": 0.0,
+            "y": -0.05000000074505806,
+            "z": 0.0
+        },
+        "rotation": 0.0,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0.0,
+        "pathWidth": 3.0,
+        "entranceInitialized": false,
+        "baseFloorOffset": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+        },
+        "roofLayerOffset": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+        },
+        "boardwalkLength": 0.0,
+        "scale": 1.0,
+        "windows": [],
+        "blocks": []
+    },
+    "composition": {
+        "version": 0,
+        "hierarchy": {
+            "nodes": []
+        },
+        "yachtRoute": {
+            "points": [],
+            "speed": 6.0
+        },
+        "items": [],
+        "hotbar": [],
+        "hotbarSlot": 0
+    },
+    "exteriorItemUids": [],
+    "entrancePosition": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "entranceRotation": 0.0,
+    "replacements": [
+        38,
+        39,
+        40
+    ],
+    "walkAllowed": true
+}

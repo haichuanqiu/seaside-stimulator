@@ -27,6 +27,7 @@ public partial class ResortEditor {
    if(!restoringLayout){RegisterHouseEntrance(placed);AlignDefaultHouseDoor(placed);}
   }
   ApplyRoof(root);
+  BindWaterProp(placed);BindPoolSpace(placed);BindNegativeTriggers(placed);
  }
  static GameObject CreatePlacedGeometry(int id,Item saved){
   if(id==2&&saved!=null&&saved.bezierKeys!=null&&saved.bezierKeys.Count>=2)return BezierWaterSlide.Create(saved.bezierKeys,saved.pathWidth);
