@@ -36,9 +36,9 @@ public partial class ResortEditor {
   parentRoomBlock=null;Cancel();houseExteriorView=true;outdoorArea=false;selected=owner;selectionDepth=SelectionDepth.Area;floorPreview=false;interior=false;browseCatalog=false;childrenScroll=Vector2.zero;
   activeLevel=Mathf.Max(0,Layers(owner.data).FindIndex(s=>s.id==owner.data.baseStorey));height=FurnitureHeight;RefreshCutaway();RefreshFloorVisuals();message="房屋室外 · 与各楼层同级";
  }
- void AssignHouseExterior(Placed item,Placed owner){
+ void AssignHouseExterior(Placed item,Placed owner,bool navigate=true){
   ReconcileSceneHierarchy();var node=PlacedNode(item.data.uid);var parent=HouseScopeNode(owner,true);if(node==null||parent==null||owner.data.kind!=0)return;
-  ReparentGraphNode(node.id,parent.id);NavigateToPlacedItem(item);
+  ReparentGraphNode(node.id,parent.id);if(navigate)NavigateToPlacedItem(item);
  }
  void AssignItemStorey(Placed item,Placed owner,int storey){
   ReconcileSceneHierarchy();var node=PlacedNode(item.data.uid);var parent=HouseScopeNode(owner,false,storey);if(node!=null&&parent!=null)ReparentGraphNode(node.id,parent.id);

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Seaside {
 public partial class ResortEditor {
  bool positionEditing,positionHandleRecorded;string positionEditOwner;SelectionDepth positionEditDepth;bool positionEditOutdoor;
- int positionHandle=-1,positionHandleControl;Plane positionHandlePlane;Quaternion positionAxes;Bounds positionStartBounds;Vector3 positionStartHit;Vector2 positionAppliedRatio;
+ int positionHandle=-1,positionHandleControl;Plane positionHandlePlane;Matrix4x4 positionAxes;Bounds positionStartBounds;Vector3 positionStartHit;Vector2 positionAppliedRatio;
  bool PositionGroup=>HouseExteriorScopeActive||selectionDepth==SelectionDepth.House||selectionDepth==SelectionDepth.Floor||StructureScope;
  void BeginPositionEdit(){
 
@@ -32,48 +32,48 @@ public partial class ResortEditor {
  }
  bool PositionHardRenderer(Renderer renderer,Placed house){if(!renderer||renderer.GetComponentInParent<WindowHandle>())return false;var member=WalkPlaced(renderer.transform);return member==house||member!=null&&(StructuralItem(member)||IsRoof(member.data.kind)||member.data.kind==4);}
  bool PositionBounds(Placed item,out Bounds bounds){
-  bounds=new Bounds();bool any=false;var inverse=Quaternion.Inverse(positionAxes);
-  if(selectedBlock!=null){var b=selectedBlock;for(int i=0;i<4;i++){var p=item.go.transform.TransformPoint(new Vector3((i&1)==0?b.Min.x:b.Max.x,b.origin.y,(i&2)==0?b.Min.z:b.Max.z));p=inverse*p;if(i==0)bounds=new Bounds(p,Vector3.zero);else bounds.Encapsulate(p);}var blockCenter=bounds.center;blockCenter.y+=.045f;bounds.center=blockCenter;return true;}
+  bounds=new Bounds();bool any=false;var inverse=positionAxes.inverse;
+  if(selectedBlock!=null){var b=selectedBlock;bounds=new Bounds(inverse.MultiplyPoint3x4(item.go.transform.TransformPoint(b.origin))+new Vector3(0,.045f,0),new Vector3(b.size.x,0,b.size.z));return true;}
   foreach(var renderer in PositionRenderers(item)){
    if(!renderer||!renderer.enabled||!renderer.gameObject.activeInHierarchy)continue;
    var filter=renderer.GetComponent<MeshFilter>();var local=filter&&filter.sharedMesh?filter.sharedMesh.bounds:renderer.bounds;
-   for(int i=0;i<8;i++){var p=local.center+Vector3.Scale(local.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1));if(filter&&filter.sharedMesh)p=filter.transform.TransformPoint(p);p=inverse*p;if(!any){bounds=new Bounds(p,Vector3.zero);any=true;}else bounds.Encapsulate(p);}
+   for(int i=0;i<8;i++){var p=local.center+Vector3.Scale(local.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1));if(filter&&filter.sharedMesh)p=filter.transform.TransformPoint(p);p=inverse.MultiplyPoint3x4(p);if(!any){bounds=new Bounds(p,Vector3.zero);any=true;}else bounds.Encapsulate(p);}
   }
   if(!any)return false;float height=SelectedExteriorDeck?selectedFloor.GetComponent<Renderer>().bounds.max.y:PositionGroup?(StructureScope?StructurePosition(item,CurrentGroupLayer(item)):GroupPosition(item,CurrentGroupLayer(item))).y:item.data.position.y;
   var center=bounds.center;center.y=height+.045f;bounds.center=center;var size=bounds.size;size.y=0;size.x=Mathf.Max(.1f,size.x);size.z=Mathf.Max(.1f,size.z);bounds.size=size;return true;
  }
  static Vector3 PositionCorner(Bounds bounds,int corner)=>new Vector3((corner&1)==0?bounds.min.x:bounds.max.x,bounds.center.y,(corner&2)==0?bounds.min.z:bounds.max.z);
  void DrawPositionHandles(){
-  if(!PositionTarget(out var item))return;positionAxes=Quaternion.Euler(0,item.data.rotation,0);if(!PositionBounds(item,out var bounds))return;
-  for(int i=0;i<4;i++){var point=PositionCorner(bounds,i);var next=PositionCorner(bounds,i^1);DrawBezierScreenLine(positionAxes*point,positionAxes*next,new Color(.3f,1,.8f));next=PositionCorner(bounds,i^2);DrawBezierScreenLine(positionAxes*point,positionAxes*next,new Color(.3f,1,.8f));DrawBezierDot(positionAxes*point,positionHandle==i+1?Color.white:new Color(.3f,1,.8f),9,"");}
-  DrawBezierDot(positionAxes*bounds.center,positionHandle==0?Color.white:new Color(1,.75f,.2f),11,"移动");
+  if(!PositionTarget(out var item))return;if(positionHandle<0)positionAxes=selectedBlock!=null?item.go.transform.localToWorldMatrix*Matrix4x4.TRS(selectedBlock.origin,selectedBlock.Orientation,Vector3.one):Matrix4x4.Rotate(Quaternion.Euler(0,item.data.rotation,0));if(!PositionBounds(item,out var bounds))return;
+  for(int i=0;i<4;i++){var point=PositionCorner(bounds,i);var next=PositionCorner(bounds,i^1);DrawBezierScreenLine(positionAxes.MultiplyPoint3x4(point),positionAxes.MultiplyPoint3x4(next),new Color(.3f,1,.8f));next=PositionCorner(bounds,i^2);DrawBezierScreenLine(positionAxes.MultiplyPoint3x4(point),positionAxes.MultiplyPoint3x4(next),new Color(.3f,1,.8f));DrawBezierDot(positionAxes.MultiplyPoint3x4(point),positionHandle==i+1?Color.white:new Color(.3f,1,.8f),9,"");}
+  DrawBezierDot(positionAxes.MultiplyPoint3x4(bounds.center),positionHandle==0?Color.white:new Color(1,.75f,.2f),11,"移动");
  }
  bool HandlePositionHandles(EventType type,int button,Vector2 mouse){
   int control=GUIUtility.GetControlID(17349286,FocusType.Passive);if(!PositionTarget(out var item))return false;
   if(positionHandle>=0){
    if(type==EventType.MouseUp&&button==0){if(GUIUtility.hotControl==positionHandleControl)GUIUtility.hotControl=0;positionHandle=-1;return true;}
    if(type==EventType.MouseDrag&&button==0&&!OverUI(mouse)&&positionHandlePlane.Raycast(cam.ScreenPointToRay(mouse),out float distance)){
-    var hit=Quaternion.Inverse(positionAxes)*cam.ScreenPointToRay(mouse).GetPoint(distance);
+    var hit=positionAxes.inverse.MultiplyPoint3x4(cam.ScreenPointToRay(mouse).GetPoint(distance));
     if(!positionHandleRecorded){Remember();positionHandleRecorded=true;}
-    if(positionHandle==0){var delta=positionAxes*(hit-positionStartHit);delta.y=0;MovePositionTarget(item,delta);positionStartHit=hit;}
+    if(positionHandle==0){var delta=positionAxes.MultiplyVector(hit-positionStartHit);delta.y=0;MovePositionTarget(item,delta);positionStartHit=hit;}
     else{
      int corner=positionHandle-1;var initial=PositionCorner(positionStartBounds,corner);
      var desired=initial+hit-positionStartHit;var resized=PositionHandleMath.Resize(positionStartBounds,corner,desired);
      var ratio=new Vector2(resized.size.x/positionStartBounds.size.x,resized.size.z/positionStartBounds.size.z);
      var step=new Vector2(ratio.x/positionAppliedRatio.x,ratio.y/positionAppliedRatio.y);ScalePositionTarget(item,step);positionAppliedRatio=ratio;
-     if(PositionBounds(item,out var current)){var delta=positionAxes*(resized.center-current.center);delta.y=0;MovePositionTarget(item,delta);}
+     if(PositionBounds(item,out var current)){var delta=positionAxes.MultiplyVector(resized.center-current.center);delta.y=0;MovePositionTarget(item,delta);}
     }
     Physics.SyncTransforms();RefreshCutaway();RefreshFloorVisuals();NegativeSpaceSystem.Refresh();return true;
    }
    return button==0&&(type==EventType.MouseDown||type==EventType.MouseDrag||type==EventType.MouseUp);
   }
   if(type!=EventType.MouseDown||button!=0||OverUI(mouse))return false;
-  positionAxes=Quaternion.Euler(0,item.data.rotation,0);if(!PositionBounds(item,out var bounds))return true;
+  if(positionHandle<0)positionAxes=selectedBlock!=null?item.go.transform.localToWorldMatrix*Matrix4x4.TRS(selectedBlock.origin,selectedBlock.Orientation,Vector3.one):Matrix4x4.Rotate(Quaternion.Euler(0,item.data.rotation,0));if(!PositionBounds(item,out var bounds))return true;
   int chosen=-1;float best=17*UIScale;
-  for(int i=0;i<5;i++){var p=positionAxes*(i==0?bounds.center:PositionCorner(bounds,i-1));var screen=cam.WorldToScreenPoint(p);float d=Vector2.Distance(mouse,new Vector2(screen.x,screen.y));if(screen.z>0&&d<best){best=d;chosen=i;}}
+  for(int i=0;i<5;i++){var p=positionAxes.MultiplyPoint3x4((i==0?bounds.center:PositionCorner(bounds,i-1)));var screen=cam.WorldToScreenPoint(p);float d=Vector2.Distance(mouse,new Vector2(screen.x,screen.y));if(screen.z>0&&d<best){best=d;chosen=i;}}
   if(chosen<0)return true;
-  positionHandlePlane=new Plane(Vector3.up,positionAxes*bounds.center);if(!positionHandlePlane.Raycast(cam.ScreenPointToRay(mouse),out float start))return true;
-  positionStartBounds=bounds;positionStartHit=Quaternion.Inverse(positionAxes)*cam.ScreenPointToRay(mouse).GetPoint(start);positionHandle=chosen;positionAppliedRatio=Vector2.one;positionHandleRecorded=false;positionHandleControl=control;GUIUtility.hotControl=control;return true;
+  positionHandlePlane=new Plane(Vector3.up,positionAxes.MultiplyPoint3x4(bounds.center));if(!positionHandlePlane.Raycast(cam.ScreenPointToRay(mouse),out float start))return true;
+  positionStartBounds=bounds;positionStartHit=positionAxes.inverse.MultiplyPoint3x4(cam.ScreenPointToRay(mouse).GetPoint(start));positionHandle=chosen;positionAppliedRatio=Vector2.one;positionHandleRecorded=false;positionHandleControl=control;GUIUtility.hotControl=control;return true;
  }
  void MovePositionTarget(Placed item,Vector3 delta){
   if(delta.sqrMagnitude<.00000001f)return;
@@ -87,7 +87,7 @@ public partial class ResortEditor {
   if(HouseExteriorScopeActive){TransformHouseExterior(item,Vector3.zero,ratio);return;}
   if(SelectedExteriorDeck){TransformExteriorDeck(item,Vector3.zero,ratio);return;}
   if(selectedBlock!=null){TransformRoomBlock(Vector3.zero,ratio);return;}
-  Vector3 pivot=Vector3.zero;if(PositionBounds(item,out var bounds))pivot=item.go.transform.InverseTransformPoint(positionAxes*bounds.center);
+  Vector3 pivot=Vector3.zero;if(PositionBounds(item,out var bounds))pivot=item.go.transform.InverseTransformPoint(positionAxes.MultiplyPoint3x4(bounds.center));
   if(StructureScope){TransformStructure(item,CurrentGroupLayer(item),Vector3.zero,ratio,pivot,true);return;}
   if(item.data.kind==0){
    bool before=outdoorArea;

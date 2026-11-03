@@ -8,7 +8,7 @@ public partial class ResortEditor {
  class ChildEntry {public string label;public SceneNode node;public Placed item;public FloorMembership surface;public WindowHandle window;public RoomBlock block;public int area=-1;public bool structure;}
  readonly Dictionary<string,Matrix4x4> houseMatrices=new Dictionary<string,Matrix4x4>();
  readonly Dictionary<string,Quaternion> houseRotations=new Dictionary<string,Quaternion>();
- string HierarchyTitle=>!room&&!hierarchyLegacy&&GraphNode(hierarchySelection)!=null?GraphNode(hierarchySelection).name:StructureScope?AreaName+(selectionDepth==SelectionDepth.Structure?" · 结构":""):selectedWindow?(selectedWindow.opening.door?"自动开关木门":selectedWindow.opening.panoramic?"落地排窗":"通透窗户"):preview&&tool>=0?ResortGeometry.Names[tool]:selectionDepth==SelectionDepth.Floor?CurrentLayerName:SelectedExteriorDeck?"海上木平台":selectedFloor?(selectedFloor.wall?"墙体参数":"地板参数"):selectedBlock!=null?BlockName(selectedBlock):selected!=null?ResortGeometry.Names[selected.data.preset==LagoonPalace.Key?17:selected.data.kind]:"设计设置";
+ string HierarchyTitle=>!room&&!hierarchyLegacy&&GraphNode(hierarchySelection)!=null?GraphNode(hierarchySelection).name:StructureScope?AreaName+(selectionDepth==SelectionDepth.Structure?" · 结构":""):selectedWindow?(selectedWindow.opening.door?"自动开关木门":selectedWindow.opening.panoramic?"落地排窗":"通透窗户"):preview&&tool>=0?ResortGeometry.Names[tool]:selectionDepth==SelectionDepth.Floor?CurrentLayerName:SelectedExteriorDeck?"海上木平台":selectedFloor?(selectedFloor.wall?"墙体参数":"地板参数"):selectedBlock!=null?BlockName(selectedBlock):selected!=null?(selected.data.generatedHouse?(PlacedNode(selected.data.uid)?.name??selected.data.generatedHouseName):ResortGeometry.Names[selected.data.preset==LagoonPalace.Key?17:selected.data.kind]):"设计设置";
  void DrawHierarchyPath(){DrawCanonicalHierarchyPath();}
  void RegisterHouseFurniture(Placed house){
   var candidates=new List<Transform>();foreach(var t in house.go.GetComponentsInChildren<Transform>(true))if(t!=house.go.transform)foreach(int kind in new[]{5,6,7,8,10,11,25})if(t.name==ResortGeometry.Names[kind]){candidates.Add(t);break;}
@@ -64,7 +64,7 @@ public partial class ResortEditor {
  List<ChildEntry> RawFloorChildren(){
   var result=new List<ChildEntry>();var house=CurrentHouse();if(house==null)return result;int id=Layers(house.data)[Mathf.Clamp(activeLevel,0,Layers(house.data).Count-1)].id;
   foreach(var p in objects)if(p.data.owner==house.data.uid&&p.data.storey==id&&!IsHouseExteriorMember(p,house)&&SceneEditorVisibleItem(p)&&DirectContainerMember(p,house))result.Add(new ChildEntry{item=p,label=ResortGeometry.Names[p.data.kind]});
-  foreach(var tag in house.go.GetComponentsInChildren<FloorMembership>(true))if(tag.storey==id&&!tag.itemMember&&!HouseExteriorSurface(tag)&&!tag.name.Contains("seam"))result.Add(new ChildEntry{surface=tag,label=tag.wall?"墙体":"地板 / 屋面"});
+  foreach(var tag in house.go.GetComponentsInChildren<FloorMembership>(true))if(tag.storey==id&&!tag.itemMember&&!HouseExteriorSurface(tag)&&!tag.name.Contains("seam"))result.Add(new ChildEntry{surface=tag,label=tag.GetComponent<InteriorWallIdentity>()?"内墙 · "+tag.name:tag.wall?"墙体":"地板 / 屋面"});
   foreach(var handle in house.go.GetComponentsInChildren<WindowHandle>(true)){var tag=handle.wall.GetComponent<FloorMembership>();if(tag&&tag.storey==id)result.Add(new ChildEntry{window=handle,label=handle.opening.door?"自动开关木门":handle.opening.panoramic?"落地排窗":"通透窗户"});}
   foreach(var b in house.data.blocks)if(b.storey==id)result.Add(new ChildEntry{block=b,label="房间体块"});return result;
  }

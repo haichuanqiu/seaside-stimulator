@@ -1,0 +1,6 @@
+// Replays actual ChatGPT outputs against the current permissive structure importer.
+string dir=System.IO.Path.Combine(UnityEngine.Application.dataPath,"../Tests/HouseAiChatCases");System.Func<string,string> read=name=>System.IO.File.ReadAllText(System.IO.Path.Combine(dir,name));
+var context=Seaside.HouseAiProtocol.Parse(read("shell.json"),null,Seaside.HouseAiStage.Shell,Seaside.HouseAiProtocol.Example());
+var fixtures=Seaside.HouseAiProtocol.Parse(read("fixtures.json"),null,Seaside.HouseAiStage.Fixtures,context);if(fixtures.walls.Count!=5||fixtures.stairs.Count!=1)throw new System.Exception("Expected real two-storey fixture output");
+foreach(var name in new[]{"invalid-stair-wall.json","invalid-wall-bounds.json","instant-unresolved.json"}){var accepted=Seaside.HouseAiProtocol.Parse(read(name),null,Seaside.HouseAiStage.Fixtures,context);if(accepted.stairs.Count!=1||accepted.walls.Count==0)throw new System.Exception("Expected original model geometry: "+name);}
+return "PASS: real ChatGPT shell/fixtures and all formerly blocked collision/out-of-bounds cases now accepted";

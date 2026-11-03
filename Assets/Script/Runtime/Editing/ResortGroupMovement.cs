@@ -34,16 +34,17 @@ public partial class ResortEditor {
    foreach(var opening in house.data.windows)if(!movedWindows.Contains(opening)&&opening.wall==wall.index&&wall.Center(opening).y>=-wall.height/2&&wall.Center(opening).y<wall.height/2){
     if(house.data.blocks.Count==0)continue;
     movedWindows.Add(opening);var before=wall.Center(opening);opening.anchor=house.go.transform.InverseTransformPoint(wall.transform.TransformPoint(new Vector3(before.x,before.y,0)))+local;opening.anchored=true;
-    var normal=house.go.transform.InverseTransformDirection(wall.transform.forward);int axis=Mathf.Abs(normal.x)>.5f?0:2;opening.wall=ResortBuilding.PlaneIndex(axis,normal[axis]>0?1:-1,opening.anchor[axis]);
+    var normal=house.go.transform.InverseTransformDirection(wall.transform.forward);opening.wall=ResortBuilding.WallPlaneIndex(normal,opening.anchor);
    }
   }
   if(layer==RoofStoreyId)house.data.roofLayerOffset+=local;
   else{
-   foreach(var block in house.data.blocks)if(block.storey==layer)block.origin+=local;
+   foreach(var block in house.data.blocks)if(block.storey==layer)block.origin+=local;foreach(var wall in house.data.interiorWalls)if(wall.storey==layer)wall.position+=local;
+   if(house.data.roomPlanLoosePoints!=null)foreach(var point in house.data.roomPlanLoosePoints)if(point.storey==layer)point.position+=new Vector2(local.x,local.z);
    foreach(var storey in house.data.storeys)if(storey.id==layer)storey.height+=local.y;
 
   }
-  var building=house.go.GetComponent<ResortBuilding>();if(building)building.Initialize(house.data.blocks,house.data.windows);
+  var building=house.go.GetComponent<ResortBuilding>();if(building)building.Initialize(house.data.blocks,house.data.windows,house.data.interiorWalls);
   InitializeFloors(house);var updated=Layers(house.data);activeLevel=Mathf.Max(0,updated.FindIndex(l=>l.id==layer));RefreshCutaway();RefreshFloorVisuals();
  }
  void DrawGroupPositionSliders(Placed house,float x,float y){

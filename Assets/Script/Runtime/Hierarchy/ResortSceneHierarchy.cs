@@ -22,8 +22,17 @@ public partial class ResortEditor {
   var stale=sceneHierarchy.nodes.Where(n=>!string.IsNullOrEmpty(n.houseOwner)&&!live.Contains(n.houseOwner)||!string.IsNullOrEmpty(n.placedUid)&&!live.Contains(n.placedUid)||!string.IsNullOrEmpty(n.sourceUid)&&!live.Contains(n.sourceUid)).Select(n=>n.id).ToHashSet();
   sceneHierarchy.nodes.RemoveAll(n=>stale.Contains(n.id));sceneHierarchy.Invalidate();
   foreach(var n in sceneHierarchy.nodes)if(stale.Contains(n.parent))n.parent=region;
+  // Repair default houses saved before their preset declared building navigation.
+  foreach(var p in objects){
+   if(p.data.kind!=0||p.data.preset!="default-house")continue;
+   var node=PlacedNode(p.data.uid);if(node==null||node.type!=SceneNodeKind.Item||!string.IsNullOrEmpty(node.interaction))continue;
+   node.type=SceneNodeKind.Layer;node.interaction="building";node.sourceUid=null;
+   var body=GraphNode("body:"+p.data.uid)??NewNode(SceneNodeKind.Item,node.id,"主体物品","body:"+p.data.uid);body.sourceUid=p.data.uid;
+   foreach(var child in sceneHierarchy.Children(node.id).ToArray())if(child.type==SceneNodeKind.Primitive&&child.sourceUid==p.data.uid)child.parent=body.id;
+   sceneHierarchy.Invalidate();
+  }
   foreach(var p in objects){if(PlacedNode(p.data.uid)!=null)continue;var definition=ResortContentLibrary.Current.Get(ResortContentLibrary.Current.PresetFor(p.data));
-   bool special=!string.IsNullOrEmpty(definition.hierarchyInteraction);var node=NewNode(special?SceneNodeKind.Layer:SceneNodeKind.Item,region,definition.name,"placed:"+p.data.uid);node.placedUid=p.data.uid;node.interaction=definition.hierarchyInteraction;imported.Add(p.data.uid);
+   bool special=!string.IsNullOrEmpty(definition.hierarchyInteraction);var node=NewNode(special?SceneNodeKind.Layer:SceneNodeKind.Item,region,p.data.generatedHouse?p.data.generatedHouseName:p.data.assembly?.name??definition.name,"placed:"+p.data.uid);node.placedUid=p.data.uid;node.interaction=definition.hierarchyInteraction;imported.Add(p.data.uid);
    if(special){var body=NewNode(SceneNodeKind.Item,node.id,"主体物品","body:"+p.data.uid);body.sourceUid=p.data.uid;}else node.sourceUid=p.data.uid;
   }
   foreach(var p in objects){if(!imported.Contains(p.data.uid))continue;var node=PlacedNode(p.data.uid);if(node==null||node.parent!=region)continue;var owner=PlacedNode(p.data.owner);if(owner==null||owner.id==node.id||sceneHierarchy.Descendant(owner.id,node.id))continue;

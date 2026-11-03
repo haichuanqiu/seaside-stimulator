@@ -12,7 +12,7 @@ public sealed class ResortItemDefinition {
 public static class ResortItemCatalog {
  public static readonly string[] SectionNames=ResortContentLibrary.Current.sectionNames;
  static readonly ResortItemDefinition[] definitions=ReadDefinitions();
- static ResortItemDefinition[] ReadDefinitions(){var library=ResortContentLibrary.Current;var result=new ResortItemDefinition[library.presets.Count];for(int i=0;i<result.Length;i++){var d=library.Get(i);result[i]=new ResortItemDefinition(d.id,d.name,d.symbol,d.section,d.features,d.openingWidth,d.openingHeight){SortOrder=d.sortOrder};}return result;}
+ static ResortItemDefinition[] ReadDefinitions(){var library=ResortContentLibrary.Current;int count=ResortContentLibrary.PlayerAssemblyId+1;foreach(var entry in library.presets)count=Math.Max(count,UnityEngine.JsonUtility.FromJson<ResortPresetDefinition>(entry.definition.text).id+1);var result=new ResortItemDefinition[count];for(int i=0;i<result.Length;i++){var d=library.Get(i);result[i]=new ResortItemDefinition(d.id,d.name,d.symbol,d.section,d.features,d.openingWidth,d.openingHeight){SortOrder=d.sortOrder};}return result;}
  public static readonly string[] Names=BuildNames();
  public static readonly int[][] EditorSections=BuildSections(false),WalkSections=BuildSections(true);
  static readonly int[][] replacements=BuildReplacements();

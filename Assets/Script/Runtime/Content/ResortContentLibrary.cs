@@ -27,10 +27,12 @@ public sealed class ResortContentLibrary:ScriptableObject {
  void OnEnable(){definitions=null;visuals=null;scene=null;}
  void Read(){if(definitions!=null)return;definitions=new Dictionary<int,ResortPresetDefinition>();visuals=new Dictionary<int,GameObject>();foreach(var entry in presets){var value=JsonUtility.FromJson<ResortPresetDefinition>(entry.definition.text);if(value==null||definitions.ContainsKey(value.id)||!entry.visual)throw new InvalidOperationException("Invalid preset asset: "+entry.definition.name);definitions.Add(value.id,value);visuals.Add(value.id,entry.visual);}}
  public ResortInitialScene Scene {get{if(scene==null)scene=JsonUtility.FromJson<ResortInitialScene>(initialScene.text);return scene;}}
- public ResortPresetDefinition Get(int id){Read();if(!definitions.TryGetValue(id,out var value))throw new InvalidOperationException("Missing preset "+id);return value;}
+ // Persisted kind: reserve 41 for player assemblies; never recycle this ID.
+ public const int PlayerAssemblyId=41;
+ public ResortPresetDefinition Get(int id){if(id==PlayerAssemblyId)return new ResortPresetDefinition{id=id,name="自制预设",symbol="组",section=CatalogSection.Presets,features=ItemFeatures.Hidden,replacements=Array.Empty<int>(),template=new ResortEditor.Item{kind=id}};Read();if(!definitions.TryGetValue(id,out var value))throw new InvalidOperationException("Missing preset "+id);return value;}
  public GameObject Visual(int id){Read();return visuals[id];}
  public Material Material(int id,string childName,int slot=0){foreach(var renderer in Visual(id).GetComponentsInChildren<Renderer>(true))if(renderer.name==childName)return renderer.sharedMaterials[slot];throw new InvalidOperationException("Missing preset material "+id+" / "+childName);}
- public GameObject CreateVisual(int id){var go=Instantiate(Visual(id));go.name=Get(id).name;return go;}
+ public GameObject CreateVisual(int id){if(id==PlayerAssemblyId)return new GameObject("自制预设");var go=Instantiate(Visual(id));go.name=Get(id).name;return go;}
  public ResortEditor.Item DefaultItem(int id)=>YachtConfiguration.Copy(Get(id).template);
  public int PresetFor(ResortEditor.Item item){Read();if(!string.IsNullOrEmpty(item.preset))foreach(var value in definitions.Values)if(value.template!=null&&value.template.preset==item.preset)return value.id;return item.kind;}
 }

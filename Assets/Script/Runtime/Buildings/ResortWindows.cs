@@ -6,17 +6,19 @@ public partial class ResortEditor {
  System.Collections.Generic.List<WindowOpening> housePlacementWindows;
  WindowHandle selectedWindow;
  Material windowPreviewMaterial;
+ bool holdWallsAfterOpening;
  static System.Collections.Generic.List<WindowOpening> CloneOpenings(System.Collections.Generic.List<WindowOpening> source){
   var result=new System.Collections.Generic.List<WindowOpening>();if(source!=null)foreach(var o in source)result.Add(new WindowOpening{wall=o.wall,x=o.x,y=o.y,width=o.width,height=o.height,anchor=o.anchor,anchored=o.anchored,panoramic=o.panoramic,door=o.door,defaultEntranceDoor=o.defaultEntranceDoor});return result;
  }
  void BeginCopyOrMove(bool move){
+  holdWallsAfterOpening=false;
   var source=selected;if(source==null)return;string exteriorOwner=ExteriorContextOwner()?.data.uid;var parent=ParentEditorLocation(NodeLocation(PlacedNode(source.data.uid)?.id));var definition=JsonUtility.FromJson<Item>(JsonUtility.ToJson(source.data));if(!move)definition.uid=System.Guid.NewGuid().ToString("N");var blocks=CloneBlocks(source.data.blocks);var openings=CloneOpenings(source.data.windows);int id=source.data.kind;float r=source.data.rotation,s=source.data.scale;
   if(parent!=null)NavigateToEditorLocation(parent);
   if(move){Remember();objects.Remove(source);if(room==source.go)ExitRoom();Destroy(source.go);}
-  Choose(id);if(id==2&&definition.bezierKeys!=null&&definition.bezierKeys.Count>=2){if(preview)Destroy(preview);preview=BezierWaterSlide.Create(definition.bezierKeys,definition.pathWidth);preview.AddComponent<PlacementPreview>();foreach(var c in preview.GetComponentsInChildren<Collider>())c.enabled=false;}if(id==4&&definition.bezierKeys!=null&&definition.bezierKeys.Count>=2){if(preview)Destroy(preview);preview=BezierBoardwalk.Create(definition.bezierKeys,definition.pathWidth);preview.AddComponent<PlacementPreview>();foreach(var c in preview.GetComponentsInChildren<Collider>())c.enabled=false;}if(definition.preset==LagoonPalace.Key){if(preview)Destroy(preview);preview=LagoonPalace.Create();preview.AddComponent<PlacementPreview>();}rotation=r;scale=s;height=definition.position.y;housePlacementData=definition;exteriorPlacementOwner=exteriorOwner;
-  if(id==0){housePlacementData=definition;housePlacementWindows=openings;housePlacementBlocks=blocks;if(blocks.Count>0)preview.AddComponent<ResortBuilding>().Initialize(blocks,openings);foreach(var wall in preview.GetComponentsInChildren<ResortWall>(true)){wall.openings=openings;wall.Rebuild();}foreach(var c in preview.GetComponentsInChildren<Collider>(true))c.enabled=false;}
+  Choose(id);if(definition.generatedHouse||id==19&&definition.generatedStair.x>0){if(preview){preview.SetActive(false);Destroy(preview);}preview=CreatePlacedGeometry(id,definition);preview.AddComponent<PlacementPreview>();foreach(var c in preview.GetComponentsInChildren<Collider>())c.enabled=false;}if(definition.assembly!=null&&id==ResortContentLibrary.PlayerAssemblyId){if(preview){preview.SetActive(false);Destroy(preview);}preview=AssemblyVisual.Create(definition.assembly);preview.AddComponent<PlacementPreview>();foreach(var c in preview.GetComponentsInChildren<Collider>())c.enabled=false;}if(id==2&&definition.bezierKeys!=null&&definition.bezierKeys.Count>=2){if(preview)Destroy(preview);preview=BezierWaterSlide.Create(definition.bezierKeys,definition.pathWidth);preview.AddComponent<PlacementPreview>();foreach(var c in preview.GetComponentsInChildren<Collider>())c.enabled=false;}if(id==4&&definition.bezierKeys!=null&&definition.bezierKeys.Count>=2){if(preview)Destroy(preview);preview=BezierBoardwalk.Create(definition.bezierKeys,definition.pathWidth);preview.AddComponent<PlacementPreview>();foreach(var c in preview.GetComponentsInChildren<Collider>())c.enabled=false;}if(definition.preset==LagoonPalace.Key){if(preview)Destroy(preview);preview=LagoonPalace.Create();preview.AddComponent<PlacementPreview>();}rotation=r;scale=s;height=definition.position.y;housePlacementData=definition;exteriorPlacementOwner=exteriorOwner;
+  if(id==0){housePlacementData=definition;housePlacementWindows=openings;housePlacementBlocks=blocks;if(blocks.Count>0)preview.AddComponent<ResortBuilding>().Initialize(blocks,openings,definition.interiorWalls);foreach(var wall in preview.GetComponentsInChildren<ResortWall>(true)){wall.openings=openings;wall.Rebuild();}foreach(var c in preview.GetComponentsInChildren<Collider>(true))c.enabled=false;}
  }
- void RebuildWindows(Placed house){foreach(var wall in house.go.GetComponentsInChildren<ResortWall>(true)){wall.openings=house.data.windows;wall.Rebuild();}}
+ void RebuildWindows(Placed house){foreach(var wall in house.go.GetComponentsInChildren<ResortWall>(true)){var id=wall.GetComponent<InteriorWallIdentity>();var partition=id?house.data.interiorWalls.Find(w=>w.uid==id.uid):null;if(id&&partition==null)continue;wall.openings=id?partition.openings:house.data.windows;wall.Rebuild();}}
  void ChooseWindow(bool panoramic=false,bool door=false){
   if(!room||CurrentHouse().data.kind!=0){message="先点击一栋水屋，再选择通透窗户";return;}
   Cancel();doorWindow=door;panoramicWindow=panoramic;if(door){windowWidth=1.3f;windowHeight=2.4f;}if(panoramic){windowWidth=3.4f;windowHeight=2.7f;}tool=12;selected=null;selectedWindow=null;
@@ -45,7 +47,7 @@ public partial class ResortEditor {
   if(!valid){if(clicked)message="无法开窗：请指向墙面空白处，避开已有窗户或减小尺寸";return;}
   preview.transform.SetPositionAndRotation(wall.transform.TransformPoint(new Vector3(center.x,center.y,0)),wall.transform.rotation);
   preview.transform.localScale=wall.transform.lossyScale;
-  if(clicked){Remember();var opening=new WindowOpening{door=doorWindow,panoramic=panoramicWindow,wall=wall.index,x=center.x,y=center.y,width=windowWidth,height=windowHeight,anchored=room.GetComponent<ResortBuilding>()!=null,anchor=room.transform.InverseTransformPoint(wall.transform.TransformPoint(new Vector3(center.x,center.y,0)))};wall.openings.Add(opening);wall.Rebuild();Cancel();foreach(var handle in wall.GetComponentsInChildren<WindowHandle>(true))if(handle.opening==opening)selectedWindow=handle;selectionDepth=SelectionDepth.Item;browseCatalog=false;message="已在墙上开窗，可直接透过窗洞看到外面";}
+  if(clicked){Remember();var opening=new WindowOpening{door=doorWindow,panoramic=panoramicWindow,wall=wall.index,x=center.x,y=center.y,width=windowWidth,height=windowHeight,anchored=room.GetComponent<ResortBuilding>()!=null&&!wall.GetComponent<InteriorWallIdentity>(),anchor=room.transform.InverseTransformPoint(wall.transform.TransformPoint(new Vector3(center.x,center.y,0)))};wall.openings.Add(opening);wall.Rebuild();Cancel();holdWallsAfterOpening=true;foreach(var handle in wall.GetComponentsInChildren<WindowHandle>(true))if(handle.opening==opening)selectedWindow=handle;selectionDepth=SelectionDepth.Item;browseCatalog=true;sidebarTab=1;sidebarSelection=SidebarSelectionKey();RefreshCutaway();message="已放置门窗并保持完整墙面 · 可直接从左侧继续新增其他物品";}
  }
  void DeleteWindow(){if(!selectedWindow)return;Remember();var wall=selectedWindow.wall;wall.openings.Remove(selectedWindow.opening);selectedWindow=null;wall.Rebuild();if(room)SelectStorey(activeLevel);message="窗户已删除，墙面已补回";}
  void MoveWindow(){if(!selectedWindow)return;var wall=selectedWindow.wall;var opening=selectedWindow.opening;windowWidth=opening.width;windowHeight=opening.height;if(!room)EnterRoom(wall.transform.parent.gameObject);Remember();wall.openings.Remove(opening);selectedWindow=null;wall.Rebuild();ChooseWindow(opening.panoramic,opening.door);windowWidth=opening.width;windowHeight=opening.height;}
@@ -66,8 +68,3 @@ public partial class ResortEditor {
  }
 }
 }
-
-
-
-
-

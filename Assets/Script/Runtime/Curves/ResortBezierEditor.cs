@@ -23,7 +23,7 @@ public partial class ResortEditor {
   float available=Mathf.Max(160,Screen.height/UIScale-300);
   bezierScroll=GUI.BeginScrollView(new Rect(x,235,205,available),bezierScroll,new Rect(0,0,185,1450));
   GUI.Label(new Rect(0,0,185,25),"贝塞尔曲线 · "+keys.Count+" 个 Key",small);
-  float top=p.data.kind==2?72:32;
+  float top=p.data.kind==2?112:32;
   if(p.data.kind==2&&GUI.Button(new Rect(0,29,185,32),"完成编辑滑道",button)){slideCurveEditor=null;StopBezierGizmoDrag();GUI.EndScrollView();return true;}
   int next=GUI.SelectionGrid(new Rect(0,top,185,Mathf.Ceil(keys.Count/4f)*30),bezierKey,KeyLabels(keys.Count),4,button);if(next!=bezierKey){bezierKey=next;bezierHandle=0;}
   float y=top+10+Mathf.Ceil(keys.Count/4f)*30;

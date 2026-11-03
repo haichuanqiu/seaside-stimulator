@@ -71,6 +71,8 @@ public partial class ResortEditor {
     // Preserve the independent window's size and position along its wall.
     if(repositionContents)anchor=GroupResizeRules.Point(anchor,pivot,ratio);else anchor[axis]=pivot[axis]+(anchor[axis]-pivot[axis])*(axis==0?ratio.x:ratio.y);anchor+=local;opening.anchor=anchor;opening.anchored=true;opening.wall=ResortBuilding.PlaneIndex(axis,sign,anchor[axis]);
    }
+   foreach(var wall in house.data.interiorWalls)if(wall.storey==layer)InteriorWallData.Transform(wall,pivot,ratio,local);
+   if(house.data.roomPlanLoosePoints!=null)foreach(var point in house.data.roomPlanLoosePoints)if(point.storey==layer){var p=GroupResizeRules.Point(new Vector3(point.position.x,0,point.position.y),pivot,ratio)+local;point.position=new Vector2(p.x,p.z);}
    foreach(var b in house.data.blocks)if(b.storey==layer){var d=b.origin-pivot;b.origin=pivot+new Vector3(d.x*ratio.x,d.y,d.z*ratio.y)+local;b.size=new Vector3(b.size.x*ratio.x,b.size.y,b.size.z*ratio.y);}
    if(layer==RoofStoreyId)house.data.roofLayerOffset+=local;
    RebuildHouseEnvelope(house);

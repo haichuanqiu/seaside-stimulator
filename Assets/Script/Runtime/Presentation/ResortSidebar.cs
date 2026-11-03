@@ -5,6 +5,7 @@ public partial class ResortEditor {
  int sidebarTab;string sidebarSelection;Vector2 sceneSidebarScroll;
  string SidebarSelectionKey(){var house=CurrentHouse();return (house?.data.uid??"world")+":"+selectionDepth+":"+activeLevel+":"+outdoorArea+":"+(selected?.data.uid??"")+":"+(selectedBlock!=null?BlockUid(selectedBlock):parentRoomBlock)+":"+(selectedFloor?selectedFloor.key:"")+":"+(selectedWindow?selectedWindow.GetInstanceID():0)+":"+(preview?tool:-1)+":"+(CanPlaceHouseAtEndpoint?bezierKey:-1);}
  void DrawSidebar(){
+  if(houseBuildMode){DrawHouseBuildSidebar();return;}
   string key=SidebarSelectionKey();if(sidebarSelection!=key){sidebarSelection=key;if(sidebarTab!=3)sidebarTab=preview||CanPlaceHouseAtEndpoint?1:0;sceneSidebarScroll=Vector2.zero;if(CanPlaceHouseAtEndpoint)category=(int)CatalogSection.Presets;}
   var old=GUI.backgroundColor;
   for(int i=0;i<4;i++){
@@ -32,10 +33,20 @@ public partial class ResortEditor {
   GUI.Label(new Rect(27,164,220,45),scope,small);
   if(GUI.Button(new Rect(26,211,106,33),house==null?"全岛视角":"返回上一级",button)){NavigateEditorParent();}
   if(GUI.Button(new Rect(139,211,106,33),"在此新增",button)){sidebarTab=1;browseCatalog=true;}
+  float aiHeight=0;
+  if(house.data.kind==0){
+   if(GUI.Button(new Rect(26,257,219,34),"进入建房模式",button))EnterHouseBuildMode();
+   aiHeight=42;
+  }
+  if(HouseAiEntryAvailable(HouseAiStage.Shell)){
+   if(GUI.Button(new Rect(26,257+aiHeight,219,34),"体块与屋顶 AI 编辑",button))OpenHouseAi(HouseAiStage.Shell);
+   aiHeight+=42;
+  }
+  if(RoomPlanEntryAvailable){if(GUI.Button(new Rect(26,257+aiHeight,219,34),"划分房间 · 点与墙线",button))OpenRoomPlan();aiHeight+=42;}
   var children=house==null?new List<ChildEntry>():SidebarChildren(house);var layers=house!=null?Layers(house.data):null;var sceneChildren=children==null&&house!=null?ContainerSceneChildren(house):null;
   if(house==null)foreach(var item in objects)if(string.IsNullOrEmpty(item.data.owner))children.Add(new ChildEntry{item=item,label=item.go?item.go.name:ResortGeometry.Names[item.data.kind]});
-  int exteriorOffset=children==null&&house.data.kind==0?1:0;int count=children==null?exteriorOffset+layers.Count+sceneChildren.Count:children.Count;float listHeight=Mathf.Max(120,h-550);
-  sceneSidebarScroll=GUI.BeginScrollView(new Rect(26,257,225,listHeight),sceneSidebarScroll,new Rect(0,0,204,Mathf.Max(listHeight,count*42)));
+  int exteriorOffset=children==null&&house.data.kind==0?1:0;int count=children==null?exteriorOffset+layers.Count+sceneChildren.Count:children.Count;float listHeight=Mathf.Max(80,h-550-aiHeight);
+  sceneSidebarScroll=GUI.BeginScrollView(new Rect(26,257+aiHeight,225,listHeight),sceneSidebarScroll,new Rect(0,0,204,Mathf.Max(listHeight,count*42)));
   for(int i=0;i<count;i++){
    if(children==null&&exteriorOffset==1&&i==0){if(GUI.Button(new Rect(0,0,201,36),"室外",button))NavigateToEditorLocation(new EditorLocation{node=PlacedNode(house.data.uid).id,scope=EditorScope.HouseExterior});continue;}
    int layerIndex=children==null?i-exteriorOffset:i;
@@ -49,7 +60,7 @@ public partial class ResortEditor {
    }
    GUI.backgroundColor=color;
   }GUI.EndScrollView();
-  if(count==0)GUI.Label(new Rect(30,275,204,65),"这里还没有物品\n点击“新增”添加",small);
+  if(count==0)GUI.Label(new Rect(30,275+aiHeight,204,65),"这里还没有物品\n点击“新增”添加",small);
   if(house==null){GUI.Label(new Rect(28,h-235,215,65),"从列表或场景选择对象\n进入后在这里逐级选择\n参数统一在右侧调整",small);return;}
   bool cut=GUI.Toggle(new Rect(28,h-282,221,26),interior,"  自动剖切房屋");if(cut!=interior){interior=cut;RefreshCutaway();}
   GUI.enabled=!BrowsingHouseExterior;floorPreview=GUI.Toggle(new Rect(28,h-247,221,26),BrowsingHouseExterior?false:floorPreview,"  楼层配色 / 隐藏上层");GUI.enabled=true;
@@ -64,8 +75,9 @@ public partial class ResortEditor {
   int next=GUI.SelectionGrid(new Rect(25,214,224,99),category,ResortItemCatalog.SectionNames,3,button);if(next!=category){category=next;catalogScroll=Vector2.zero;}
   var ids=catalog[Mathf.Clamp(category,0,catalog.Length-1)];float listHeight=Mathf.Max(120,h-490);
   catalogScroll=GUI.BeginScrollView(new Rect(26,326,225,listHeight),catalogScroll,new Rect(0,0,204,Mathf.Max(listHeight,ids.Length*43)));
-  for(int i=0;i<ids.Length;i++){int id=ids[i];var old=GUI.backgroundColor;GUI.backgroundColor=(tool==12?id==(doorWindow?29:panoramicWindow?20:12):tool==id)?new Color(.23f,.72f,.64f):old;if(GUI.Button(new Rect(0,i*43,201,37),ResortGeometry.Names[id],button)){if(CanPlaceHouseAtEndpoint&&IsHousePreset(id))PlaceHouseAtEndpoint(id);else Choose(id);}GUI.backgroundColor=old;}
+  for(int i=0;i<ids.Length;i++){int id=ids[i];var old=GUI.backgroundColor;GUI.backgroundColor=(tool==12?id==(doorWindow?29:panoramicWindow?20:12):tool==id)?new Color(.23f,.72f,.64f):old;if(GUI.Button(new Rect(0,i*43,201,37),ResortGeometry.Names[id],button)){holdWallsAfterOpening=false;if(CanPlaceHouseAtEndpoint&&IsHousePreset(id))PlaceHouseAtEndpoint(id);else Choose(id);}GUI.backgroundColor=old;}
   GUI.EndScrollView();
+  if(GUI.Button(new Rect(26,h-145,219,34),"我的预设 / 制作预设",button)){Cancel();presetLibrary=true;}
  }
  void DrawSidebarReplacement(){
   if(!CanReplaceSelection){GUI.Label(new Rect(28,170,216,70),"先在场景中选择一个具体物品\n再来这里替换同类款式",small);return;}

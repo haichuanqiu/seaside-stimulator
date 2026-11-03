@@ -2,6 +2,7 @@ using UnityEngine;
 namespace Seaside {
 public partial class ResortEditor {
  void OnEnable(){
+  title=null;small=null;button=null;
 
   selected=null;selectedFloor=null;selectedWindow=null;selectedBlock=null;housePlacementData=null;
   selectionDepth=room?SelectionDepth.Floor:SelectionDepth.World;
@@ -17,6 +18,7 @@ public partial class ResortEditor {
   foreach(var placed in objects)if(placed.go&&placed.data.kind==2){EnsureSlideCurve(placed.data);RebuildBezier(placed);}
  }
  void OnDisable(){
+  if(presetWorkshop&&cam)ClosePresetWorkshop();
   StopYachtDrag();
   EndPositionEdit();EndHierarchyReposition();
   if(bezierDragging)StopBezierGizmoDrag();
@@ -26,6 +28,7 @@ public partial class ResortEditor {
   else{walkMode=false;StopWalkResources();Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
  }
  void OnDestroy(){
+  if(presetRoot)Destroy(presetRoot);
   ClearHierarchyPrimitives();
   if(selectionFrame)Destroy(selectionFrame);
   if(bezierDotTexture)Destroy(bezierDotTexture);

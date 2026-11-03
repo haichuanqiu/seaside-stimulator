@@ -95,6 +95,8 @@ MonoBehaviour:
     visual: {fileID: 8333194169866534372, guid: 4c6b6626068f6d9458a6d30f69a88092, type: 3}
   - definition: {fileID: 4900000, guid: b3eb65cda60cf344aaa96dc4fbbe6704, type: 3}
     visual: {fileID: 123487694040322434, guid: 67795f174efe88746a109cd60b77b7b8, type: 3}
+  - definition: {fileID: 4900000, guid: 4b038d0f312fbe74c937b32d85281521, type: 3}
+    visual: {fileID: 5792853776223392751, guid: 84a7623bd6ea3d049a366434f744cfe9, type: 3}
   primitiveMaterial: {fileID: 2100000, guid: b6fd93fd3ef75b74ab9306c56759afa6, type: 2}
   initialScene: {fileID: 4900000, guid: 81c7f16a74b0de14782d0163ab2c38d4, type: 3}
   environment: {fileID: 5923192245846027912, guid: c20e10c9091ce7348b90b6844be1bcb8, type: 3}

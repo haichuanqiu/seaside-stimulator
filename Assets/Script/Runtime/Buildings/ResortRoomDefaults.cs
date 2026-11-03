@@ -26,7 +26,7 @@ public partial class ResortEditor {
  }
  void RebuildHouseEnvelope(Placed house){
   PrepareClosedHouse(house.data);
-  if(house.data.blocks.Count>0){var building=house.go.GetComponent<ResortBuilding>()??house.go.AddComponent<ResortBuilding>();building.Initialize(house.data.blocks,house.data.windows);}
+  if(house.data.blocks.Count>0){var building=house.go.GetComponent<ResortBuilding>()??house.go.AddComponent<ResortBuilding>();building.Initialize(house.data.blocks,house.data.windows,house.data.interiorWalls);}
   else RebuildWindows(house);
  }
  void AlignDefaultHouseDoor(Placed house){

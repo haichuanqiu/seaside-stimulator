@@ -22,6 +22,7 @@ public partial class ResortEditor {
  }
  void ExitRoom(){LeaveSpecialEditor();}
  void CloseSpecialEditor(){
+  holdWallsAfterOpening=false;
   houseExteriorView=false;
   ownershipNodeId=null;
   hierarchyLegacy=false;
@@ -39,13 +40,13 @@ public partial class ResortEditor {
  }
  void RefreshCutaway(){foreach(var o in objects)if(o.data.kind==0)ApplyCutaway(o.go);}
  void ApplyCutaway(GameObject house){
-  bool cut=interior&&house==room;var details=house.GetComponentInChildren<PalaceDetails>(true);if(details)details.SetInterior(cut,cut?RoomFloor:0);var building=house.GetComponent<ResortBuilding>();if(building){building.SetCutaway(cut,activeLevel,cam,tool==12,cut?RoomFloor:float.NaN,cut&&floorPreview);return;}
+  bool cut=interior&&house==room;var details=house.GetComponentInChildren<PalaceDetails>(true);if(details)details.SetInterior(cut,cut?RoomFloor:0);var building=house.GetComponent<ResortBuilding>();if(building){building.SetCutaway(cut,activeLevel,cam,tool==12||holdWallsAfterOpening,cut?RoomFloor:float.NaN,cut&&floorPreview);return;}
   Vector3 localCamera=cam?house.transform.InverseTransformPoint(cam.transform.position):Vector3.zero;
   foreach(Transform part in house.transform){
    if(part.name=="Hidden wall footprint")continue;
    bool visible=true;
    if(part.name=="Roof"||part.name=="Ceiling")visible=!cut;
-   else if(cut&&tool!=12){
+   else if(cut&&tool!=12&&!holdWallsAfterOpening){
     if(part.name=="Rear wall")visible=localCamera.z<=.3f;
     else if(part.name=="Side wall"||part.name=="Window")visible=part.localPosition.x*localCamera.x<=.3f;
     else if(part.name=="Front post")visible=localCamera.z>=-.3f;

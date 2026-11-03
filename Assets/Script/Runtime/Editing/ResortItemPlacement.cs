@@ -13,7 +13,7 @@ public partial class ResortEditor {
  void RefreshRoomClipping(){
   var regions=new List<RoomClipRegion>();foreach(var h in objects)if(h.data.kind==0)regions.Add(new RoomClipRegion{house=h.go.transform,rooms=h.data.blocks.Count>0?h.data.blocks:new List<RoomBlock>{DefaultRoomBlock(h.data)}});
   foreach(var p in objects)if(p.data.kind==14||IsExteriorClipped(p.data.kind)){var house=FindItem(p.data.owner);if(house==null||house.data.kind!=0){house=null;float nearest=float.MaxValue;foreach(var candidate in objects)if(candidate.data.kind==0){var delta=candidate.go.transform.position-p.go.transform.position;delta.y=0;if(delta.sqrMagnitude<nearest){nearest=delta.sqrMagnitude;house=candidate;}}}if(house==null)continue;
-   var raw=house.data.blocks.Count>0?house.data.blocks:new List<RoomBlock>{DefaultRoomBlock(house.data)};var rooms=new List<RoomBlock>();foreach(var b in raw)rooms.Add(new RoomBlock{origin=b.origin-Vector3.up*(p.data.kind==14?.15f:0),size=b.size+Vector3.up*(p.data.kind==14?.15f:0)});
+   var raw=house.data.blocks.Count>0?house.data.blocks:new List<RoomBlock>{DefaultRoomBlock(house.data)};var rooms=new List<RoomBlock>();foreach(var b in raw)rooms.Add(new RoomBlock{rotation=b.rotation,origin=b.origin-Vector3.up*(p.data.kind==14?.15f:0),size=b.size+Vector3.up*(p.data.kind==14?.15f:0)});
    var cutter=p.go.GetComponent<RoomClippedItem>();if(!cutter)cutter=p.go.AddComponent<RoomClippedItem>();cutter.Refresh(house.go.transform,rooms,p.data.kind==14,p.data.kind==14?null:regions);
   }
  }

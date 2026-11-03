@@ -3,30 +3,48 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace Seaside {
 [Serializable] public class RoomBlock {
- public string uid;
+ public string uid,name;
  public int storey;public Vector3 origin; public Vector3 size=new Vector3(6,3.3f,6);
- public Vector3 Min=>origin-new Vector3(size.x/2,0,size.z/2);
- public Vector3 Max=>origin+new Vector3(size.x/2,size.y,size.z/2);
- public bool Contains(Vector3 p){var a=Min;var b=Max;return p.x>a.x-.0001f&&p.x<b.x+.0001f&&p.y>a.y-.0001f&&p.y<b.y+.0001f&&p.z>a.z-.0001f&&p.z<b.z+.0001f;}
- public bool TryOpeningFace(WindowOpening opening,bool requireAlongBounds,out int axis,out int sign){
-  axis=-1;sign=1;
-  if(opening.anchor.y<Min.y||opening.anchor.y>=Max.y)return false;
-  foreach(int candidateAxis in new[]{0,2})foreach(int candidateSign in new[]{-1,1}){
-   float plane=candidateSign<0?Min[candidateAxis]:Max[candidateAxis];
-   if(opening.wall!=ResortBuilding.PlaneIndex(candidateAxis,candidateSign,plane))continue;
-   int along=candidateAxis==0?2:0;
-   if(requireAlongBounds&&(opening.anchor[along]<Min[along]||opening.anchor[along]>Max[along]))continue;
-   axis=candidateAxis;sign=candidateSign;
+ public float rotation;
+ public Quaternion Orientation => Quaternion.Euler(0, rotation, 0);
+ Vector3 HalfBounds {
+  get {
+   var x = Orientation * Vector3.right * (size.x / 2);
+   var z = Orientation * Vector3.forward * (size.z / 2);
+   return new Vector3(Mathf.Abs(x.x) + Mathf.Abs(z.x), 0, Mathf.Abs(x.z) + Mathf.Abs(z.z));
   }
-  return axis>=0;
+ }
+ public Vector3 Min => origin - HalfBounds;
+ public Vector3 Max => origin + HalfBounds + Vector3.up * size.y;
+ public bool Contains(Vector3 point){
+  var p = Quaternion.Inverse(Orientation) * (point - origin);
+  return Mathf.Abs(p.x) <= size.x / 2 + .0001f && Mathf.Abs(p.z) <= size.z / 2 + .0001f &&
+   p.y >= -.0001f && p.y <= size.y + .0001f;
+ }
+ public bool TryOpeningFace(WindowOpening opening,bool requireAlongBounds,out int axis,out int sign){
+  axis = -1;
+  sign = 1;
+  if (opening.anchor.y < origin.y || opening.anchor.y >= origin.y + size.y) return false;
+  var local = Quaternion.Inverse(Orientation) * (opening.anchor - origin);
+  foreach (int candidateAxis in new[]{0, 2}) foreach (int candidateSign in new[]{-1, 1}){
+   var normal = Orientation * (candidateAxis == 0 ? Vector3.right : Vector3.forward) * candidateSign;
+   var face = origin + normal * (size[candidateAxis] / 2);
+   if (opening.wall != ResortBuilding.WallPlaneIndex(normal, face)) continue;
+   int along = candidateAxis == 0 ? 2 : 0;
+   if (requireAlongBounds && Mathf.Abs(local[along]) > size[along] / 2 + .001f) continue;
+   axis = candidateAxis;
+   sign = candidateSign;
+   return true;
+  }
+  return false;
  }
  public static RoomBlock Base()=>YachtConfiguration.Copy(ResortContentLibrary.Current.Get(0).template.blocks[0]);
 }
 // Coordinate-compressed solid union. Only occupied/empty boundaries are built:
 // Horizontal overlaps remove partitions. Each room keeps its own bottom floor,
 // including inside a vertically connected volume; negative-space items can cut it.
-public class ResortBuilding:MonoBehaviour {
- public List<RoomBlock> blocks;public List<WindowOpening> windows;
+public partial class ResortBuilding:MonoBehaviour {
+ public List<RoomBlock> blocks;public List<WindowOpening> windows;public List<InteriorWallData> interiorWalls;
  readonly List<BuildingSurface> surfaces=new List<BuildingSurface>();
  [SerializeField] Material wallMat,floorMat,roofMat;
  public int FaceCount=>surfaces.Count;
@@ -34,8 +52,8 @@ public class ResortBuilding:MonoBehaviour {
  public Bounds LocalBounds {get{var b=new Bounds(blocks[0].origin,Vector3.zero);foreach(var r in blocks){b.Encapsulate(r.Min);b.Encapsulate(r.Max);}return b;}}
  public static int PlaneIndex(int axis,int sign,float plane)=>1000+(axis*2+(sign>0?1:0))*200001+Mathf.RoundToInt(plane*1000)+100000;
  public bool Contains(Vector3 p){foreach(var b in blocks)if(b.Contains(p))return true;return false;}
- public void Initialize(List<RoomBlock> rooms,List<WindowOpening> openings){
-  blocks=rooms;windows=openings;
+ public void Initialize(List<RoomBlock> rooms,List<WindowOpening> openings,List<InteriorWallData> partitions=null){
+  blocks=rooms;windows=openings;interiorWalls=partitions;
   if(!wallMat){var source=ResortContentLibrary.Current.Visual(0).GetComponent<ResortBuilding>();wallMat=source.wallMat;floorMat=source.floorMat;roofMat=source.roofMat;}
   Rebuild();
  }
@@ -43,11 +61,16 @@ public class ResortBuilding:MonoBehaviour {
   // Preserve windows in house-local coordinates before replacing the original walls.
   foreach(var wall in GetComponentsInChildren<ResortWall>(true))foreach(var o in windows)if(o.wall==wall.index&&!o.anchored){
    o.anchor=transform.InverseTransformPoint(wall.transform.TransformPoint(new Vector3(o.x,o.y,0)));o.anchored=true;
-   var n=transform.InverseTransformDirection(wall.transform.forward);int axis=Mathf.Abs(n.x)>.5f?0:2;int sign=n[axis]>0?1:-1;o.wall=PlaneIndex(axis,sign,o.anchor[axis]);
+   var n=transform.InverseTransformDirection(wall.transform.forward);o.wall=WallPlaneIndex(n,o.anchor);
   }
   var remove=new List<GameObject>();
   foreach(Transform c in transform)if(c.GetComponent<BuildingSurface>()||c.GetComponent<ResortWall>()||c.name=="Roof"||c.name=="Ceiling"||c.name=="Front post"||c.name=="Window")remove.Add(c.gameObject);
   foreach(var go in remove){var w=go.GetComponent<ResortWall>();if(w)w.ShowFootprint(false);go.SetActive(false);Destroy(go);}surfaces.Clear();
+  if (blocks.Exists(block => Mathf.Abs(Mathf.DeltaAngle(0, block.rotation)) > .0001f)) BuildRotatedEnvelope();
+  else BuildAxisAlignedEnvelope();
+  BuildPartitions();
+ }
+ void BuildAxisAlignedEnvelope(){
   var coords=new[]{new List<float>(),new List<float>(),new List<float>()};
   foreach(var b in blocks)for(int a=0;a<3;a++){coords[a].Add(b.Min[a]);coords[a].Add(b.Max[a]);}
   var bounds=LocalBounds;for(int level=0;level<=MaxLevel+1;level++){float y=.26f+level*3.3f;if(y>bounds.min.y&&y<bounds.max.y)coords[1].Add(y);}
@@ -77,13 +100,19 @@ public class ResortBuilding:MonoBehaviour {
    }
   }
  }
+ void BuildPartitions(){
+  if(interiorWalls!=null)for(int i=0;i<interiorWalls.Count;i++){
+   var data=interiorWalls[i];if(string.IsNullOrEmpty(data.uid))data.uid=Guid.NewGuid().ToString("N");int wallIndex=-100000-i;var wall=ResortWall.Create(transform,wallIndex,data.position+Vector3.up*(data.height/2),data.rotation,data.width,wallMat,data.height);
+   wall.name=data.name;wall.gameObject.AddComponent<InteriorWallIdentity>().uid=data.uid;foreach(var opening in data.openings){opening.wall=wallIndex;opening.anchored=false;}wall.openings=data.openings;wall.Rebuild();
+  }
+ }
  public static bool RoomFloorAt(List<RoomBlock> rooms,Vector3 point){foreach(var block in rooms)if(Mathf.Abs(point.y-block.origin.y)<.0005f&&point.x>block.Min.x-.0001f&&point.x<block.Max.x+.0001f&&point.z>block.Min.z-.0001f&&point.z<block.Max.z+.0001f)return true;return false;}
  bool FloorBoundary(int axis,float y){if(axis!=1)return false;if(Mathf.Abs((y-.26f)/3.3f-Mathf.Round((y-.26f)/3.3f))<.001f)return true;foreach(var b in blocks)if(Mathf.Abs(b.origin.y-y)<.001f)return true;return false;}
  static bool Occupied(bool[,,] grid,int[] p,int[] count)=>p[0]>=0&&p[1]>=0&&p[2]>=0&&p[0]<count[0]&&p[1]<count[1]&&p[2]<count[2]&&grid[p[0],p[1],p[2]];
  void BuildFace(int axis,int sign,Vector3 min,Vector3 max){
   Vector3 center=(min+max)/2,size=max-min;GameObject go;ResortWall wall=null;
   if(axis==1){
-   go=ResortGeometry.Part(transform,sign>0?"Module roof":"Module floor",center-Vector3.up*.05f,new Vector3(size.x,.1f,size.z),sign>0?roofMat:floorMat);
+   go=ResortGeometry.Part(transform,sign>0?"Module roof":"Module floor",center-Vector3.up*(ResortWall.FloorThickness/2),new Vector3(size.x,ResortWall.FloorThickness,size.z),sign>0?roofMat:floorMat);
   }else{
    float yaw=axis==0?sign*90:sign>0?0:180;
    wall=ResortWall.Create(transform,PlaneIndex(axis,sign,center[axis]),center,yaw,axis==0?size.z:size.x,wallMat,size.y,true);
@@ -97,6 +126,7 @@ public class ResortBuilding:MonoBehaviour {
   float t=(plane-view.y)/(sampleY-view.y);if(t<=0||t>=1)return false;
   var p=surface.transform.localPosition;var size=surface.transform.localScale;
   var slab=new Rect(p.x-size.x/2,p.z-size.z/2,size.x,size.z);
+  if (surface.polygon){var b = surface.ownedMesh.bounds; slab = Rect.MinMaxRect(p.x+b.min.x,p.z+b.min.z,p.x+b.max.x,p.z+b.max.z);}
   foreach(var block in blocks){
    if(block.Min.y>sampleY||block.Max.y<sampleY)continue;
    var a=new Vector2(view.x+(block.Min.x-view.x)*t,view.z+(block.Min.z-view.z)*t);

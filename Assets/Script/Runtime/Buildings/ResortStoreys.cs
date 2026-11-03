@@ -10,6 +10,7 @@ public partial class ResortEditor {
  Placed FindItem(string id){if(string.IsNullOrEmpty(id))return null;foreach(var p in objects)if(p.data.uid==id)return p;return null;}
 
  void EnsureHouse(Placed house){
+  if(house.data.interiorWalls==null)house.data.interiorWalls=new List<InteriorWallData>();
   if(house.data.storeys==null)house.data.storeys=new List<Storey>();if(house.data.floorOverrides==null)house.data.floorOverrides=new List<FloorOverride>();
   if(house.data.storeys.Count==0)house.data.storeys.Add(new Storey{id=1,height=.26f});
   if(house.data.baseStorey==0)house.data.baseStorey=house.data.storeys[0].id;
@@ -58,14 +59,21 @@ public partial class ResortEditor {
  void SelectStorey(int index){var owner=CurrentHouse();if(owner==null)return;var layers=Layers(owner.data);NavigateToEditorLocation(new EditorLocation{node=PlacedNode(owner.data.uid).id,scope=EditorScope.Storey,storey=layers[Mathf.Clamp(index,0,layers.Count-1)].id});}
  void SetStoreyEditorView(int index){houseExteriorView=false;interior=true;outdoorArea=false;parentRoomBlock=null;Cancel();selected=null;selectionDepth=SelectionDepth.Floor;browseCatalog=false;childrenScroll=Vector2.zero;selectedFloor=null;selectedBlock=null;floorPreview=true;SetLevel(index);}
  void AddStorey(){var house=CurrentHouse();if(house==null||house.data.kind==BoardwalkGroupKind)return;Remember();var layers=ActualLayers(house.data);int id=1;foreach(var l in layers)id=Mathf.Max(id,l.id+1);house.data.storeys.Add(new Storey{id=id,height=RoofHeight(house.data)});SelectStorey(layers.Count);}
- void RemoveTopStorey(Placed house){if(house.data.kind==BoardwalkGroupKind||house.data.storeys.Count<=1)return;Remember();var layers=ActualLayers(house.data);int removed=layers[layers.Count-1].id,replacement=layers[layers.Count-2].id;house.data.storeys.RemoveAll(l=>l.id==removed);if(house.data.baseStorey==removed)house.data.baseStorey=replacement;foreach(var b in house.data.blocks)if(b.storey==removed)b.storey=replacement;foreach(var change in house.data.floorOverrides)if(change.storey==removed)change.storey=replacement;foreach(var p in objects)if(p.data.owner==house.data.uid&&p.data.storey==removed)p.data.storey=replacement;foreach(var p in objects)InitializeFloors(p);activeLevel=Mathf.Min(activeLevel,house.data.storeys.Count-1);}
+ void RemoveTopStorey(Placed house){if(house.data.kind==BoardwalkGroupKind||house.data.storeys.Count<=1)return;Remember();var layers=ActualLayers(house.data);int removed=layers[layers.Count-1].id,replacement=layers[layers.Count-2].id;house.data.storeys.RemoveAll(l=>l.id==removed);if(house.data.baseStorey==removed)house.data.baseStorey=replacement;foreach(var b in house.data.blocks)if(b.storey==removed)b.storey=replacement;foreach(var wall in house.data.interiorWalls)if(wall.storey==removed)wall.storey=replacement;if(house.data.roomPlanLoosePoints!=null)foreach(var point in house.data.roomPlanLoosePoints)if(point.storey==removed)point.storey=replacement;foreach(var change in house.data.floorOverrides)if(change.storey==removed)change.storey=replacement;foreach(var p in objects)if(p.data.owner==house.data.uid&&p.data.storey==removed)p.data.storey=replacement;foreach(var p in objects)InitializeFloors(p);activeLevel=Mathf.Min(activeLevel,house.data.storeys.Count-1);}
  void AssignFloor(FloorMembership tag,int id){
   var house=FindItem(tag.owner);var item=FindItem(tag.item);if(house==null||item==null)return;Remember();
   if(item.data.kind!=0)item.data.storey=id;else {var change=house.data.floorOverrides.Find(v=>v.key==tag.key);if(change==null){change=new FloorOverride{key=tag.key};house.data.floorOverrides.Add(change);}change.storey=id;}
   InitializeFloors(item);message=tag.wall?"已修改墙体所属层数":"已修改地板所属层数；地板高度保持不变";
  }
  void BeginParameterChange(){if(!parameterGesture){Remember();parameterGesture=true;}}
- void FinishPlacement(Placed p){var exteriorOwner=ExteriorContextOwner();Cancel();FinishGraphPlacement(p);if(exteriorOwner!=null){AssignHouseExterior(p,exteriorOwner);}else NavigateToPlacedItem(p);message="已放置，可在右侧调整参数";}
+ bool CanContinuePlacement(Placed p)=>p!=null&&housePlacementData==null&&!IsContainer(p.data.kind)&&p.data.kind!=2&&p.data.kind!=4;
+ void FinishPlacement(Placed p){
+  var exteriorOwner=ExteriorContextOwner();bool repeat=CanContinuePlacement(p);string parent=hierarchyPlacementParent;
+  if(!repeat)Cancel();FinishGraphPlacement(p);
+  if(exteriorOwner!=null)AssignHouseExterior(p,exteriorOwner,!repeat);else if(!repeat)NavigateToPlacedItem(p);
+  if(repeat){hierarchyPlacementParent=parent;selected=null;selectedFloor=null;selectedBlock=null;selectedWindow=null;message="已放置 "+ResortGeometry.Names[p.data.kind]+" · 当前工具保持，可继续摆放 · Esc 完成";}
+  else message="已放置，可在右侧调整参数";
+ }
  bool DrawSelectedInspector(float x){
   if(selected==null||preview||selectedWindow)return false;
   selectedInspectorScroll=GUI.BeginScrollView(new Rect(x,235,205,Mathf.Max(160,Screen.height/UIScale-300)),selectedInspectorScroll,new Rect(0,235,185,760));
@@ -96,16 +104,9 @@ public partial class ResortEditor {
   else if(!block&&item.data.kind!=0&&GUI.Button(new Rect(x,593,190,34),"吸附到下方平面",button))SnapSelectedDown();
   if(!selectedFloor&&!block){if(GUI.Button(new Rect(x,642,90,34),"重新拖动",button))BeginCopyOrMove(true);DrawPositionEditButton(new Rect(x+100,642,90,34));if(GUI.Button(new Rect(x,684,90,34),"复制",button))BeginCopyOrMove(false);if(GUI.Button(new Rect(x+100,684,90,34),"删除",button))Delete();}
   else if(selectedFloor){if(item.data.kind==0)GUI.Label(new Rect(x,642,190,34),"房屋与结构在左侧场景栏选择",small);if(item.data.kind==14||item.data.kind==4){if(GUI.Button(new Rect(x,642,90,34),"重新拖动",button))BeginCopyOrMove(true);DrawPositionEditButton(new Rect(x+100,642,90,34));}GUI.Label(new Rect(x,690,190,55),"修改层数不移动物体\n点击左侧楼层查看配色",small);}
+  if(item.data.assembly!=null&&GUI.Button(new Rect(x,735,190,34),"编辑预设副本",button))OpenPresetWorkshop(item.data.assembly);
   DrawItemHorizontalPosition(item,x);
   return true;
  }
 }
 }
-
-
-
-
-
-
-
-

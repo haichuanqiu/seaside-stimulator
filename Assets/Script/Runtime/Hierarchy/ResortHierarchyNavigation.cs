@@ -146,7 +146,13 @@ public partial class ResortEditor {
   var path=EditorLocationPath(CurrentEditorLocation());if(path.Count==0)return;
   float width=Mathf.Max(80,Screen.width/UIScale-545),content=0;foreach(var location in path)content+=Mathf.Clamp(EditorLocationName(location).Length*14+25,68,180)+7;
   navigationPathScroll=GUI.BeginScrollView(new Rect(285,103,width,34),navigationPathScroll,new Rect(0,0,content,30),GUIStyle.none,GUIStyle.none);
-  float x=0;foreach(var location in path){string name=EditorLocationName(location);float w=Mathf.Clamp(name.Length*14+25,68,180);if(GUI.Button(new Rect(x,0,w,30),name,button))NavigateToEditorLocation(location);x+=w+7;}GUI.EndScrollView();
+  float x=0;foreach(var location in path){string name=EditorLocationName(location);float w=Mathf.Clamp(name.Length*14+25,68,180);if(GUI.Button(new Rect(x,0,w,30),name,button)){if(location.scope==EditorScope.Storey)CycleStoreyFromPath(location);else NavigateToEditorLocation(location);}x+=w+7;}GUI.EndScrollView();
+ }
+ void CycleStoreyFromPath(EditorLocation location){
+  var owner=FindItem(GraphNode(location.node)?.placedUid);if(owner==null||owner.data.kind!=0){NavigateToEditorLocation(location);return;}
+  var layers=Layers(owner.data);int current=layers.FindIndex(s=>s.id==location.storey);int next=(Mathf.Max(0,current)+1)%layers.Count;
+  NavigateToEditorLocation(new EditorLocation{node=location.node,scope=EditorScope.Storey,storey=layers[next].id});
+  message="已切换到 "+LayerName(layers[next],next)+" · 点击顶部楼层可继续循环切换";
  }
 }
 }

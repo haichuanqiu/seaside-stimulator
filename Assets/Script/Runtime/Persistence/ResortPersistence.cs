@@ -18,6 +18,7 @@ public partial class ResortEditor {
   var layout=JsonUtility.FromJson<Layout>(json);
   if(layout==null||layout.items==null)throw new Exception("布局文件无效");
   foreach(var item in layout.items)if(item.kind<0||item.kind>=ResortItemCatalog.Count||item.scale<=0)throw new Exception("布局包含无效物品");
+  foreach(var item in layout.items)if(item.kind==ResortContentLibrary.PlayerAssemblyId){if(item.assembly==null)throw new Exception("自制预设缺少组合数据");AssemblyProtocol.Parse(AssemblyProtocol.Json(item.assembly));}
   if(layout.version>=3){if(layout.hierarchy==null)throw new Exception("布局缺少层级数据");layout.hierarchy.Validate();}
   LoadWalkHotbar(layout);
   if(layout.yachtRoute!=null&&layout.yachtRoute.points!=null&&layout.yachtRoute.points.Count>=2){yachtRoute=layout.yachtRoute;yachtLeg=1;yachtSailing=false;yachtKey=0;}

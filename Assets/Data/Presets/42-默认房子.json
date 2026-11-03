@@ -1,0 +1,341 @@
+{
+    "hierarchyInteraction": "building",
+    "id": 42,
+    "sortOrder": 0,
+    "rootVisualId": 42,
+    "name": "默认房子",
+    "symbol": "屋",
+    "section": 7,
+    "features": 8,
+    "openingWidth": 0.0,
+    "openingHeight": 0.0,
+    "template": {
+        "aiPartId": "",
+        "aiBlueprintFixtures": "",
+        "aiBlueprintFixtureState": "",
+        "aiSpaces": [],
+        "aiRoofSpaces": [],
+        "roomPlanLoosePoints": [],
+        "generatedHouse": false,
+        "generatedHouseName": "",
+        "generatedStair": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+        },
+        "assembly": {
+            "version": 1,
+            "id": "",
+            "name": "新预设",
+            "parts": []
+        },
+        "uid": "default-house",
+        "owner": "",
+        "preset": "default-house",
+        "contentsDetached": true,
+        "roofsDetached": true,
+        "roofLayered": false,
+        "roofShape": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+        },
+        "roofCorners": 8,
+        "storey": 0,
+        "baseStorey": 1,
+        "storeys": [
+            {
+                "id": 1,
+                "height": 0.25999999046325686
+            }
+        ],
+        "floorOverrides": [],
+        "structures": [
+            {
+                "storey": 1,
+                "outdoor": true,
+                "offset": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "scaleX": 1.0,
+                "scaleZ": 1.0
+            }
+        ],
+        "planarScale": {
+            "x": 1.0,
+            "y": 1.0
+        },
+        "area": 0,
+        "kind": 0,
+        "routeLeg": 1,
+        "sailing": false,
+        "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+        },
+        "rotation": 0.0,
+        "bezierKeys": [],
+        "anchorsFromEnd": false,
+        "anchorPhase": 0.5,
+        "demoEntranceConnected": false,
+        "branchParent": "",
+        "branchEndEntrance": "",
+        "branchSegment": 0,
+        "branchSide": 0,
+        "branchT": 0.0,
+        "pathWidth": 3.0,
+        "entranceInitialized": true,
+        "baseFloorOffset": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+        },
+        "roofLayerOffset": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+        },
+        "boardwalkLength": 0.0,
+        "scale": 1.0,
+        "windows": [],
+        "interiorWalls": [],
+        "blocks": [
+            {
+                "uid": "default-room",
+                "name": "",
+                "storey": 1,
+                "origin": {
+                    "x": 0.0,
+                    "y": 0.25999999046325686,
+                    "z": 0.0
+                },
+                "size": {
+                    "x": 8.0,
+                    "y": 3.299999952316284,
+                    "z": 6.0
+                },
+                "rotation": 0.0
+            }
+        ]
+    },
+    "composition": {
+        "version": 0,
+        "hierarchy": {
+            "nodes": []
+        },
+        "yachtRoute": {
+            "points": [],
+            "speed": 6.0
+        },
+        "items": [
+            {
+                "aiPartId": "",
+                "aiBlueprintFixtures": "",
+                "aiBlueprintFixtureState": "",
+                "aiSpaces": [],
+                "aiRoofSpaces": [],
+                "roomPlanLoosePoints": [],
+                "generatedHouse": false,
+                "generatedHouseName": "",
+                "generatedStair": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "assembly": {
+                    "version": 1,
+                    "id": "",
+                    "name": "新预设",
+                    "parts": []
+                },
+                "uid": "default-house",
+                "owner": "",
+                "preset": "default-house",
+                "contentsDetached": true,
+                "roofsDetached": true,
+                "roofLayered": false,
+                "roofShape": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "roofCorners": 8,
+                "storey": 0,
+                "baseStorey": 1,
+                "storeys": [
+                    {
+                        "id": 1,
+                        "height": 0.25999999046325686
+                    }
+                ],
+                "floorOverrides": [],
+                "structures": [
+                    {
+                        "storey": 1,
+                        "outdoor": true,
+                        "offset": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scaleX": 1.0,
+                        "scaleZ": 1.0
+                    }
+                ],
+                "planarScale": {
+                    "x": 1.0,
+                    "y": 1.0
+                },
+                "area": 0,
+                "kind": 0,
+                "routeLeg": 1,
+                "sailing": false,
+                "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "rotation": 0.0,
+                "bezierKeys": [],
+                "anchorsFromEnd": false,
+                "anchorPhase": 0.5,
+                "demoEntranceConnected": false,
+                "branchParent": "",
+                "branchEndEntrance": "",
+                "branchSegment": 0,
+                "branchSide": 0,
+                "branchT": 0.0,
+                "pathWidth": 3.0,
+                "entranceInitialized": true,
+                "baseFloorOffset": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "roofLayerOffset": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "boardwalkLength": 0.0,
+                "scale": 1.0,
+                "windows": [],
+                "interiorWalls": [],
+                "blocks": [
+                    {
+                        "uid": "default-room",
+                        "name": "",
+                        "storey": 1,
+                        "origin": {
+                            "x": 0.0,
+                            "y": 0.25999999046325686,
+                            "z": 0.0
+                        },
+                        "size": {
+                            "x": 8.0,
+                            "y": 3.299999952316284,
+                            "z": 6.0
+                        },
+                        "rotation": 0.0
+                    }
+                ]
+            },
+            {
+                "aiPartId": "",
+                "aiBlueprintFixtures": "",
+                "aiBlueprintFixtureState": "",
+                "aiSpaces": [],
+                "aiRoofSpaces": [],
+                "roomPlanLoosePoints": [],
+                "generatedHouse": false,
+                "generatedHouseName": "",
+                "generatedStair": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "assembly": {
+                    "version": 1,
+                    "id": "",
+                    "name": "新预设",
+                    "parts": []
+                },
+                "uid": "default-entrance",
+                "owner": "default-house",
+                "preset": "",
+                "contentsDetached": false,
+                "roofsDetached": false,
+                "roofLayered": false,
+                "roofShape": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "roofCorners": 8,
+                "storey": 1,
+                "baseStorey": 0,
+                "storeys": [],
+                "floorOverrides": [],
+                "structures": [],
+                "planarScale": {
+                    "x": 1.0,
+                    "y": 1.0
+                },
+                "area": 0,
+                "kind": 31,
+                "routeLeg": 1,
+                "sailing": false,
+                "position": {
+                    "x": 0.0,
+                    "y": 0.25999999046325686,
+                    "z": -7.0
+                },
+                "rotation": 0.0,
+                "bezierKeys": [],
+                "anchorsFromEnd": false,
+                "anchorPhase": 0.5,
+                "demoEntranceConnected": false,
+                "branchParent": "",
+                "branchEndEntrance": "",
+                "branchSegment": 0,
+                "branchSide": 0,
+                "branchT": 0.0,
+                "pathWidth": 3.0,
+                "entranceInitialized": false,
+                "baseFloorOffset": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "roofLayerOffset": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "boardwalkLength": 0.0,
+                "scale": 1.0,
+                "windows": [],
+                "interiorWalls": [],
+                "blocks": []
+            }
+        ],
+        "hotbar": [],
+        "hotbarSlot": 0
+    },
+    "exteriorItemUids": [
+        "default-entrance"
+    ],
+    "entrancePosition": {
+        "x": 0.0,
+        "y": 0.25999999046325686,
+        "z": -7.0
+    },
+    "entranceRotation": 0.0,
+    "replacements": [
+        42
+    ],
+    "walkAllowed": true
+}

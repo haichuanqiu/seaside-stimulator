@@ -7,6 +7,7 @@ public partial class ResortEditor {
   var preset=ResortContentLibrary.Current.Get(id);if(saved==null&&preset.composition!=null&&preset.composition.items.Count>0){InstantiateCompositePreset(id,position,rotation,scale);return;}if(IsHousePreset(id))id=preset.template.kind;
   if(saved==null){saved=ResortContentLibrary.Current.DefaultItem(id);if(openings!=null)saved.windows=openings;if(blocks!=null)saved.blocks=blocks;}
   var data=saved??new Item{kind=id,windows=openings??new List<WindowOpening>(),blocks=blocks??new List<RoomBlock>()};
+  if(id!=ResortContentLibrary.PlayerAssemblyId)data.assembly=null;else{if(data.assembly==null)throw new InvalidOperationException("自制预设缺少组合数据");var validated=AssemblyProtocol.Parse(AssemblyProtocol.Json(data.assembly));validated.id=data.assembly.id;data.assembly=validated;}
   data.kind=id;PrepareClosedHouse(data);if(id==2)EnsureSlideCurve(data);
   var root=CreatePlacedGeometry(id,data);
   root.transform.SetPositionAndRotation(position,Quaternion.Euler(0,rotation,0));
@@ -30,6 +31,9 @@ public partial class ResortEditor {
   BindWaterProp(placed);BindPoolSpace(placed);BindNegativeTriggers(placed);
  }
  static GameObject CreatePlacedGeometry(int id,Item saved){
+  if(id==0&&saved!=null&&saved.generatedHouse)return new GameObject(saved.generatedHouseName??"AI 房屋");
+  if(id==19&&saved!=null&&saved.generatedStair.x>0)return GeneratedHouseStairs.Create(saved.generatedStair);
+  if(id==ResortContentLibrary.PlayerAssemblyId&&saved?.assembly!=null)return AssemblyVisual.Create(saved.assembly);
   if(id==2&&saved!=null&&saved.bezierKeys!=null&&saved.bezierKeys.Count>=2)return BezierWaterSlide.Create(saved.bezierKeys,saved.pathWidth);
   if(id==4&&saved!=null){
    if(saved.bezierKeys!=null&&saved.bezierKeys.Count>=2)return BezierBoardwalk.Create(saved.bezierKeys,saved.pathWidth);

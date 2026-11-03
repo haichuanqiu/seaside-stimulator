@@ -8,6 +8,9 @@ namespace Seaside {
 }
 
 public class ResortWall:MonoBehaviour {
+ // Keep the wall cap buried within the slab without changing logical heights or opening coordinates.
+ public const float FloorThickness=.1f;
+ const float WallTopInset=.04f;
  public int index;public float width,height=3.3f;public List<WindowOpening> openings=new List<WindowOpening>();
  Material wallMaterial,frameMaterial;
  GameObject footprint;
@@ -48,7 +51,9 @@ public class ResortWall:MonoBehaviour {
    float w=xs[x+1]-xs[x],h=ys[y+1]-ys[y];if(w<.001f||h<.001f)continue;
    var center=new Vector2((xs[x]+xs[x+1])/2,(ys[y]+ys[y+1])/2);bool hole=false;
    foreach(var o in openings)if(IntersectsOpening(o)&&OpeningRect(o).Contains(center)){hole=true;break;}
-   if(!hole)ResortGeometry.Part(transform,"Wall panel",new Vector3(center.x,center.y,0),new Vector3(w,h,.18f),wallMaterial);
+   float panelTop=Mathf.Min(ys[y+1],height/2-Mathf.Min(WallTopInset,height*.2f));
+   float panelBottom=ys[y];
+   if(!hole&&panelTop-panelBottom>.001f)ResortGeometry.Part(transform,"Wall panel",new Vector3(center.x,(panelBottom+panelTop)/2,0),new Vector3(w,panelTop-panelBottom,.18f),wallMaterial);
   }
   foreach(var o in openings)if(OwnsFrame(o)){var frame=Frame(o.width,o.height,frameMaterial,true,o.panoramic,o.door);frame.transform.SetParent(transform,false);frame.transform.localPosition=new Vector3(Center(o).x,Center(o).y,0);var handle=frame.AddComponent<WindowHandle>();handle.wall=this;handle.opening=o;}
  }
