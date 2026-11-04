@@ -53,7 +53,7 @@ public partial class ResortEditor {
   var owner=CurrentHouse();var layers=owner==null?null:Layers(owner.data);int shown=layers==null?0:Mathf.Clamp(activeLevel,0,layers.Count-1);
   foreach(var p in objects)foreach(var tag in p.go.GetComponentsInChildren<FloorMembership>(true)){
    bool previewing=interior&&floorPreview&&owner!=null&&tag.owner==owner.data.uid&&!HouseExteriorSurface(tag)&&!IsHouseExteriorMember(p,owner);int index=layers==null?0:layers.FindIndex(l=>l.id==tag.storey);index=Mathf.Max(0,index);
-   bool visible=(!previewing||index<=shown)&&!(IsRoof(p.data.kind)&&interior&&owner!=null&&p.data.owner==owner.data.uid&&!IsHouseExteriorMember(p,owner)&&!ViewingRoof(owner));tag.Visual(visible,previewing&&!tag.wall&&!tag.itemMember&&index!=shown,LayerColor(tag.storey));if(tag.wall&&!visible){var wall=tag.GetComponent<ResortWall>();if(wall)wall.ShowFootprint(false);}
+   bool visible=(!previewing||index<=shown)&&!(IsRoof(p.data.kind)&&interior&&floorPreview&&selectionDepth!=SelectionDepth.House&&owner!=null&&p.data.owner==owner.data.uid&&!IsHouseExteriorMember(p,owner)&&!ViewingRoof(owner));tag.Visual(visible,previewing&&!tag.wall&&!tag.itemMember&&index!=shown,LayerColor(tag.storey));if(tag.wall&&!visible){var wall=tag.GetComponent<ResortWall>();if(wall)wall.ShowFootprint(false);}
   }
  }
  void SelectStorey(int index){var owner=CurrentHouse();if(owner==null)return;var layers=Layers(owner.data);NavigateToEditorLocation(new EditorLocation{node=PlacedNode(owner.data.uid).id,scope=EditorScope.Storey,storey=layers[Mathf.Clamp(index,0,layers.Count-1)].id});}
@@ -76,7 +76,7 @@ public partial class ResortEditor {
  }
  bool DrawSelectedInspector(float x){
   if(selected==null||preview||selectedWindow)return false;
-  selectedInspectorScroll=GUI.BeginScrollView(new Rect(x,235,205,Mathf.Max(160,Screen.height/UIScale-300)),selectedInspectorScroll,new Rect(0,235,185,760));
+  selectedInspectorScroll=GUI.BeginScrollView(new Rect(x,235,205,Mathf.Max(160,Screen.height/UIScale-300)),selectedInspectorScroll,new Rect(0,235,185,850));
   bool drawn=DrawSelectedInspectorContent(0);GUI.EndScrollView();return drawn;
  }
  bool DrawSelectedInspectorContent(float x){
@@ -87,11 +87,11 @@ public partial class ResortEditor {
   GUI.Label(new Rect(x,314,190,24),block?"体块宽度":"旋转  "+item.data.rotation.ToString("F0")+"°",small);float currentAngle=block?selectedBlock.size.x:Mathf.Repeat(item.data.rotation,360);float nextAngle=FineSlider(new Rect(x,346,185,20),currentAngle,block?2:0,block?10:360);
   GUI.Label(new Rect(x,382,190,24),block?"体块进深":"尺寸  "+item.data.scale.ToString("F2"),small);float nextScale=FineSlider(new Rect(x,414,185,20),block?selectedBlock.size.z:item.data.scale,block?2:.4f,block?10:2);
   if(Mathf.Abs(nextHeight-h)>.0001f||Mathf.Abs(nextAngle-currentAngle)>.0001f||Mathf.Abs(nextScale-(block?selectedBlock.size.z:item.data.scale))>.0001f){
-   BeginParameterChange();if(block){var p=selectedBlock.origin;p.y=room.transform.InverseTransformPoint(new Vector3(room.transform.position.x,nextHeight,room.transform.position.z)).y;selectedBlock.origin=p;selectedBlock.size=new Vector3(nextAngle,selectedBlock.size.y,nextScale);room.GetComponent<ResortBuilding>().Rebuild();InitializeFloors(item);}
+   BeginParameterChange();if(block){var p=selectedBlock.origin;p.y=room.transform.InverseTransformPoint(new Vector3(room.transform.position.x,nextHeight,room.transform.position.z)).y;selectedBlock.origin=p;selectedBlock.size=new Vector3(nextAngle,selectedBlock.size.y,nextScale);HouseBuilding(item,true).Rebuild();InitializeFloors(item);}
    else{item.data.position=new Vector3(item.data.position.x,nextHeight,item.data.position.z);item.data.rotation=nextAngle;item.data.scale=nextScale;item.go.transform.SetPositionAndRotation(item.data.position,Quaternion.Euler(0,nextAngle,0));item.go.transform.localScale=ItemScale(item.data);InitializeFloors(item);}
   }
   }else GUI.Label(new Rect(x,250,190,80),selectedFloor.wall?"房间墙体\n可在下方修改楼层归属":"房间生成的地板\n可在下方修改楼层归属\n形状由房间体块决定",small);
-  if(block){GUI.Label(new Rect(x,454,190,24),"空间高度  "+selectedBlock.size.y.ToString("F2")+" m",small);float blockY=FineSlider(new Rect(x,486,185,20),selectedBlock.size.y,2,6.6f);if(Mathf.Abs(blockY-selectedBlock.size.y)>.0001f){BeginParameterChange();selectedBlock.size=new Vector3(selectedBlock.size.x,blockY,selectedBlock.size.z);room.GetComponent<ResortBuilding>().Rebuild();InitializeFloors(item);}}
+  if(block){GUI.Label(new Rect(x,454,190,24),"空间高度  "+selectedBlock.size.y.ToString("F2")+" m",small);float blockY=FineSlider(new Rect(x,486,185,20),selectedBlock.size.y,2,6.6f);if(Mathf.Abs(blockY-selectedBlock.size.y)>.0001f){BeginParameterChange();selectedBlock.size=new Vector3(selectedBlock.size.x,blockY,selectedBlock.size.z);HouseBuilding(item,true).Rebuild();InitializeFloors(item);}}
   var owner=selectedFloor?FindItem(selectedFloor.owner):item.data.kind==0?item:FindItem(item.data.owner);
   if(owner!=null){EnsureHouse(owner);var layers=Layers(owner.data);
    bool allowExterior=owner.data.kind==0&&!selectedFloor&&!block&&item.data.kind!=0;int ownerTop=block?530:460;bool memberMode=selectedFloor||block||item.data.kind!=0;GUI.Label(new Rect(x,ownerTop,190,24),memberMode?(selectedFloor&&selectedFloor.wall?"墙体所属：":item.data.kind!=0&&item.data.kind!=14&&item.data.kind!=4?"物品所属：":"地板所属：")+(allowExterior&&IsHouseExteriorMember(item,owner)?"室外":AssignedLayerName(layers,selectedFloor?selectedFloor.storey:block?selectedBlock.storey:item.data.storey)):"房屋  "+(layers.Count-1)+" 层 + 屋顶",small);
@@ -103,8 +103,9 @@ public partial class ResortEditor {
   if(!block&&item.data.kind==2){if(GUI.Button(new Rect(x,593,190,34),"编辑滑道",button)){EndPositionEdit();slideCurveEditor=item.data.uid;bezierSelection=null;}}
   else if(!block&&item.data.kind!=0&&GUI.Button(new Rect(x,593,190,34),"吸附到下方平面",button))SnapSelectedDown();
   if(!selectedFloor&&!block){if(GUI.Button(new Rect(x,642,90,34),"重新拖动",button))BeginCopyOrMove(true);DrawPositionEditButton(new Rect(x+100,642,90,34));if(GUI.Button(new Rect(x,684,90,34),"复制",button))BeginCopyOrMove(false);if(GUI.Button(new Rect(x+100,684,90,34),"删除",button))Delete();}
-  else if(selectedFloor){if(item.data.kind==0)GUI.Label(new Rect(x,642,190,34),"房屋与结构在左侧场景栏选择",small);if(item.data.kind==14||item.data.kind==4){if(GUI.Button(new Rect(x,642,90,34),"重新拖动",button))BeginCopyOrMove(true);DrawPositionEditButton(new Rect(x+100,642,90,34));}GUI.Label(new Rect(x,690,190,55),"修改层数不移动物体\n点击左侧楼层查看配色",small);}
+  else if(selectedFloor){if(item.data.kind==0){if(selectedFloor.wall&&!selectedFloor.GetComponent<InteriorWallIdentity>()){if(GUI.Button(new Rect(x,642,190,34),"删除这面墙",button))Delete();}else GUI.Label(new Rect(x,642,190,34),"房屋与结构在左侧场景栏选择",small);}if(item.data.kind==14||item.data.kind==4){if(GUI.Button(new Rect(x,642,90,34),"重新拖动",button))BeginCopyOrMove(true);DrawPositionEditButton(new Rect(x+100,642,90,34));}GUI.Label(new Rect(x,690,190,55),"修改层数不移动物体\n点击左侧楼层查看配色",small);}
   if(item.data.assembly!=null&&GUI.Button(new Rect(x,735,190,34),"编辑预设副本",button))OpenPresetWorkshop(item.data.assembly);
+  if(item.data.kind==44){GUI.Label(new Rect(x,920,190,24),"照明范围  "+item.data.lightRange.ToString("F2")+" m",small);float range=FineSlider(new Rect(x,952,185,20),item.data.lightRange,.1f,20);if(Mathf.Abs(range-item.data.lightRange)>.0001f){BeginParameterChange();item.data.lightRange=range;ApplyLampSettings(item);}}
   DrawItemHorizontalPosition(item,x);
   return true;
  }

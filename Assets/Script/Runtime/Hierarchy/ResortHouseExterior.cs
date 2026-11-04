@@ -6,7 +6,7 @@ public partial class ResortEditor {
  bool SelectedExteriorDeck=>selectedFloor&&selected!=null&&selected.data.kind==0&&HouseExteriorSurface(selectedFloor);
  void TransformExteriorDeck(Placed house,Vector3 delta,Vector2 ratio){
   var state=StructureState(house,selectedFloor.storey,true);state.offset+=house.go.transform.InverseTransformVector(delta);state.scaleX*=ratio.x;state.scaleZ*=ratio.y;
-  ApplyExteriorStructure(house);RefreshCutaway();RefreshFloorVisuals();NegativeSpaceSystem.Refresh();
+  ApplyExteriorStructure(house);RefreshCutaway();RefreshFloorVisuals();RefreshPositionCuts();
  }
  Vector3 HouseExteriorPosition(Placed house)=>house.go.transform.TransformPoint(house.data.baseFloorOffset+StructureState(house,house.data.baseStorey,true).offset);
  void TransformHouseExterior(Placed house,Vector3 delta,Vector2 ratio){
@@ -16,7 +16,7 @@ public partial class ResortEditor {
    GroupResizeRules.Apply(item.data,house.go.transform.localToWorldMatrix,pivot,ratio,true);item.data.position+=delta;
    item.go.transform.SetPositionAndRotation(item.data.position,Quaternion.Euler(0,item.data.rotation,0));item.go.transform.localScale=ItemScale(item.data);InitializeFloors(item);
   }
-  ApplyExteriorStructure(house);RecordGraphTransforms();RefreshCutaway();RefreshFloorVisuals();NegativeSpaceSystem.Refresh();
+  ApplyExteriorStructure(house);RecordGraphTransforms();RefreshCutaway();RefreshFloorVisuals();RefreshPositionCuts();
  }
  bool houseExteriorView;string exteriorPlacementOwner;
  bool HouseExteriorScopeActive=>houseExteriorView&&selectionDepth==SelectionDepth.Area&&CurrentHouse()?.data.kind==0;

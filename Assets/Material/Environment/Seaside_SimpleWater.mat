@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Seaside Simple Water
+  m_Name: Seaside_SimpleWater
   m_Shader: {fileID: 4800000, guid: ecef07319da12da468cd02abd4e51196, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -66,16 +66,35 @@ Material:
     - Vector1_6f56a0970372485390c6587863c2374e: -5.5
     - Vector1_7273530c27a34c9f8ee5723b84f96baa: 0.085
     - Vector1_dada42ebfac44076897b6de67441ba32: 0.48
-    - _FadeDepth: 1.6
-    - _NormalStrength: 0.24
+    - _CausticScale: 1.5
+    - _CausticSpeed: 0.35
+    - _CausticStrength: 0.18
+    - _ColorDepth: 4.5
+    - _FadeDepth: 5
+    - _FoamDistance: 0.6
+    - _FoamScale: 4
+    - _FoamStrength: 0.35
+    - _FresnelStrength: 0.38
+    - _MaxAlpha: 0.72
+    - _MinAlpha: 0.32
+    - _NormalScale: 0.05
+    - _NormalStrength: 0.15
+    - _OpacityCurve: 1.43
     - _QueueControl: 0
     - _QueueOffset: 0
+    - _RefractionStrength: 0.03
+    - _ShoreFadeDistance: 0.4
+    - _ShoreFadePower: 1
+    - _SpecularPower: 180
+    - _SpecularStrength: 0.48
+    - _WaveSpeed: 1
     m_Colors:
     - Color_36218622185947c6a5ae36366d8e21d8: {r: 0.025, g: 0.28, b: 0.37, a: 0.92}
     - Color_93e06cd551a5449091bcde90b46765a0: {r: 0.3, g: 0.72, b: 0.64, a: 0}
     - Vector2_4351ac2be1d74054986ec5378db9d578: {r: 11, g: 11, b: 0, a: 0}
-    - _DeepColor: {r: 0.02, g: 0.21999997, b: 0.31999996, a: 1}
-    - _ShallowColor: {r: 0.11999995, g: 0.65, b: 0.59, a: 1}
+    - _DeepColor: {r: 0.025, g: 0.34, b: 0.5, a: 1}
+    - _FoamColor: {r: 0.85, g: 1, b: 0.95, a: 1}
+    - _ShallowColor: {r: 0.055, g: 0.71, b: 0.62, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &7038249036506366565

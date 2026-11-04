@@ -5,9 +5,10 @@ namespace Seaside {
 public partial class ResortEditor {
  [Serializable]
  public class Item {
+  [NonSerialized] public int sourcePresetId=-1,sourceItemIndex=-1;
   public string aiPartId,aiBlueprintFixtures,aiBlueprintFixtureState;public List<HouseBlueprintSpace> aiSpaces=new List<HouseBlueprintSpace>();public List<string> aiRoofSpaces;
   public List<RoomPlanLoosePoint> roomPlanLoosePoints=new List<RoomPlanLoosePoint>();
-  public bool generatedHouse;public string generatedHouseName;public Vector3 generatedStair;
+  public bool generatedHouse,allowEmptyBuilding,platformDetached,seaPlatform;public string generatedHouseName;public Vector3 generatedStair;
   public AssemblyPreset assembly;
   public string uid,owner,preset;
   public bool contentsDetached,roofsDetached,roofLayered;
@@ -35,6 +36,7 @@ public partial class ResortEditor {
   public Vector3 baseFloorOffset,roofLayerOffset;
   public float boardwalkLength;
   public float scale=1;
+  public float lightRange=3.5f;
   public List<WindowOpening> windows=new List<WindowOpening>();
   public List<InteriorWallData> interiorWalls=new List<InteriorWallData>();
   public List<RoomBlock> blocks=new List<RoomBlock>();

@@ -20,11 +20,12 @@ namespace Seaside {
 [CreateAssetMenu(menuName="Coral Atelier/Content library")]
 public sealed class ResortContentLibrary:ScriptableObject {
  public List<ResortContentReference> presets=new List<ResortContentReference>();
- public Material primitiveMaterial;
+ public Material primitiveMaterial,buildingWallMaterial,buildingFloorMaterial,buildingRoofMaterial;
  public TextAsset initialScene;public GameObject environment;public string[] sectionNames;
  static ResortContentLibrary current;Dictionary<int,ResortPresetDefinition> definitions;Dictionary<int,GameObject> visuals;ResortInitialScene scene;
  public static ResortContentLibrary Current {get{if(!current)current=Resources.Load<ResortContentLibrary>("Resort/ContentLibrary");if(!current)throw new InvalidOperationException("Missing ContentLibrary asset");return current;}}
  void OnEnable(){definitions=null;visuals=null;scene=null;}
+ public void ReloadDefinitions(){definitions=null;visuals=null;Read();}
  void Read(){if(definitions!=null)return;definitions=new Dictionary<int,ResortPresetDefinition>();visuals=new Dictionary<int,GameObject>();foreach(var entry in presets){var value=JsonUtility.FromJson<ResortPresetDefinition>(entry.definition.text);if(value==null||definitions.ContainsKey(value.id)||!entry.visual)throw new InvalidOperationException("Invalid preset asset: "+entry.definition.name);definitions.Add(value.id,value);visuals.Add(value.id,entry.visual);}}
  public ResortInitialScene Scene {get{if(scene==null)scene=JsonUtility.FromJson<ResortInitialScene>(initialScene.text);return scene;}}
  // Persisted kind: reserve 41 for player assemblies; never recycle this ID.

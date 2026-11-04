@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Seaside_HorizonMist
+  m_Shader: {fileID: 4800000, guid: 03d6d98a43f34fb8a86d8a1410847453, type: 3}
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_CustomRenderQueue: -1
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _StartDistance: 110
+    - _FullDistance: 550
+    - _SkyFade: 0.045
+    - _MistClumping: 0.78
+    - _MistSpeed: 1
+    m_Colors:
+    - _MistColor: {r: 0.61, g: 0.86, b: 0.92, a: 0.55}

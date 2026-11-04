@@ -44,7 +44,7 @@ public partial class ResortEditor {
    foreach(var storey in house.data.storeys)if(storey.id==layer)storey.height+=local.y;
 
   }
-  var building=house.go.GetComponent<ResortBuilding>();if(building)building.Initialize(house.data.blocks,house.data.windows,house.data.interiorWalls);
+  var building=HouseBuilding(house);if(building)building.Initialize(house.data.blocks,house.data.windows,house.data.interiorWalls);
   InitializeFloors(house);var updated=Layers(house.data);activeLevel=Mathf.Max(0,updated.FindIndex(l=>l.id==layer));RefreshCutaway();RefreshFloorVisuals();
  }
  void DrawGroupPositionSliders(Placed house,float x,float y){

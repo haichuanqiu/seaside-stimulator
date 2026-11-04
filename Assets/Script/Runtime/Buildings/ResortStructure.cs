@@ -85,7 +85,7 @@ public partial class ResortEditor {
    p.data.position+=worldDelta;if(structural)p.go.transform.localScale=ItemScale(p.data);
    p.go.transform.position=p.data.position;InitializeFloors(p);
   }
-  InitializeFloors(house);RefreshCutaway();RefreshFloorVisuals();NegativeSpaceSystem.Refresh();
+  InitializeFloors(house);RefreshCutaway();RefreshFloorVisuals();RefreshPositionCuts();
  }
  void ApplyExteriorStructure(Placed house){
   foreach(Transform child in house.go.transform){
@@ -119,13 +119,13 @@ public partial class ResortEditor {
  }
  bool DrawPlanarFloorInspector(float x,Placed item){
   selectedInspectorScroll=GUI.BeginScrollView(new Rect(x,235,205,Mathf.Max(180,Screen.height/UIScale-300)),selectedInspectorScroll,new Rect(0,0,185,700));
-  GUI.Label(new Rect(0,0,185,45),"独立地板 · 横纵缩放\n不会改变家具的位置和大小",small);
+  GUI.Label(new Rect(0,0,185,45),(item.data.seaPlatform?"海上平台":"独立地板")+" · 横纵缩放\n不会改变家具的位置和大小",small);
   var pos=item.data.position;var next=pos;for(int row=0;row<3;row++){int a=row==0?0:row==1?2:1;GUI.Label(new Rect(0,55+row*80,185,24),(a==0?"横向 X":a==2?"纵向 Z":"高度 Y")+"  "+pos[a].ToString("F3")+" m",small);next[a]=FineSlider(new Rect(0,84+row*80,185,20),pos[a],-100,250,false,PositionAnchors(a),"floor:"+item.data.uid+":"+a);}
   var planar=item.data.planarScale;if(planar.x<=0||planar.y<=0)planar=Vector2.one;
   GUI.Label(new Rect(0,300,185,24),"横向缩放 X  "+planar.x.ToString("F2"),small);float sx=FineSlider(new Rect(0,329,185,20),planar.x,.2f,5,false,null,"floorScaleX");
   GUI.Label(new Rect(0,380,185,24),"纵向缩放 Y  "+planar.y.ToString("F2"),small);float sz=FineSlider(new Rect(0,409,185,20),planar.y,.2f,5,false,null,"floorScaleY");
   GUI.Label(new Rect(0,460,185,24),"旋转  "+item.data.rotation.ToString("F1")+"°",small);float turn=FineSlider(new Rect(0,489,185,20),Mathf.Repeat(item.data.rotation,360),0,360,false,null,"floorTurn");
-  if((next-pos).sqrMagnitude>.0000001f||Mathf.Abs(sx-planar.x)>.00001f||Mathf.Abs(sz-planar.y)>.00001f||Mathf.Abs(Mathf.DeltaAngle(turn,item.data.rotation))>.00001f){BeginParameterChange();item.data.position=next;item.data.rotation=turn;item.data.planarScale=new Vector2(sx,sz);item.go.transform.SetPositionAndRotation(next,Quaternion.Euler(0,turn,0));item.go.transform.localScale=ItemScale(item.data);InitializeFloors(item);NegativeSpaceSystem.Refresh();}
+  if((next-pos).sqrMagnitude>.0000001f||Mathf.Abs(sx-planar.x)>.00001f||Mathf.Abs(sz-planar.y)>.00001f||Mathf.Abs(Mathf.DeltaAngle(turn,item.data.rotation))>.00001f){BeginParameterChange();item.data.position=next;item.data.rotation=turn;item.data.planarScale=new Vector2(sx,sz);item.go.transform.SetPositionAndRotation(next,Quaternion.Euler(0,turn,0));item.go.transform.localScale=ItemScale(item.data);InitializeFloors(item);RefreshPositionCuts();}
   if(GUI.Button(new Rect(0,645,88,34),"重新拖动",button))BeginCopyOrMove(true);DrawPositionEditButton(new Rect(95,645,88,34));
   GUI.Label(new Rect(0,550,185,34),"层级选择在左侧“场景”栏",small);
   if(GUI.Button(new Rect(0,595,88,34),"复制",button))BeginCopyOrMove(false);if(GUI.Button(new Rect(95,595,88,34),"删除",button))Delete();GUI.EndScrollView();return true;

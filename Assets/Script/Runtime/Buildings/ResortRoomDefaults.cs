@@ -10,8 +10,14 @@ public static class ResortRoomDefaults {
  };
 }
 public partial class ResortEditor {
+ ResortBuilding HouseBuilding(Placed house,bool create=false){
+  if(house==null||!house.go)return null;
+  var building=house.go.GetComponentInChildren<ResortBuilding>(true);
+  if(building||!create)return building;
+  return house.go.AddComponent<ResortBuilding>();
+ }
  static bool PrepareClosedHouse(Item data){
-  if(data.kind!=0||data.preset==LagoonPalace.Key||data.blocks.Count>0)return false;
+  if(data.kind!=0||data.allowEmptyBuilding||data.preset==LagoonPalace.Key||data.blocks.Count>0)return false;
   var room=DefaultRoomBlock(data);if(room.storey==0)room.storey=data.storeys.Count>0?data.storeys[0].id:1;
   // Old three-wall houses stored window coordinates relative to their individual walls.
   foreach(var opening in data.windows)if(!opening.anchored&&opening.wall>=0&&opening.wall<=2){
@@ -26,8 +32,8 @@ public partial class ResortEditor {
  }
  void RebuildHouseEnvelope(Placed house){
   PrepareClosedHouse(house.data);
-  if(house.data.blocks.Count>0){var building=house.go.GetComponent<ResortBuilding>()??house.go.AddComponent<ResortBuilding>();building.Initialize(house.data.blocks,house.data.windows,house.data.interiorWalls);}
-  else RebuildWindows(house);
+  if(house.data.blocks.Count>0)HouseBuilding(house,true).Initialize(house.data.blocks,house.data.windows,house.data.interiorWalls);
+  else {var building=HouseBuilding(house);if(building)building.ClearGeneratedSurfaces();RebuildWindows(house);}
  }
  void AlignDefaultHouseDoor(Placed house){
   if(house.data.preset==LagoonPalace.Key||house.data.blocks.Count==0)return;

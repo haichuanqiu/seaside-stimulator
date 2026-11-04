@@ -68,9 +68,14 @@ Material:
     - Vector1_dada42ebfac44076897b6de67441ba32: 0.48
     - _ColorDepth: 1.43
     - _FadeDepth: 2.2
+    - _MinAlpha: 0.05
     - _NormalStrength: 0.24
+    - _OpacityCurve: 1.5
     - _QueueControl: 0
     - _QueueOffset: 0
+    - _RefractionStrength: 0.03
+    - _ShoreFadeDistance: 0.1
+    - _ShoreFadePower: 1
     m_Colors:
     - Color_36218622185947c6a5ae36366d8e21d8: {r: 0.025, g: 0.28, b: 0.37, a: 0.92}
     - Color_93e06cd551a5449091bcde90b46765a0: {r: 0.3, g: 0.72, b: 0.64, a: 0}

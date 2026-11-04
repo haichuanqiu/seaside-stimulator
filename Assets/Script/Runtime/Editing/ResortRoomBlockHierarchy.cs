@@ -63,7 +63,7 @@ public partial class ResortEditor {
   InitializeFloors(house);
   RefreshCutaway();
   RefreshFloorVisuals();
-  NegativeSpaceSystem.Refresh();
+  RefreshPositionCuts();
   message = "房间体块已旋转 · Ctrl+Z 撤销";
  }
  void TransformRoomBlock(Vector3 worldDelta,Vector2 ratio){
@@ -78,7 +78,7 @@ public partial class ResortEditor {
    if(!block.TryOpeningFace(opening,true,out int axis,out int sign))continue;
    opening.defaultEntranceDoor=false;opening.anchor=pivot+block.Orientation*GroupResizeRules.Point(inverse*(opening.anchor-pivot),Vector3.zero,ratio)+local;var normal=block.Orientation*(axis==0?Vector3.right:Vector3.forward)*sign;opening.wall=ResortBuilding.WallPlaneIndex(normal,opening.anchor);
   }
-  block.origin+=local;block.size=new Vector3(block.size.x*ratio.x,block.size.y,block.size.z*ratio.y);RebuildHouseEnvelope(house);InitializeFloors(house);RefreshCutaway();RefreshFloorVisuals();NegativeSpaceSystem.Refresh();
+  block.origin+=local;block.size=new Vector3(block.size.x*ratio.x,block.size.y,block.size.z*ratio.y);RebuildHouseEnvelope(house);InitializeFloors(house);RefreshCutaway();RefreshFloorVisuals();RefreshPositionCuts();
  }
 }
 }

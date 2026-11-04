@@ -97,7 +97,16 @@ MonoBehaviour:
     visual: {fileID: 123487694040322434, guid: 67795f174efe88746a109cd60b77b7b8, type: 3}
   - definition: {fileID: 4900000, guid: 4b038d0f312fbe74c937b32d85281521, type: 3}
     visual: {fileID: 5792853776223392751, guid: 84a7623bd6ea3d049a366434f744cfe9, type: 3}
+  - definition: {fileID: 4900000, guid: 686ca758fd1b8044b8d045ef9026b26b, type: 3}
+    visual: {fileID: 3385665662599648122, guid: 5c321df2f863a3649aec7f421c565419, type: 3}
+  - definition: {fileID: 4900000, guid: d7f76601330d85a46800d4669ef3c2ad, type: 3}
+    visual: {fileID: 8850112352883402453, guid: 0492861b3b5c05e4b9c1664f0983410e, type: 3}
+  - definition: {fileID: 4900000, guid: cc37fc821eae84b43ab038a2548114e2, type: 3}
+    visual: {fileID: 3385665662599648122, guid: 5c321df2f863a3649aec7f421c565419, type: 3}
   primitiveMaterial: {fileID: 2100000, guid: b6fd93fd3ef75b74ab9306c56759afa6, type: 2}
+  buildingWallMaterial: {fileID: 2100000, guid: 163ad68a4e71d2840afc752d4c1f8816, type: 2}
+  buildingFloorMaterial: {fileID: 2100000, guid: 408577561130792469657ca7ff85c7fa, type: 2}
+  buildingRoofMaterial: {fileID: 2100000, guid: 89b743eeea96f0b438118cf3c90b1937, type: 2}
   initialScene: {fileID: 4900000, guid: 81c7f16a74b0de14782d0163ab2c38d4, type: 3}
   environment: {fileID: 5923192245846027912, guid: c20e10c9091ce7348b90b6844be1bcb8, type: 3}
   sectionNames:

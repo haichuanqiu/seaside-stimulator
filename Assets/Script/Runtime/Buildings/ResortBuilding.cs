@@ -38,7 +38,7 @@ namespace Seaside {
   }
   return false;
  }
- public static RoomBlock Base()=>YachtConfiguration.Copy(ResortContentLibrary.Current.Get(0).template.blocks[0]);
+ public static RoomBlock Base()=>new RoomBlock{origin=new Vector3(0,.26f,0),size=new Vector3(6,3.3f,5.2f)};
 }
 // Coordinate-compressed solid union. Only occupied/empty boundaries are built:
 // Horizontal overlaps remove partitions. Each room keeps its own bottom floor,
@@ -54,7 +54,7 @@ public partial class ResortBuilding:MonoBehaviour {
  public bool Contains(Vector3 p){foreach(var b in blocks)if(b.Contains(p))return true;return false;}
  public void Initialize(List<RoomBlock> rooms,List<WindowOpening> openings,List<InteriorWallData> partitions=null){
   blocks=rooms;windows=openings;interiorWalls=partitions;
-  if(!wallMat){var source=ResortContentLibrary.Current.Visual(0).GetComponent<ResortBuilding>();wallMat=source.wallMat;floorMat=source.floorMat;roofMat=source.roofMat;}
+  if(!wallMat){var content=ResortContentLibrary.Current;wallMat=content.buildingWallMaterial?content.buildingWallMaterial:content.primitiveMaterial;floorMat=content.buildingFloorMaterial?content.buildingFloorMaterial:content.primitiveMaterial;roofMat=content.buildingRoofMaterial?content.buildingRoofMaterial:content.primitiveMaterial;}
   Rebuild();
  }
  public void Rebuild(){
@@ -63,12 +63,15 @@ public partial class ResortBuilding:MonoBehaviour {
    o.anchor=transform.InverseTransformPoint(wall.transform.TransformPoint(new Vector3(o.x,o.y,0)));o.anchored=true;
    var n=transform.InverseTransformDirection(wall.transform.forward);o.wall=WallPlaneIndex(n,o.anchor);
   }
-  var remove=new List<GameObject>();
-  foreach(Transform c in transform)if(c.GetComponent<BuildingSurface>()||c.GetComponent<ResortWall>()||c.name=="Roof"||c.name=="Ceiling"||c.name=="Front post"||c.name=="Window")remove.Add(c.gameObject);
-  foreach(var go in remove){var w=go.GetComponent<ResortWall>();if(w)w.ShowFootprint(false);go.SetActive(false);Destroy(go);}surfaces.Clear();
+  ClearGeneratedSurfaces();
   if (blocks.Exists(block => Mathf.Abs(Mathf.DeltaAngle(0, block.rotation)) > .0001f)) BuildRotatedEnvelope();
   else BuildAxisAlignedEnvelope();
   BuildPartitions();
+ }
+ public void ClearGeneratedSurfaces(){
+  var remove=new List<GameObject>();
+  foreach(Transform c in transform)if(c.GetComponent<BuildingSurface>()||c.GetComponent<ResortWall>()||c.name=="Roof"||c.name=="Ceiling"||c.name=="Front post"||c.name=="Window")remove.Add(c.gameObject);
+  foreach(var go in remove){var w=go.GetComponent<ResortWall>();if(w)w.ShowFootprint(false);go.SetActive(false);if(Application.isPlaying)Destroy(go);else DestroyImmediate(go);}surfaces.Clear();
  }
  void BuildAxisAlignedEnvelope(){
   var coords=new[]{new List<float>(),new List<float>(),new List<float>()};

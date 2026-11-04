@@ -1918,7 +1918,7 @@
         17
     ],
     "walkAllowed": false,
-    "rootVisualId": 17,
+    "rootVisualId": 0,
     "hierarchyInteraction": "building",
     "exteriorItemUids": [
         "b8c851829d464660b04206e40772d5b3",

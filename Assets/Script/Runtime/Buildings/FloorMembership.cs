@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace Seaside {
 [Serializable] public class Storey {public int id;public float height;}
-[Serializable] public class FloorOverride {public string key;public int storey;}
+[Serializable] public class FloorOverride {public string key;public int storey;public bool removed;}
 public class FloorMembership:MonoBehaviour {
  public string owner,item,key;public int storey;public float localHeight;public bool roof,wall,itemMember;
  Renderer target;MaterialPropertyBlock properties;bool tinted;

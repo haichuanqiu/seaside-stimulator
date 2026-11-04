@@ -32,13 +32,13 @@ public partial class ResortEditor {
    sceneHierarchy.Invalidate();
   }
   foreach(var p in objects){if(PlacedNode(p.data.uid)!=null)continue;var definition=ResortContentLibrary.Current.Get(ResortContentLibrary.Current.PresetFor(p.data));
-   bool special=!string.IsNullOrEmpty(definition.hierarchyInteraction);var node=NewNode(special?SceneNodeKind.Layer:SceneNodeKind.Item,region,p.data.generatedHouse?p.data.generatedHouseName:p.data.assembly?.name??definition.name,"placed:"+p.data.uid);node.placedUid=p.data.uid;node.interaction=definition.hierarchyInteraction;imported.Add(p.data.uid);
+   bool special=!string.IsNullOrEmpty(definition.hierarchyInteraction);var node=NewNode(special?SceneNodeKind.Layer:SceneNodeKind.Item,region,p.data.seaPlatform?"海上平台":p.data.generatedHouse?p.data.generatedHouseName:p.data.assembly?.name??definition.name,"placed:"+p.data.uid);node.placedUid=p.data.uid;node.interaction=definition.hierarchyInteraction;imported.Add(p.data.uid);
    if(special){var body=NewNode(SceneNodeKind.Item,node.id,"主体物品","body:"+p.data.uid);body.sourceUid=p.data.uid;}else node.sourceUid=p.data.uid;
   }
   foreach(var p in objects){if(!imported.Contains(p.data.uid))continue;var node=PlacedNode(p.data.uid);if(node==null||node.parent!=region)continue;var owner=PlacedNode(p.data.owner);if(owner==null||owner.id==node.id||sceneHierarchy.Descendant(owner.id,node.id))continue;
    // Existing specialised ownership is imported once. User-authored graph parenting wins.
    if(!node.poseEdited&&sceneHierarchy.CanMove(node.id,owner.id))node.parent=owner.id;
-   if(p.data.kind==31&&FindItem(owner.placedUid)?.data.kind==0)node.houseExterior=true;
+   if((p.data.kind==31||p.data.seaPlatform)&&FindItem(owner.placedUid)?.data.kind==0)node.houseExterior=true;
   }
   ReconcileHouseScopes();
   if(GraphNode(hierarchyFocus)==null)hierarchyFocus="island";if(GraphNode(hierarchySelection)==null)hierarchySelection=null;

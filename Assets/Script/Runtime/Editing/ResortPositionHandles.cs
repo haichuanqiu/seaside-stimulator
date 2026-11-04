@@ -12,6 +12,8 @@ public partial class ResortEditor {
   positionEditing=true;positionEditOwner=item.data.uid;positionEditDepth=selectionDepth;positionEditOutdoor=outdoorArea;placementClick=false;
   message="编辑位置：拖中心点移动 · 拖角点调整横纵尺寸 · 对角固定 · Esc 完成";
  }
+ // LateUpdate applies the final cuts when the handle is released.
+ void RefreshPositionCuts(){if(positionHandle<0)NegativeSpaceSystem.Refresh();}
  void EndPositionEdit(){if(positionHandle>=0&&GUIUtility.hotControl==positionHandleControl)GUIUtility.hotControl=0;positionHandle=-1;positionEditing=false;}
  void DrawPositionEditButton(Rect rect){if(GUI.Button(rect,positionEditing?"完成编辑":"编辑位置",button)){if(positionEditing)EndPositionEdit();else BeginPositionEdit();}}
  bool PositionTarget(out Placed item){
@@ -63,7 +65,7 @@ public partial class ResortEditor {
      var step=new Vector2(ratio.x/positionAppliedRatio.x,ratio.y/positionAppliedRatio.y);ScalePositionTarget(item,step);positionAppliedRatio=ratio;
      if(PositionBounds(item,out var current)){var delta=positionAxes.MultiplyVector(resized.center-current.center);delta.y=0;MovePositionTarget(item,delta);}
     }
-    Physics.SyncTransforms();RefreshCutaway();RefreshFloorVisuals();NegativeSpaceSystem.Refresh();return true;
+    Physics.SyncTransforms();RefreshCutaway();RefreshFloorVisuals();return true;
    }
    return button==0&&(type==EventType.MouseDown||type==EventType.MouseDrag||type==EventType.MouseUp);
   }

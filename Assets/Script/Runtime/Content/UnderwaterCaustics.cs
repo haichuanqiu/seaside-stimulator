@@ -29,6 +29,12 @@ public sealed class UnderwaterCaustics:MonoBehaviour {
 }
 public sealed class CausticWaterLevel:MonoBehaviour {
  Renderer target;MaterialPropertyBlock properties;
- void LateUpdate(){if(!target){target=GetComponent<Renderer>();properties=new MaterialPropertyBlock();}float level=PoolWater.At(target.bounds.center,out float poolLevel)?poolLevel:OceanWaves.SeaLevel;properties.SetFloat("_WaterLevel",level);target.SetPropertyBlock(properties);}
+ void LateUpdate(){
+  if(!target){target=GetComponent<Renderer>();properties=new MaterialPropertyBlock();}
+  bool inPool=PoolWater.At(target.bounds.center,out float poolLevel);
+  properties.SetFloat("_WaterLevel",inPool?poolLevel:OceanWaves.SeaLevel);
+  properties.SetFloat("_SeaCaustics",inPool?0:1);
+  target.SetPropertyBlock(properties);
+ }
 }
 }

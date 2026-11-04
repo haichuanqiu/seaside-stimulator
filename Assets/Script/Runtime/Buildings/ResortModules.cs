@@ -34,8 +34,8 @@ public partial class ResortEditor {
   if(owner.data.blocks.Count>=24){message="每栋房屋最多 24 个体块";return false;}
   // Reject exact duplicates, but permit partially overlapping or unsupported volumes.
   foreach(var b in owner.data.blocks)if((b.origin-block.origin).sqrMagnitude<.0001f&&(b.size-block.size).sqrMagnitude<.0001f){message="这个位置已有相同体块";return false;}
-  Remember();EnsureHouse(owner);if(owner.data.blocks.Count==0){var first=DefaultRoomBlock(owner.data);first.storey=owner.data.baseStorey;owner.data.blocks.Add(first);}block.storey=AutoStorey(owner,block.origin.y);owner.data.blocks.Add(block);
-  var building=room.GetComponent<ResortBuilding>();if(!building)building=room.AddComponent<ResortBuilding>();building.Initialize(owner.data.blocks,owner.data.windows,owner.data.interiorWalls);
+  Remember();EnsureHouse(owner);if(owner.data.blocks.Count==0&&!owner.data.allowEmptyBuilding){var first=DefaultRoomBlock(owner.data);first.storey=owner.data.baseStorey;owner.data.blocks.Add(first);}block.storey=AutoStorey(owner,block.origin.y);owner.data.blocks.Add(block);owner.data.allowEmptyBuilding=false;
+  HouseBuilding(owner,true).Initialize(owner.data.blocks,owner.data.windows,owner.data.interiorWalls);
   InitializeFloors(owner);RefreshCutaway();message="已扩建：重叠空间连通，未覆盖顶部保留屋顶";return true;
  }
  void SetLevel(int value){
@@ -43,7 +43,7 @@ public partial class ResortEditor {
   target=room.transform.TransformPoint(new Vector3(0,RoomFloor+.65f,0));
   RefreshCutaway();message="正在编辑 "+CurrentLayerName+" · 可放置屋顶或继续扩建";
  }
- bool RoomContains(Vector3 local){var b=room.GetComponent<ResortBuilding>();return b?b.Contains(new Vector3(local.x,local.y+.05f,local.z)):DefaultRoomBlock(CurrentHouse().data).Contains(new Vector3(local.x,local.y+.05f,local.z));}
+ bool RoomContains(Vector3 local){var house=CurrentHouse();var b=HouseBuilding(house);return b?b.Contains(new Vector3(local.x,local.y+.05f,local.z)):DefaultRoomBlock(house.data).Contains(new Vector3(local.x,local.y+.05f,local.z));}
  bool DrawBlockUI(float x){
   if(tool!=13)return false;
   GUI.Label(new Rect(x,240,190,24),"体块宽度  "+blockWidth.ToString("F1")+" m",small);blockWidth=FineSlider(new Rect(x,271,185,20),blockWidth,2,10);

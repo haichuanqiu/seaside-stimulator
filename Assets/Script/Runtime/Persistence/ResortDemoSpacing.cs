@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace Seaside {
 public partial class ResortEditor {
- static float DemoRowZ(int row)=>7-row*17;
+ static float DemoRowZ(int row)=>-1-row*17;
  void UpgradeDemoSpacing(){
   var main=FindItem("demo-boardwalk-main");if(main==null||main.data.bezierKeys==null||main.data.bezierKeys.Count!=2)return;
   if((main.data.position-new Vector3(0,1.1f,0)).sqrMagnitude>.00001f||Mathf.Abs(main.data.rotation)>.001f||Mathf.Abs(main.data.scale-1)>.001f)return;
@@ -15,9 +15,9 @@ public partial class ResortEditor {
    var branch=objects.Find(p=>p.data.kind==4&&p.data.bezierKeys!=null&&p.data.bezierKeys.Count==2&&(p.data.branchEndEntrance==entry.data.uid||p.data.bezierKeys[1].binding!=null&&p.data.bezierKeys[1].binding.active&&p.data.bezierKeys[1].binding.target==entry.data.uid));
    if(branch==null)return;houses.Add(house);entries.Add(entry);branches.Add(branch);
   }
-  SyncOwnedTransforms();var oldAnchors=BezierBranchAnchors(main);var wide=BezierBoardwalk.Default(54);
+  SyncOwnedTransforms();var oldAnchors=BezierBranchAnchors(main);var wide=BezierBoardwalk.Default(62);
   for(int i=0;i<2;i++){var key=main.data.bezierKeys[i];key.position=wide[i].position;key.inTangent=wide[i].inTangent;key.outTangent=wide[i].outTangent;}
-  main.data.position=new Vector3(0,1.1f,-9);main.go.transform.position=main.data.position;RebuildBezier(main);RemapEdgeBindings(main,oldAnchors,BezierBranchAnchors(main));
+  main.data.position=new Vector3(0,1.1f,-13);main.go.transform.position=main.data.position;RebuildBezier(main);RemapEdgeBindings(main,oldAnchors,BezierBranchAnchors(main));
   for(int i=0;i<houses.Count;i++){
    var house=houses[i];int row=i/2,side=i%2==0?-1:1;float oldZ=house.data.position.z;var delta=Vector3.forward*(DemoRowZ(row)-oldZ);
    house.data.position+=delta;house.go.transform.position=house.data.position;SyncOwnedTransforms();
