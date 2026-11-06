@@ -6,29 +6,25 @@
   "features": 0,
   "openingWidth": 0,
   "openingHeight": 0,
-  "template": {
+  "entrancePosition": {
+    "x": 0,
+    "y": 0,
+    "z": 0
+  },
+  "entranceRotation": 0,
+  "sortOrder": 44,
+  "replacements": [],
+  "walkAllowed": true,
+  "rootVisualId": 44,
+  "hierarchyInteraction": "",
+  "presetKind": 0,
+  "item": {
     "uid": "",
-    "owner": "",
     "preset": "",
-    "contentsDetached": false,
-    "roofsDetached": false,
-    "roofLayered": false,
-    "roofShape": {
-      "x": 0,
-      "y": 0,
-      "z": 0
-    },
-    "roofCorners": 8,
-    "storey": 0,
-    "baseStorey": 0,
-    "storeys": [],
-    "floorOverrides": [],
-    "structures": [],
     "planarScale": {
       "x": 1,
       "y": 1
     },
-    "area": 0,
     "kind": 44,
     "routeLeg": 1,
     "sailing": false,
@@ -49,40 +45,7 @@
     "branchT": 0,
     "pathWidth": 3,
     "entranceInitialized": false,
-    "baseFloorOffset": {
-      "x": 0,
-      "y": 0,
-      "z": 0
-    },
-    "roofLayerOffset": {
-      "x": 0,
-      "y": 0,
-      "z": 0
-    },
     "boardwalkLength": 0,
-    "scale": 1,
-    "windows": [],
-    "blocks": []
-  },
-  "composition": {
-    "version": 0,
-    "yachtRoute": {
-      "points": [],
-      "speed": 6
-    },
-    "items": [],
-    "hotbar": [],
-    "hotbarSlot": 0
-  },
-  "entrancePosition": {
-    "x": 0,
-    "y": 0,
-    "z": 0
-  },
-  "entranceRotation": 0,
-  "sortOrder": 44,
-  "replacements": [],
-  "walkAllowed": true,
-  "rootVisualId": 44,
-  "hierarchyInteraction": ""
+    "scale": 1
+  }
 }

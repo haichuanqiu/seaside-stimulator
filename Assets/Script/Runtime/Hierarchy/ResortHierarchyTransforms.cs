@@ -19,7 +19,7 @@ public partial class ResortEditor {
     else if((n.type!=SceneNodeKind.Primitive||n.primitive>=0)&&!propagated.Contains(n.id)&&graphPositions.TryGetValue(n.id,out var previous)&&n.position==previous){n.position=delta.MultiplyPoint3x4(n.position);n.angles.y+=Mathf.DeltaAngle(0,angle);n.localScale*=ratio;propagated.Add(n.id);}
    }
   }
-  foreach(var p in objects)if(p.go&&IsContainer(p.data.kind)){houseMatrices[p.data.uid]=p.go.transform.localToWorldMatrix;houseRotations[p.data.uid]=p.go.transform.rotation;}
+  foreach(var p in objects)if(p.go&&IsContainer(p.data)){houseMatrices[p.data.uid]=p.go.transform.localToWorldMatrix;houseRotations[p.data.uid]=p.go.transform.rotation;}
   RecordGraphTransforms();
  }
 }

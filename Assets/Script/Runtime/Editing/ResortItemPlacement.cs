@@ -11,15 +11,15 @@ public partial class ResortEditor {
   tag.owner=house.data.uid;tag.item=p.data.uid;tag.storey=p.data.storey;tag.itemMember=true;tag.key="item";tag.localHeight=local;
  }
  void RefreshRoomClipping(){
-  foreach(var p in objects)if(!p.data.seaPlatform&&(p.data.kind==14||IsExteriorClipped(p.data.kind))){
+  foreach(var p in objects)if(p.data.generator!="seaPlatform"&&(p.data.kind==14||IsExteriorClipped(p.data.kind))){
    var house=FindItem(p.data.owner);
-   if(house==null||house.data.kind!=0)continue;
-   var raw=house.data.blocks.Count>0?house.data.blocks:new List<RoomBlock>{DefaultRoomBlock(house.data)};var rooms=new List<RoomBlock>();foreach(var b in raw)rooms.Add(new RoomBlock{rotation=b.rotation,origin=b.origin-Vector3.up*(p.data.kind==14?.15f:0),size=b.size+Vector3.up*(p.data.kind==14?.15f:0)});
+   if(house==null||!IsBuilding(house.data))continue;
+   var rooms=new List<RoomBlock>();foreach(var b in house.data.blocks)rooms.Add(new RoomBlock{rotation=b.rotation,origin=b.origin-Vector3.up*(p.data.kind==14?.15f:0),size=b.size+Vector3.up*(p.data.kind==14?.15f:0)});
    var cutter=p.go.GetComponent<RoomClippedItem>();if(!cutter)cutter=p.go.AddComponent<RoomClippedItem>();cutter.Refresh(house.go.transform,rooms,p.data.kind==14);
   }
  }
  bool SnapSelectedDown(){
-  if(selected==null||selected.data.kind==0||selectedBlock!=null)return false;
+  if(selected==null||IsBuilding(selected.data)||selectedBlock!=null)return false;
   var p=selected;float bottom=p.go.transform.position.y;bool foundBounds=false;var bounds=new Bounds();
   foreach(var f in p.go.GetComponentsInChildren<MeshFilter>()){if(!f.sharedMesh||f.sharedMesh.vertexCount==0)continue;foreach(var v in f.sharedMesh.vertices){var point=f.transform.TransformPoint(v);if(!foundBounds){bounds=new Bounds(point,Vector3.zero);foundBounds=true;}else bounds.Encapsulate(point);}}
   if(foundBounds)bottom=bounds.min.y;

@@ -12,7 +12,7 @@ public partial class ResortEditor {
  int[] walkHotbar=new int[9];int walkSlot,walkInventoryCategory=(int)CatalogSection.Furniture;Vector2 walkInventoryScroll;
  class WalkReturn {public string room,selected;public int level;public bool interior,preview;public SelectionDepth depth;public Vector3 target;public float yaw,pitch,distance,fov;}
  [NonSerialized] WalkReturn walkReturn;
- Placed WalkScope(){var scope=CurrentHouse();if(scope!=null)return scope;if(selected!=null){scope=IsContainer(selected.data.kind)?selected:FindItem(selected.data.owner);if(scope!=null)return scope;}foreach(var p in objects)if(p.data.kind==0)return p;return null;}
+ Placed WalkScope(){var scope=CurrentHouse();if(scope!=null)return scope;if(selected!=null){scope=IsContainer(selected.data)?selected:FindItem(selected.data.owner);if(scope!=null)return scope;}foreach(var p in objects)if(IsBuilding(p.data))return p;return null;}
  bool EnterWalk(){
   if(walkMode)return true;var scope=WalkScope();if(scope==null){message="请先放置一栋房屋或木栈道";return false;}
   walkReturn=new WalkReturn{room=room?CurrentHouse()?.data.uid:null,selected=selected?.data.uid,level=activeLevel,interior=interior,preview=floorPreview,depth=selectionDepth,target=target,yaw=yaw,pitch=pitch,distance=distance,fov=cam.fieldOfView};
@@ -26,7 +26,7 @@ public partial class ResortEditor {
   else{foreach(var block in scope.data.blocks)if(Mathf.Abs(block.origin.y-localFloor)<.1f){candidates.Add(scope.go.transform.TransformPoint(block.origin+new Vector3(0,0,-block.size.z*.3f)));candidates.Add(scope.go.transform.TransformPoint(block.origin+new Vector3(block.size.x*.25f,0,-block.size.z*.2f)));}
    foreach(var offset in new[]{new Vector3(0,0,-1.8f),new Vector3(1.7f,0,-1.6f),new Vector3(-1.7f,0,-1.6f),new Vector3(0,0,-3.3f),Vector3.zero})candidates.Add(scope.go.transform.TransformPoint(new Vector3(offset.x+scope.data.baseFloorOffset.x,localFloor,offset.z+scope.data.baseFloorOffset.z)));
   }
-  foreach(var candidate in candidates){var hits=Physics.RaycastAll(candidate+Vector3.up*1.3f,Vector3.down,5,Physics.DefaultRaycastLayers);Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));foreach(var hit in hits){if(hit.normal.y<.6f||hit.collider.GetComponentInParent<PlacementPreview>())continue;var p=WalkPlaced(hit.transform);if(p==null||p.data.kind!=0&&p.data.kind!=4&&p.data.kind!=14&&p.data.kind!=16&&p.data.kind!=26)continue;var foot=hit.point+Vector3.up*.04f;if(WalkCapsuleClear(foot))return foot;}}
+  foreach(var candidate in candidates){var hits=Physics.RaycastAll(candidate+Vector3.up*1.3f,Vector3.down,5,Physics.DefaultRaycastLayers);Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));foreach(var hit in hits){if(hit.normal.y<.6f||hit.collider.GetComponentInParent<PlacementPreview>())continue;var p=WalkPlaced(hit.transform);if(p==null||!IsBuilding(p.data)&&p.data.kind!=4&&p.data.kind!=14&&p.data.kind!=16&&p.data.kind!=26)continue;var foot=hit.point+Vector3.up*.04f;if(WalkCapsuleClear(foot))return foot;}}
   return scope.go.transform.TransformPoint(new Vector3(0,localFloor+.1f,-3.4f));
  }
  bool WalkCapsuleClear(Vector3 foot)=>!Physics.CheckCapsule(foot+Vector3.up*.31f,foot+Vector3.up*(WalkHeight-.28f),.26f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
@@ -57,7 +57,7 @@ public partial class ResortEditor {
  void SetWalkInventory(bool open){walkInventory=open;walkPaused=false;walkGuiLook=Vector2.zero;walkRawLook=Vector2.zero;ResetWalkDeletion();walkIgnoreInputUntil=Time.unscaledTime+.2f;SetWalkCursor();if(walkGhost)walkGhost.SetActive(false);}
  void SelectWalkSlot(int slot){boardwalkDown=boardwalkUp=false;walkSlot=(slot+9)%9;walkEmptyHand=walkSlot==0;walkGhostKind=-1;ResetWalkDeletion();}
  void AssignWalkSlot(int kind){if(walkSlot==0){message="第一格固定为空手，请选择 2–9 格";return;}if(!WalkAllowedKind(kind))return;walkHotbar[walkSlot]=kind;walkEmptyHand=false;walkGhostKind=-1;message="已放入快捷栏 "+(walkSlot+1)+"："+ResortGeometry.Names[kind];}
- static bool WalkAllowedKind(int kind)=>ResortItemCatalog.WalkAllowed(kind);
+ static bool WalkAllowedKind(int kind)=>ItemSystem.WalkAllowed(kind);
  float WalkJumpSpeed(){
   // A small sphere covers the gaps between net strands without catching remote surfaces.
   var hits=Physics.SphereCastAll(walkBody.transform.position+Vector3.up*.28f,.18f,Vector3.down,.35f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
@@ -97,12 +97,12 @@ public partial class ResortEditor {
   TickYachtHelm(dt);
   UpdateWalkCamera();UpdateWalkLocation();UpdateWalkAim();
   if(Time.unscaledTime<walkIgnoreInputUntil)return;
-  if(m.middleButton.wasPressedThisFrame&&walkAimItem!=null&&!IsContainer(walkAimItem.data.kind))AssignWalkSlot(walkAimItem.data.kind);
+  if(m.middleButton.wasPressedThisFrame&&walkAimItem!=null&&!IsContainer(walkAimItem.data))AssignWalkSlot(walkAimItem.data.kind);
   TickWalkDeletion(m.leftButton.isPressed,Time.deltaTime);
   if(!m.leftButton.isPressed&&!walkEmptyHand&&m.rightButton.wasPressedThisFrame)PlaceWalkItem();
  }
  void UpdateWalkLocation(){
-  if(!Physics.Raycast(walkBody.transform.position+Vector3.up*.25f,Vector3.down,out var hit,1,Physics.DefaultRaycastLayers))return;var p=WalkPlaced(hit.transform);if(p==null)return;var owner=IsContainer(p.data.kind)?p:FindItem(p.data.owner);if(owner==null)return;room=owner.go;var layers=ActualLayers(owner.data);int id=p.data.kind==0?ClosestStorey(owner,owner.go.transform.InverseTransformPoint(hit.point).y):p.data.storey;var tag=hit.transform.GetComponentInParent<FloorMembership>();if(tag)id=tag.storey;activeLevel=Mathf.Max(0,layers.FindIndex(l=>l.id==id));
+  if(!Physics.Raycast(walkBody.transform.position+Vector3.up*.25f,Vector3.down,out var hit,1,Physics.DefaultRaycastLayers))return;var p=WalkPlaced(hit.transform);if(p==null)return;var owner=IsContainer(p.data)?p:FindItem(p.data.owner);if(owner==null)return;room=owner.go;var layers=ActualLayers(owner.data);int id=IsBuilding(p.data)?ClosestStorey(owner,owner.go.transform.InverseTransformPoint(hit.point).y):p.data.storey;var tag=hit.transform.GetComponentInParent<FloorMembership>();if(tag)id=tag.storey;activeLevel=Mathf.Max(0,layers.FindIndex(l=>l.id==id));
  }
  void WalkUndo(){if(history.Count==0)return;var position=walkBody.transform.position;float y=walkYaw,p=walkPitch;string scopeId=CurrentHouse()?.data.uid;var returnContext=walkReturn;ExitWalk();Restore(history.Pop());room=FindItem(scopeId)?.go;EnterWalk();walkReturn=returnContext;walkController.enabled=false;walkBody.transform.position=position;walkController.enabled=true;walkYaw=y;walkPitch=p;UpdateWalkCamera();}
 }

@@ -18,7 +18,7 @@ public partial class ResortEditor {
  }
  SceneNode ContainerAncestor(SceneNode node){
   for(var cursor=GraphNode(node?.parent);cursor!=null;cursor=GraphNode(cursor.parent)){
-   var item=FindItem(cursor.placedUid);if(item!=null&&IsContainer(item.data.kind))return cursor;
+   var item=FindItem(cursor.placedUid);if(item!=null&&IsContainer(item.data))return cursor;
   }return null;
  }
  string ConnectionPlacementParent(SceneNode origin){for(var cursor=GraphNode(origin?.parent);cursor!=null;cursor=GraphNode(cursor.parent))if(cursor.type==SceneNodeKind.Region||cursor.type==SceneNodeKind.Layer&&string.IsNullOrEmpty(cursor.interaction))return cursor.id;return sceneHierarchy.nodes.First(n=>n.type==SceneNodeKind.Region).id;}
@@ -28,9 +28,9 @@ public partial class ResortEditor {
   var scopeLocation=HouseScopeLocation(node);if(scopeLocation!=null){NavigateToEditorLocation(scopeLocation);return;}
   CloseSpecialEditor();ownershipNodeId=null;graphMoveMenu=false;if(sidebarTab!=3)sidebarTab=0;sceneSidebarScroll=Vector2.zero;
   hierarchySelection=node.id;hierarchyFocus=SceneEditorScope(node)?.id??"island";hierarchyLegacy=false;
-  if(node.type==SceneNodeKind.Layer&&!string.IsNullOrEmpty(node.interaction)&&SceneInteractionRegistry.Open(node.interaction,this,node.placedUid))return;
+  if(!string.IsNullOrEmpty(node.interaction)&&SceneInteractionRegistry.Open(node.interaction,this,node.placedUid))return;
   var placed=FindItem(node.placedUid);var parent=ParentSceneNodeLocation(node);var context=parent==null?null:GraphNode(parent.node);var owner=FindItem(context?.placedUid);
-  if(node.type==SceneNodeKind.Item&&owner!=null&&IsContainer(owner.data.kind)){
+  if(node.type==SceneNodeKind.Item&&owner!=null&&IsContainer(owner.data)){
    EnterContainerEditor(owner);if(parent.scope==EditorScope.HouseExterior)SetHouseExteriorEditorView();if(placed!=null&&parent.scope!=EditorScope.HouseExterior){var layers=Layers(owner.data);int level=layers.FindIndex(s=>s.id==placed.data.storey);if(level>=0)SetLevel(level);}
   }
   if(placed!=null)SelectPlacedItemEditor(placed);
@@ -70,11 +70,11 @@ public partial class ResortEditor {
  EditorLocation ParentSceneNodeLocation(SceneNode node){
   if(node==null||string.IsNullOrEmpty(node.parent))return null;
   var parent=GraphNode(node.parent);var scopeLocation=HouseScopeLocation(parent);if(scopeLocation!=null)return scopeLocation;var item=FindItem(node.placedUid);var owner=FindItem(parent?.placedUid);
-  if(owner!=null&&owner.data.kind==0&&node.houseExterior)return new EditorLocation{node=parent.id,scope=EditorScope.HouseExterior};
-  if(item!=null&&owner!=null&&!IsContainer(item.data.kind)&&IsContainer(owner.data.kind)&&Layers(owner.data).Any(s=>s.id==item.data.storey)){
+  if(owner!=null&&IsBuilding(owner.data)&&node.houseExterior)return new EditorLocation{node=parent.id,scope=EditorScope.HouseExterior};
+  if(item!=null&&owner!=null&&!IsContainer(item.data)&&IsContainer(owner.data)&&Layers(owner.data).Any(s=>s.id==item.data.storey)){
    if(owner.data.kind==BoardwalkGroupKind)return new EditorLocation{node=parent.id,scope=EditorScope.Storey,storey=item.data.storey};
-   if(owner.data.kind==0){var location=new EditorLocation{node=parent.id,storey=item.data.storey,outside=false,scope=StructuralItem(item)?EditorScope.Structure:EditorScope.Storey};
-    if(StructuralItem(item)){var local=owner.go.transform.InverseTransformPoint(item.go.transform.position);var block=owner.data.blocks.Find(b=>b.storey==item.data.storey&&local.x>=b.Min.x&&local.x<=b.Max.x&&local.z>=b.Min.z&&local.z<=b.Max.z);if(block!=null){location.scope=EditorScope.Block;location.block=BlockUid(block);}}return location;
+   if(IsBuilding(owner.data)){var location=new EditorLocation{node=parent.id,storey=item.data.storey,outside=false,scope=StructuralItem(item)?EditorScope.Structure:EditorScope.Storey};
+    if(StructuralItem(item)){var local=owner.go.transform.InverseTransformPoint(item.go.transform.position);var block=owner.data.blocks.Find(b=>b.storey==item.data.storey&&b.ContainsFootprint(local));if(block!=null){location.scope=EditorScope.Block;location.block=BlockUid(block);}}return location;
    }
   }return NodeLocation(parent?.id);
  }
@@ -149,7 +149,7 @@ public partial class ResortEditor {
   float x=0;foreach(var location in path){string name=EditorLocationName(location);float w=Mathf.Clamp(name.Length*14+25,68,180);if(GUI.Button(new Rect(x,0,w,30),name,button)){if(location.scope==EditorScope.Storey)CycleStoreyFromPath(location);else NavigateToEditorLocation(location);}x+=w+7;}GUI.EndScrollView();
  }
  void CycleStoreyFromPath(EditorLocation location){
-  var owner=FindItem(GraphNode(location.node)?.placedUid);if(owner==null||owner.data.kind!=0){NavigateToEditorLocation(location);return;}
+  var owner=FindItem(GraphNode(location.node)?.placedUid);if(owner==null||!IsBuilding(owner.data)){NavigateToEditorLocation(location);return;}
   var layers=Layers(owner.data);int current=layers.FindIndex(s=>s.id==location.storey);int next=(Mathf.Max(0,current)+1)%layers.Count;
   NavigateToEditorLocation(new EditorLocation{node=location.node,scope=EditorScope.Storey,storey=layers[next].id});
   message="已切换到 "+LayerName(layers[next],next)+" · 点击顶部楼层可继续循环切换";

@@ -26,7 +26,7 @@ public partial class ResortEditor {
   if(!valid)return;
   rotation=yaw;preview.transform.SetPositionAndRotation(point,Quaternion.Euler(0,yaw,0));preview.transform.localScale=Vector3.one*scale;
   if(!clicked)return;
-  var owner=WalkPlaced(hit.transform);if(owner!=null&&!IsContainer(owner.data.kind))owner=FindItem(owner.data.owner);
+  var owner=WalkPlaced(hit.transform);if(owner!=null&&!IsContainer(owner.data))owner=FindItem(owner.data.owner);
   Remember();var definition=housePlacementData??new Item{kind=44};definition.owner=owner?.data.uid??"";
   var floor=hit.transform.GetComponentInParent<FloorMembership>();if(floor)definition.storey=floor.storey;
   Add(44,point,yaw,scale,null,null,definition);FinishPlacement(objects[objects.Count-1]);
@@ -36,16 +36,19 @@ public partial class ResortEditor {
  }
  void BeginCopyOrMove(bool move){
   holdWallsAfterOpening=false;
-  var source=selected;if(source==null)return;string exteriorOwner=ExteriorContextOwner()?.data.uid;var parent=ParentEditorLocation(NodeLocation(PlacedNode(source.data.uid)?.id));var definition=JsonUtility.FromJson<Item>(JsonUtility.ToJson(source.data));if(!move)definition.uid=System.Guid.NewGuid().ToString("N");var blocks=CloneBlocks(source.data.blocks);var openings=CloneOpenings(source.data.windows);int id=source.data.kind;float r=source.data.rotation,s=source.data.scale;
+  var copiedHouse=!move&&selected!=null&&IsBuilding(selected.data)?CaptureHouseCopy(selected):null;
+  var copyOrigin=selected?.data.position??Vector3.zero;float copyRotation=selected?.data.rotation??0,copyScale=selected?.data.scale??1;
+  var source=selected;if(source==null)return;ItemSystem.Capture(source.go,source.data);string exteriorOwner=ExteriorContextOwner()?.data.uid;var parent=ParentEditorLocation(NodeLocation(PlacedNode(source.data.uid)?.id));var definition=JsonUtility.FromJson<Item>(JsonUtility.ToJson(source.data));definition.buildingGroup=source.data.buildingGroup;if(IsBuilding(source.data))definition.Building=JsonUtility.FromJson<BuildingData>(JsonUtility.ToJson(source.data.Building));if(!move)definition.uid=System.Guid.NewGuid().ToString("N");var blocks=CloneBlocks(source.data.blocks);var openings=CloneOpenings(source.data.windows);int id=source.data.kind;float r=source.data.rotation,s=source.data.scale;
   if(parent!=null)NavigateToEditorLocation(parent);
   if(move){Remember();objects.Remove(source);if(room==source.go)ExitRoom();Destroy(source.go);}
   Choose(id);if(definition.generatedHouse||id==19&&definition.generatedStair.x>0){if(preview){preview.SetActive(false);Destroy(preview);}preview=CreatePlacedGeometry(id,definition);preview.AddComponent<PlacementPreview>();foreach(var c in preview.GetComponentsInChildren<Collider>())c.enabled=false;}if(definition.assembly!=null&&id==ResortContentLibrary.PlayerAssemblyId){if(preview){preview.SetActive(false);Destroy(preview);}preview=AssemblyVisual.Create(definition.assembly);preview.AddComponent<PlacementPreview>();foreach(var c in preview.GetComponentsInChildren<Collider>())c.enabled=false;}if(id==2&&definition.bezierKeys!=null&&definition.bezierKeys.Count>=2){if(preview)Destroy(preview);preview=BezierWaterSlide.Create(definition.bezierKeys,definition.pathWidth);preview.AddComponent<PlacementPreview>();foreach(var c in preview.GetComponentsInChildren<Collider>())c.enabled=false;}if(id==4&&definition.bezierKeys!=null&&definition.bezierKeys.Count>=2){if(preview)Destroy(preview);preview=BezierBoardwalk.Create(definition.bezierKeys,definition.pathWidth);preview.AddComponent<PlacementPreview>();foreach(var c in preview.GetComponentsInChildren<Collider>())c.enabled=false;}if(definition.preset==LagoonPalace.Key){if(preview)Destroy(preview);preview=LagoonPalace.Create();preview.AddComponent<PlacementPreview>();}rotation=r;scale=s;height=definition.position.y;housePlacementData=definition;exteriorPlacementOwner=exteriorOwner;
-  if(id==0){housePlacementData=definition;housePlacementWindows=openings;housePlacementBlocks=blocks;if(blocks.Count>0){var building=preview.GetComponentInChildren<ResortBuilding>(true);if(!building)building=preview.AddComponent<ResortBuilding>();building.Initialize(blocks,openings,definition.interiorWalls);}foreach(var wall in preview.GetComponentsInChildren<ResortWall>(true)){wall.openings=openings;wall.Rebuild();}foreach(var c in preview.GetComponentsInChildren<Collider>(true))c.enabled=false;}
+  if(IsBuilding(definition)){housePlacementData=definition;housePlacementWindows=openings;housePlacementBlocks=blocks;if(blocks.Count>0){var building=preview.GetComponentInChildren<ResortBuilding>(true);if(!building)building=preview.AddComponent<ResortBuilding>();building.Initialize(blocks,openings,definition.interiorWalls,definition.storeys);}foreach(var wall in preview.GetComponentsInChildren<ResortWall>(true)){wall.openings=openings;wall.Rebuild();}foreach(var c in preview.GetComponentsInChildren<Collider>(true))c.enabled=false;}
+  pendingHouseCopy=copiedHouse;pendingHouseCopyOrigin=copyOrigin;pendingHouseCopyRotation=copyRotation;pendingHouseCopyScale=copyScale;
  }
  void RebuildWindows(Placed house){foreach(var wall in house.go.GetComponentsInChildren<ResortWall>(true)){var id=wall.GetComponent<InteriorWallIdentity>();var partition=id?house.data.interiorWalls.Find(w=>w.uid==id.uid):null;if(id&&partition==null)continue;wall.openings=id?partition.openings:house.data.windows;wall.Rebuild();}}
  void ChooseWindow(bool panoramic=false,bool door=false,bool glassDoor=false,bool slidingDoor=false){
-  if(!room||CurrentHouse().data.kind!=0){message="先点击一栋水屋，再选择通透窗户";return;}
-  Cancel();doorWindow=door;panoramicWindow=panoramic;glassDoorWindow=glassDoor;slidingDoorWindow=slidingDoor;var definition=ResortItemCatalog.Get(slidingDoor?45:door?29:panoramic?20:12);windowWidth=definition.OpeningWidth;windowHeight=definition.OpeningHeight;tool=12;selected=null;selectedWindow=null;
+  if(!room||!IsBuilding(CurrentHouse().data)){message="先点击一栋水屋，再选择通透窗户";return;}
+  Cancel();doorWindow=door;panoramicWindow=panoramic;glassDoorWindow=glassDoor;slidingDoorWindow=slidingDoor;var definition=ItemSystem.Get(slidingDoor?45:door?29:panoramic?20:12);windowWidth=definition.OpeningWidth;windowHeight=definition.OpeningHeight;tool=12;selected=null;selectedWindow=null;
   if(!windowPreviewMaterial)windowPreviewMaterial=ResortGeometry.Mat("#57DAB7");
   RefreshWindowPreview();message="移到墙面预览 · 右键单击开窗 · 边缘自动限位，不跨拐角";
  }

@@ -9,7 +9,7 @@ public class ResortAutoDoor:MonoBehaviour {
  public void InitializeSliding(float w,float h,Material frame,bool colliders,bool exterior){
   width=w;height=h;
   float panelWidth=(w-.06f)/6f;
-  var glass=colliders?Resources.Load<Material>("Resort/Window Glass"):frame;
+  var glass=colliders?ResortContentLibrary.Current.windowGlassMaterial:frame;
   for(int i=0;i<6;i++){
    bool moving=i>0&&i<5;
    var panel=new GameObject("Sliding door panel").transform;
@@ -34,9 +34,9 @@ public class ResortAutoDoor:MonoBehaviour {
  public void Initialize(float w,float h,Material material,bool glass=false){
   width=w;height=h;
   hinge=new GameObject("Door hinge").transform;hinge.SetParent(transform,false);hinge.localPosition=new Vector3(-w/2+.06f,0,0);
-  ResortGeometry.Part(hinge,"Door leaf",new Vector3((w-.12f)/2,0,0),new Vector3(w-.12f,h-.1f,.075f),glass?Resources.Load<Material>("Resort/Window Glass"):material).GetComponent<Renderer>().shadowCastingMode=glass?UnityEngine.Rendering.ShadowCastingMode.Off:UnityEngine.Rendering.ShadowCastingMode.On;
+  ResortGeometry.Part(hinge,"Door leaf",new Vector3((w-.12f)/2,0,0),new Vector3(w-.12f,h-.1f,.075f),glass?ResortContentLibrary.Current.windowGlassMaterial:material).GetComponent<Renderer>().shadowCastingMode=glass?UnityEngine.Rendering.ShadowCastingMode.Off:UnityEngine.Rendering.ShadowCastingMode.On;
   if(!glass)for(int i=0;i<4;i++)ResortGeometry.Part(hinge,"Door panel",new Vector3((w-.12f)/2,-h*.32f+i*h*.21f,-.045f),new Vector3(w-.28f,h*.16f,.025f),material);
-  if(!metal)metal=ResortContentLibrary.Current.Material(29,"Door handle");
+  if(!metal){var content=ResortContentLibrary.Current;metal=content.doorHandleMaterial?content.doorHandleMaterial:content.primitiveMaterial;}
   for(int side=-1;side<=1;side+=2)ResortGeometry.Part(hinge,"Door handle",new Vector3(w-.27f,-.05f,side*.07f),new Vector3(.13f,.045f,.05f),metal);
   foreach(var collider in hinge.GetComponentsInChildren<Collider>()){collider.enabled=false;Destroy(collider);}
  }

@@ -5,10 +5,13 @@ using UnityEngine;
 namespace Seaside {
 // Only unconnected points need extra storage. Connected points are recovered from native wall ends,
 // so AI imports and the existing wall inspector remain the source of truth for geometry.
-[Serializable] public sealed class RoomPlanLoosePoint {public int storey;public Vector2 position;}
 public partial class ResortEditor {
  sealed class RoomPlanVertex {public Vector2 position;public bool removed;}
  sealed class RoomPlanEdge {public int a,b;public InteriorWallData wall;}
+ [Serializable] sealed class RoomPlanData {
+  public List<InteriorWallData> walls=new List<InteriorWallData>();
+  public List<RoomPlanLoosePoint> loosePoints=new List<RoomPlanLoosePoint>();
+ }
  readonly List<RoomPlanVertex> roomPlanVertices=new List<RoomPlanVertex>();
  readonly List<(Vector2 a, Vector2 b)> roomPlanShellWalls = new List<(Vector2, Vector2)>();
  readonly List<RoomPlanEdge> roomPlanEdges=new List<RoomPlanEdge>();
@@ -19,7 +22,7 @@ public partial class ResortEditor {
  Vector3 roomPlanCameraPosition;Quaternion roomPlanCameraRotation;Rect roomPlanCameraRect;
  bool roomPlanOrthographic;float roomPlanOriginalSize;
  Placed RoomPlanHouse=>FindItem(roomPlanHouse);
- bool RoomPlanEntryAvailable {get{var h=CurrentHouse();if(h==null||h.data.kind!=0||preview||walkMode||presetWorkshop)return false;var l=CurrentEditorLocation();return (l.scope==EditorScope.Storey||StructureScope)&&ActualLayers(h.data).Exists(f=>f.id==StructureLayer(h));}}
+ bool RoomPlanEntryAvailable {get{var h=CurrentHouse();if(h==null||!IsBuilding(h.data)||preview||walkMode||presetWorkshop)return false;var l=CurrentEditorLocation();return (l.scope==EditorScope.Storey||StructureScope)&&ActualLayers(h.data).Exists(f=>f.id==StructureLayer(h));}}
  void OpenRoomPlan(){
   if(!RoomPlanEntryAvailable){message="请进入房屋的具体楼层，再划分房间。";return;}
   var h=CurrentHouse();int floor=StructureLayer(h);Cancel();EnsureHouse(h);
@@ -54,18 +57,19 @@ public partial class ResortEditor {
    var b = new Vector2(end.x, end.z);
    if ((b - a).sqrMagnitude > .000001f) roomPlanShellWalls.Add((a, b));
   }
-  LoadRoomPlanGeometry(JsonUtility.FromJson<Item>(JsonUtility.ToJson(h.data)));
+  LoadRoomPlanGeometry(CopyRoomPlan(new RoomPlanData{walls=h.data.interiorWalls,loosePoints=h.data.roomPlanLoosePoints??new List<RoomPlanLoosePoint>()}));
  }
- void LoadRoomPlanGeometry(Item data){
+ static RoomPlanData CopyRoomPlan(RoomPlanData data)=>JsonUtility.FromJson<RoomPlanData>(JsonUtility.ToJson(data));
+ void LoadRoomPlanGeometry(RoomPlanData data){
   roomPlanVertices.Clear();roomPlanEdges.Clear();
-  foreach(var w in data.interiorWalls.Where(w=>w.storey==roomPlanStorey)){var d=Quaternion.Euler(0,w.rotation,0)*Vector3.right*w.width/2;var a=w.position-d;var b=w.position+d;roomPlanEdges.Add(new RoomPlanEdge{a=RoomPlanGetVertex(new Vector2(a.x,a.z)),b=RoomPlanGetVertex(new Vector2(b.x,b.z)),wall=w});}
-  foreach(var p in data.roomPlanLoosePoints??new List<RoomPlanLoosePoint>())if(p.storey==roomPlanStorey)RoomPlanGetVertex(p.position);
+  foreach(var w in data.walls.Where(w=>w.storey==roomPlanStorey)){var d=Quaternion.Euler(0,w.rotation,0)*Vector3.right*w.width/2;var a=w.position-d;var b=w.position+d;roomPlanEdges.Add(new RoomPlanEdge{a=RoomPlanGetVertex(new Vector2(a.x,a.z)),b=RoomPlanGetVertex(new Vector2(b.x,b.z)),wall=w});}
+  foreach(var p in data.loosePoints??new List<RoomPlanLoosePoint>())if(p.storey==roomPlanStorey)RoomPlanGetVertex(p.position);
  }
- Item RoomPlanDraft(){
-  var draft = new Item { interiorWalls = roomPlanEdges.Select(edge => edge.wall).ToList() };
+ RoomPlanData RoomPlanDraft(){
+  var draft = new RoomPlanData { walls = roomPlanEdges.Select(edge => edge.wall).ToList() };
   for (int i = 0; i < roomPlanVertices.Count; i++){
    if (!roomPlanVertices[i].removed && !roomPlanEdges.Any(edge => edge.a == i || edge.b == i))
-    draft.roomPlanLoosePoints.Add(new RoomPlanLoosePoint { storey = roomPlanStorey, position = roomPlanVertices[i].position });
+    draft.loosePoints.Add(new RoomPlanLoosePoint { storey = roomPlanStorey, position = roomPlanVertices[i].position });
   }
   return draft;
  }
@@ -76,12 +80,12 @@ public partial class ResortEditor {
   var house = RoomPlanHouse;
   if (!roomPlanDirty || house == null) return;
   Remember();
-  var draft = JsonUtility.FromJson<Item>(JsonUtility.ToJson(RoomPlanDraft()));
+  var draft = CopyRoomPlan(RoomPlanDraft());
   house.data.interiorWalls.RemoveAll(wall => wall.storey == roomPlanStorey);
-  house.data.interiorWalls.AddRange(draft.interiorWalls);
+  house.data.interiorWalls.AddRange(draft.walls);
   house.data.roomPlanLoosePoints ??= new List<RoomPlanLoosePoint>();
   house.data.roomPlanLoosePoints.RemoveAll(point => point.storey == roomPlanStorey);
-  house.data.roomPlanLoosePoints.AddRange(draft.roomPlanLoosePoints);
+  house.data.roomPlanLoosePoints.AddRange(draft.loosePoints);
   RebuildHouseEnvelope(house);
   InitializeFloors(house);
   RefreshCutaway();
@@ -127,7 +131,7 @@ public partial class ResortEditor {
  }
  void UndoRoomPlan(){
   if (roomPlanHistory.Count == 0) return;
-  LoadRoomPlanGeometry(JsonUtility.FromJson<Item>(roomPlanHistory.Pop()));
+  LoadRoomPlanGeometry(JsonUtility.FromJson<RoomPlanData>(roomPlanHistory.Pop()));
   roomPlanSelected = roomPlanLine = roomPlanChain = roomPlanDrag = -1;
   roomPlanDirty = roomPlanHistory.Count > 0;
   message = "已撤销草稿修改";

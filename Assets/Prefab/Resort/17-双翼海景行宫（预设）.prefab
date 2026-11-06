@@ -1475,6 +1475,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -1485,6 +1487,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -1495,6 +1499,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -1505,6 +1511,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -1515,6 +1523,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -1525,6 +1535,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -2720,6 +2732,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -2730,6 +2744,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -2740,6 +2756,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -2750,6 +2768,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -2760,6 +2780,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -2770,6 +2792,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -3700,6 +3724,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -3710,6 +3736,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -3720,6 +3748,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -3730,6 +3760,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -3740,6 +3772,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -3750,6 +3784,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -5391,6 +5427,8 @@ MonoBehaviour:
     anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -8316,6 +8354,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -8326,6 +8366,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -8336,6 +8378,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -8346,6 +8390,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -8356,6 +8402,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -8366,6 +8414,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -10428,6 +10478,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -10438,6 +10490,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -10448,6 +10502,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -10458,6 +10514,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -10468,6 +10526,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -10478,6 +10538,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -11711,7 +11773,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 164972373795955652}
-  - component: {fileID: 3789329369322439847}
   - component: {fileID: 4699548357069160436}
   - component: {fileID: 6685175772648422065}
   - component: {fileID: 1570407013677676169}
@@ -11737,21 +11798,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 5159771252603241183}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &3789329369322439847
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1651534215846250039}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0edf04d01a5df944e9de598b5a56efd6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Seaside.RoofGeometrySpec
-  shape: {x: 13, y: 2.15, z: 9}
-  corners: 8
-  layered: 1
 --- !u!33 &4699548357069160436
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -12301,6 +12347,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: da053d53768d13f4db95c504caad90ed, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Seaside.PalaceDetails
+  roofs:
+  - {fileID: 7921987720049046832}
+  - {fileID: 164972373795955652}
+  - {fileID: 8617147214570102713}
+  - {fileID: 4226726778089679339}
+  - {fileID: 8496363151457276927}
+  - {fileID: 327387213120949693}
+  upperStoreyFurnishings: {fileID: 7311133130896092747}
 --- !u!1 &1736369282695919071
 GameObject:
   m_ObjectHideFlags: 0
@@ -13442,6 +13496,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -13452,6 +13508,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -13462,6 +13520,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -13472,6 +13532,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -13482,6 +13544,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -13492,6 +13556,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -13685,6 +13751,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -13695,6 +13763,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -13705,6 +13775,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -13715,6 +13787,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -13725,6 +13799,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -13735,6 +13811,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -14088,6 +14166,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -14098,6 +14178,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -14108,6 +14190,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -14118,6 +14202,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -14128,6 +14214,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -14138,6 +14226,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -14688,6 +14778,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -14698,6 +14790,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -14708,6 +14802,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -14718,6 +14814,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -14728,6 +14826,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -14738,6 +14838,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -15071,6 +15173,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -15081,6 +15185,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -15091,6 +15197,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -15101,6 +15209,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -15111,6 +15221,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -15121,6 +15233,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -15664,6 +15778,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -15674,6 +15790,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -15684,6 +15802,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -15694,6 +15814,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -15704,6 +15826,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -15714,6 +15838,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -16544,6 +16670,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -16554,6 +16682,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -16564,6 +16694,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -16574,6 +16706,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -16584,6 +16718,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -16594,6 +16730,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -17647,7 +17785,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8617147214570102713}
-  - component: {fileID: 1251346122259077442}
   - component: {fileID: 5876812502787470090}
   - component: {fileID: 6123886497041380102}
   - component: {fileID: 6940858759793065383}
@@ -17673,21 +17810,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 5159771252603241183}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1251346122259077442
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2574903441939224573}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0edf04d01a5df944e9de598b5a56efd6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Seaside.RoofGeometrySpec
-  shape: {x: 7.5, y: 1.7, z: 10.5}
-  corners: 8
-  layered: 1
 --- !u!33 &5876812502787470090
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -18058,6 +18180,8 @@ MonoBehaviour:
     anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -18356,6 +18480,8 @@ MonoBehaviour:
     anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -18537,6 +18663,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -18547,6 +18675,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -18557,6 +18687,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -18567,6 +18699,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -18577,6 +18711,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -18587,6 +18723,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -21505,6 +21643,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -21515,6 +21655,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -21525,6 +21667,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -21535,6 +21679,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -21545,6 +21691,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -21555,6 +21703,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -22329,6 +22479,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -22339,6 +22491,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -22349,6 +22503,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -22359,6 +22515,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -22369,6 +22527,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -22379,6 +22539,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -23665,6 +23827,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -23675,6 +23839,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -23685,6 +23851,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -23695,6 +23863,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -23705,6 +23875,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -23715,6 +23887,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -24491,6 +24665,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -24501,6 +24677,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -24511,6 +24689,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -24521,6 +24701,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -24531,6 +24713,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -24541,6 +24725,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -25638,6 +25824,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -25648,6 +25836,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -25658,6 +25848,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -25668,6 +25860,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -25678,6 +25872,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -25688,6 +25884,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -25769,6 +25967,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -25779,6 +25979,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -25789,6 +25991,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -25799,6 +26003,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -25809,6 +26015,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -25819,6 +26027,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -26712,6 +26922,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -26722,6 +26934,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -26732,6 +26946,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -26742,6 +26958,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -26752,6 +26970,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -26762,6 +26982,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -27059,6 +27281,8 @@ MonoBehaviour:
     anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -29615,7 +29839,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4226726778089679339}
-  - component: {fileID: 5180541564570395605}
   - component: {fileID: 883163454561297897}
   - component: {fileID: 8351820711433287373}
   - component: {fileID: 7888073821887030770}
@@ -29641,21 +29864,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 5159771252603241183}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &5180541564570395605
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4217331588718908073}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0edf04d01a5df944e9de598b5a56efd6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Seaside.RoofGeometrySpec
-  shape: {x: 6.5, y: 1.4, z: 7}
-  corners: 8
-  layered: 1
 --- !u!33 &883163454561297897
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -31470,6 +31678,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -31480,6 +31690,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -31490,6 +31702,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -31500,6 +31714,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -31510,6 +31726,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -31520,6 +31738,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -31839,6 +32059,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -31849,6 +32071,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -31859,6 +32083,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -31869,6 +32095,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -31879,6 +32107,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -31889,6 +32119,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -32075,6 +32307,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -32085,6 +32319,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -32095,6 +32331,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -32105,6 +32343,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -32115,6 +32355,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -32125,6 +32367,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -32206,6 +32450,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -32216,6 +32462,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -32226,6 +32474,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -32236,6 +32486,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -32246,6 +32498,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -32256,6 +32510,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -34910,6 +35166,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -34920,6 +35178,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -34930,6 +35190,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -34940,6 +35202,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -34950,6 +35214,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -34960,6 +35226,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -35220,7 +35488,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 327387213120949693}
-  - component: {fileID: 645614089550901560}
   - component: {fileID: 6456817190674820653}
   - component: {fileID: 5794460784349468326}
   - component: {fileID: 920859867034068248}
@@ -35246,21 +35513,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 5159771252603241183}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &645614089550901560
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4812243478152758755}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0edf04d01a5df944e9de598b5a56efd6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Seaside.RoofGeometrySpec
-  shape: {x: 6.5, y: 1.4, z: 7}
-  corners: 8
-  layered: 1
 --- !u!33 &6456817190674820653
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -36300,6 +36552,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -36310,6 +36564,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -36320,6 +36576,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -36330,6 +36588,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -36340,6 +36600,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -36350,6 +36612,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -37005,6 +37269,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -37015,6 +37281,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -37025,6 +37293,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -37035,6 +37305,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -37045,6 +37317,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -37055,6 +37329,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -37396,6 +37672,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -37406,6 +37684,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -37416,6 +37696,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -37426,6 +37708,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -37436,6 +37720,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -37446,6 +37732,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -40174,6 +40462,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -40184,6 +40474,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -40194,6 +40486,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -40204,6 +40498,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -40214,6 +40510,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -40224,6 +40522,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -41978,6 +42278,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -41988,6 +42290,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -41998,6 +42302,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -42008,6 +42314,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -42018,6 +42326,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -42028,6 +42338,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -42725,6 +43037,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -42735,6 +43049,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -42745,6 +43061,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -42755,6 +43073,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -42765,6 +43085,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -42775,6 +43097,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -43679,6 +44003,8 @@ MonoBehaviour:
     anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -43986,6 +44312,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -43996,6 +44324,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -44006,6 +44336,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -44016,6 +44348,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -44026,6 +44360,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -44036,6 +44372,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -45213,7 +45551,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7921987720049046832}
-  - component: {fileID: 8177774902915940178}
   - component: {fileID: 2602937035973751543}
   - component: {fileID: 7087977394292075732}
   - component: {fileID: 3849504595349706648}
@@ -45239,21 +45576,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 5159771252603241183}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &8177774902915940178
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6604907475944290909}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0edf04d01a5df944e9de598b5a56efd6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Seaside.RoofGeometrySpec
-  shape: {x: 4.5, y: 1, z: 4.5}
-  corners: 6
-  layered: 1
 --- !u!33 &2602937035973751543
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -45387,6 +45709,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -45397,6 +45721,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -45407,6 +45733,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -45417,6 +45745,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -45427,6 +45757,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -45437,6 +45769,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -46715,6 +47049,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -46725,6 +47061,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -46735,6 +47073,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -46745,6 +47085,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -46755,6 +47097,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -46765,6 +47109,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -47196,6 +47542,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -47206,6 +47554,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -47216,6 +47566,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -47226,6 +47578,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -47236,6 +47590,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -47246,6 +47602,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -48363,6 +48721,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -48373,6 +48733,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -48383,6 +48745,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -48393,6 +48757,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -48403,6 +48769,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -48413,6 +48781,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -48606,6 +48976,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -48616,6 +48988,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -48626,6 +49000,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -48636,6 +49012,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -48646,6 +49024,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -48656,6 +49036,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -49325,6 +49707,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -49335,6 +49719,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -49345,6 +49731,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -49355,6 +49743,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -49365,6 +49755,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -49375,6 +49767,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -51083,6 +51477,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -51093,6 +51489,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -51103,6 +51501,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -51113,6 +51513,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -51123,6 +51525,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -51133,6 +51537,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -52271,6 +52677,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -52281,6 +52689,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -52291,6 +52701,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -52301,6 +52713,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -52311,6 +52725,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -52321,6 +52737,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -55361,7 +55779,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8496363151457276927}
-  - component: {fileID: 6528769717952993146}
   - component: {fileID: 1014874999711465209}
   - component: {fileID: 7306179761507998105}
   - component: {fileID: 2853470971781807239}
@@ -55387,21 +55804,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 5159771252603241183}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &6528769717952993146
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7894348291108115923}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0edf04d01a5df944e9de598b5a56efd6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Seaside.RoofGeometrySpec
-  shape: {x: 7.5, y: 1.7, z: 10.5}
-  corners: 8
-  layered: 1
 --- !u!33 &1014874999711465209
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -55535,6 +55937,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -55545,6 +55949,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -55555,6 +55961,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -55565,6 +55973,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -55575,6 +55985,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -55585,6 +55997,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -55666,6 +56080,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -55676,6 +56092,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -55686,6 +56104,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -55696,6 +56116,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -55706,6 +56128,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -55716,6 +56140,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -55917,6 +56343,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -55927,6 +56355,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -55937,6 +56367,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -55947,6 +56379,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -55957,6 +56391,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -55967,6 +56403,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -60187,6 +60625,8 @@ MonoBehaviour:
     anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -60948,6 +61388,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -60958,6 +61400,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -60968,6 +61412,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -60978,6 +61424,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -60988,6 +61436,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -60998,6 +61448,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501
@@ -62962,6 +63414,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 1.8, z: -2}
     wall: 899004
@@ -62972,6 +63426,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 0, y: 5.12, z: -0.6}
     wall: 900404
@@ -62982,6 +63438,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -11, y: 1.85, z: -5.9}
     wall: 895104
@@ -62992,6 +63450,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: -13.5, y: 1.9, z: -2.5}
     wall: 87500
@@ -63002,6 +63462,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 11, y: 1.85, z: -5.9}
     wall: 895104
@@ -63012,6 +63474,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 0
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 0
     anchor: {x: 13.5, y: 1.9, z: -2.5}
     wall: 314501

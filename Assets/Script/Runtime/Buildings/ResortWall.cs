@@ -2,11 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 namespace Seaside {
-[Serializable] public class WindowOpening {
- public bool anchored,panoramic,door,glassDoor,slidingDoor,defaultEntranceDoor;public Vector3 anchor;public int wall; public float x,y,width=2,height=1.4f;
- public Rect Bounds=>new Rect(x-width/2,y-height/2,width,height);
-}
-
 public class ResortWall:MonoBehaviour {
  public const float FloorThickness=.1f;
  public int index;public float width,height=3.3f;public List<WindowOpening> openings=new List<WindowOpening>();
@@ -15,7 +10,7 @@ public class ResortWall:MonoBehaviour {
  GameObject footprint;
  public static ResortWall Create(Transform house,int index,Vector3 position,float yaw,float width,Material material,float wallHeight=3.3f,bool modular=false){
   var go=new GameObject(index==0?"Rear wall":"Side wall");go.transform.SetParent(house,false);go.transform.localPosition=position;go.transform.localRotation=Quaternion.Euler(0,yaw,0);
-  var wall=go.AddComponent<ResortWall>();wall.index=index;wall.width=width;wall.height=wallHeight;wall.wallMaterial=material;wall.frameMaterial=ResortContentLibrary.Current.Material(29,"Left jamb");wall.exterior=modular;if(modular)go.name="Module wall";wall.CreateFootprint();wall.Rebuild();return wall;
+  var wall=go.AddComponent<ResortWall>();wall.index=index;wall.width=width;wall.height=wallHeight;wall.wallMaterial=material;var content=ResortContentLibrary.Current;wall.frameMaterial=content.buildingFrameMaterial?content.buildingFrameMaterial:content.primitiveMaterial;wall.exterior=modular;if(modular)go.name="Module wall";wall.CreateFootprint();wall.Rebuild();return wall;
  }
  void CreateFootprint(){
   // A sibling survives the wall's cutaway deactivation and follows the house transform.
@@ -31,6 +26,7 @@ public class ResortWall:MonoBehaviour {
  bool Belongs(WindowOpening o){if(o.wall!=index)return false;var b=OpeningRect(o);return b.xMin>=-width/2-.001f&&b.xMax<=width/2+.001f&&b.yMin>=-height/2-.001f&&b.yMax<=height/2+.001f;}
  bool IntersectsOpening(WindowOpening o)=>o.wall==index&&OpeningRect(o).Overlaps(new Rect(-width/2,-height/2,width,height));
  bool OwnsFrame(WindowOpening o){if(o.wall!=index)return false;var c=Center(o);return c.x>=-width/2-.001f&&c.x<width/2-.001f&&c.y>=-height/2-.001f&&c.y<height/2-.001f;}
+ public bool HostsOpening(WindowOpening opening)=>OwnsFrame(opening);
  public bool Fit(float x,float y,float w,float h,out Vector2 center,WindowOpening ignore=null,bool door=false){
   const float margin=.16f;
   center=Vector2.zero;
@@ -60,7 +56,7 @@ public class ResortWall:MonoBehaviour {
    // Adjacent wall sections must meet at their shared height, even without a slab.
    float panelTop=ys[y+1];
    float panelBottom=ys[y];
-   if(!hole&&panelTop-panelBottom>.001f)ResortGeometry.Part(transform,"Wall panel",new Vector3(center.x,(panelBottom+panelTop)/2,0),new Vector3(w,panelTop-panelBottom,.18f),wallMaterial);
+   if(!hole&&panelTop-panelBottom>.001f){var panel=ResortGeometry.Part(transform,"Wall panel",new Vector3(center.x,(panelBottom+panelTop)/2,0),new Vector3(w,panelTop-panelBottom,.18f),wallMaterial);var solid=panel.GetComponent<CuttableSolid>()??panel.AddComponent<CuttableSolid>();solid.axis=CutAxis.Z;}
   }
   foreach(var o in openings)if(OwnsFrame(o)){var frame=Frame(o.width,o.height,frameMaterial,true,o.panoramic,o.door,exterior,o.glassDoor,o.slidingDoor);frame.transform.SetParent(transform,false);frame.transform.localPosition=new Vector3(Center(o).x,Center(o).y,0);var handle=frame.AddComponent<WindowHandle>();handle.wall=this;handle.opening=o;}
  }
@@ -74,7 +70,7 @@ public class ResortWall:MonoBehaviour {
   if(slidingDoor)root.AddComponent<ResortAutoDoor>().InitializeSliding(width,height,mat,colliders,exterior);
   else if(door)root.AddComponent<ResortAutoDoor>().Initialize(width,height,mat,glassDoor&&colliders);
   else if(colliders){
-   var glass=Resources.Load<Material>("Resort/Window Glass");
+   var glass=ResortContentLibrary.Current.windowGlassMaterial;
    var pane=ResortGeometry.Part(root.transform,"Window glass",Vector3.zero,new Vector3(width,height,.035f),glass);
    var renderer=pane.GetComponent<Renderer>();
    renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;

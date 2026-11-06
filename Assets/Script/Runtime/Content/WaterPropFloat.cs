@@ -76,6 +76,6 @@ public class WaterPropFloat:MonoBehaviour {
  }
 }
 public partial class ResortEditor {
- void BindWaterProp(Placed item){if(item.go&&ResortItemCatalog.Has(item.data.kind,ItemFeatures.WaterSurface)){var drift=item.go.GetComponent<WaterPropFloat>()??item.go.AddComponent<WaterPropFloat>();drift.Configure();}}
+ void BindWaterProp(Placed item){if(item.go&&ItemSystem.Has(item.data.kind,ItemFeatures.WaterSurface)){var drift=item.go.GetComponent<WaterPropFloat>()??item.go.AddComponent<WaterPropFloat>();drift.Configure();}}
 }
 }

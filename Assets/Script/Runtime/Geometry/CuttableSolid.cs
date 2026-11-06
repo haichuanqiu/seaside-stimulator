@@ -13,6 +13,7 @@ public class CuttableSolid:MonoBehaviour {
  const double Precision=100000;
  public bool HasCut {get;private set;}
  public float RemainingArea {get;private set;}
+ public Mesh SourceMesh {get{Capture();return original;}}
  void Awake(){Capture();}
  void Capture(){if(initialized)return;original=GetComponent<MeshFilter>().sharedMesh;originalCollider=GetComponent<Collider>();originalColliderEnabled=originalCollider&&originalCollider.enabled;initialized=true;}
  public void SetClippedBase(Mesh mesh,Collider collider){Capture();original=mesh;originalCollider=collider;originalColliderEnabled=collider.enabled;hasSignature=false;}

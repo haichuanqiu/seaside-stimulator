@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 14105174653027611}
   - component: {fileID: 3926722945202418579}
   - component: {fileID: 6371468389915954741}
+  - component: {fileID: 5147463548461822145}
   m_Layer: 0
   m_Name: Deck
   m_TagString: Untagged
@@ -126,6 +127,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Seaside.CuttableSolid
   axis: 1
+--- !u!114 &5147463548461822145
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3090316157954393469}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51fd768e141c086478866094dcbf93bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Seaside.HouseExteriorPart
+  kind: 0
 --- !u!1 &3331383838399894019
 GameObject:
   m_ObjectHideFlags: 0
@@ -138,6 +152,7 @@ GameObject:
   - component: {fileID: 4426847245576704569}
   - component: {fileID: 7138526408178378134}
   - component: {fileID: 2022093517541685045}
+  - component: {fileID: 2519178583542961099}
   m_Layer: 0
   m_Name: Stilt
   m_TagString: Untagged
@@ -238,6 +253,19 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &2519178583542961099
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3331383838399894019}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51fd768e141c086478866094dcbf93bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Seaside.HouseExteriorPart
+  kind: 2
 --- !u!1 &6484496745820610427
 GameObject:
   m_ObjectHideFlags: 0
@@ -286,6 +314,7 @@ GameObject:
   - component: {fileID: 4948557205943391272}
   - component: {fileID: 5722749187699011281}
   - component: {fileID: 8470736563193873739}
+  - component: {fileID: 4012070731414025505}
   m_Layer: 0
   m_Name: Stilt
   m_TagString: Untagged
@@ -386,6 +415,19 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &4012070731414025505
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7342181758283453462}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51fd768e141c086478866094dcbf93bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Seaside.HouseExteriorPart
+  kind: 2
 --- !u!1 &7353344208575496934
 GameObject:
   m_ObjectHideFlags: 0
@@ -398,6 +440,7 @@ GameObject:
   - component: {fileID: 892903255044640543}
   - component: {fileID: 1604145988950040124}
   - component: {fileID: 3648950469259910498}
+  - component: {fileID: 3254152809588748129}
   m_Layer: 0
   m_Name: Stilt
   m_TagString: Untagged
@@ -498,6 +541,19 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &3254152809588748129
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7353344208575496934}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51fd768e141c086478866094dcbf93bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Seaside.HouseExteriorPart
+  kind: 2
 --- !u!1 &9214751616305872561
 GameObject:
   m_ObjectHideFlags: 0
@@ -510,6 +566,7 @@ GameObject:
   - component: {fileID: 2278249525836052779}
   - component: {fileID: 6455499671235652900}
   - component: {fileID: 9220504511499636596}
+  - component: {fileID: 7988737461176772521}
   m_Layer: 0
   m_Name: Stilt
   m_TagString: Untagged
@@ -610,3 +667,16 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &7988737461176772521
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9214751616305872561}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51fd768e141c086478866094dcbf93bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Seaside.HouseExteriorPart
+  kind: 2

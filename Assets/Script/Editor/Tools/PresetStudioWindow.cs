@@ -49,11 +49,11 @@ static class PresetStudioEditorBridge {
 
  static void Publish(int id,ResortEditor.Layout layout){
   var entry=Entry(id)??throw new InvalidOperationException("ContentLibrary 中不存在 preset "+id);var definition=JsonUtility.FromJson<ResortPresetDefinition>(entry.definition.text)??throw new InvalidOperationException("Preset JSON 无效");
-  var items=layout.items.Select(Copy).ToList();if(items.Count==0)throw new InvalidOperationException("当前工作区没有物品");bool composite=definition.composition?.items?.Count>0;
+  ResortEditor.ReadGroupDocument(layout);var items=layout.items.Select(Copy).ToList();if(items.Count==0)throw new InvalidOperationException("当前工作区没有物品");bool composite=definition.presetKind!=ResortPresetKind.Item;
   if(!composite){var primary=items.LastOrDefault(item=>ResortContentLibrary.Current.PresetFor(item)==id)??items.Last();items=new List<ResortEditor.Item>{primary};}
-  if(composite){definition.composition=definition.composition??new ResortEditor.Layout();definition.composition.items=items;}
-  else {var item=items[0];item.uid="";item.owner="";definition.template=item;definition.composition=definition.composition??new ResortEditor.Layout();definition.composition.items.Clear();}
-  string json=JsonUtility.ToJson(definition,true);var check=JsonUtility.FromJson<ResortPresetDefinition>(json);if(check==null||(composite&&check.composition.items.Count!=items.Count))throw new InvalidOperationException("发布 JSON round trip 失败");
+  if(composite)definition.group=layout;
+  else {var item=items[0];item.uid="";item.owner="";definition.item=item;definition.group=new ResortEditor.Layout();}
+  string json=JsonUtility.ToJson(definition,true);var check=JsonUtility.FromJson<ResortPresetDefinition>(json);if(check==null||(composite&&!ResortEditor.HasGroupContent(check.group)))throw new InvalidOperationException("发布 JSON round trip 失败");
   GameObject prefabRoot=composite?null:BuildPrefab(definition,items,false);
   try{string prefabPath=AssetDatabase.GetAssetPath(entry.visual),jsonPath=AssetDatabase.GetAssetPath(entry.definition);if(string.IsNullOrEmpty(prefabPath)||string.IsNullOrEmpty(jsonPath))throw new InvalidOperationException("Preset 发布路径无效");if(prefabRoot)PrefabUtility.SaveAsPrefabAsset(prefabRoot,prefabPath);File.WriteAllText(Path.GetFullPath(jsonPath),json);AssetDatabase.ImportAsset(jsonPath,ImportAssetOptions.ForceUpdate);AssetDatabase.SaveAssets();ResortContentLibrary.Current.ReloadDefinitions();}
   finally{if(prefabRoot)UnityEngine.Object.DestroyImmediate(prefabRoot);}
@@ -65,13 +65,11 @@ static class PresetStudioEditorBridge {
  }
 
  static GameObject CreateVisual(int presetId,ResortEditor.Item item){
-  if(item.kind==2&&item.bezierKeys?.Count>=2)return BezierWaterSlide.Create(item.bezierKeys,item.pathWidth);if(item.kind==4&&item.bezierKeys?.Count>=2)return BezierBoardwalk.Create(item.bezierKeys,item.pathWidth);if(item.kind==4&&item.boardwalkLength>0)return ResortFloorSpace.Boardwalk(item.boardwalkLength);if(item.kind==18&&item.roofShape!=Vector3.zero)return LagoonPalace.CreateRoof(item.roofShape,item.roofCorners,item.roofLayered);
+  if(item.kind==2&&item.bezierKeys?.Count>=2)return BezierWaterSlide.Create(item.bezierKeys,item.pathWidth);if(item.kind==4&&item.bezierKeys?.Count>=2)return BezierBoardwalk.Create(item.bezierKeys,item.pathWidth);if(item.kind==4&&item.boardwalkLength>0)return ResortFloorSpace.Boardwalk(item.boardwalkLength);
   var library=ResortContentLibrary.Current;var go=item.kind==0?library.CreateVisual(library.Get(presetId).rootVisualId):UnityEngine.Object.Instantiate(library.Visual(item.kind));if(item.kind==0)PrepareHouse(go,item);return go;
  }
 
  static void PrepareHouse(GameObject go,ResortEditor.Item item){
-  if(item.contentsDetached){var names=new HashSet<string>(new[]{5,6,7,8,10,11,25}.Select(value=>ResortContentLibrary.Current.Get(value).name));foreach(var child in go.GetComponentsInChildren<Transform>(true).Where(value=>value!=go.transform&&names.Contains(value.name)).ToArray())if(child)UnityEngine.Object.DestroyImmediate(child.gameObject);}
-  if(item.roofsDetached){foreach(Transform child in go.transform.Cast<Transform>().Where(value=>value.name=="Roof").ToArray())UnityEngine.Object.DestroyImmediate(child.gameObject);foreach(var roof in go.GetComponentsInChildren<RoofGeometrySpec>(true))if(roof)UnityEngine.Object.DestroyImmediate(roof.gameObject);}
   if(item.blocks?.Count>0){var building=go.GetComponentInChildren<ResortBuilding>(true);if(!building)building=go.AddComponent<ResortBuilding>();building.Initialize(item.blocks,item.windows,item.interiorWalls);}ApplyHouseStructure(go,item);
  }
 
@@ -80,7 +78,7 @@ static class PresetStudioEditorBridge {
   foreach(Transform child in house.transform){if(child.name!="Deck"&&child.name!="Deck seam"&&child.name!="Stilt")continue;var tag=child.GetComponent<FloorMembership>();int storey=tag&&tag.storey!=0?tag.storey:item.baseStorey;var state=item.structures?.Find(value=>value.storey==storey&&value.outdoor);if(state==null)continue;var origin=item.baseFloorOffset;var point=child.localPosition-origin;child.localPosition=origin+state.offset+new Vector3(point.x*state.scaleX,point.y,point.z*state.scaleZ);child.localScale=Vector3.Scale(child.localScale,new Vector3(state.scaleX,1,state.scaleZ));}
  }
 
- static void ApplyTransform(Transform transform,ResortEditor.Item item){transform.SetPositionAndRotation(item.position,Quaternion.Euler(0,item.rotation,0));var planar=item.planarScale;if(planar.x<=0||planar.y<=0)planar=Vector2.one;transform.localScale=new Vector3(planar.x,1,planar.y)*Mathf.Max(.0001f,item.scale);}
+ static void ApplyTransform(Transform transform,ResortEditor.Item item){transform.SetPositionAndRotation(item.position,Quaternion.Euler(0,item.rotation,0));var planar=item.planarScale;if(planar.x<=0||planar.y<=0)planar=Vector2.one;transform.localScale=new Vector3(planar.x,item.heightScale>0?item.heightScale:1,planar.y)*Mathf.Max(.0001f,item.scale);}
  static ResortEditor.Item Copy(ResortEditor.Item item)=>JsonUtility.FromJson<ResortEditor.Item>(JsonUtility.ToJson(item));
  static ResortContentReference Entry(int id){foreach(var entry in ResortContentLibrary.Current.presets)if(entry.definition&&JsonUtility.FromJson<ResortPresetDefinition>(entry.definition.text)?.id==id)return entry;return null;}
 }

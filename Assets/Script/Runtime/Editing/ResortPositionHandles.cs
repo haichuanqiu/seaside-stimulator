@@ -83,7 +83,7 @@ public partial class ResortEditor {
   if(SelectedExteriorDeck){TransformExteriorDeck(item,delta,Vector2.one);return;}
   if(selectedBlock!=null){TransformRoomBlock(delta,Vector2.one);return;}
   if(PositionGroup)MoveHierarchyGroup(item,CurrentGroupLayer(item),delta);
-  else{ReleaseCurveBindings(item);item.data.position+=delta;item.go.transform.position=item.data.position;if(IsContainer(item.data.kind))SyncOwnedTransforms();InitializeFloors(item);}
+  else{ReleaseCurveBindings(item);item.data.position+=delta;item.go.transform.position=item.data.position;if(IsContainer(item.data))SyncOwnedTransforms();InitializeFloors(item);}
  }
  void ScalePositionTarget(Placed item,Vector2 ratio){
   if(HouseExteriorScopeActive){TransformHouseExterior(item,Vector3.zero,ratio);return;}
@@ -91,14 +91,14 @@ public partial class ResortEditor {
   if(selectedBlock!=null){TransformRoomBlock(Vector3.zero,ratio);return;}
   Vector3 pivot=Vector3.zero;if(PositionBounds(item,out var bounds))pivot=item.go.transform.InverseTransformPoint(positionAxes.MultiplyPoint3x4(bounds.center));
   if(StructureScope){TransformStructure(item,CurrentGroupLayer(item),Vector3.zero,ratio,pivot,true);return;}
-  if(item.data.kind==0){
+  if(IsBuilding(item.data)){
    bool before=outdoorArea;
    var layers=selectionDepth==SelectionDepth.Floor?new List<int>{CurrentGroupLayer(item)}:Layers(item.data).ConvertAll(layer=>layer.id);
    try{foreach(int layer in layers){outdoorArea=false;TransformStructure(item,layer,Vector3.zero,ratio,pivot,true);if(selectionDepth==SelectionDepth.House){outdoorArea=true;TransformStructure(item,layer,Vector3.zero,ratio,pivot,true);}}}finally{outdoorArea=before;}return;
   }
   var oldMatrix=item.go.transform.localToWorldMatrix;var planar=item.data.planarScale;if(planar.x<=0||planar.y<=0)planar=Vector2.one;
   ReleaseCurveBindings(item);item.data.planarScale=new Vector2(planar.x*ratio.x,planar.y*ratio.y);item.go.transform.localScale=ItemScale(item.data);
-  if(IsContainer(item.data.kind)){
+  if(IsContainer(item.data)){
    var change=item.go.transform.localToWorldMatrix*oldMatrix.inverse;
    foreach(var child in objects)if(child.data.owner==item.data.uid&&child.data.kind!=YachtKind){
     var right=change.MultiplyVector(child.go.transform.right);var forward=change.MultiplyVector(child.go.transform.forward);var p=child.data.planarScale;if(p.x<=0||p.y<=0)p=Vector2.one;

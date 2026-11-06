@@ -14,7 +14,7 @@ public partial class ResortEditor {
    StructuralItem(item)||IsRoof(item.data.kind);
  }
  void EnterHouseBuildMode(){
-  var house=CurrentHouse();if(house==null||house.data.kind!=0)return;
+  var house=CurrentHouse();if(house==null||!IsBuilding(house.data))return;
   var root=PlacedNode(house.data.uid);var removal=new List<Placed>();
   foreach(var item in objects){
    if(item==house||KeepDuringHouseBuild(item))continue;
@@ -22,9 +22,10 @@ public partial class ResortEditor {
    bool belongs=item.data.owner==house.data.uid||root!=null&&node!=null&&sceneHierarchy.Descendant(node.id,root.id);
    if(belongs)removal.Add(item);
   }
-  bool changed=removal.Count>0||house.data.windows.Count>0;
+  bool changed=removal.Count>0||house.data.windows.Count>0||house.data.interiorWalls.Any(wall=>wall.openings!=null&&wall.openings.Count>0);
   if(changed)Remember();
   house.data.windows.Clear();
+  foreach(var wall in house.data.interiorWalls)wall.openings?.Clear();
   house.data.aiBlueprintFixtures="";house.data.aiBlueprintFixtureState="";
   foreach(var item in removal){
    var node=PlacedNode(item.data.uid);if(node!=null){

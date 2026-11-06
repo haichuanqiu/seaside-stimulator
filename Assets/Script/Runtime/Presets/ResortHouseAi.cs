@@ -20,7 +20,8 @@ public partial class ResortEditor {
   var house=HouseAiCandidate;if(house==null||house.data.uid!=houseAiTarget||!HouseAiEntryAvailable(HouseAiStage.Shell))throw new FormatException("当前展示的房屋或楼层已改变，请从对应层级重新打开 AI 编辑。");
  }
  const string HouseAiStageTitle="体块与屋顶 AI";
- IEnumerable<int> HouseAiReferencePresets()=>Enumerable.Range(0,ResortItemCatalog.Count).Where(id=>{var d=ResortContentLibrary.Current.Get(id);return d.hierarchyInteraction=="building"&&d.template?.kind==0;});
+ Item HouseAiReferenceHouse(int id){var definition=ItemSystem.Preset(id);return definition.presetKind==ResortPresetKind.Building?definition.group?.items?.Find(item=>item.kind==0):null;}
+ IEnumerable<int> HouseAiReferencePresets()=>Enumerable.Range(0,ItemSystem.Count).Where(id=>HouseAiReferenceHouse(id)!=null);
  void OpenHouseAi(HouseAiStage stage){
   var house=HouseAiCandidate;if(!HouseAiEntryAvailable(stage)){message="请进入已有房屋的层级，再打开房屋 AI 编辑。";return;}
   Cancel();houseAiTarget=house.data.uid;houseAiOpen=true;houseAiCurrent=true;SetHouseAiStage(stage);
@@ -32,15 +33,15 @@ public partial class ResortEditor {
   houseAiStatus="本次仅编辑"+HouseAiStageTitle+"，其余内容保留；支持整体撤销。";houseAiLeftScroll=houseAiTextScroll=Vector2.zero;
  }
  string HouseAiState(Placed house){
-  ReconcileSceneHierarchy();var root=PlacedNode(house.data.uid);var ids=sceneHierarchy.nodes.Where(n=>sceneHierarchy.Descendant(n.id,root.id)).Select(n=>n.placedUid).Where(v=>!string.IsNullOrEmpty(v)).ToHashSet();var data=new Layout{version=4,hierarchy=new SceneHierarchy{nodes=sceneHierarchy.nodes.Where(n=>sceneHierarchy.Descendant(n.id,root.id)).ToList()}};foreach(var p in objects)if(ids.Contains(p.data.uid)||p.data.owner==house.data.uid)data.items.Add(p.data);return JsonUtility.ToJson(data)+"|rooms="+houseAiRooms+"|roofs="+houseAiRoofs;
+  var data=CreateGroupDocument();var group=FindDocumentGroup(data.root,house.data.uid);return JsonUtility.ToJson(group)+"|rooms="+houseAiRooms+"|roofs="+houseAiRoofs;
  }
  HouseAiPlan HouseAiContext(Placed house){
   EnsureHouse(house);var plan=new HouseAiPlan{name=PlacedNode(house.data.uid)?.name??house.go.name};var floors=ActualLayers(house.data);
   for(int i=0;i<floors.Count;i++){var blocks=house.data.blocks.Where(b=>b.storey==floors[i].id).ToArray();float height=blocks.Length>0?blocks.Max(b=>b.size.y):3.3f;plan.floors.Add(new HouseAiFloor{id=i+1,height=floors[i].height,roomHeight=height});foreach(var b in blocks)plan.rooms.Add(new HouseAiRoom{id=BlockUid(b),name=string.IsNullOrEmpty(b.name)?"房间 "+(plan.rooms.Count+1):b.name,floor=i+1,position=b.origin,size=b.size});}
   if(plan.rooms.Count==0){var b=DefaultRoomBlock(house.data);plan.rooms.Add(new HouseAiRoom{id="base-room",name="原房间",floor=1,position=b.origin,size=b.size});}
   foreach(var p in objects.Where(p=>p.data.owner==house.data.uid)){
-   var tr=p.go.transform;var pos=house.go.transform.InverseTransformPoint(tr.position);float rotation=Mathf.DeltaAngle(house.data.rotation,p.data.rotation);var scale=new Vector3(house.go.transform.InverseTransformVector(tr.right*tr.lossyScale.x).magnitude,house.go.transform.InverseTransformVector(tr.up*tr.lossyScale.y).magnitude,house.go.transform.InverseTransformVector(tr.forward*tr.lossyScale.z).magnitude);int floor=floors.FindIndex(v=>v.id==p.data.storey)+1;
-   if(IsRoof(p.data.kind)&&p.data.aiRoofSpaces!=null&&p.data.aiRoofSpaces.Any(id=>plan.rooms.Any(r=>r.id==id))){var roof=new HouseAiRoof{id=p.data.aiPartId,covers=p.data.aiRoofSpaces.Where(id=>plan.rooms.Any(r=>r.id==id)).ToList(),height=p.data.roofShape.y*scale.y};roof.room=roof.covers[0];roof.overhang=Mathf.Max(0,(p.data.roofShape.x*scale.x-HouseBlueprintProtocol.RoofBounds(roof,plan).size.x)/2);plan.roofs.Add(roof);continue;}if(IsRoof(p.data.kind)){var room=plan.rooms.OrderBy(r=>(r.position+Vector3.up*r.size.y-pos).sqrMagnitude).FirstOrDefault();if(room!=null&&p.data.roofShape.y>0)plan.roofs.Add(new HouseAiRoof{room=room.id,height=p.data.roofShape.y*scale.y,overhang=Mathf.Max(.1f,(p.data.roofShape.x*scale.x-room.size.x)/2)});continue;}
+   var tr=p.go.transform;var pos=house.go.transform.InverseTransformPoint(tr.position);
+   if(IsRoof(p.data.kind)){var mesh=MeshBoundsInSpace(tr,house.go.transform);if(p.data.aiRoofSpaces!=null&&p.data.aiRoofSpaces.Any(id=>plan.rooms.Any(r=>r.id==id))){var roof=new HouseAiRoof{id=p.data.aiPartId,covers=p.data.aiRoofSpaces.Where(id=>plan.rooms.Any(r=>r.id==id)).ToList(),height=mesh.size.y};roof.room=roof.covers[0];roof.overhang=Mathf.Max(0,(mesh.size.x-HouseBlueprintProtocol.RoofBounds(roof,plan).size.x)/2);plan.roofs.Add(roof);}else{var room=plan.rooms.OrderBy(r=>(r.position+Vector3.up*r.size.y-pos).sqrMagnitude).FirstOrDefault();if(room!=null)plan.roofs.Add(new HouseAiRoof{room=room.id,height=mesh.size.y,overhang=Mathf.Max(.1f,(mesh.size.x-room.size.x)/2)});}continue;}
   }
   foreach(var space in house.data.aiSpaces??new List<HouseBlueprintSpace>()){int f=floors.FindIndex(v=>v.id==space.floor)+1;if(f<1)continue;var room=plan.rooms.Find(r=>r.id==space.id);plan.spaces.Add(room!=null?HouseBlueprintSpace.FromRoom(room):new HouseBlueprintSpace{id=space.id,name=space.name,floor=f,x=space.x,z=space.z,width=space.width,depth=space.depth});}
   if(plan.spaces.Count==0)plan.spaces=plan.rooms.Select(HouseBlueprintSpace.FromRoom).ToList();

@@ -9,7 +9,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8405403788954482447}
-  - component: {fileID: 3063639982612327026}
   - component: {fileID: 5243793480616543931}
   - component: {fileID: 5531964671094576735}
   - component: {fileID: 8010122278823491013}
@@ -35,21 +34,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2595005189497751329}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &3063639982612327026
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1017767609130023955}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0edf04d01a5df944e9de598b5a56efd6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Seaside.RoofGeometrySpec
-  shape: {x: 4.8, y: 1.1, z: 4.8}
-  corners: 6
-  layered: 0
 --- !u!33 &5243793480616543931
 MeshFilter:
   m_ObjectHideFlags: 0

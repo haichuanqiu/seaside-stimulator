@@ -9,7 +9,7 @@ public partial class ResortEditor {
  const int WorkshopLayer=30;
  bool presetWorkshop,presetLibrary,presetGesture,presetDragMode,presetSnap=true;
  AssemblyPreset presetDraft;PlayerPresetStore playerPresetStore;
- PlayerPresetStore PlayerPresets=>playerPresetStore??(playerPresetStore=new PlayerPresetStore(Path.Combine(Application.persistentDataPath,"player-presets.json")));
+ PlayerPresetStore PlayerPresets=>playerPresetStore??(playerPresetStore=new PlayerPresetStore(Path.Combine(Application.persistentDataPath,"player-group-presets.json")));
  string presetPartId,presetStatus="",presetSavedState;GameObject presetRoot;readonly Dictionary<string,Transform> presetTransforms=new Dictionary<string,Transform>();readonly Stack<string> presetHistory=new Stack<string>();
  Vector3 presetReturnTarget,presetCameraPosition;Quaternion presetCameraRotation;float presetReturnYaw,presetReturnPitch,presetReturnDistance;int presetReturnMask;bool presetReturnFog;
  Vector2 presetListScroll,presetInspectorScroll,presetLibraryScroll;string presetColorText;bool presetParentMenu;
@@ -17,7 +17,7 @@ public partial class ResortEditor {
  bool PresetDirty=>presetDraft!=null&&AssemblyProtocol.Json(presetDraft)!=presetSavedState;
  AssemblyPart PresetPart=>presetDraft?.parts.Find(p=>p.id==presetPartId);
  void ChoosePlayerPreset(AssemblyPreset value){
-  presetLibrary=false;Choose(ResortContentLibrary.PlayerAssemblyId);if(tool!=ResortContentLibrary.PlayerAssemblyId||!preview)return;housePlacementData=ResortContentLibrary.Current.DefaultItem(ResortContentLibrary.PlayerAssemblyId);housePlacementData.assembly=AssemblyProtocol.Copy(value);
+  presetLibrary=false;Choose(ResortContentLibrary.PlayerAssemblyId);if(tool!=ResortContentLibrary.PlayerAssemblyId||!preview)return;housePlacementData=ItemSystem.DefaultItem(ResortContentLibrary.PlayerAssemblyId);housePlacementData.assembly=AssemblyProtocol.Copy(value);
   if(preview){preview.SetActive(false);Destroy(preview);}preview=AssemblyVisual.Create(value);preview.AddComponent<PlacementPreview>();foreach(var c in preview.GetComponentsInChildren<Collider>())c.enabled=false;message="放置 "+value.name+" · 右键单击放下";
  }
  void OpenPresetWorkshop(AssemblyPreset value=null){

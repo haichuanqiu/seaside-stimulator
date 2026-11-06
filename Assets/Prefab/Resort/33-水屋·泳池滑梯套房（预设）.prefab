@@ -3193,6 +3193,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 1
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 1
     anchor: {x: 0, y: 1.46, z: -2.6}
     wall: 898404
@@ -10023,6 +10025,8 @@ MonoBehaviour:
     anchored: 1
     panoramic: 0
     door: 1
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 1
     anchor: {x: 0, y: 1.46, z: -2.6}
     wall: 898404
@@ -13887,6 +13891,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 1
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 1
     anchor: {x: 0, y: 1.46, z: -2.6}
     wall: 898404
@@ -15740,6 +15746,7 @@ GameObject:
   - component: {fileID: 1898018929395227223}
   - component: {fileID: 5581567612656418294}
   - component: {fileID: 8660737394313736437}
+  - component: {fileID: 3975785141725276891}
   m_Layer: 0
   m_Name: Stilt
   m_TagString: Untagged
@@ -15840,6 +15847,19 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &3975785141725276891
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5346985483820166353}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51fd768e141c086478866094dcbf93bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Seaside.HouseExteriorPart
+  kind: 2
 --- !u!1 &5367112336750902322
 GameObject:
   m_ObjectHideFlags: 0
@@ -17456,6 +17476,7 @@ GameObject:
   - component: {fileID: 7672634519002401203}
   - component: {fileID: 2169920838390868493}
   - component: {fileID: 4910990918866814302}
+  - component: {fileID: 7022557346639851539}
   m_Layer: 0
   m_Name: Deck
   m_TagString: Untagged
@@ -17569,6 +17590,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Seaside.CuttableSolid
   axis: 1
+--- !u!114 &7022557346639851539
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5722084924510695644}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51fd768e141c086478866094dcbf93bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Seaside.HouseExteriorPart
+  kind: 0
 --- !u!1 &5770056500583008514
 GameObject:
   m_ObjectHideFlags: 0
@@ -19083,6 +19117,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 1
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 1
     anchor: {x: 0, y: 1.46, z: -2.6}
     wall: 898404
@@ -21933,6 +21969,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 1
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 1
     anchor: {x: 0, y: 1.46, z: -2.6}
     wall: 898404
@@ -23316,6 +23354,7 @@ GameObject:
   - component: {fileID: 3333501091686900139}
   - component: {fileID: 1372143951963762366}
   - component: {fileID: 4339193792127440215}
+  - component: {fileID: 5208866006482818668}
   m_Layer: 0
   m_Name: Stilt
   m_TagString: Untagged
@@ -23416,6 +23455,19 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &5208866006482818668
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7533963674490194453}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51fd768e141c086478866094dcbf93bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Seaside.HouseExteriorPart
+  kind: 2
 --- !u!1 &7548419498881567311
 GameObject:
   m_ObjectHideFlags: 0
@@ -23540,6 +23592,7 @@ GameObject:
   - component: {fileID: 3280187345509939540}
   - component: {fileID: 7110722851131502849}
   - component: {fileID: 4935581515214481342}
+  - component: {fileID: 1721163917663276688}
   m_Layer: 0
   m_Name: Stilt
   m_TagString: Untagged
@@ -23640,6 +23693,19 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &1721163917663276688
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7613083451096859039}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51fd768e141c086478866094dcbf93bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Seaside.HouseExteriorPart
+  kind: 2
 --- !u!1 &7794350584802333761
 GameObject:
   m_ObjectHideFlags: 0
@@ -24212,6 +24278,7 @@ GameObject:
   - component: {fileID: 6599205449555482159}
   - component: {fileID: 6836378835211266387}
   - component: {fileID: 401163251074988970}
+  - component: {fileID: 1867688724915860587}
   m_Layer: 0
   m_Name: Stilt
   m_TagString: Untagged
@@ -24312,6 +24379,19 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &1867688724915860587
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7966864419636490771}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51fd768e141c086478866094dcbf93bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Seaside.HouseExteriorPart
+  kind: 2
 --- !u!1 &7967427872805008151
 GameObject:
   m_ObjectHideFlags: 0
@@ -25040,6 +25120,8 @@ MonoBehaviour:
   - anchored: 1
     panoramic: 0
     door: 1
+    glassDoor: 0
+    slidingDoor: 0
     defaultEntranceDoor: 1
     anchor: {x: 0, y: 1.46, z: -2.6}
     wall: 898404

@@ -8,8 +8,8 @@ public partial class ResortEditor {
  void EnterRoom(GameObject house){
   houseExteriorView=false;
   if(!house)return;var owner=objects.Find(p=>p.go&&(p.go==house||house.transform.IsChildOf(p.go.transform)));
-  if(owner!=null&&!IsContainer(owner.data.kind)){var ancestor=ContainerAncestor(PlacedNode(owner.data.uid));owner=ancestor==null?null:FindItem(ancestor.placedUid);}
-  if(owner==null||!IsContainer(owner.data.kind))return;house=owner.go;
+  if(owner!=null&&!IsContainer(owner.data)){var ancestor=ContainerAncestor(PlacedNode(owner.data.uid));owner=ancestor==null?null:FindItem(ancestor.placedUid);}
+  if(owner==null||!IsContainer(owner.data))return;house=owner.go;
   if(room==null)outsideHeight=height;
   Cancel();selectionDepth=SelectionDepth.House;browseCatalog=false;room=house;floorPreview=false;activeLevel=0;interior=true;category=(int)CatalogSection.Furniture;
   target=house.transform.TransformPoint(new Vector3(0,.9f,0));
@@ -38,22 +38,9 @@ public partial class ResortEditor {
   cameraLook=Vector3.Lerp(cameraReady?cameraLook:target,target,blend);
   cam.transform.LookAt(cameraLook);cameraReady=true;
  }
- void RefreshCutaway(){foreach(var o in objects)if(o.data.kind==0)ApplyCutaway(o.go);}
+ void RefreshCutaway(){foreach(var o in objects)if(IsBuilding(o.data))ApplyCutaway(o.go);}
  void ApplyCutaway(GameObject house){
   bool cut=interior&&floorPreview&&selectionDepth!=SelectionDepth.House&&house==room;bool showWalls=tool==12||holdWallsAfterOpening||selectedWindow||(selected!=null&&selected.data.kind==44);var details=house.GetComponentInChildren<PalaceDetails>(true);if(details)details.SetInterior(cut,cut?RoomFloor:0);var building=house.GetComponentInChildren<ResortBuilding>(true);if(building){building.SetCutaway(cut,activeLevel,cam,showWalls,cut?RoomFloor:float.NaN,cut&&floorPreview);return;}
-  Vector3 localCamera=cam?house.transform.InverseTransformPoint(cam.transform.position):Vector3.zero;
-  foreach(Transform part in house.transform){
-   if(part.name=="Hidden wall footprint")continue;
-   bool visible=true;
-   if(part.name=="Roof"||part.name=="Ceiling")visible=!cut;
-   else if(cut&&!showWalls){
-    if(part.name=="Rear wall")visible=localCamera.z<=.3f;
-    else if(part.name=="Side wall"||part.name=="Window")visible=part.localPosition.x*localCamera.x<=.3f;
-    else if(part.name=="Front post")visible=localCamera.z>=-.3f;
-   }
-   if(part.gameObject.activeSelf!=visible)part.gameObject.SetActive(visible);
-   var wall=part.GetComponent<ResortWall>();if(wall)wall.ShowFootprint(cut&&!visible);
-  }
  }
 }
 }

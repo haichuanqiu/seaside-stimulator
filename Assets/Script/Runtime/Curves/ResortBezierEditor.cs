@@ -5,11 +5,11 @@ public partial class ResortEditor {
  int bezierKey,bezierHandle;Vector2 bezierScroll;string bezierSelection;
  Vector2 selectedInspectorScroll;
  string slideCurveEditor;
- bool CanEditCurve=>!positionEditing&&selected!=null&&(selected.data.kind==4||selected.data.kind==2&&slideCurveEditor==selected.data.uid);
+ bool CanEditCurve=>!positionEditing&&selected!=null&&(selected.data.generator==BezierStairs.Generator||selected.data.kind==4||selected.data.kind==2&&slideCurveEditor==selected.data.uid);
  class SliderAnchor {public float value;public string label;public bool nearest;public BezierAnchorBinding reference;public SliderAnchor(float v,string text,bool highlighted=false,BezierAnchorBinding link=null){value=v;label=text;nearest=highlighted;reference=link;}}
  void RebuildBezier(Placed p){
-  if(p.data.kind==2){var slide=p.go.GetComponent<BezierWaterSlide>();if(!slide)slide=p.go.AddComponent<BezierWaterSlide>();slide.Rebuild(p.data.bezierKeys,p.data.pathWidth);InitializeFloors(p);return;}
-  var curve=p.go.GetComponent<BezierBoardwalk>();if(!curve)curve=p.go.AddComponent<BezierBoardwalk>();curve.Rebuild(p.data.bezierKeys,p.data.pathWidth);InitializeBoardwalk(p);
+  var curve=p.go.GetComponent<ItemCurveController>()??p.go.AddComponent<ItemCurveController>();curve.Bind(p.data);curve.Rebuild();
+  if(p.data.kind==2)InitializeFloors(p);else if(p.data.kind==4)InitializeBoardwalk(p);
  }
  void EnsureBezierKeys(Placed p){
   if(p.data.kind==2){EnsureSlideCurve(p.data);return;}
@@ -47,7 +47,7 @@ public partial class ResortEditor {
   if(bezierHandle==0)CommitKeyAnchorBinding(p,key);
   if(GUI.Button(new Rect(0,y,185,32),"此 Key 平滑控制柄",button)){Remember();var before=keys[Mathf.Max(0,bezierKey-1)].position;var after=keys[Mathf.Min(keys.Count-1,bezierKey+1)].position;var tangent=(after-before)/(bezierKey==0||bezierKey==keys.Count-1?3:6);key.inTangent=-tangent;key.outTangent=tangent;RebuildBezier(p);}y+=42;
   if(GUI.Button(new Rect(0,y,185,32),"此 Key 连接最近入口",button)){Placed nearest=null;float distance=float.MaxValue;foreach(var house in objects)if(house.data.kind==31){float d=(EntranceAnchor(house)-point).sqrMagnitude;if(d<distance){distance=d;nearest=house;}}if(nearest!=null){Remember();ReleaseKeyBinding(key);var entrance=EntranceAnchor(nearest);entrance.y-=.27f*p.data.scale;key.position=p.go.transform.InverseTransformPoint(entrance);RebuildBezier(p);}}y+=47;
-  GUI.Label(new Rect(0,y,185,24),(p.data.kind==2?"滑道宽度  ":"栈道宽度  ")+p.data.pathWidth.ToString("F2")+" m",small);float width=FineSlider(new Rect(0,y+29,185,20),p.data.pathWidth,.6f,12,false,null,"pathWidth");if(Mathf.Abs(width-p.data.pathWidth)>.0001f){BeginParameterChange();p.data.pathWidth=width;RebuildBezier(p);}y+=80;
+  var curve=p.go.GetComponent<ItemCurveController>();IEditableItemCurve editableCurve=curve;float currentWidth=editableCurve.Width;GUI.Label(new Rect(0,y,185,24),(p.data.kind==2?"滑道宽度  ":p.data.generator==BezierStairs.Generator?"楼梯宽度  ":"栈道宽度  ")+currentWidth.ToString("F2")+" m",small);float width=FineSlider(new Rect(0,y+29,185,20),currentWidth,.6f,12,false,null,"pathWidth");if(Mathf.Abs(width-currentWidth)>.0001f){BeginParameterChange();editableCurve.Width=width;if(p.data.kind==2)InitializeFloors(p);else if(p.data.kind==4)InitializeBoardwalk(p);}y+=80;
   GUI.Label(new Rect(0,y,185,70),"圆点可选中拖动，水平移动不改高度\n蓝色刻度：入口 / 其他 Key\n点击下方箭头才对齐，拖过不吸附\n位置 / 入柄 / 出柄可分别编辑",small);
   DrawItemHorizontalPosition(p,0,y+80);
   GUI.Label(new Rect(0,y+240,185,24),"整体高度  "+p.data.position.y.ToString("F3")+" m",small);
@@ -73,7 +73,7 @@ public partial class ResortEditor {
   return result;
  }
  void DrawItemHorizontalPosition(Placed item,float x,float startY=770){
-  if(selectedBlock!=null||IsContainer(item.data.kind))return;
+  if(selectedBlock!=null||IsContainer(item.data))return;
   var position=item.data.position;
   GUI.Label(new Rect(x,startY,185,24),"整体横向 X  "+position.x.ToString("F3")+" m",small);
   float nextX=FineSlider(new Rect(x,startY+30,185,20),position.x,-250,250,false,PositionAnchors(0),"itemX");

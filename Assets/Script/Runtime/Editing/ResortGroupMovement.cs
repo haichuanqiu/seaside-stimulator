@@ -6,8 +6,8 @@ public partial class ResortEditor {
  static RoomBlock DefaultRoomBlock(Item item){var block=RoomBlock.Base();block.origin+=item.baseFloorOffset;block.storey=item.baseStorey;return block;}
  void ApplyLayerGeometryOffsets(Placed house){
   var baseState=house.go.GetComponent<LayerGeometryOffset>()??house.go.AddComponent<LayerGeometryOffset>();var delta=house.data.baseFloorOffset-baseState.applied;
-  if(delta.sqrMagnitude>.00000001f){foreach(Transform child in house.go.transform){bool platform=child.name=="Deck"||child.name=="Deck seam"||child.name=="Stilt";if(platform||house.data.blocks.Count==0)child.localPosition+=delta;}baseState.applied=house.data.baseFloorOffset;}
-  foreach(var surface in house.go.GetComponentsInChildren<BuildingSurface>(true))if(surface.name=="Module roof"){
+  if(delta.sqrMagnitude>.00000001f){foreach(Transform child in house.go.transform)if(child.GetComponent<HouseExteriorPart>())child.localPosition+=delta;baseState.applied=house.data.baseFloorOffset;}
+  foreach(var surface in house.go.GetComponentsInChildren<BuildingSurface>(true))if(surface.axis==1&&surface.sign>0){
    var state=surface.GetComponent<LayerGeometryOffset>()??surface.gameObject.AddComponent<LayerGeometryOffset>();surface.transform.localPosition+=house.data.roofLayerOffset-state.applied;state.applied=house.data.roofLayerOffset;
   }
  }
@@ -34,7 +34,7 @@ public partial class ResortEditor {
    foreach(var opening in house.data.windows)if(!movedWindows.Contains(opening)&&opening.wall==wall.index&&wall.Center(opening).y>=-wall.height/2&&wall.Center(opening).y<wall.height/2){
     if(house.data.blocks.Count==0)continue;
     movedWindows.Add(opening);var before=wall.Center(opening);opening.anchor=house.go.transform.InverseTransformPoint(wall.transform.TransformPoint(new Vector3(before.x,before.y,0)))+local;opening.anchored=true;
-    var normal=house.go.transform.InverseTransformDirection(wall.transform.forward);opening.wall=ResortBuilding.WallPlaneIndex(normal,opening.anchor);
+    var normal=house.go.transform.InverseTransformDirection(wall.transform.forward);opening.wall=BuildingGeometry.WallPlaneIndex(normal,opening.anchor);
    }
   }
   if(layer==RoofStoreyId)house.data.roofLayerOffset+=local;

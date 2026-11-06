@@ -3,9 +3,9 @@ using System.IO;
 using UnityEngine;
 namespace Seaside {
 public partial class ResortEditor {
- static int[][] walkCatalog=>ResortItemCatalog.WalkSections;
- static string[] walkSectionNames=>System.Array.FindAll(ResortItemCatalog.SectionNames,name=>name!="预设");
- static string WalkSymbol(int kind)=>ResortItemCatalog.Symbol(kind);
+ static int[][] walkCatalog=>ItemSystem.WalkSections;
+ static string[] walkSectionNames=>System.Array.FindAll(ItemSystem.SectionNames,name=>name!="预设");
+ static string WalkSymbol(int kind)=>ItemSystem.Symbol(kind);
  void WalkRect(Rect rect,Color color){var old=GUI.color;GUI.color=color;GUI.DrawTexture(rect,Texture2D.whiteTexture);GUI.color=old;}
  void SaveWalkLayout(){SaveLayout("布局与物品栏已保存");}
  void DrawWalkGUI(){CaptureWalkLook();

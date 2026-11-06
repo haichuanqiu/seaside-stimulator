@@ -2,7 +2,10 @@ using UnityEngine;
 namespace Seaside {
 public partial class ResortEditor {
  const int BoardwalkGroupKind=28;
- static bool IsContainer(int kind)=>kind==0||kind==BoardwalkGroupKind||kind==MarinaKind;
+ public static bool IsBuilding(int kind)=>kind>=0&&ItemSystem.Preset(kind).presetKind==ResortPresetKind.Building;
+ public static bool IsBuilding(Item item)=>item!=null&&item.buildingGroup;
+ static bool IsContainer(int kind)=>IsBuilding(kind)||kind==BoardwalkGroupKind||kind==MarinaKind;
+ static bool IsContainer(Item item)=>item!=null&&(item.buildingGroup||item.kind==BoardwalkGroupKind||item.kind==MarinaKind);
  string ContainerName=>CurrentHouse()!=null&&CurrentHouse().data.kind==MarinaKind?"游艇码头":CurrentHouse()!=null&&CurrentHouse().data.kind==BoardwalkGroupKind?"海上木栈道":"房屋";
  Placed BoardwalkGroup(float height){
   foreach(var p in objects)if(p.data.kind==BoardwalkGroupKind)return p;

@@ -10,7 +10,10 @@ namespace Seaside {
 public class BezierBoardwalk:MonoBehaviour {
  Mesh generated,railMesh;static Material rope,posts;
  static Material[] plankPalette;
- public static List<BezierKey> Default(float length=-1){var keys=YachtConfiguration.Copy(ResortContentLibrary.Current.Get(4).template).bezierKeys;if(length>0){float extent=Mathf.Abs(keys[keys.Count-1].position.z-keys[0].position.z);float ratio=length/Mathf.Max(.001f,extent);foreach(var key in keys){key.position.z*=ratio;key.inTangent.z*=ratio;key.outTangent.z*=ratio;}}return keys;}
+ public static List<BezierKey> Default(float length=-1){
+  float extent=length>0?length:6;float tangent=Mathf.Max(1,extent/3);
+  return new List<BezierKey>{new BezierKey(new Vector3(0,0,-extent/2),Vector3.forward*tangent),new BezierKey(new Vector3(0,0,extent/2),Vector3.forward*tangent)};
+ }
  public static Vector3 Point(BezierKey a,BezierKey b,float t){float u=1-t;return u*u*u*a.position+3*u*u*t*(a.position+a.outTangent)+3*u*t*t*(b.position+b.inTangent)+t*t*t*b.position;}
  public static GameObject Create(List<BezierKey> keys,float width){var root=new GameObject("贝塞尔木栈道");root.AddComponent<BezierBoardwalk>().Rebuild(keys,width);return root;}
  public void Rebuild(List<BezierKey> keys,float width){

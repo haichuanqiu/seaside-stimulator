@@ -8,7 +8,7 @@ public partial class ResortEditor {
   if(!subject||high-low<.00001f)return value;
   // Mesh bounds provide the actual foot height; architectural pieces use their placement anchor.
   float offset=0;int kind=selected!=null?selected.data.kind:tool;
-  if(!WalkGroundAnchored(kind)&&kind!=0){
+  if(!WalkGroundAnchored(kind)&&!(selected!=null?IsBuilding(selected.data):IsBuilding(kind))){
    float bottom=float.PositiveInfinity;
    foreach(var filter in subject.GetComponentsInChildren<MeshFilter>()){
     if(!filter.sharedMesh)continue;

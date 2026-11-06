@@ -6,13 +6,6 @@ namespace Seaside {
 public partial class ResortBuilding {
  const double FootprintPrecision = 100000;
 
- public static int WallPlaneIndex(Vector3 normal, Vector3 point){
-  if (Mathf.Abs(normal.z) < .00001f) return PlaneIndex(0, normal.x > 0 ? 1 : -1, point.x);
-  if (Mathf.Abs(normal.x) < .00001f) return PlaneIndex(2, normal.z > 0 ? 1 : -1, point.z);
-  int angle = Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(normal.x, normal.z) * Mathf.Rad2Deg, 360) * 10);
-  unchecked { return 0x40000000 + angle * 1000003 + Mathf.RoundToInt(Vector3.Dot(normal, point) * 1000); }
- }
-
  void BuildRotatedEnvelope(){
   var footprints = new Dictionary<RoomBlock, Path64>();
   var heights = new SortedSet<float>();
@@ -26,7 +19,9 @@ public partial class ResortBuilding {
    heights.Add(block.origin.y);
    heights.Add(block.origin.y + block.size.y);
   }
+  if(storeys!=null&&heights.Count>0){float min=heights.Min,max=heights.Max;foreach(var level in storeys)if(level.height>min&&level.height<max)heights.Add(level.height);}
   var levels = new List<float>(heights);
+  for(int i=levels.Count-1;i>0;i--)if(Mathf.Abs(levels[i]-levels[i-1])<.0005f)levels.RemoveAt(i);
   var below = new Paths64();
   for (int i = 0; i < levels.Count; i++){
    float bottom = levels[i];
@@ -34,9 +29,9 @@ public partial class ResortBuilding {
    var active = new Paths64();
    var floors = new Paths64();
    foreach (var block in blocks){
-    if (block.origin.y <= bottom && block.origin.y + block.size.y >= top && top > bottom)
+    if (block.origin.y <= bottom+.0005f && block.origin.y + block.size.y >= top-.0005f && top-bottom>.0005f)
      active.Add(footprints[block]);
-    if (block.origin.y == bottom) floors.Add(footprints[block]);
+    if (Mathf.Abs(block.origin.y-bottom)<.0005f) floors.Add(footprints[block]);
    }
    var above = Clipper.Union(active, FillRule.NonZero);
    floors.AddRange(Clipper.Difference(above, below, FillRule.NonZero));
@@ -53,12 +48,12 @@ public partial class ResortBuilding {
     var center = (start + end) / 2 + Vector3.up * ((top - bottom) / 2);
     float yaw = Mathf.Atan2(normal.x, normal.z) * Mathf.Rad2Deg;
     // Use the source face's exact plane for persisted window anchors.
-    int id = WallPlaneIndex(normal, center);
+    int id = BuildingGeometry.WallPlaneIndex(normal, center);
     foreach (var block in blocks) foreach (var localNormal in new[]{Vector3.left, Vector3.right, Vector3.back, Vector3.forward}){
      var faceNormal = block.Orientation * localNormal;
      var face = block.origin + faceNormal * ((localNormal.x != 0 ? block.size.x : block.size.z) / 2);
      if (Vector3.Dot(faceNormal, normal) > .99999f && Mathf.Abs(Vector3.Dot(faceNormal, center - face)) < .0001f)
-      id = WallPlaneIndex(faceNormal, face);
+      id = BuildingGeometry.WallPlaneIndex(faceNormal, face);
     }
     var wall = ResortWall.Create(transform, id, center, yaw, direction.magnitude, wallMat, top - bottom, true);
     wall.openings = windows;

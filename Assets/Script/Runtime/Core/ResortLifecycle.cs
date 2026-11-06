@@ -8,12 +8,12 @@ public partial class ResortEditor {
   selectionDepth=room?SelectionDepth.Floor:SelectionDepth.World;
   if(!Application.isPlaying)return;
   RebindHierarchyPrimitives();
+  foreach(var placed in objects)if(placed.go){ItemSystem.Rebind(placed.go,placed.data);}
   // Unity hot reload can split inline object identities; rebind generated geometry to saved data.
-  foreach(var placed in objects)if(placed.go&&placed.data.kind==0){
+  foreach(var placed in objects)if(placed.go&&IsBuilding(placed.data)){
    RebuildHouseEnvelope(placed);
    InitializeFloors(placed);
   }
-  EnsureAllHouseEntrances();
   foreach(var item in objects){BindWaterProp(item);BindPoolSpace(item);BindNegativeTriggers(item);}
   foreach(var placed in objects)if(placed.go&&placed.data.kind==2){EnsureSlideCurve(placed.data);RebuildBezier(placed);}
  }

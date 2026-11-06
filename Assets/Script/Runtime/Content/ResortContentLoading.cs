@@ -3,6 +3,17 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace Seaside {
 public partial class ResortEditor {
+ string pendingCompositeRoot;
+ Layout pendingHouseCopy;
+ Vector3 pendingHouseCopyOrigin;
+ float pendingHouseCopyRotation,pendingHouseCopyScale;
+ Layout CaptureHouseCopy(Placed house){
+  foreach(var placed in objects){ItemSystem.Capture(placed.go,placed.data);}
+  var document=CreateGroupDocument();var group=FindDocumentGroup(document.root,house.data.uid);
+  if(group==null)throw new InvalidOperationException("房屋组合不存在，无法复制");
+  var copy=JsonUtility.FromJson<Group>(JsonUtility.ToJson(group));
+  var result=new Layout();var region=new Group{id="copy-region",name="复制区域",role="region"};region.groups.Add(copy);result.root.groups.Add(region);return result;
+ }
  void LoadInitialContent(){
   var content=ResortContentLibrary.Current;var settings=content.Scene.settings;
   var environment=Instantiate(content.environment);environment.name=content.environment.name;
@@ -12,23 +23,37 @@ public partial class ResortEditor {
   InitYacht();Restore(JsonUtility.ToJson(content.Scene.layout));height=outsideHeight=settings.placementHeight;ResetIslandView();UpdateDistanceFog();
  }
  void ResetIslandView(){var settings=ResortContentLibrary.Current.Scene.settings;target=settings.target;yaw=settings.yaw;pitch=settings.pitch;distance=settings.distance;}
- void InstantiateCompositePreset(int id,Vector3 position,float angle,float scale){
-  var layout=YachtConfiguration.Copy(ResortContentLibrary.Current.Get(id).composition);
+ void InstantiateCompositePreset(int id,Vector3 position,float angle,float scale,Layout sourceLayout=null,bool copying=false){
+  var layout=YachtConfiguration.Copy(sourceLayout??ItemSystem.Preset(id).group);
+  ReadGroupDocument(layout);
   if(layout==null||layout.items==null||layout.items.Count==0)throw new InvalidOperationException("Empty composite preset "+id);
-  CompositePresetVisual.EnsureSeparatePlatform(layout);
   var ids=new Dictionary<string,string>();
   Action<string> register=value=>{if(!string.IsNullOrEmpty(value)&&!ids.ContainsKey(value))ids.Add(value,Guid.NewGuid().ToString("N"));};
   foreach(var item in layout.items){register(item.uid);foreach(var block in item.blocks)register(block.uid);foreach(var key in item.bezierKeys)register(key.uid);}
   Func<string,string> map=value=>!string.IsNullOrEmpty(value)&&ids.TryGetValue(value,out var replacement)?replacement:value;
   string rootId=null;var rotation=Quaternion.Euler(0,angle,0);
-  for(int itemIndex=0;itemIndex<layout.items.Count;itemIndex++){var item=layout.items[itemIndex];item.sourcePresetId=id;item.sourceItemIndex=itemIndex;if(item.kind==0&&string.IsNullOrEmpty(item.owner))rootId=map(item.uid);item.uid=map(item.uid);item.owner=map(item.owner);item.branchParent=map(item.branchParent);item.branchEndEntrance=map(item.branchEndEntrance);foreach(var block in item.blocks)block.uid=map(block.uid);foreach(var key in item.bezierKeys){key.uid=map(key.uid);if(key.binding!=null){key.binding.target=map(key.binding.target);key.binding.keyId=map(key.binding.keyId);}}item.position=position+rotation*(item.position*scale);item.rotation+=angle;item.scale*=scale;}
+  for(int itemIndex=0;itemIndex<layout.items.Count;itemIndex++){var item=layout.items[itemIndex];if(!copying){item.sourcePresetId=id;item.sourceItemIndex=itemIndex;}if(rootId==null&&IsContainer(item)&&string.IsNullOrEmpty(item.owner))rootId=map(item.uid);item.uid=map(item.uid);item.owner=map(item.owner);item.branchParent=map(item.branchParent);item.branchEndEntrance=map(item.branchEndEntrance);foreach(var block in item.blocks)block.uid=map(block.uid);foreach(var key in item.bezierKeys){key.uid=map(key.uid);if(key.binding!=null){key.binding.target=map(key.binding.target);key.binding.keyId=map(key.binding.keyId);}}item.position=position+rotation*(item.position*scale);item.rotation+=angle;item.scale*=scale;}
+  foreach(var item in layout.items)if(item.kind==2||item.kind==4)ItemControllers.RemoveData(item.controllerData,typeof(ItemCurveController).FullName);
   bool previous=restoringLayout;restoringLayout=true;
-  try{foreach(var item in layout.items)if(IsContainer(item.kind))AddSavedItem(item);foreach(var item in layout.items)if(!IsContainer(item.kind))AddSavedItem(item);}finally{restoringLayout=previous;}
-  var root=FindItem(rootId);if(root==null)throw new InvalidOperationException("Composite has no root "+id);root.go.name=ResortItemCatalog.Names[id];objects.Remove(root);objects.Add(root);
+  try{foreach(var item in layout.items)if(IsContainer(item))AddSavedItem(item);foreach(var item in layout.items)if(!IsContainer(item))AddSavedItem(item);}finally{restoringLayout=previous;}
+  var root=FindItem(rootId);if(root!=null){root.go.name=ItemSystem.Names[id];objects.Remove(root);objects.Add(root);}
   ReconcileSceneHierarchy();
-  foreach(var sourceUid in ResortContentLibrary.Current.Get(id).exteriorItemUids??Array.Empty<string>()){
-   var node=PlacedNode(map(sourceUid));if(node!=null){node.houseExterior=true;var item=FindItem(node.placedUid);var owner=FindItem(item?.data.owner);if(owner!=null&&owner.data.kind==0)node.parent=HouseScopeNode(owner,true).id;}
+  var destination=GraphNode(hierarchyPlacementParent);var activeHouse=CurrentHouse();if(activeHouse!=null&&IsBuilding(activeHouse.data)){var layers=Layers(activeHouse.data);int layer=layers[Mathf.Clamp(activeLevel,0,layers.Count-1)].id;destination=HouseScopeNode(activeHouse,houseExteriorView,layer);}if(destination==null||destination.type==SceneNodeKind.Island||destination.type==SceneNodeKind.Item)destination=sceneHierarchy.nodes.Find(n=>n.type==SceneNodeKind.Region);
+  var sourceRegion=layout.hierarchy.nodes.Find(n=>n.type==SceneNodeKind.Region);var top=sourceRegion==null?new List<SceneNode>():layout.hierarchy.Children(sourceRegion.id);
+  SceneNode wrapper=null;if(top.Count!=1||top[0].type!=SceneNodeKind.Layer){wrapper=NewNode(SceneNodeKind.Layer,destination.id,ItemSystem.Names[id]);wrapper.position=position;wrapper.angles=Vector3.up*angle;wrapper.localScale=Vector3.one*scale;}
+  var nodes=new Dictionary<string,string>{{"island",destination.id}};
+  string firstRoot=wrapper?.id;
+  foreach(var source in layout.hierarchy.nodes){
+   if(source.type==SceneNodeKind.Island)continue;
+   if(source.type==SceneNodeKind.Region){nodes[source.id]=wrapper?.id??destination.id;continue;}
+   if(!nodes.TryGetValue(source.parent,out var parent))throw new InvalidOperationException("组合包含无效的父层级："+source.name);
+   SceneNode node=null;var item=FindItem(map(source.placedUid));
+   if(item!=null){node=PlacedNode(item.data.uid);if(node==null)throw new InvalidOperationException("组合物品未创建："+source.name);node.name=IsBuilding(item.data)?source.name:item.data.generator=="seaPlatform"?"海上平台":item.data.generator=="primitive"?item.data.primitiveName:ItemSystem.Names[item.data.kind];node.type=source.type;node.interaction=source.interaction;}
+   else if(!string.IsNullOrEmpty(source.houseScope)){var owner=FindItem(map(source.houseOwner));if(owner==null)throw new InvalidOperationException("房屋层级缺少房屋："+source.name);node=HouseScopeNode(owner,source.houseScope=="exterior",source.houseStorey);}
+   else if(source.type==SceneNodeKind.Layer){node=NewNode(SceneNodeKind.Layer,parent,source.name);node.position=position+rotation*(source.position*scale);node.angles=source.angles+Vector3.up*angle;node.localScale=source.localScale*scale;}
+   if(node==null)continue;node.parent=parent;node.houseExterior=source.houseExterior;nodes[source.id]=node.id;if(firstRoot==null&&parent==destination.id)firstRoot=node.id;
   }
+  sceneHierarchy.Invalidate();BindHierarchyOwners();pendingCompositeRoot=firstRoot;
  }
 }
 }

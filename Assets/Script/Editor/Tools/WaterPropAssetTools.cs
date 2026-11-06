@@ -60,7 +60,7 @@ public static class WaterPropAssetTools {
   try{for(int i=0;i<Names.Length;i++){
    int id=36+i;var go=new GameObject(Names[i]);UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go,scene);Create(go.transform,i);
    var prefab=PrefabUtility.SaveAsPrefabAsset(go,Prefabs+"/"+id+"-"+Names[i]+".prefab");UnityEngine.Object.DestroyImmediate(go);
-   var definition=new ResortPresetDefinition{id=id,sortOrder=id,rootVisualId=id,name=Names[i],symbol=i<2?"果":"浮",section=CatalogSection.Water,features=ItemFeatures.WaterSurface|ItemFeatures.GroundAnchored,walkAllowed=true,replacements=i<2?new[]{36,37}:new[]{38,39,40},template=new ResortEditor.Item{kind=id,area=2,scale=1,planarScale=Vector2.one,position=Vector3.up*WaterPropPlacement.SurfaceY},exteriorItemUids=Array.Empty<string>(),hierarchyInteraction=""};
+   var definition=new ResortPresetDefinition{id=id,sortOrder=id,rootVisualId=id,name=Names[i],symbol=i<2?"果":"浮",section=CatalogSection.Water,features=ItemFeatures.WaterSurface|ItemFeatures.GroundAnchored,walkAllowed=true,replacements=i<2?new[]{36,37}:new[]{38,39,40},item=new ResortEditor.Item{kind=id,area=2,scale=1,planarScale=Vector2.one,position=Vector3.up*WaterPropPlacement.SurfaceY},hierarchyInteraction=""};
    string path="Assets/Data/Presets/"+id+"-"+Names[i]+".json";File.WriteAllText(path,JsonUtility.ToJson(definition,true));AssetDatabase.ImportAsset(path);
    var reference=new ResortContentReference{definition=AssetDatabase.LoadAssetAtPath<TextAsset>(path),visual=prefab};if(library.presets.Count==id)library.presets.Add(reference);else library.presets[id]=reference;
   }EditorUtility.SetDirty(library);AssetDatabase.SaveAssets();}

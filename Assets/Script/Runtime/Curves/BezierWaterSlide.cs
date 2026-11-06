@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Seaside {
 public class BezierWaterSlide:MonoBehaviour {
  static Material water,rail,wood;
- public static List<BezierKey> Default(){return YachtConfiguration.Copy(ResortContentLibrary.Current.Get(2).template).bezierKeys;}
+ public static List<BezierKey> Default(){return new List<BezierKey>{new BezierKey(new Vector3(0,3,0),new Vector3(0,0,1.5f)),new BezierKey(new Vector3(0,.35f,5),new Vector3(0,-.5f,1.5f))};}
  public static Vector3 Point(List<BezierKey> keys,float t){float scaled=Mathf.Clamp01(t)*(keys.Count-1);int segment=Mathf.Min(keys.Count-2,Mathf.FloorToInt(scaled));return BezierBoardwalk.Point(keys[segment],keys[segment+1],scaled-segment);}
  public static Vector3 Tangent(List<BezierKey> keys,float t)=>(Point(keys,Mathf.Min(1,t+.001f))-Point(keys,Mathf.Max(0,t-.001f)))/Mathf.Max(.00001f,Mathf.Min(1,t+.001f)-Mathf.Max(0,t-.001f));
  public static GameObject Create(List<BezierKey> keys,float width){var root=new GameObject("贝塞尔水滑梯");root.AddComponent<BezierWaterSlide>().Rebuild(keys,width);return root;}
@@ -28,6 +28,6 @@ public class BezierWaterSlide:MonoBehaviour {
 }
 public partial class ResortEditor {
  static bool IsBezierKind(int kind)=>kind==4||kind==2;
- void EnsureSlideCurve(Item data){if(data.bezierKeys==null||data.bezierKeys.Count<2){data.bezierKeys=BezierWaterSlide.Default();data.pathWidth=ResortContentLibrary.Current.Get(2).template.pathWidth;}}
+ void EnsureSlideCurve(Item data){if(data.bezierKeys==null||data.bezierKeys.Count<2){data.bezierKeys=BezierWaterSlide.Default();data.pathWidth=1.2f;}}
 }
 }

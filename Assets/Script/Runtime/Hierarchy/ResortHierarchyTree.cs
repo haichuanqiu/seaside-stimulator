@@ -5,7 +5,7 @@ namespace Seaside {
 public partial class ResortEditor {
  readonly System.Collections.Generic.HashSet<string> treeExpanded=new System.Collections.Generic.HashSet<string>{"island","region:default"};
  string treeLastSelection;
- string TreeSelectedNode(){var location=CurrentEditorLocation();var owner=FindItem(GraphNode(location?.node)?.placedUid);if(owner!=null&&owner.data.kind==0){if(location.scope==EditorScope.HouseExterior)return HouseScopeNode(owner,true).id;if(location.scope==EditorScope.Storey||location.scope==EditorScope.Structure||location.scope==EditorScope.Block||location.scope==EditorScope.Surface||location.scope==EditorScope.Window)return HouseScopeNode(owner,false,location.storey).id;}return location?.node??hierarchySelection;}
+ string TreeSelectedNode(){var location=CurrentEditorLocation();var owner=FindItem(GraphNode(location?.node)?.placedUid);if(owner!=null&&IsBuilding(owner.data)){if(location.scope==EditorScope.HouseExterior)return HouseScopeNode(owner,true).id;if(location.scope==EditorScope.Storey||location.scope==EditorScope.Structure||location.scope==EditorScope.Block||location.scope==EditorScope.Surface||location.scope==EditorScope.Window)return HouseScopeNode(owner,false,location.storey).id;}return location?.node??hierarchySelection;}
  Vector2 treeScroll,treePress;string treePressed,treeDragging;bool treeDragStarted;
  readonly System.Collections.Generic.List<SceneNode> treeRows=new System.Collections.Generic.List<SceneNode>();
  readonly System.Collections.Generic.List<int> treeDepths=new System.Collections.Generic.List<int>();

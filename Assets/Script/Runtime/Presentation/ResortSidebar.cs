@@ -34,7 +34,7 @@ public partial class ResortEditor {
   if(GUI.Button(new Rect(26,211,106,33),house==null?"全岛视角":"返回上一级",button)){NavigateEditorParent();}
   if(GUI.Button(new Rect(139,211,106,33),"在此新增",button)){sidebarTab=1;browseCatalog=true;}
   float aiHeight=0;
-  if(house.data.kind==0){
+  if(IsBuilding(house.data)){
    if(GUI.Button(new Rect(26,257,219,34),"进入建房模式",button))EnterHouseBuildMode();
    aiHeight=42;
   }
@@ -45,7 +45,7 @@ public partial class ResortEditor {
   if(RoomPlanEntryAvailable){if(GUI.Button(new Rect(26,257+aiHeight,219,34),"划分房间 · 点与墙线",button))OpenRoomPlan();aiHeight+=42;}
   var children=house==null?new List<ChildEntry>():SidebarChildren(house);var layers=house!=null?Layers(house.data):null;var sceneChildren=children==null&&house!=null?ContainerSceneChildren(house):null;
   if(house==null)foreach(var item in objects)if(string.IsNullOrEmpty(item.data.owner))children.Add(new ChildEntry{item=item,label=item.go?item.go.name:ResortGeometry.Names[item.data.kind]});
-  int exteriorOffset=children==null&&house.data.kind==0?1:0;int count=children==null?exteriorOffset+layers.Count+sceneChildren.Count:children.Count;float listHeight=Mathf.Max(80,h-550-aiHeight);
+  int exteriorOffset=children==null&&IsBuilding(house.data)?1:0;int count=children==null?exteriorOffset+layers.Count+sceneChildren.Count:children.Count;float listHeight=Mathf.Max(80,h-550-aiHeight);
   sceneSidebarScroll=GUI.BeginScrollView(new Rect(26,257+aiHeight,225,listHeight),sceneSidebarScroll,new Rect(0,0,204,Mathf.Max(listHeight,count*42)));
   for(int i=0;i<count;i++){
    if(children==null&&exteriorOffset==1&&i==0){if(GUI.Button(new Rect(0,0,201,36),"室外",button))NavigateToEditorLocation(new EditorLocation{node=PlacedNode(house.data.uid).id,scope=EditorScope.HouseExterior});continue;}
@@ -55,7 +55,7 @@ public partial class ResortEditor {
    var color=GUI.backgroundColor;bool active=children==null?false:SidebarChildSelected(children[i]);GUI.backgroundColor=active?new Color(.25f,.65f,.58f):children==null?LayerColor(layers[layerIndex].id):color;
    if(GUI.Button(new Rect(0,i*42,201,36),(active?"● ":"")+text,button)){
     if(children==null)NavigateToEditorLocation(new EditorLocation{node=PlacedNode(house.data.uid).id,scope=EditorScope.Storey,storey=layers[layerIndex].id});
-    else if(house==null&&IsContainer(children[i].item.data.kind))SelectHouseNode(children[i].item);
+    else if(house==null&&IsContainer(children[i].item.data))SelectHouseNode(children[i].item);
     else if(house==null)SelectItemNode(children[i].item);else SelectChild(children[i]);
    }
    GUI.backgroundColor=color;
@@ -64,7 +64,7 @@ public partial class ResortEditor {
   if(house==null){GUI.Label(new Rect(28,h-235,215,65),"从列表或场景选择对象\n进入后在这里逐级选择\n参数统一在右侧调整",small);return;}
   bool cut=GUI.Toggle(new Rect(28,h-282,221,26),interior,"  自动剖切房屋");if(cut!=interior){interior=cut;RefreshCutaway();}
   GUI.enabled=!BrowsingHouseExterior;floorPreview=GUI.Toggle(new Rect(28,h-247,221,26),BrowsingHouseExterior?false:floorPreview,"  楼层配色 / 隐藏上层");GUI.enabled=true;
-  if(house.data.kind!=0||BrowsingHouseExterior)return;
+  if(!IsBuilding(house.data)||BrowsingHouseExterior)return;
   if(GUI.Button(new Rect(26,h-212,106,32),"增加楼层",button))AddStorey();
   if(GUI.Button(new Rect(139,h-212,106,32),"减少顶层",button))RemoveTopStorey(house);
   if(GUI.Button(new Rect(26,h-173,106,32),"本层扩建",button)){blockOffset=0;ChooseBlock();}
@@ -72,7 +72,7 @@ public partial class ResortEditor {
  }
  void DrawObjectLibrary(){
   float h=Screen.height/UIScale;GUI.Label(new Rect(28,164,218,43),CanPlaceHouseAtEndpoint?"从曲线端点接入新房屋":"新增物品 · 放置到当前场景",small);
-  int next=GUI.SelectionGrid(new Rect(25,214,224,99),category,ResortItemCatalog.SectionNames,3,button);if(next!=category){category=next;catalogScroll=Vector2.zero;}
+  int next=GUI.SelectionGrid(new Rect(25,214,224,99),category,ItemSystem.SectionNames,3,button);if(next!=category){category=next;catalogScroll=Vector2.zero;}
   var ids=catalog[Mathf.Clamp(category,0,catalog.Length-1)];float listHeight=Mathf.Max(120,h-490);
   catalogScroll=GUI.BeginScrollView(new Rect(26,326,225,listHeight),catalogScroll,new Rect(0,0,204,Mathf.Max(listHeight,ids.Length*43)));
   for(int i=0;i<ids.Length;i++){int id=ids[i];var old=GUI.backgroundColor;GUI.backgroundColor=(tool==12?id==(doorWindow?29:panoramicWindow?20:12):tool==id)?new Color(.23f,.72f,.64f):old;if(GUI.Button(new Rect(0,i*43,201,37),ResortGeometry.Names[id],button)){holdWallsAfterOpening=false;if(CanPlaceHouseAtEndpoint&&IsHousePreset(id))PlaceHouseAtEndpoint(id);else Choose(id);}GUI.backgroundColor=old;}

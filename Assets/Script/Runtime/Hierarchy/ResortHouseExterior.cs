@@ -3,7 +3,7 @@ using System.Linq;
 using UnityEngine;
 namespace Seaside {
 public partial class ResortEditor {
- bool SelectedExteriorDeck=>selectedFloor&&selected!=null&&selected.data.kind==0&&HouseExteriorSurface(selectedFloor);
+ bool SelectedExteriorDeck=>selectedFloor&&selected!=null&&IsBuilding(selected.data)&&HouseExteriorSurface(selectedFloor);
  void TransformExteriorDeck(Placed house,Vector3 delta,Vector2 ratio){
   var state=StructureState(house,selectedFloor.storey,true);state.offset+=house.go.transform.InverseTransformVector(delta);state.scaleX*=ratio.x;state.scaleZ*=ratio.y;
   ApplyExteriorStructure(house);RefreshCutaway();RefreshFloorVisuals();RefreshPositionCuts();
@@ -19,25 +19,25 @@ public partial class ResortEditor {
   ApplyExteriorStructure(house);RecordGraphTransforms();RefreshCutaway();RefreshFloorVisuals();RefreshPositionCuts();
  }
  bool houseExteriorView;string exteriorPlacementOwner;
- bool HouseExteriorScopeActive=>houseExteriorView&&selectionDepth==SelectionDepth.Area&&CurrentHouse()?.data.kind==0;
- bool BrowsingHouseExterior {get{if(houseExteriorView&&preview&&CurrentHouse()?.data.kind==0)return true;if(HouseExteriorScopeActive)return true;if(selectionDepth!=SelectionDepth.Item)return false;var node=SceneEditorSelection(GraphNode(hierarchySelection));return ParentSceneNodeLocation(node)?.scope==EditorScope.HouseExterior;}}
+ bool HouseExteriorScopeActive=>houseExteriorView&&selectionDepth==SelectionDepth.Area&&IsBuilding(CurrentHouse()?.data);
+ bool BrowsingHouseExterior {get{if(houseExteriorView&&preview&&IsBuilding(CurrentHouse()?.data))return true;if(HouseExteriorScopeActive)return true;if(selectionDepth!=SelectionDepth.Item)return false;var node=SceneEditorSelection(GraphNode(hierarchySelection));return ParentSceneNodeLocation(node)?.scope==EditorScope.HouseExterior;}}
  Placed ExteriorContextOwner(){var pending=FindItem(exteriorPlacementOwner);if(pending!=null)return pending;for(var location=CurrentEditorLocation();location!=null;location=ParentEditorLocation(location))if(location.scope==EditorScope.HouseExterior)return FindItem(GraphNode(location.node)?.placedUid);return null;}
  bool IsHouseExteriorMember(Placed item,Placed house){
   if(item==null||house==null)return false;var scope=GraphNode("house-scope:"+house.data.uid+":exterior");return scope!=null&&sceneHierarchy.Descendant(PlacedNode(item.data.uid)?.id,scope.id);
  }
- static bool HouseExteriorSurface(FloorMembership surface)=>surface&&!surface.itemMember&&(surface.name=="Deck"||surface.name=="Deck seam");
+ static bool HouseExteriorSurface(FloorMembership surface)=>surface&&!surface.itemMember&&surface.exterior;
  List<ChildEntry> HouseExteriorChildren(Placed house){
   var root=HouseScopeNode(house,true);var result=new List<ChildEntry>();if(root==null)return result;
   foreach(var node in SceneEditorChildren(root.id))result.Add(new ChildEntry{node=node,item=FindItem(node.placedUid),label=node.name});
-  foreach(var surface in house.go.GetComponentsInChildren<FloorMembership>(true))if(HouseExteriorSurface(surface)&&!surface.name.Contains("seam"))result.Add(new ChildEntry{surface=surface,label="海上地板"});return result;
+  foreach(var surface in house.go.GetComponentsInChildren<FloorMembership>(true))if(HouseExteriorSurface(surface)&&!surface.seam)result.Add(new ChildEntry{surface=surface,label="海上地板"});return result;
  }
  void SetHouseExteriorEditorView(){
-  var owner=CurrentHouse();if(owner==null||owner.data.kind!=0)return;
+  var owner=CurrentHouse();if(owner==null||!IsBuilding(owner.data))return;
   parentRoomBlock=null;Cancel();houseExteriorView=true;outdoorArea=false;selected=owner;selectionDepth=SelectionDepth.Area;floorPreview=false;interior=false;browseCatalog=false;childrenScroll=Vector2.zero;
   activeLevel=Mathf.Max(0,Layers(owner.data).FindIndex(s=>s.id==owner.data.baseStorey));height=FurnitureHeight;RefreshCutaway();RefreshFloorVisuals();message="房屋室外 · 与各楼层同级";
  }
  void AssignHouseExterior(Placed item,Placed owner,bool navigate=true){
-  ReconcileSceneHierarchy();var node=PlacedNode(item.data.uid);var parent=HouseScopeNode(owner,true);if(node==null||parent==null||owner.data.kind!=0)return;
+  ReconcileSceneHierarchy();var node=PlacedNode(item.data.uid);var parent=HouseScopeNode(owner,true);if(node==null||parent==null||!IsBuilding(owner.data))return;
   ReparentGraphNode(node.id,parent.id);if(navigate)NavigateToPlacedItem(item);
  }
  void AssignItemStorey(Placed item,Placed owner,int storey){

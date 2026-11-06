@@ -18,16 +18,16 @@ public partial class ResortEditor {
 
  void LoadStudioPreset(int id){
   Cancel();if(room)ExitRoom();foreach(var placed in objects)if(placed.go){placed.go.SetActive(false);Destroy(placed.go);}objects.Clear();houseMatrices.Clear();houseRotations.Clear();selected=null;selectedBlock=null;selectedFloor=null;selectedWindow=null;parentRoomBlock=null;
-  presetStudio.definitionId=id;var definition=ResortContentLibrary.Current.Get(id);
-  if(definition.composition!=null&&definition.composition.items!=null&&definition.composition.items.Count>0)InstantiateCompositePreset(id,Vector3.zero,0,1);
+  RestoreSceneHierarchy(null);presetStudio.definitionId=id;var definition=ItemSystem.Preset(id);
+  if(definition.presetKind!=ResortPresetKind.Item){InstantiateCompositePreset(id,Vector3.zero,0,1);pendingCompositeRoot=null;}
   else Add(id,Vector3.zero,0,1);
-  RestoreSceneHierarchy(null);foreach(var placed in objects)InitializeFloors(placed);ResetIslandView();message="预设工作室 · 已从 JSON 加载 "+definition.name;
+  foreach(var placed in objects)InitializeFloors(placed);ResetIslandView();message="预设工作室 · 已从 JSON 加载 "+definition.name;
  }
 
  void DrawPresetStudioToolbar(float width){
   if(studioPresetIds.Length==0)return;float x=width-660;
   if(GUI.Button(new Rect(x,24,54,36),"◀",button)){studioPresetIndex=(studioPresetIndex-1+studioPresetIds.Length)%studioPresetIds.Length;}
-  int id=studioPresetIds[studioPresetIndex];GUI.Label(new Rect(x+62,27,270,30),$"{id:00} · {ResortContentLibrary.Current.Get(id).name}",small);
+  int id=studioPresetIds[studioPresetIndex];GUI.Label(new Rect(x+62,27,270,30),$"{id:00} · {ItemSystem.Preset(id).name}",small);
   if(GUI.Button(new Rect(x+340,24,88,36),"加载 JSON",button))LoadStudioPreset(id);
   if(GUI.Button(new Rect(x+438,24,100,36),"Save 发布",button))PublishStudioPreset(id);
   if(GUI.Button(new Rect(x+548,24,88,36),"撤销",button))UndoHierarchy();
@@ -35,9 +35,9 @@ public partial class ResortEditor {
 
  void PublishStudioPreset(int id){
   try{
-   var layout=JsonUtility.FromJson<Layout>(Snapshot());
+   var layout=JsonUtility.FromJson<Layout>(Snapshot());ReadGroupDocument(layout);
    if(!PresetStudioWorkspace.Publish(id,layout)){message="发布桥接器未连接，请确认在 Unity Editor 中运行";return;}
-   var definition=ResortContentLibrary.Current.Get(id);bool composite=definition.composition!=null&&definition.composition.items!=null&&definition.composition.items.Count>0;message=(composite?"已发布 JSON · ":"已发布 Prefab + JSON · ")+definition.name;
+   var definition=ItemSystem.Preset(id);bool composite=definition.presetKind!=ResortPresetKind.Item;message=(composite?"已发布 JSON · ":"已发布 Prefab + JSON · ")+definition.name;
   }catch(Exception exception){message="发布失败 · "+exception.Message;}
  }
 }

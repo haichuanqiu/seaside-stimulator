@@ -22,23 +22,14 @@ public partial class ResortEditor {
   var stale=sceneHierarchy.nodes.Where(n=>!string.IsNullOrEmpty(n.houseOwner)&&!live.Contains(n.houseOwner)||!string.IsNullOrEmpty(n.placedUid)&&!live.Contains(n.placedUid)||!string.IsNullOrEmpty(n.sourceUid)&&!live.Contains(n.sourceUid)).Select(n=>n.id).ToHashSet();
   sceneHierarchy.nodes.RemoveAll(n=>stale.Contains(n.id));sceneHierarchy.Invalidate();
   foreach(var n in sceneHierarchy.nodes)if(stale.Contains(n.parent))n.parent=region;
-  // Repair default houses saved before their preset declared building navigation.
-  foreach(var p in objects){
-   if(p.data.kind!=0||p.data.preset!="default-house")continue;
-   var node=PlacedNode(p.data.uid);if(node==null||node.type!=SceneNodeKind.Item||!string.IsNullOrEmpty(node.interaction))continue;
-   node.type=SceneNodeKind.Layer;node.interaction="building";node.sourceUid=null;
-   var body=GraphNode("body:"+p.data.uid)??NewNode(SceneNodeKind.Item,node.id,"主体物品","body:"+p.data.uid);body.sourceUid=p.data.uid;
-   foreach(var child in sceneHierarchy.Children(node.id).ToArray())if(child.type==SceneNodeKind.Primitive&&child.sourceUid==p.data.uid)child.parent=body.id;
-   sceneHierarchy.Invalidate();
-  }
-  foreach(var p in objects){if(PlacedNode(p.data.uid)!=null)continue;var definition=ResortContentLibrary.Current.Get(ResortContentLibrary.Current.PresetFor(p.data));
-   bool special=!string.IsNullOrEmpty(definition.hierarchyInteraction);var node=NewNode(special?SceneNodeKind.Layer:SceneNodeKind.Item,region,p.data.seaPlatform?"海上平台":p.data.generatedHouse?p.data.generatedHouseName:p.data.assembly?.name??definition.name,"placed:"+p.data.uid);node.placedUid=p.data.uid;node.interaction=definition.hierarchyInteraction;imported.Add(p.data.uid);
-   if(special){var body=NewNode(SceneNodeKind.Item,node.id,"主体物品","body:"+p.data.uid);body.sourceUid=p.data.uid;}else node.sourceUid=p.data.uid;
+  foreach(var p in objects){if(PlacedNode(p.data.uid)!=null)continue;var definition=ItemSystem.Preset(ItemSystem.PresetFor(p.data));
+   bool container=IsContainer(p.data);var label=p.data.generatedHouse&&!string.IsNullOrEmpty(p.data.generatedHouseName)?p.data.generatedHouseName:p.data.generator=="primitive"&&!string.IsNullOrEmpty(p.data.primitiveName)?p.data.primitiveName:definition.name;var node=NewNode(container?SceneNodeKind.Layer:SceneNodeKind.Item,region,label,"placed:"+p.data.uid);node.placedUid=p.data.uid;node.interaction=IsBuilding(p.data)?"building":definition.hierarchyInteraction;imported.Add(p.data.uid);
+   if(container){var body=NewNode(SceneNodeKind.Item,node.id,"主体物品","body:"+p.data.uid);body.sourceUid=p.data.uid;}else node.sourceUid=p.data.uid;
   }
   foreach(var p in objects){if(!imported.Contains(p.data.uid))continue;var node=PlacedNode(p.data.uid);if(node==null||node.parent!=region)continue;var owner=PlacedNode(p.data.owner);if(owner==null||owner.id==node.id||sceneHierarchy.Descendant(owner.id,node.id))continue;
    // Existing specialised ownership is imported once. User-authored graph parenting wins.
    if(!node.poseEdited&&sceneHierarchy.CanMove(node.id,owner.id))node.parent=owner.id;
-   if((p.data.kind==31||p.data.seaPlatform)&&FindItem(owner.placedUid)?.data.kind==0)node.houseExterior=true;
+   var ownerItem=FindItem(owner.placedUid);if(p.data.kind==31&&ownerItem!=null&&IsBuilding(ownerItem.data))node.houseExterior=true;
   }
   ReconcileHouseScopes();
   if(GraphNode(hierarchyFocus)==null)hierarchyFocus="island";if(GraphNode(hierarchySelection)==null)hierarchySelection=null;
@@ -56,7 +47,7 @@ public partial class ResortEditor {
   else{var t=ResolvePart(n);if(!t)continue;if(n.poseEdited){t.localPosition=n.position;t.localEulerAngles=n.angles;t.localScale=n.localScale;}if(n.hidden){var r=t.GetComponent<Renderer>();if(r)r.enabled=false;var c=t.GetComponent<Collider>();if(c)c.enabled=false;}}
  }}
  void RestoreSceneHierarchy(SceneHierarchy hierarchy){ClearHierarchyPrimitives();sceneHierarchy=hierarchy??new SceneHierarchy();hierarchySelection=null;hierarchyFocus="island";hierarchyLegacy=false;ReconcileSceneHierarchy();sceneHierarchy.Validate();BindHierarchyOwners();ApplyHierarchyPrimitives();RecordGraphTransforms();}
- void BindHierarchyOwners(){foreach(var p in objects){var node=PlacedNode(p.data.uid);if(node==null)continue;Placed owner=null;for(var cursor=GraphNode(node.parent);cursor!=null;cursor=GraphNode(cursor.parent)){if(!string.IsNullOrEmpty(cursor.placedUid)){var candidate=FindItem(cursor.placedUid);if(candidate!=null&&IsContainer(candidate.data.kind)){owner=candidate;break;}}}p.data.owner=owner?.data.uid;}}
+ void BindHierarchyOwners(){foreach(var p in objects){var node=PlacedNode(p.data.uid);if(node==null)continue;Placed owner=null;for(var cursor=GraphNode(node.parent);cursor!=null;cursor=GraphNode(cursor.parent)){if(!string.IsNullOrEmpty(cursor.placedUid)){var candidate=FindItem(cursor.placedUid);if(candidate!=null&&IsContainer(candidate.data)){owner=candidate;break;}}}p.data.owner=owner?.data.uid;}}
  // Scene editing stops at the outermost item. Composition remains an asset concern.
  SceneNode SceneEditorSelection(SceneNode node){if(node==null)return null;var result=node;for(var p=GraphNode(node.parent);p!=null;p=GraphNode(p.parent))if(p.type==SceneNodeKind.Item)result=p;return result.type==SceneNodeKind.Primitive?null:result;}
  SceneNode SceneEditorScope(SceneNode node){node=SceneEditorSelection(node);return node!=null&&node.type==SceneNodeKind.Item?GraphNode(node.parent):node??GraphNode("island");}
@@ -84,7 +75,7 @@ public partial class ResortEditor {
   foreach(var id in affected){var p=FindItem(id);if(p==null)continue;p.data.position=point(p.go.transform.position);p.data.rotation+=angle-oldAngle;p.data.scale*=ratio;p.go.transform.SetPositionAndRotation(p.data.position,Quaternion.Euler(0,p.data.rotation,0));p.go.transform.localScale=ItemScale(p.data);}
   foreach(var n in descendants){if(n.type==SceneNodeKind.Primitive){if(n.primitive>=0){n.position=point(n.position);n.angles.y+=angle-oldAngle;n.localScale*=ratio;}else if(!affected.Contains(n.sourceUid)){var t=ResolvePart(n);if(t){t.position=point(t.position);t.rotation=turn*t.rotation;t.localScale*=ratio;n.position=t.localPosition;n.angles=t.localEulerAngles;n.localScale=t.localScale;n.poseEdited=true;}}}else if(string.IsNullOrEmpty(n.placedUid)){n.position=point(n.position);n.angles.y+=angle-oldAngle;n.localScale*=ratio;}}
   node.position=position;node.angles.y=angle;node.localScale=Vector3.one*size;node.poseEdited=true;
-  foreach(var p in objects)if(IsContainer(p.data.kind)){houseMatrices[p.data.uid]=p.go.transform.localToWorldMatrix;houseRotations[p.data.uid]=p.go.transform.rotation;}SyncMarinaBerth();SyncYachtItem();ApplyHierarchyPrimitives();RecordGraphTransforms();
+  foreach(var p in objects)if(IsContainer(p.data)){houseMatrices[p.data.uid]=p.go.transform.localToWorldMatrix;houseRotations[p.data.uid]=p.go.transform.rotation;}SyncMarinaBerth();SyncYachtItem();ApplyHierarchyPrimitives();RecordGraphTransforms();
  }
  void EditPrimitivePose(SceneNode node,Vector3 pos,Vector3 angles,Vector3 size){node.position=pos;node.angles=angles;node.localScale=new Vector3(Mathf.Max(.02f,size.x),Mathf.Max(.02f,size.y),Mathf.Max(.02f,size.z));node.poseEdited=true;ApplyHierarchyPrimitives();var p=FindItem(node.sourceUid);var t=ResolvePart(node);if(p!=null&&t==p.go.transform){p.data.position=t.position;p.data.rotation=t.eulerAngles.y;p.data.scale=t.localScale.x;}}
  void AddGraphSelectionRenderers(List<Renderer> renderers){if(room||hierarchyLegacy||preview||string.IsNullOrEmpty(hierarchySelection))return;renderers.Clear();foreach(var n in sceneHierarchy.nodes){if(!sceneHierarchy.Descendant(n.id,hierarchySelection))continue;var p=FindItem(n.placedUid);if(p!=null)renderers.AddRange(p.go.GetComponentsInChildren<Renderer>());else if(n.type==SceneNodeKind.Primitive){var t=n.primitive>=0&&primitiveObjects.TryGetValue(n.id,out var go)?go.transform:ResolvePart(n);if(t&&t.GetComponent<Renderer>())renderers.Add(t.GetComponent<Renderer>());}}}

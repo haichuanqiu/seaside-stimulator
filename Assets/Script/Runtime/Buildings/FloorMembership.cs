@@ -2,10 +2,8 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 namespace Seaside {
-[Serializable] public class Storey {public int id;public float height;}
-[Serializable] public class FloorOverride {public string key;public int storey;public bool removed;}
 public class FloorMembership:MonoBehaviour {
- public string owner,item,key;public int storey;public float localHeight;public bool roof,wall,itemMember;
+ public string owner,item,key;public int storey;public float localHeight;public bool roof,wall,itemMember,exterior,seam;
  Renderer target;MaterialPropertyBlock properties;bool tinted;
  public void Visual(bool visible,bool colorize,Color color){
   if(wall||itemMember){foreach(var r in GetComponentsInChildren<Renderer>(true))r.enabled=visible;return;}

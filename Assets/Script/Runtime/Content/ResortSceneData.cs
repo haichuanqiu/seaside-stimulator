@@ -6,20 +6,28 @@ public partial class ResortEditor {
  [Serializable]
  public class Item {
   [NonSerialized] public int sourcePresetId=-1,sourceItemIndex=-1;
+  [NonSerialized] public bool buildingGroup;
   public string aiPartId,aiBlueprintFixtures,aiBlueprintFixtureState;public List<HouseBlueprintSpace> aiSpaces=new List<HouseBlueprintSpace>();public List<string> aiRoofSpaces;
-  public List<RoomPlanLoosePoint> roomPlanLoosePoints=new List<RoomPlanLoosePoint>();
-  public bool generatedHouse,allowEmptyBuilding,platformDetached,seaPlatform;public string generatedHouseName;public Vector3 generatedStair;
+  public bool generatedHouse;public string generatedHouseName,generator;public Vector3 generatedStair;
+  public string primitiveType,primitiveColor,primitiveName;public Vector3 primitiveAngles,primitiveScale=Vector3.one;
   public AssemblyPreset assembly;
-  public string uid,owner,preset;
-  public bool contentsDetached,roofsDetached,roofLayered;
-  public Vector3 roofShape;
-  public int roofCorners=8;
-  public int storey,baseStorey;
-  public List<Storey> storeys=new List<Storey>();
-  public List<FloorOverride> floorOverrides=new List<FloorOverride>();
-  public List<StoreyStructure> structures=new List<StoreyStructure>();
+  public string uid,preset;[NonSerialized] public string owner;
+  [NonSerialized] public int storey;
+  [NonSerialized] BuildingData building;
+  public BuildingData Building {get=>building??(building=new BuildingData{baseStorey=0});set=>building=value;}
+  public int baseStorey {get=>Building.baseStorey;set=>Building.baseStorey=value;}
+  public List<Storey> storeys {get=>Building.storeys;set=>Building.storeys=value;}
+  public List<FloorOverride> floorOverrides {get=>Building.floorOverrides;set=>Building.floorOverrides=value;}
+  public List<StoreyStructure> structures {get=>Building.structures;set=>Building.structures=value;}
+  public List<WindowOpening> windows {get=>Building.openings;set=>Building.openings=value;}
+  public List<InteriorWallData> interiorWalls {get=>Building.partitions;set=>Building.partitions=value;}
+  public List<RoomBlock> blocks {get=>Building.roomBlocks;set=>Building.roomBlocks=value;}
+  public List<RoomPlanLoosePoint> roomPlanLoosePoints {get=>Building.roomPlanLoosePoints;set=>Building.roomPlanLoosePoints=value;}
+  public Vector3 baseFloorOffset {get=>Building.baseFloorOffset;set=>Building.baseFloorOffset=value;}
+  public Vector3 roofLayerOffset {get=>Building.roofLayerOffset;set=>Building.roofLayerOffset=value;}
   public Vector2 planarScale=Vector2.one;
-  public int area;
+  public float heightScale=1;
+  [NonSerialized] public int area;
   public int kind;
   public int routeLeg=1;public bool sailing;
   public Vector3 position;
@@ -33,22 +41,31 @@ public partial class ResortEditor {
   public float branchT;
   public float pathWidth=3;
   public bool entranceInitialized;
-  public Vector3 baseFloorOffset,roofLayerOffset;
   public float boardwalkLength;
   public float scale=1;
-  public float lightRange=3.5f;
-  public List<WindowOpening> windows=new List<WindowOpening>();
-  public List<InteriorWallData> interiorWalls=new List<InteriorWallData>();
-  public List<RoomBlock> blocks=new List<RoomBlock>();
+  public ItemProperties properties=new ItemProperties();
+  public List<string> controllerData=new List<string>();
  }
  [Serializable]
  public class Layout {
-  public int version;
-  public SceneHierarchy hierarchy;
+  public int version=1;
+  public Group root=new Group{id="root",name="海岛"};
   public YachtRoute yachtRoute;
-  public List<Item> items=new List<Item>();
+  [NonSerialized] public SceneHierarchy hierarchy;
+  [NonSerialized] public List<Item> items=new List<Item>();
   public List<int> hotbar=new List<int>();
   public int hotbarSlot;
+ }
+ [Serializable]
+ public class Group {
+  public string id,name="组合",role="normal";
+  public bool isBuilding;
+  public int typeId=-1,storey;
+  public Vector3 position,angles,scale=Vector3.one;
+  public Item presentation;
+  public BuildingData building;
+  public List<Group> groups=new List<Group>();
+  public List<Item> items=new List<Item>();
  }
  [Serializable]
  class Placed {

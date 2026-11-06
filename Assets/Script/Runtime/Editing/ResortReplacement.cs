@@ -2,8 +2,8 @@ using System;
 using UnityEngine;
 namespace Seaside {
 public partial class ResortEditor {
- static int[] SimilarKinds(int kind)=>ResortItemCatalog.Replacements(kind);
- bool CanReplaceSelection=>selectionDepth==SelectionDepth.Item&&!preview&&(selectedWindow||selected!=null&&selected.data.kind!=0&&selectedBlock==null);
+ static int[] SimilarKinds(int kind)=>ItemSystem.Replacements(kind);
+ bool CanReplaceSelection=>selectionDepth==SelectionDepth.Item&&!preview&&(selectedWindow||selected!=null&&!IsBuilding(selected.data)&&selectedBlock==null);
  bool ReplaceSelected(int kind){
   if(!CanReplaceSelection||Array.IndexOf(SimilarKinds(selectedWindow?(selectedWindow.opening.door?29:selectedWindow.opening.panoramic?20:12):selected.data.kind),kind)<0)return false;
   if(selectedWindow){var wall=selectedWindow.wall;var opening=selectedWindow.opening;if(opening.door==(kind==29||kind==43||kind==45)&&opening.glassDoor==(kind==43)&&opening.slidingDoor==(kind==45)&&opening.panoramic==(kind==20))return true;Remember();opening.door=kind==29||kind==43||kind==45;opening.glassDoor=kind==43;opening.slidingDoor=kind==45;opening.panoramic=kind==20;wall.Rebuild();foreach(var handle in wall.GetComponentsInChildren<WindowHandle>())if(handle.opening==opening)selectedWindow=handle;message="已在原窗洞替换窗户样式";return true;}

@@ -14,9 +14,8 @@ public partial class ResortEditor {
   if (surface.axis == 1 && surface.polygon){
    float y = surface.sign < 0 ? block.origin.y : block.origin.y + block.size.y;
    if (Mathf.Abs(surface.top - y) > .001f) return false;
-   var bounds = surface.ownedMesh.bounds;
-   return bounds.max.x > block.Min.x && bounds.min.x < block.Max.x &&
-    bounds.max.z > block.Min.z && bounds.min.z < block.Max.z;
+   var house=CurrentHouse();if(house==null)return false;
+   return BuildingGeometry.SurfaceOverlapsBlock(surface.ownedMesh,house.go.transform.worldToLocalMatrix*surface.transform.localToWorldMatrix,block);
   }
   if (surface.wall && Mathf.Abs(block.rotation) > .0001f){
    if (surface.top <= block.origin.y || surface.bottom >= block.Max.y) return false;
@@ -38,7 +37,7 @@ public partial class ResortEditor {
   foreach(var child in RawFloorChildren()){
    if(child.surface&&BlockOwnsSurface(block,child.surface)){child.label=child.surface.wall?"墙体 "+(++walls):child.surface.roof?"屋面":"地板 "+(++floors);result.Add(child);}
    else if(child.item!=null&&StructuralItem(child.item)){
-    var p=house.go.transform.InverseTransformPoint(child.item.data.position);if(p.x>=block.Min.x&&p.x<=block.Max.x&&p.z>=block.Min.z&&p.z<=block.Max.z)result.Add(child);
+    var p=house.go.transform.InverseTransformPoint(child.item.data.position);if(block.ContainsFootprint(p))result.Add(child);
    }
   }return result;
  }
@@ -56,7 +55,7 @@ public partial class ResortEditor {
    opening.anchor = block.origin + turn * (opening.anchor - block.origin);
    opening.defaultEntranceDoor = false;
    var normal = turn * block.Orientation * (axis == 0 ? Vector3.right : Vector3.forward) * sign;
-   opening.wall = ResortBuilding.WallPlaneIndex(normal, block.origin + normal * (block.size[axis] / 2));
+   opening.wall = BuildingGeometry.WallPlaneIndex(normal, block.origin + normal * (block.size[axis] / 2));
   }
   block.rotation = Mathf.Repeat(angle, 360);
   RebuildHouseEnvelope(house);
@@ -68,15 +67,15 @@ public partial class ResortEditor {
  }
  void TransformRoomBlock(Vector3 worldDelta,Vector2 ratio){
   var house=CurrentHouse();var block=selectedBlock;if(house==null||block==null)return;
-  var pivot=block.origin;var inverse=Quaternion.Inverse(block.Orientation);var local=house.go.transform.InverseTransformVector(worldDelta);var min=block.Min;var max=block.Max;
+  var pivot=block.origin;var inverse=Quaternion.Inverse(block.Orientation);var local=house.go.transform.InverseTransformVector(worldDelta);
   foreach(var item in objects)if(item.data.owner==house.data.uid&&item.data.storey==block.storey&&!IsHouseExteriorMember(item,house)){
-   var p=house.go.transform.InverseTransformPoint(item.data.position);if(p.x<min.x||p.x>max.x||p.z<min.z||p.z>max.z)continue;
+   var p=house.go.transform.InverseTransformPoint(item.data.position);if(!block.ContainsFootprint(p))continue;
    GroupResizeRules.Apply(item.data,house.go.transform.localToWorldMatrix,pivot,ratio,StructuralItem(item));item.data.position+=worldDelta;item.go.transform.position=item.data.position;if(StructuralItem(item))item.go.transform.localScale=ItemScale(item.data);
   }
-  foreach(var wall in house.data.interiorWalls)if(wall.storey==block.storey&&wall.position.x>=min.x&&wall.position.x<=max.x&&wall.position.z>=min.z&&wall.position.z<=max.z)InteriorWallData.Transform(wall,pivot,ratio,local);
+  foreach(var wall in house.data.interiorWalls)if(wall.storey==block.storey&&block.ContainsFootprint(wall.position))InteriorWallData.Transform(wall,pivot,ratio,local);
   foreach(var opening in house.data.windows){
    if(!block.TryOpeningFace(opening,true,out int axis,out int sign))continue;
-   opening.defaultEntranceDoor=false;opening.anchor=pivot+block.Orientation*GroupResizeRules.Point(inverse*(opening.anchor-pivot),Vector3.zero,ratio)+local;var normal=block.Orientation*(axis==0?Vector3.right:Vector3.forward)*sign;opening.wall=ResortBuilding.WallPlaneIndex(normal,opening.anchor);
+   opening.defaultEntranceDoor=false;opening.anchor=pivot+block.Orientation*GroupResizeRules.Point(inverse*(opening.anchor-pivot),Vector3.zero,ratio)+local;var normal=block.Orientation*(axis==0?Vector3.right:Vector3.forward)*sign;opening.wall=BuildingGeometry.WallPlaneIndex(normal,opening.anchor);
   }
   block.origin+=local;block.size=new Vector3(block.size.x*ratio.x,block.size.y,block.size.z*ratio.y);RebuildHouseEnvelope(house);InitializeFloors(house);RefreshCutaway();RefreshFloorVisuals();RefreshPositionCuts();
  }

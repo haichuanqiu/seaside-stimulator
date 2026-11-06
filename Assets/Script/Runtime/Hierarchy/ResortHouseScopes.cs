@@ -14,12 +14,9 @@ public partial class ResortEditor {
   node.houseOwner=house.data.uid;node.houseScope=exterior?"exterior":"storey";node.houseStorey=storey;return node;
  }
  void ReconcileHouseScopes(){
-  foreach(var house in objects.Where(p=>p.data.kind==0).ToArray()){
+  foreach(var house in objects.Where(p=>IsBuilding(p.data)).ToArray()){
    var root=PlacedNode(house.data.uid);if(root==null)continue;var exterior=HouseScopeNode(house,true);
    foreach(var layer in Layers(house.data))HouseScopeNode(house,false,layer.id);
-   foreach(var item in objects.Where(value=>value.data.owner==house.data.uid&&value.data.seaPlatform)){
-    var platform=PlacedNode(item.data.uid);if(platform==null)continue;platform.houseExterior=true;platform.name="海上平台";platform.parent=exterior.id;
-   }
    foreach(var node in sceneHierarchy.Children(root.id).ToArray()){
     if(!string.IsNullOrEmpty(node.houseScope))continue;var item=FindItem(node.placedUid);if(item==null)continue;
     node.parent=(node.houseExterior?exterior:HouseScopeNode(house,false,item.data.storey==0?house.data.baseStorey:item.data.storey)).id;

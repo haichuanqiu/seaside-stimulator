@@ -15,7 +15,7 @@ public partial class ResortEditor {
   string note="只修改勾选的零件，未勾选部分保留。允许穿模、悬空和体块不相连，生成后可手动调整。改层高时原物品随所属楼层平移；不能删除仍有内容的楼层。";
   GUI.Label(new Rect(0,y,col,88),note,small);y+=98;
 
-  {GUI.Label(new Rect(0,y,col,30),"简要房体参考 · 可多选",small);y+=34;foreach(int id in HouseAiReferencePresets()){HouseAiChoice(new Rect(0,y,col,30),"house:"+id,ResortItemCatalog.Names[id]);y+=34;}}
+  {GUI.Label(new Rect(0,y,col,30),"简要房体参考 · 可多选",small);y+=34;foreach(int id in HouseAiReferencePresets()){HouseAiChoice(new Rect(0,y,col,30),"house:"+id,ItemSystem.Names[id]);y+=34;}}
   GUI.EndScrollView();float rx=left+20;GUI.Label(new Rect(rx,95,right-180,30),"粘贴本步骤 JSON",small);if(GUI.Button(new Rect(inner-170,90,170,34),"从剪贴板粘贴",button))houseAiResult=GUIUtility.systemCopyBuffer;
   float jsonY=135;{if(GUI.Button(new Rect(rx,130,right/2-5,30),houseAiPlanPreview?"返回 JSON":"平面预览",button))houseAiPlanPreview=!houseAiPlanPreview;if(GUI.Button(new Rect(rx+right/2+5,130,right/2-5,30),"填入本地示例",button)){var context=HouseAiContext(house);houseAiResult=HouseBlueprintExample(context).ToString();houseAiStatus="已填入当前生成方式的示例，仅供预览；应用前仍需复制提示词锁定范围。";}jsonY=170;}
   float area=body-(jsonY-90),content=Mathf.Max(area-5,style.CalcHeight(new GUIContent(houseAiResult),right-26));if(houseAiPlanPreview)DrawHouseBlueprintPreview(new Rect(rx,jsonY,right,area));else{houseAiTextScroll=GUI.BeginScrollView(new Rect(rx,jsonY,right,area),houseAiTextScroll,new Rect(0,0,right-22,content));houseAiResult=GUI.TextArea(new Rect(0,0,right-22,content),houseAiResult,100000,style);GUI.EndScrollView();}

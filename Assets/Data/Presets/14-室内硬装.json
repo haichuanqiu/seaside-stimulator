@@ -1,93 +1,56 @@
 {
-    "id": 14,
-    "name": "室内硬装",
-    "symbol": "建",
-    "section": 0,
-    "features": 16,
-    "openingWidth": 0,
-    "openingHeight": 0,
-    "template": {
-        "uid": "",
-        "owner": "",
-        "preset": "",
-        "contentsDetached": false,
-        "roofsDetached": false,
-        "roofLayered": false,
-        "roofShape": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-        },
-        "roofCorners": 8,
-        "storey": 0,
-        "baseStorey": 0,
-        "storeys": [],
-        "floorOverrides": [],
-        "structures": [],
-        "planarScale": {
-            "x": 1,
-            "y": 1
-        },
-        "area": 0,
-        "kind": 14,
-        "routeLeg": 1,
-        "sailing": false,
-        "position": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-        },
-        "rotation": 0,
-        "bezierKeys": [],
-        "anchorsFromEnd": false,
-        "anchorPhase": 0.5,
-        "demoEntranceConnected": false,
-        "branchParent": "",
-        "branchEndEntrance": "",
-        "branchSegment": 0,
-        "branchSide": 0,
-        "branchT": 0,
-        "pathWidth": 3,
-        "entranceInitialized": false,
-        "baseFloorOffset": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-        },
-        "roofLayerOffset": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-        },
-        "boardwalkLength": 0,
-        "scale": 1,
-        "windows": [],
-        "blocks": []
+  "id": 14,
+  "name": "室内硬装",
+  "symbol": "建",
+  "section": 0,
+  "features": 144,
+  "openingWidth": 0,
+  "openingHeight": 0,
+  "entrancePosition": {
+    "x": 0,
+    "y": 0,
+    "z": 0
+  },
+  "entranceRotation": 0,
+  "sortOrder": 14,
+  "replacements": [
+    4,
+    14,
+    16,
+    26
+  ],
+  "walkAllowed": true,
+  "rootVisualId": 14,
+  "hierarchyInteraction": "",
+  "presetKind": 0,
+  "item": {
+    "uid": "",
+    "preset": "",
+    "planarScale": {
+      "x": 1,
+      "y": 1
     },
-    "composition": {
-        "version": 0,
-        "yachtRoute": {
-            "points": [],
-            "speed": 6
-        },
-        "items": [],
-        "hotbar": [],
-        "hotbarSlot": 0
+    "kind": 14,
+    "routeLeg": 1,
+    "sailing": false,
+    "position": {
+      "x": 0,
+      "y": 0,
+      "z": 0
     },
-    "entrancePosition": {
-        "x": 0,
-        "y": 0,
-        "z": 0
-    },
-    "entranceRotation": 0,
-    "sortOrder": 14,
-    "replacements": [
-        4,
-        14,
-        16,
-        26
-    ],
-    "walkAllowed": true,
-    "rootVisualId": 14,
-    "hierarchyInteraction": ""
+    "rotation": 0,
+    "bezierKeys": [],
+    "anchorsFromEnd": false,
+    "anchorPhase": 0.5,
+    "demoEntranceConnected": false,
+    "branchParent": "",
+    "branchEndEntrance": "",
+    "branchSegment": 0,
+    "branchSide": 0,
+    "branchT": 0,
+    "pathWidth": 3,
+    "entranceInitialized": false,
+    "boardwalkLength": 0,
+    "scale": 1
+  }
 }
