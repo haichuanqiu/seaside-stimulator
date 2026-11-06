@@ -21,10 +21,11 @@ public partial class ResortEditor {
   if(bezierSelection!=p.data.uid){bezierSelection=p.data.uid;bezierKey=0;bezierHandle=0;bezierScroll=Vector2.zero;}
   var keys=p.data.bezierKeys;bezierKey=Mathf.Clamp(bezierKey,0,keys.Count-1);
   float available=Mathf.Max(160,Screen.height/UIScale-300);
-  bezierScroll=GUI.BeginScrollView(new Rect(x,235,205,available),bezierScroll,new Rect(0,0,185,1450));
+  bezierScroll=GUI.BeginScrollView(new Rect(x,235,205,available),bezierScroll,new Rect(0,0,185,stairAiTarget==p.data.uid?1850:1450));
   GUI.Label(new Rect(0,0,185,25),"贝塞尔曲线 · "+keys.Count+" 个 Key",small);
   float top=p.data.kind==2?112:32;
   if(p.data.kind==2&&GUI.Button(new Rect(0,29,185,32),"完成编辑滑道",button)){slideCurveEditor=null;StopBezierGizmoDrag();GUI.EndScrollView();return true;}
+  if(p.data.generator==BezierStairs.Generator)DrawStairCurveAi(p,ref top);
   int next=GUI.SelectionGrid(new Rect(0,top,185,Mathf.Ceil(keys.Count/4f)*30),bezierKey,KeyLabels(keys.Count),4,button);if(next!=bezierKey){bezierKey=next;bezierHandle=0;}
   float y=top+10+Mathf.Ceil(keys.Count/4f)*30;
   if(GUI.Button(new Rect(0,y,90,32),"新增 Key",button)&&keys.Count<32){Remember();InsertBezierKey(p);keys=p.data.bezierKeys;}

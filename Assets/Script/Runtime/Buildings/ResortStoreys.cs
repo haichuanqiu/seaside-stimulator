@@ -58,7 +58,7 @@ public partial class ResortEditor {
   InitializeFloors(item);message=tag.wall?"已修改墙体所属层数":"已修改地板所属层数；地板高度保持不变";
  }
  void BeginParameterChange(){if(!parameterGesture){Remember();parameterGesture=true;}}
- bool CanContinuePlacement(Placed p)=>p!=null&&housePlacementData==null&&!IsContainer(p.data)&&p.data.kind!=2&&p.data.kind!=4;
+ bool CanContinuePlacement(Placed p)=>p!=null&&housePlacementData==null&&!IsContainer(p.data)&&p.data.kind!=2&&p.data.kind!=4&&p.data.generator!=BezierStairs.Generator;
  void FinishPlacement(Placed p){
   if(!string.IsNullOrEmpty(pendingCompositeRoot)){
    string groupId=pendingCompositeRoot;pendingCompositeRoot=null;Cancel();hierarchyPlacementParent=null;NavigateToSceneNode(groupId);message="已放置组合";return;
