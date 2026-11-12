@@ -49,7 +49,7 @@ public partial class ResortEditor {
  [Serializable]
  public class Layout {
   public int version=1;
-  public Group root=new Group{id="root",name="海岛"};
+  public Group root=new Group{id="root",name=global::Seaside.LocalizedText.Get("e25c462c67f6bc1c")};
   public YachtRoute yachtRoute;
   [NonSerialized] public SceneHierarchy hierarchy;
   [NonSerialized] public List<Item> items=new List<Item>();
@@ -58,7 +58,7 @@ public partial class ResortEditor {
  }
  [Serializable]
  public class Group {
-  public string id,name="组合",role="normal";
+  public string id,name="\u7ec4\u5408",role="normal";
   public bool isBuilding;
   public int typeId=-1,storey;
   public Vector3 position,angles,scale=Vector3.one;

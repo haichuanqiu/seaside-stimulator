@@ -14,10 +14,10 @@ public partial class ResortEditor {
   float minSpan=Mathf.Max(.0002f,(maximum-minimum)/65536f);
   var style=new GUIStyle(GUI.skin.button){font=font,fontSize=14,fixedWidth=0,fixedHeight=0};
   // Zoom changes only the slider viewport, never the edited value or undo history.
-  if(GUI.Button(new Rect(rect.x+rect.width-49,rect.y-3,23,23),new GUIContent("−","扩大滑条范围，以当前值为中心"),style)){
+  if(GUI.Button(new Rect(rect.x+rect.width-49,rect.y-3,23,23),new GUIContent("−",global::Seaside.LocalizedText.Get("35dae3993d4c253d")),style)){
    range.center=value;range.span=Mathf.Min(maximum-minimum,range.span*2);
   }
-  if(GUI.Button(new Rect(rect.x+rect.width-23,rect.y-3,23,23),new GUIContent("＋","缩小滑条范围，以当前值为中心，进行精细调整"),style)){
+  if(GUI.Button(new Rect(rect.x+rect.width-23,rect.y-3,23,23),new GUIContent("＋",global::Seaside.LocalizedText.Get("67c93e587eee06de")),style)){
    range.center=value;range.span=Mathf.Max(minSpan,range.span/2);
   }
   if(value<range.center-range.span/2||value>range.center+range.span/2)range.center=value;
@@ -35,7 +35,7 @@ public partial class ResortEditor {
   if(heightMarkers)result=DrawHeightMarkers(rect,result,low,high);
   if(anchors!=null){
    var marker=new GUIStyle(GUI.skin.label){font=font,fontSize=22,alignment=TextAnchor.MiddleCenter,normal={textColor=new Color(.15f,.65f,1)}};
-   anchors.Sort((a,b)=>a.nearest.CompareTo(b.nearest));foreach(var anchor in anchors){if(anchor.value<low||anchor.value>high)continue;float px=Mathf.Lerp(rect.x+5,rect.x+rect.width-62,Mathf.InverseLerp(low,high,anchor.value));var old=GUI.color;var anchorColor=anchor.nearest?NearestAnchorColor:new Color(.15f,.65f,1);marker.normal.textColor=anchorColor;GUI.color=anchorColor;GUI.DrawTexture(new Rect(px-1,rect.y-2,2,12),Texture2D.whiteTexture);GUI.color=old;GUI.Label(new Rect(px-14,rect.y+8,28,26),new GUIContent("▲",anchor.label+" · "+anchor.value.ToString("F3")+"（点击对齐）"),marker);}
+   anchors.Sort((a,b)=>a.nearest.CompareTo(b.nearest));foreach(var anchor in anchors){if(anchor.value<low||anchor.value>high)continue;float px=Mathf.Lerp(rect.x+5,rect.x+rect.width-62,Mathf.InverseLerp(low,high,anchor.value));var old=GUI.color;var anchorColor=anchor.nearest?NearestAnchorColor:new Color(.15f,.65f,1);marker.normal.textColor=anchorColor;GUI.color=anchorColor;GUI.DrawTexture(new Rect(px-1,rect.y-2,2,12),Texture2D.whiteTexture);GUI.color=old;GUI.Label(new Rect(px-14,rect.y+8,28,26),new GUIContent("▲",anchor.label+" · "+anchor.value.ToString("F3")+global::Seaside.LocalizedText.Get("d2ec078bde36587c")),marker);}
   }
   return Mathf.Clamp(result,minimum,maximum);
  }

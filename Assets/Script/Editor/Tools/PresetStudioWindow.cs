@@ -22,23 +22,23 @@ public sealed class PresetStudioWindow:EditorWindow {
  public static void CreateOrRepairScene(){
   if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
   var source=EditorSceneManager.OpenScene(MainScenePath,OpenSceneMode.Single);
-  if(!EditorSceneManager.SaveScene(source,StudioScenePath,true))throw new InvalidOperationException("无法创建 PresetStudio 场景");
+  if(!EditorSceneManager.SaveScene(source,StudioScenePath,true))throw new InvalidOperationException(global::Seaside.LocalizedText.Get("df435d28397d84f7"));
   var studio=EditorSceneManager.OpenScene(StudioScenePath,OpenSceneMode.Single);var settings=FindFirstObjectByType<PresetStudioWorkspace>();
   if(!settings){var go=new GameObject("Preset Studio Settings");settings=go.AddComponent<PresetStudioWorkspace>();settings.definitionId=32;}
   EditorSceneManager.MarkSceneDirty(studio);EditorSceneManager.SaveScene(studio);GetWindow<PresetStudioWindow>("Preset Studio").Show();
  }
 
  void OnGUI(){
-  EditorGUILayout.Space(10);EditorGUILayout.LabelField("预设工作室 · Runtime",EditorStyles.boldLabel);
-  EditorGUILayout.HelpBox("进入 Play Mode 后，从任意 JSON preset 加载内容，并使用主场景相同的层级、房屋、曲线和参数编辑器。组合预设的“Save 发布”只更新 JSON；单一静态物品才会同步 prefab。",MessageType.Info);
+  EditorGUILayout.Space(10);EditorGUILayout.LabelField(global::Seaside.LocalizedText.Get("8028941893059784"),EditorStyles.boldLabel);
+  EditorGUILayout.HelpBox(global::Seaside.LocalizedText.Get("42e712a6e8269b17"),MessageType.Info);
   bool correct=SceneManager.GetActiveScene().path==StudioScenePath&&FindFirstObjectByType<PresetStudioWorkspace>();
-  if(!correct&&GUILayout.Button("创建 / 修复并打开工作室场景",GUILayout.Height(36)))CreateOrRepairScene();
-  else if(!EditorApplication.isPlaying&&GUILayout.Button("进入 Play Mode",GUILayout.Height(36)))EditorApplication.EnterPlaymode();
-  else if(EditorApplication.isPlaying&&GUILayout.Button("退出 Play Mode",GUILayout.Height(36)))EditorApplication.ExitPlaymode();
-  EditorGUILayout.Space(8);EditorGUILayout.LabelField("Play Mode 操作",EditorStyles.boldLabel);
-  EditorGUILayout.LabelField("◀ / ▶：浏览 ContentLibrary 中的全部 preset",EditorStyles.wordWrappedLabel);
-  EditorGUILayout.LabelField("加载 JSON：放弃当前临时内容并加载所选 preset",EditorStyles.wordWrappedLabel);
-  EditorGUILayout.LabelField("Save 发布：组合预设保存 JSON；单一静态物品同步 prefab 和 JSON",EditorStyles.wordWrappedLabel);
+  if(!correct&&GUILayout.Button(global::Seaside.LocalizedText.Get("f98b86ba9e82f3c3"),GUILayout.Height(36)))CreateOrRepairScene();
+  else if(!EditorApplication.isPlaying&&GUILayout.Button(global::Seaside.LocalizedText.Get("1a80d0ceb97edd20"),GUILayout.Height(36)))EditorApplication.EnterPlaymode();
+  else if(EditorApplication.isPlaying&&GUILayout.Button(global::Seaside.LocalizedText.Get("8bfe791d7f556abc"),GUILayout.Height(36)))EditorApplication.ExitPlaymode();
+  EditorGUILayout.Space(8);EditorGUILayout.LabelField(global::Seaside.LocalizedText.Get("7d4013fee2bf56fc"),EditorStyles.boldLabel);
+  EditorGUILayout.LabelField(global::Seaside.LocalizedText.Get("2d8aae44d4858539"),EditorStyles.wordWrappedLabel);
+  EditorGUILayout.LabelField(global::Seaside.LocalizedText.Get("c19d1840930c3c4c"),EditorStyles.wordWrappedLabel);
+  EditorGUILayout.LabelField(global::Seaside.LocalizedText.Get("bb616eeced55b5ae"),EditorStyles.wordWrappedLabel);
  }
 }
 
@@ -48,14 +48,14 @@ static class PresetStudioEditorBridge {
  static void OnSceneOpened(Scene scene,OpenSceneMode mode){if(scene.path=="Assets/Scenes/PresetStudio.unity")EditorApplication.delayCall+=()=>EditorWindow.GetWindow<PresetStudioWindow>("Preset Studio").Show();}
 
  static void Publish(int id,ResortEditor.Layout layout){
-  var entry=Entry(id)??throw new InvalidOperationException("ContentLibrary 中不存在 preset "+id);var definition=JsonUtility.FromJson<ResortPresetDefinition>(entry.definition.text)??throw new InvalidOperationException("Preset JSON 无效");
-  ResortEditor.ReadGroupDocument(layout);var items=layout.items.Select(Copy).ToList();if(items.Count==0)throw new InvalidOperationException("当前工作区没有物品");bool composite=definition.presetKind!=ResortPresetKind.Item;
+  var entry=Entry(id)??throw new InvalidOperationException(global::Seaside.LocalizedText.Get("c6b63d2879b90b5e")+id);var definition=JsonUtility.FromJson<ResortPresetDefinition>(entry.definition.text)??throw new InvalidOperationException(global::Seaside.LocalizedText.Get("28e4b80dce6c71db"));
+  ResortEditor.ReadGroupDocument(layout);var items=layout.items.Select(Copy).ToList();if(items.Count==0)throw new InvalidOperationException(global::Seaside.LocalizedText.Get("33818c0db63e9ebc"));bool composite=definition.presetKind!=ResortPresetKind.Item;
   if(!composite){var primary=items.LastOrDefault(item=>ResortContentLibrary.Current.PresetFor(item)==id)??items.Last();items=new List<ResortEditor.Item>{primary};}
   if(composite)definition.group=layout;
   else {var item=items[0];item.uid="";item.owner="";definition.item=item;definition.group=new ResortEditor.Layout();}
-  string json=JsonUtility.ToJson(definition,true);var check=JsonUtility.FromJson<ResortPresetDefinition>(json);if(check==null||(composite&&!ResortEditor.HasGroupContent(check.group)))throw new InvalidOperationException("发布 JSON round trip 失败");
+  string json=JsonUtility.ToJson(definition,true);var check=JsonUtility.FromJson<ResortPresetDefinition>(json);if(check==null||(composite&&!ResortEditor.HasGroupContent(check.group)))throw new InvalidOperationException(global::Seaside.LocalizedText.Get("cd445971fa1d9f5a"));
   GameObject prefabRoot=composite?null:BuildPrefab(definition,items,false);
-  try{string prefabPath=AssetDatabase.GetAssetPath(entry.visual),jsonPath=AssetDatabase.GetAssetPath(entry.definition);if(string.IsNullOrEmpty(prefabPath)||string.IsNullOrEmpty(jsonPath))throw new InvalidOperationException("Preset 发布路径无效");if(prefabRoot)PrefabUtility.SaveAsPrefabAsset(prefabRoot,prefabPath);File.WriteAllText(Path.GetFullPath(jsonPath),json);AssetDatabase.ImportAsset(jsonPath,ImportAssetOptions.ForceUpdate);AssetDatabase.SaveAssets();ResortContentLibrary.Current.ReloadDefinitions();}
+  try{string prefabPath=AssetDatabase.GetAssetPath(entry.visual),jsonPath=AssetDatabase.GetAssetPath(entry.definition);if(string.IsNullOrEmpty(prefabPath)||string.IsNullOrEmpty(jsonPath))throw new InvalidOperationException(global::Seaside.LocalizedText.Get("e4466af845b80b19"));if(prefabRoot)PrefabUtility.SaveAsPrefabAsset(prefabRoot,prefabPath);File.WriteAllText(Path.GetFullPath(jsonPath),json);AssetDatabase.ImportAsset(jsonPath,ImportAssetOptions.ForceUpdate);AssetDatabase.SaveAssets();ResortContentLibrary.Current.ReloadDefinitions();}
   finally{if(prefabRoot)UnityEngine.Object.DestroyImmediate(prefabRoot);}
  }
 

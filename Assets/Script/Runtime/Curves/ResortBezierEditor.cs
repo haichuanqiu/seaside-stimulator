@@ -22,19 +22,19 @@ public partial class ResortEditor {
   var keys=p.data.bezierKeys;bezierKey=Mathf.Clamp(bezierKey,0,keys.Count-1);
   float available=Mathf.Max(160,Screen.height/UIScale-300);
   bezierScroll=GUI.BeginScrollView(new Rect(x,235,205,available),bezierScroll,new Rect(0,0,185,stairAiTarget==p.data.uid?1850:1450));
-  GUI.Label(new Rect(0,0,185,25),"贝塞尔曲线 · "+keys.Count+" 个 Key",small);
+  GUI.Label(new Rect(0,0,185,25),global::Seaside.LocalizedText.Get("35597dd260a8477c")+keys.Count+global::Seaside.LocalizedText.Get("e155cf3333ed6496"),small);
   float top=p.data.kind==2?112:32;
-  if(p.data.kind==2&&GUI.Button(new Rect(0,29,185,32),"完成编辑滑道",button)){slideCurveEditor=null;StopBezierGizmoDrag();GUI.EndScrollView();return true;}
+  if(p.data.kind==2&&GUI.Button(new Rect(0,29,185,32),global::Seaside.LocalizedText.Get("613526a209a4e6b6"),button)){slideCurveEditor=null;StopBezierGizmoDrag();GUI.EndScrollView();return true;}
   if(p.data.generator==BezierStairs.Generator)DrawStairCurveAi(p,ref top);
   int next=GUI.SelectionGrid(new Rect(0,top,185,Mathf.Ceil(keys.Count/4f)*30),bezierKey,KeyLabels(keys.Count),4,button);if(next!=bezierKey){bezierKey=next;bezierHandle=0;}
   float y=top+10+Mathf.Ceil(keys.Count/4f)*30;
-  if(GUI.Button(new Rect(0,y,90,32),"新增 Key",button)&&keys.Count<32){Remember();InsertBezierKey(p);keys=p.data.bezierKeys;}
-  if(GUI.Button(new Rect(96,y,89,32),"删除 Key",button)&&keys.Count>2){Remember();if(bezierKey==0)p.data.branchParent=null;if(bezierKey==keys.Count-1)p.data.branchEndEntrance=null;keys.RemoveAt(bezierKey);bezierKey=Mathf.Min(bezierKey,keys.Count-1);RebuildBezier(p);}
-  y+=43;bezierHandle=GUI.SelectionGrid(new Rect(0,y,185,32),bezierHandle,new[]{"位置","入柄","出柄"},3,button);y+=45;
+  if(GUI.Button(new Rect(0,y,90,32),global::Seaside.LocalizedText.Get("8eecddb10a7ad58a"),button)&&keys.Count<32){Remember();InsertBezierKey(p);keys=p.data.bezierKeys;}
+  if(GUI.Button(new Rect(96,y,89,32),global::Seaside.LocalizedText.Get("06cbd1b8eb3c8f84"),button)&&keys.Count>2){Remember();if(bezierKey==0)p.data.branchParent=null;if(bezierKey==keys.Count-1)p.data.branchEndEntrance=null;keys.RemoveAt(bezierKey);bezierKey=Mathf.Min(bezierKey,keys.Count-1);RebuildBezier(p);}
+  y+=43;bezierHandle=GUI.SelectionGrid(new Rect(0,y,185,32),bezierHandle,new[]{global::Seaside.LocalizedText.Get("1fb4d574da92f1c1"),global::Seaside.LocalizedText.Get("cbae0a62c27c1708"),global::Seaside.LocalizedText.Get("f64ec5277e7999fc")},3,button);y+=45;
   var key=keys[bezierKey];Vector3 local=key.position+(bezierHandle==1?key.inTangent:bezierHandle==2?key.outTangent:Vector3.zero);Vector3 point=p.go.transform.TransformPoint(local),newPoint=point;
   DrawKeyBindingStatus(key,y);if(bezierHandle==0)DrawFollowAnchorButton(p,key,y);y+=43;
   for(int axis=0;axis<3;axis++){
-   int a=axis==0?0:axis==1?2:1;string name=a==0?"横向 X":a==2?"纵向 Z":"高度 Y";
+   int a=axis==0?0:axis==1?2:1;string name=a==0?global::Seaside.LocalizedText.Get("dc8f8a64ca4dbcf1"):a==2?global::Seaside.LocalizedText.Get("c85ed09e33b301df"):global::Seaside.LocalizedText.Get("3eec2b5797f3e0ed");
    GUI.Label(new Rect(0,y,185,24),name+"  "+point[a].ToString("F3")+" m",small);
    var anchors=BezierAnchors(p,a);if(a==1)AddPointSurfaceAnchors(point,anchors);
    newPoint[a]=FineSlider(new Rect(0,y+29,185,20),point[a],a==1?-.1f:-250,a==1?100:250,false,anchors,"key:"+bezierKey+":"+bezierHandle+":"+a);
@@ -46,43 +46,43 @@ public partial class ResortEditor {
   }
   if((newPoint-point).sqrMagnitude>.00000001f){BeginParameterChange();PrepareBezierAnchorGrowth(p,bezierKey);var pos=p.go.transform.InverseTransformPoint(newPoint);if(bezierHandle==0){if(bezierKey==0)p.data.branchParent=null;if(bezierKey==keys.Count-1)p.data.branchEndEntrance=null;key.position=pos;}else if(bezierHandle==1)key.inTangent=pos-key.position;else key.outTangent=pos-key.position;RebuildBezier(p);}
   if(bezierHandle==0)CommitKeyAnchorBinding(p,key);
-  if(GUI.Button(new Rect(0,y,185,32),"此 Key 平滑控制柄",button)){Remember();var before=keys[Mathf.Max(0,bezierKey-1)].position;var after=keys[Mathf.Min(keys.Count-1,bezierKey+1)].position;var tangent=(after-before)/(bezierKey==0||bezierKey==keys.Count-1?3:6);key.inTangent=-tangent;key.outTangent=tangent;RebuildBezier(p);}y+=42;
-  if(GUI.Button(new Rect(0,y,185,32),"此 Key 连接最近入口",button)){Placed nearest=null;float distance=float.MaxValue;foreach(var house in objects)if(house.data.kind==31){float d=(EntranceAnchor(house)-point).sqrMagnitude;if(d<distance){distance=d;nearest=house;}}if(nearest!=null){Remember();ReleaseKeyBinding(key);var entrance=EntranceAnchor(nearest);entrance.y-=.27f*p.data.scale;key.position=p.go.transform.InverseTransformPoint(entrance);RebuildBezier(p);}}y+=47;
-  var curve=p.go.GetComponent<ItemCurveController>();IEditableItemCurve editableCurve=curve;float currentWidth=editableCurve.Width;GUI.Label(new Rect(0,y,185,24),(p.data.kind==2?"滑道宽度  ":p.data.generator==BezierStairs.Generator?"楼梯宽度  ":"栈道宽度  ")+currentWidth.ToString("F2")+" m",small);float width=FineSlider(new Rect(0,y+29,185,20),currentWidth,.6f,12,false,null,"pathWidth");if(Mathf.Abs(width-currentWidth)>.0001f){BeginParameterChange();editableCurve.Width=width;if(p.data.kind==2)InitializeFloors(p);else if(p.data.kind==4)InitializeBoardwalk(p);}y+=80;
-  GUI.Label(new Rect(0,y,185,70),"圆点可选中拖动，水平移动不改高度\n蓝色刻度：入口 / 其他 Key\n点击下方箭头才对齐，拖过不吸附\n位置 / 入柄 / 出柄可分别编辑",small);
+  if(GUI.Button(new Rect(0,y,185,32),global::Seaside.LocalizedText.Get("60316030b9a4d57c"),button)){Remember();var before=keys[Mathf.Max(0,bezierKey-1)].position;var after=keys[Mathf.Min(keys.Count-1,bezierKey+1)].position;var tangent=(after-before)/(bezierKey==0||bezierKey==keys.Count-1?3:6);key.inTangent=-tangent;key.outTangent=tangent;RebuildBezier(p);}y+=42;
+  if(GUI.Button(new Rect(0,y,185,32),global::Seaside.LocalizedText.Get("e447f9198b71a1dc"),button)){Placed nearest=null;float distance=float.MaxValue;foreach(var house in objects)if(house.data.kind==31){float d=(EntranceAnchor(house)-point).sqrMagnitude;if(d<distance){distance=d;nearest=house;}}if(nearest!=null){Remember();ReleaseKeyBinding(key);var entrance=EntranceAnchor(nearest);entrance.y-=.27f*p.data.scale;key.position=p.go.transform.InverseTransformPoint(entrance);RebuildBezier(p);}}y+=47;
+  var curve=p.go.GetComponent<ItemCurveController>();IEditableItemCurve editableCurve=curve;float currentWidth=editableCurve.Width;GUI.Label(new Rect(0,y,185,24),(p.data.kind==2?global::Seaside.LocalizedText.Get("8df5f00739f87fdd"):p.data.generator==BezierStairs.Generator?global::Seaside.LocalizedText.Get("94a8e92a2b190c06"):global::Seaside.LocalizedText.Get("02c42873d00f5e37"))+currentWidth.ToString("F2")+" m",small);float width=FineSlider(new Rect(0,y+29,185,20),currentWidth,.6f,12,false,null,"pathWidth");if(Mathf.Abs(width-currentWidth)>.0001f){BeginParameterChange();editableCurve.Width=width;if(p.data.kind==2)InitializeFloors(p);else if(p.data.kind==4)InitializeBoardwalk(p);}y+=80;
+  GUI.Label(new Rect(0,y,185,70),global::Seaside.LocalizedText.Get("f1e46722ba6cb351"),small);
   DrawItemHorizontalPosition(p,0,y+80);
-  GUI.Label(new Rect(0,y+240,185,24),"整体高度  "+p.data.position.y.ToString("F3")+" m",small);
+  GUI.Label(new Rect(0,y+240,185,24),global::Seaside.LocalizedText.Get("11015c43ceea331b")+p.data.position.y.ToString("F3")+" m",small);
   float bodyHeight=FineSlider(new Rect(0,y+270,185,20),p.data.position.y,-.1f,100,true,null,"bodyHeight");
-  float bodyAngle=Mathf.Repeat(p.data.rotation,360);GUI.Label(new Rect(0,y+320,185,24),"整体旋转  "+bodyAngle.ToString("F2")+"°",small);
+  float bodyAngle=Mathf.Repeat(p.data.rotation,360);GUI.Label(new Rect(0,y+320,185,24),global::Seaside.LocalizedText.Get("8972babbab45f003")+bodyAngle.ToString("F2")+"°",small);
   float bodyTurn=FineSlider(new Rect(0,y+350,185,20),bodyAngle,0,360,false,null,"bodyAngle");
   if(Mathf.Abs(bodyHeight-p.data.position.y)>.00001f||Mathf.Abs(bodyTurn-bodyAngle)>.00001f){BeginParameterChange();ReleaseCurveBindings(p);p.data.position=new Vector3(p.data.position.x,bodyHeight,p.data.position.z);p.data.rotation+=bodyTurn-bodyAngle;p.go.transform.SetPositionAndRotation(p.data.position,Quaternion.Euler(0,p.data.rotation,0));InitializeFloors(p);}
-  if(GUI.Button(new Rect(0,y+400,88,34),"重新拖动",button))BeginCopyOrMove(true);DrawPositionEditButton(new Rect(95,y+400,88,34));
+  if(GUI.Button(new Rect(0,y+400,88,34),global::Seaside.LocalizedText.Get("b3fa06b3b464a867"),button))BeginCopyOrMove(true);DrawPositionEditButton(new Rect(95,y+400,88,34));
   GUI.EndScrollView();return true;
  }
  static string[] KeyLabels(int n){var labels=new string[n];for(int i=0;i<n;i++)labels[i]="K"+(i+1);return labels;}
  List<SliderAnchor> BezierAnchors(Placed p,int axis){
-  RefreshNearestBezierAnchor();var result=new List<SliderAnchor>();int index=0;foreach(var other in objects)if(other.data.kind==31){var entry=EntranceAnchor(other);if(axis==1)entry.y-=.27f*p.data.scale;result.Add(new SliderAnchor(entry[axis],"房屋入口 "+(++index),nearestBezierAnchor==EntranceAnchorId(other),new BezierAnchorBinding{target=other.data.uid,type="entrance",label="房屋入口 "+index}));}
-  int pathIndex=0;foreach(var path in objects)if(path!=p&&path.data.kind==4&&path.data.bezierKeys!=null){pathIndex++;for(int i=0;i<path.data.bezierKeys.Count;i++)result.Add(new SliderAnchor(path.go.transform.TransformPoint(path.data.bezierKeys[i].position)[axis],"栈道 "+pathIndex+" · Key "+(i+1),nearestBezierAnchor==KeyAnchorId(path,i),new BezierAnchorBinding{target=path.data.uid,type="key",keyId=KeyUid(path.data.bezierKeys[i]),label="栈道 "+pathIndex+" · Key "+(i+1)}));foreach(var anchor in BezierBranchAnchors(path)){var target=anchor.surface;if(axis==1)target.y-=.27f*p.data.scale;result.Add(new SliderAnchor(target[axis],"栈道 "+pathIndex+" · 外沿锚点",nearestBezierAnchor==EdgeAnchorId(path,anchor),EdgeReference(path,anchor)));}}
+  RefreshNearestBezierAnchor();var result=new List<SliderAnchor>();int index=0;foreach(var other in objects)if(other.data.kind==31){var entry=EntranceAnchor(other);if(axis==1)entry.y-=.27f*p.data.scale;result.Add(new SliderAnchor(entry[axis],global::Seaside.LocalizedText.Get("693943a928a703bd")+(++index),nearestBezierAnchor==EntranceAnchorId(other),new BezierAnchorBinding{target=other.data.uid,type="entrance",label=global::Seaside.LocalizedText.Get("693943a928a703bd")+index}));}
+  int pathIndex=0;foreach(var path in objects)if(path!=p&&path.data.kind==4&&path.data.bezierKeys!=null){pathIndex++;for(int i=0;i<path.data.bezierKeys.Count;i++)result.Add(new SliderAnchor(path.go.transform.TransformPoint(path.data.bezierKeys[i].position)[axis],global::Seaside.LocalizedText.Get("33e6fbf9dac4fffe")+pathIndex+" · Key "+(i+1),nearestBezierAnchor==KeyAnchorId(path,i),new BezierAnchorBinding{target=path.data.uid,type="key",keyId=KeyUid(path.data.bezierKeys[i]),label=global::Seaside.LocalizedText.Get("33e6fbf9dac4fffe")+pathIndex+" · Key "+(i+1)}));foreach(var anchor in BezierBranchAnchors(path)){var target=anchor.surface;if(axis==1)target.y-=.27f*p.data.scale;result.Add(new SliderAnchor(target[axis],global::Seaside.LocalizedText.Get("33e6fbf9dac4fffe")+pathIndex+global::Seaside.LocalizedText.Get("5662e248dccad0d0"),nearestBezierAnchor==EdgeAnchorId(path,anchor),EdgeReference(path,anchor)));}}
   return result;
  }
  List<SliderAnchor> PositionAnchors(int axis){
   var result=new List<SliderAnchor>();int houseIndex=0;
   foreach(var p in objects){
-   if(p!=selected&&p.data.kind==31)result.Add(new SliderAnchor(EntranceAnchor(p)[axis],"房屋入口 "+(++houseIndex)));
-   if(p!=selected&&p.data.kind==4&&p.data.bezierKeys!=null)for(int i=0;i<p.data.bezierKeys.Count;i++)result.Add(new SliderAnchor(p.go.transform.TransformPoint(p.data.bezierKeys[i].position)[axis],"曲线 Key "+(i+1)));
+   if(p!=selected&&p.data.kind==31)result.Add(new SliderAnchor(EntranceAnchor(p)[axis],global::Seaside.LocalizedText.Get("693943a928a703bd")+(++houseIndex)));
+   if(p!=selected&&p.data.kind==4&&p.data.bezierKeys!=null)for(int i=0;i<p.data.bezierKeys.Count;i++)result.Add(new SliderAnchor(p.go.transform.TransformPoint(p.data.bezierKeys[i].position)[axis],global::Seaside.LocalizedText.Get("2bdf113aaa503baa")+(i+1)));
   }
   return result;
  }
  void DrawItemHorizontalPosition(Placed item,float x,float startY=770){
   if(selectedBlock!=null||IsContainer(item.data))return;
   var position=item.data.position;
-  GUI.Label(new Rect(x,startY,185,24),"整体横向 X  "+position.x.ToString("F3")+" m",small);
+  GUI.Label(new Rect(x,startY,185,24),global::Seaside.LocalizedText.Get("d026394347381a85")+position.x.ToString("F3")+" m",small);
   float nextX=FineSlider(new Rect(x,startY+30,185,20),position.x,-250,250,false,PositionAnchors(0),"itemX");
-  GUI.Label(new Rect(x,startY+80,185,24),"整体纵向 Z  "+position.z.ToString("F3")+" m",small);
+  GUI.Label(new Rect(x,startY+80,185,24),global::Seaside.LocalizedText.Get("a9797d5673c9d9bf")+position.z.ToString("F3")+" m",small);
   float nextZ=FineSlider(new Rect(x,startY+110,185,20),position.z,-250,250,false,PositionAnchors(2),"itemZ");
   if(Mathf.Abs(nextX-position.x)>.00001f||Mathf.Abs(nextZ-position.z)>.00001f){BeginParameterChange();ReleaseCurveBindings(item);item.data.position=new Vector3(nextX,position.y,nextZ);item.go.transform.position=item.data.position;InitializeFloors(item);}
  }
- void AddPointSurfaceAnchors(Vector3 point,List<SliderAnchor> anchors){foreach(var hit in Physics.RaycastAll(new Vector3(point.x,101,point.z),Vector3.down,102,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)){if(hit.normal.y<.6f||hit.transform.IsChildOf(selected.go.transform)||hit.transform.GetComponentInParent<PlacementPreview>())continue;var renderer=hit.transform.GetComponent<Renderer>();if(renderer&&!renderer.enabled)continue;anchors.Add(new SliderAnchor(hit.point.y-.27f*selected.data.scale,"贴合表面"));}}
+ void AddPointSurfaceAnchors(Vector3 point,List<SliderAnchor> anchors){foreach(var hit in Physics.RaycastAll(new Vector3(point.x,101,point.z),Vector3.down,102,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)){if(hit.normal.y<.6f||hit.transform.IsChildOf(selected.go.transform)||hit.transform.GetComponentInParent<PlacementPreview>())continue;var renderer=hit.transform.GetComponent<Renderer>();if(renderer&&!renderer.enabled)continue;anchors.Add(new SliderAnchor(hit.point.y-.27f*selected.data.scale,global::Seaside.LocalizedText.Get("d17b08f27c3293ac")));}}
  void InsertBezierKey(Placed p){
   var keys=p.data.bezierKeys;
   if(bezierKey==keys.Count-1){p.data.branchEndEntrance=null;var a=keys[bezierKey];Vector3 direction=a.outTangent.sqrMagnitude>.001f?a.outTangent:Vector3.forward;keys.Add(new BezierKey(a.position+direction*3,direction));bezierKey++;}

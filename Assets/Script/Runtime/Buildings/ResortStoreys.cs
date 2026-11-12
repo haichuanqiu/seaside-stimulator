@@ -55,19 +55,19 @@ public partial class ResortEditor {
  void AssignFloor(FloorMembership tag,int id){
   var house=FindItem(tag.owner);var item=FindItem(tag.item);if(house==null||item==null)return;Remember();
   if(!IsBuilding(item.data))item.data.storey=id;else {var change=house.data.floorOverrides.Find(v=>v.key==tag.key);if(change==null){change=new FloorOverride{key=tag.key};house.data.floorOverrides.Add(change);}change.storey=id;}
-  InitializeFloors(item);message=tag.wall?"已修改墙体所属层数":"已修改地板所属层数；地板高度保持不变";
+  InitializeFloors(item);message=tag.wall?global::Seaside.LocalizedText.Get("e00c3a86c2191bbb"):global::Seaside.LocalizedText.Get("0ffba45edfb955e6");
  }
  void BeginParameterChange(){if(!parameterGesture){Remember();parameterGesture=true;}}
  bool CanContinuePlacement(Placed p)=>p!=null&&housePlacementData==null&&!IsContainer(p.data)&&p.data.kind!=2&&p.data.kind!=4&&p.data.generator!=BezierStairs.Generator;
  void FinishPlacement(Placed p){
   if(!string.IsNullOrEmpty(pendingCompositeRoot)){
-   string groupId=pendingCompositeRoot;pendingCompositeRoot=null;Cancel();hierarchyPlacementParent=null;NavigateToSceneNode(groupId);message="已放置组合";return;
+   string groupId=pendingCompositeRoot;pendingCompositeRoot=null;Cancel();hierarchyPlacementParent=null;NavigateToSceneNode(groupId);message=global::Seaside.LocalizedText.Get("dcb642c5f573b23b");return;
   }
   var exteriorOwner=ExteriorContextOwner();bool repeat=CanContinuePlacement(p);string parent=hierarchyPlacementParent;
   if(!repeat)Cancel();FinishGraphPlacement(p);
   if(exteriorOwner!=null)AssignHouseExterior(p,exteriorOwner,!repeat);else if(!repeat)NavigateToPlacedItem(p);
-  if(repeat){hierarchyPlacementParent=parent;selected=null;selectedFloor=null;selectedBlock=null;selectedWindow=null;message="已放置 "+ResortGeometry.Names[p.data.kind]+" · 当前工具保持，可继续摆放 · Esc 完成";}
-  else message="已放置，可在右侧调整参数";
+  if(repeat){hierarchyPlacementParent=parent;selected=null;selectedFloor=null;selectedBlock=null;selectedWindow=null;message=global::Seaside.LocalizedText.Get("796fb5692883f286")+ResortGeometry.Names[p.data.kind]+global::Seaside.LocalizedText.Get("d6549605f0120a38");}
+  else message=global::Seaside.LocalizedText.Get("d24eda3719820bf8");
  }
  bool DrawSelectedInspector(float x){
   if(selected==null||preview||selectedWindow)return false;
@@ -78,31 +78,31 @@ public partial class ResortEditor {
   if(selected==null||preview||selectedWindow)return false;
   var item=selected;bool block=selectedBlock!=null;
   bool editable=!(selectedFloor&&IsBuilding(item.data));if(editable){float h=block?room.transform.TransformPoint(selectedBlock.origin).y:item.data.position.y;
-  GUI.Label(new Rect(x,240,190,24),"高度  "+h.ToString("F2")+" m",small);float nextHeight=FineSlider(new Rect(x,272,185,20),h,-.1f,100,!block);
-  GUI.Label(new Rect(x,314,190,24),block?"体块宽度":"旋转  "+item.data.rotation.ToString("F0")+"°",small);float currentAngle=block?selectedBlock.size.x:Mathf.Repeat(item.data.rotation,360);float nextAngle=FineSlider(new Rect(x,346,185,20),currentAngle,block?2:0,block?10:360);
-  GUI.Label(new Rect(x,382,190,24),block?"体块进深":"尺寸  "+item.data.scale.ToString("F2"),small);float nextScale=FineSlider(new Rect(x,414,185,20),block?selectedBlock.size.z:item.data.scale,block?2:.4f,block?10:2);
+  GUI.Label(new Rect(x,240,190,24),global::Seaside.LocalizedText.Get("fff40f9009295081")+h.ToString("F2")+" m",small);float nextHeight=FineSlider(new Rect(x,272,185,20),h,-.1f,100,!block);
+  GUI.Label(new Rect(x,314,190,24),block?global::Seaside.LocalizedText.Get("3894f49be7c5d3f4"):global::Seaside.LocalizedText.Get("5e98582cce8f23b2")+item.data.rotation.ToString("F0")+"°",small);float currentAngle=block?selectedBlock.size.x:Mathf.Repeat(item.data.rotation,360);float nextAngle=FineSlider(new Rect(x,346,185,20),currentAngle,block?2:0,block?10:360);
+  GUI.Label(new Rect(x,382,190,24),block?global::Seaside.LocalizedText.Get("b026270a1714db60"):global::Seaside.LocalizedText.Get("00c615f15684ad44")+item.data.scale.ToString("F2"),small);float nextScale=FineSlider(new Rect(x,414,185,20),block?selectedBlock.size.z:item.data.scale,block?2:.4f,block?10:2);
   if(Mathf.Abs(nextHeight-h)>.0001f||Mathf.Abs(nextAngle-currentAngle)>.0001f||Mathf.Abs(nextScale-(block?selectedBlock.size.z:item.data.scale))>.0001f){
    BeginParameterChange();if(block){var p=selectedBlock.origin;p.y=room.transform.InverseTransformPoint(new Vector3(room.transform.position.x,nextHeight,room.transform.position.z)).y;selectedBlock.origin=p;selectedBlock.size=new Vector3(nextAngle,selectedBlock.size.y,nextScale);HouseBuilding(item,true).Rebuild();InitializeFloors(item);}
    else{item.data.position=new Vector3(item.data.position.x,nextHeight,item.data.position.z);item.data.rotation=nextAngle;item.data.scale=nextScale;item.go.transform.SetPositionAndRotation(item.data.position,Quaternion.Euler(0,nextAngle,0));item.go.transform.localScale=ItemScale(item.data);InitializeFloors(item);}
   }
-  }else GUI.Label(new Rect(x,250,190,80),selectedFloor.wall?"房间墙体\n可在下方修改楼层归属":"房间生成的地板\n可在下方修改楼层归属\n形状由房间体块决定",small);
-  if(block){GUI.Label(new Rect(x,454,190,24),"空间高度  "+selectedBlock.size.y.ToString("F2")+" m",small);float blockY=FineSlider(new Rect(x,486,185,20),selectedBlock.size.y,2,6.6f);if(Mathf.Abs(blockY-selectedBlock.size.y)>.0001f){BeginParameterChange();selectedBlock.size=new Vector3(selectedBlock.size.x,blockY,selectedBlock.size.z);HouseBuilding(item,true).Rebuild();InitializeFloors(item);}}
+  }else GUI.Label(new Rect(x,250,190,80),selectedFloor.wall?global::Seaside.LocalizedText.Get("feb37a6358d10a2b"):global::Seaside.LocalizedText.Get("1726496fb34099a8"),small);
+  if(block){GUI.Label(new Rect(x,454,190,24),global::Seaside.LocalizedText.Get("dced2450f2943486")+selectedBlock.size.y.ToString("F2")+" m",small);float blockY=FineSlider(new Rect(x,486,185,20),selectedBlock.size.y,2,6.6f);if(Mathf.Abs(blockY-selectedBlock.size.y)>.0001f){BeginParameterChange();selectedBlock.size=new Vector3(selectedBlock.size.x,blockY,selectedBlock.size.z);HouseBuilding(item,true).Rebuild();InitializeFloors(item);}}
   var owner=selectedFloor?FindItem(selectedFloor.owner):IsBuilding(item.data)?item:FindItem(item.data.owner);
   if(owner!=null){EnsureHouse(owner);var layers=Layers(owner.data);
-   bool allowExterior=IsBuilding(owner.data)&&!selectedFloor&&!block&&!IsBuilding(item.data);int ownerTop=block?530:460;bool memberMode=selectedFloor||block||!IsBuilding(item.data);GUI.Label(new Rect(x,ownerTop,190,24),memberMode?(selectedFloor&&selectedFloor.wall?"墙体所属：":!IsBuilding(item.data)&&item.data.kind!=14&&item.data.kind!=4?"物品所属：":"地板所属：")+(allowExterior&&IsHouseExteriorMember(item,owner)?"室外":AssignedLayerName(layers,selectedFloor?selectedFloor.storey:block?selectedBlock.storey:item.data.storey)):"房屋  "+(layers.Count-1)+" 层 + 屋顶",small);
-   if(!memberMode)GUI.Label(new Rect(x,491,190,44),"在左侧场景栏选择楼层",small);
+   bool allowExterior=IsBuilding(owner.data)&&!selectedFloor&&!block&&!IsBuilding(item.data);int ownerTop=block?530:460;bool memberMode=selectedFloor||block||!IsBuilding(item.data);GUI.Label(new Rect(x,ownerTop,190,24),memberMode?(selectedFloor&&selectedFloor.wall?global::Seaside.LocalizedText.Get("62c8613d2a883640"):!IsBuilding(item.data)&&item.data.kind!=14&&item.data.kind!=4?global::Seaside.LocalizedText.Get("0d565a45e3047d91"):global::Seaside.LocalizedText.Get("a98fdb1a7bc6dcb0"))+(allowExterior&&IsHouseExteriorMember(item,owner)?global::Seaside.LocalizedText.Get("f5d52875bd2ba7a7"):AssignedLayerName(layers,selectedFloor?selectedFloor.storey:block?selectedBlock.storey:item.data.storey)):global::Seaside.LocalizedText.Get("f14c85c54f241872")+(layers.Count-1)+global::Seaside.LocalizedText.Get("f7e3b6eaf41bf9fb"),small);
+   if(!memberMode)GUI.Label(new Rect(x,491,190,44),global::Seaside.LocalizedText.Get("5e791c84fff3d453"),small);
    int choiceOffset=allowExterior?1:0;int top=memberMode?ownerTop+33:532;inspectorScroll=GUI.BeginScrollView(new Rect(x,top,196,95),inspectorScroll,new Rect(0,0,175,Mathf.Ceil((layers.Count+choiceOffset)/2f)*34));
-   if(allowExterior&&GUI.Button(new Rect(0,0,83,30),"室外",button)){Remember();AssignHouseExterior(item,owner);}
+   if(allowExterior&&GUI.Button(new Rect(0,0,83,30),global::Seaside.LocalizedText.Get("f5d52875bd2ba7a7"),button)){Remember();AssignHouseExterior(item,owner);}
    if(memberMode)for(int i=0;i<layers.Count;i++){int cell=i+choiceOffset;GUI.backgroundColor=LayerColor(layers[i].id);if(GUI.Button(new Rect(cell%2*88,cell/2*34,83,30),LayerName(layers[i],i),button)){if(selectedFloor)AssignFloor(selectedFloor,layers[i].id);else if(block){Remember();selectedBlock.storey=layers[i].id==RoofStoreyId?AutoStorey(owner,selectedBlock.origin.y):layers[i].id;InitializeFloors(owner);SelectRoomBlock(selectedBlock);}else if(!IsBuilding(item.data)){Remember();AssignItemStorey(item,owner,layers[i].id);}else{if(room!=owner.go)EnterRoom(owner.go);SelectStorey(i);selected=owner;}}}GUI.backgroundColor=Color.white;GUI.EndScrollView();
   }
-  if(!block&&item.data.kind==2){if(GUI.Button(new Rect(x,593,190,34),"编辑滑道",button)){EndPositionEdit();slideCurveEditor=item.data.uid;bezierSelection=null;}}
-  else if(!block&&!IsBuilding(item.data)&&GUI.Button(new Rect(x,593,190,34),"吸附到下方平面",button))SnapSelectedDown();
-  if(!selectedFloor&&!block){if(GUI.Button(new Rect(x,642,90,34),"重新拖动",button))BeginCopyOrMove(true);DrawPositionEditButton(new Rect(x+100,642,90,34));if(GUI.Button(new Rect(x,684,90,34),"复制",button))BeginCopyOrMove(false);if(GUI.Button(new Rect(x+100,684,90,34),"删除",button))Delete();}
-  else if(selectedFloor){if(IsBuilding(item.data)){if(selectedFloor.wall&&!selectedFloor.GetComponent<InteriorWallIdentity>()){if(GUI.Button(new Rect(x,642,190,34),"删除这面墙",button))Delete();}else GUI.Label(new Rect(x,642,190,34),"房屋与结构在左侧场景栏选择",small);}if(item.data.kind==14||item.data.kind==4){if(GUI.Button(new Rect(x,642,90,34),"重新拖动",button))BeginCopyOrMove(true);DrawPositionEditButton(new Rect(x+100,642,90,34));}GUI.Label(new Rect(x,690,190,55),"修改层数不移动物体\n点击左侧楼层查看配色",small);}
-  if(item.data.assembly!=null&&GUI.Button(new Rect(x,735,190,34),"编辑预设副本",button))OpenPresetWorkshop(item.data.assembly);
+  if(!block&&item.data.kind==2){if(GUI.Button(new Rect(x,593,190,34),global::Seaside.LocalizedText.Get("72d15d81335d6c3b"),button)){EndPositionEdit();slideCurveEditor=item.data.uid;bezierSelection=null;}}
+  else if(!block&&!IsBuilding(item.data)&&GUI.Button(new Rect(x,593,190,34),global::Seaside.LocalizedText.Get("8c2ac16e6dbd80f4"),button))SnapSelectedDown();
+  if(!selectedFloor&&!block){if(GUI.Button(new Rect(x,642,90,34),global::Seaside.LocalizedText.Get("b3fa06b3b464a867"),button))BeginCopyOrMove(true);DrawPositionEditButton(new Rect(x+100,642,90,34));if(GUI.Button(new Rect(x,684,90,34),global::Seaside.LocalizedText.Get("63d90d977348ab1f"),button))BeginCopyOrMove(false);if(GUI.Button(new Rect(x+100,684,90,34),global::Seaside.LocalizedText.Get("2f9daa828907b93f"),button))Delete();}
+  else if(selectedFloor){if(IsBuilding(item.data)){if(selectedFloor.wall&&!selectedFloor.GetComponent<InteriorWallIdentity>()){if(GUI.Button(new Rect(x,642,190,34),global::Seaside.LocalizedText.Get("b24cc97819427389"),button))Delete();}else GUI.Label(new Rect(x,642,190,34),global::Seaside.LocalizedText.Get("e6fac0bd6ac2dc2a"),small);}if(item.data.kind==14||item.data.kind==4){if(GUI.Button(new Rect(x,642,90,34),global::Seaside.LocalizedText.Get("b3fa06b3b464a867"),button))BeginCopyOrMove(true);DrawPositionEditButton(new Rect(x+100,642,90,34));}GUI.Label(new Rect(x,690,190,55),global::Seaside.LocalizedText.Get("9a258a89c701e079"),small);}
+  if(item.data.assembly!=null&&GUI.Button(new Rect(x,735,190,34),global::Seaside.LocalizedText.Get("04e0e4ce2e2bc706"),button))OpenPresetWorkshop(item.data.assembly);
   var itemEditor=new ItemEditorContext(x,920,small,(rect,value,min,max)=>FineSlider(rect,value,min,max),BeginParameterChange);ItemSystem.DrawEditor(item.go,itemEditor);
   itemInspectorHeight=Mathf.Max(1550,itemEditor.Y+275);
-  if(!block&&!selectedFloor&&IsRoof(item.data.kind)){float top=itemEditor.Y>920?itemEditor.Y+35:920;var planar=item.data.planarScale;if(planar.x<=0||planar.y<=0)planar=Vector2.one;var size=new Vector3(planar.x,item.data.heightScale>0?item.data.heightScale:1,planar.y);var next=size;for(int axis=0;axis<3;axis++){GUI.Label(new Rect(x,top+axis*65,190,24),(axis==0?"宽度":axis==1?"高度":"进深")+"缩放  "+size[axis].ToString("F2"),small);next[axis]=FineSlider(new Rect(x,top+axis*65+30,185,20),size[axis],.05f,20);}if((next-size).sqrMagnitude>.0000001f){BeginParameterChange();item.data.planarScale=new Vector2(next.x,next.z);item.data.heightScale=next.y;item.go.transform.localScale=ItemScale(item.data);InitializeFloors(item);RefreshPositionCuts();}}
+  if(!block&&!selectedFloor&&IsRoof(item.data.kind)){float top=itemEditor.Y>920?itemEditor.Y+35:920;var planar=item.data.planarScale;if(planar.x<=0||planar.y<=0)planar=Vector2.one;var size=new Vector3(planar.x,item.data.heightScale>0?item.data.heightScale:1,planar.y);var next=size;for(int axis=0;axis<3;axis++){GUI.Label(new Rect(x,top+axis*65,190,24),(axis==0?global::Seaside.LocalizedText.Get("3b730da0ad1ab52f"):axis==1?global::Seaside.LocalizedText.Get("968dd036cbb1eb2b"):global::Seaside.LocalizedText.Get("1e16e3a94ff66510"))+global::Seaside.LocalizedText.Get("47097e090d7d8667")+size[axis].ToString("F2"),small);next[axis]=FineSlider(new Rect(x,top+axis*65+30,185,20),size[axis],.05f,20);}if((next-size).sqrMagnitude>.0000001f){BeginParameterChange();item.data.planarScale=new Vector2(next.x,next.z);item.data.heightScale=next.y;item.go.transform.localScale=ItemScale(item.data);InitializeFloors(item);RefreshPositionCuts();}}
   DrawItemHorizontalPosition(item,x);
   return true;
  }

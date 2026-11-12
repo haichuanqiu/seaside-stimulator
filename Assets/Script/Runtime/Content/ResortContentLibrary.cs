@@ -32,7 +32,7 @@ public sealed class ResortContentLibrary:ScriptableObject {
   definitions=new Dictionary<int,ResortPresetDefinition>();visuals=new Dictionary<int,GameObject>();
   try{
    foreach(var entry in presets){
-    if(entry==null||!entry.definition)throw new InvalidOperationException("内容库包含未设置的预设数据");
+    if(entry==null||!entry.definition)throw new InvalidOperationException(global::Seaside.LocalizedText.Get("7841e2e9c3661f19"));
     var value=JsonUtility.FromJson<ResortPresetDefinition>(entry.definition.text);
     if(value==null||definitions.ContainsKey(value.id)||(value.presetKind==ResortPresetKind.Item&&!entry.visual))throw new InvalidOperationException("Invalid preset asset: "+entry.definition.name);
     definitions.Add(value.id,value);visuals.Add(value.id,entry.visual);
@@ -43,10 +43,10 @@ public sealed class ResortContentLibrary:ScriptableObject {
  public ResortInitialScene Scene {get{if(scene==null){scene=JsonUtility.FromJson<ResortInitialScene>(initialScene.text);if(scene?.layout!=null)ResortEditor.ReadGroupDocument(scene.layout);}return scene;}}
  // Persisted kind: reserve 41 for player assemblies; never recycle this ID.
  public const int PlayerAssemblyId=41;
- public ResortPresetDefinition Get(int id){if(id==PlayerAssemblyId)return new ResortPresetDefinition{id=id,name="自制预设",symbol="组",section=CatalogSection.Presets,features=ItemFeatures.Hidden,replacements=Array.Empty<int>(),item=new ResortEditor.Item{kind=id}};Read();if(!definitions.TryGetValue(id,out var value))throw new InvalidOperationException("Missing preset "+id);return value;}
+ public ResortPresetDefinition Get(int id){if(id==PlayerAssemblyId)return new ResortPresetDefinition{id=id,name=global::Seaside.LocalizedText.Get("ff3fcb3a920dc4ba"),symbol=global::Seaside.LocalizedText.Get("76acfbf2e9e3914e"),section=CatalogSection.Presets,features=ItemFeatures.Hidden,replacements=Array.Empty<int>(),item=new ResortEditor.Item{kind=id}};Read();if(!definitions.TryGetValue(id,out var value))throw new InvalidOperationException("Missing preset "+id);return value;}
  public GameObject Visual(int id){Read();return visuals[id];}
  public Material Material(int id,string childName,int slot=0){foreach(var renderer in Visual(id).GetComponentsInChildren<Renderer>(true))if(renderer.name==childName)return renderer.sharedMaterials[slot];throw new InvalidOperationException("Missing preset material "+id+" / "+childName);}
- public GameObject CreateVisual(int id){if(id==PlayerAssemblyId)return new GameObject("自制预设");var go=Instantiate(Visual(id));go.name=Get(id).name;return go;}
+ public GameObject CreateVisual(int id){if(id==PlayerAssemblyId)return new GameObject(global::Seaside.LocalizedText.Get("ff3fcb3a920dc4ba"));var go=Instantiate(Visual(id));go.name=Get(id).name;return go;}
  public ResortEditor.Item DefaultItem(int id)=>YachtConfiguration.Copy(Get(id).item);
  public int PresetFor(ResortEditor.Item item){Read();if(!string.IsNullOrEmpty(item.preset))foreach(var value in definitions.Values)if(value.item!=null&&value.item.preset==item.preset)return value.id;return item.kind;}
 }

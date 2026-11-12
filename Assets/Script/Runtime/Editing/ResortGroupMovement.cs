@@ -49,7 +49,7 @@ public partial class ResortEditor {
  }
  void DrawGroupPositionSliders(Placed house,float x,float y){
   int layer=CurrentGroupLayer(house);var position=GroupPosition(house,layer);var next=position;
-  for(int row=0;row<3;row++){int axis=row==0?0:row==1?2:1;GUI.Label(new Rect(x,y+row*80,185,24),(axis==0?"横向 X":axis==2?"纵向 Z":"高度 Y")+"  "+position[axis].ToString("F3")+" m",small);next[axis]=FineSlider(new Rect(x,y+row*80+30,185,20),position[axis],axis==1?-100:-250,axis==1?200:250,false,PositionAnchors(axis),"group:"+house.data.uid+":"+layer+":"+axis);}
+  for(int row=0;row<3;row++){int axis=row==0?0:row==1?2:1;GUI.Label(new Rect(x,y+row*80,185,24),(axis==0?global::Seaside.LocalizedText.Get("dc8f8a64ca4dbcf1"):axis==2?global::Seaside.LocalizedText.Get("c85ed09e33b301df"):global::Seaside.LocalizedText.Get("3eec2b5797f3e0ed"))+"  "+position[axis].ToString("F3")+" m",small);next[axis]=FineSlider(new Rect(x,y+row*80+30,185,20),position[axis],axis==1?-100:-250,axis==1?200:250,false,PositionAnchors(axis),"group:"+house.data.uid+":"+layer+":"+axis);}
   if((next-position).sqrMagnitude>.00000001f){BeginParameterChange();MoveHierarchyGroup(house,layer,next-position);}
  }
 }

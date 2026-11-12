@@ -16,7 +16,7 @@ public static class ResortArchitectureChecks {
   Require(ReferenceEquals(ResortGeometry.Names,ResortItemCatalog.Names),"Geometry names diverged from the catalog");
   foreach(var section in ResortItemCatalog.WalkSections)foreach(int id in section)Require(ResortItemCatalog.WalkAllowed(id)&&!ResortItemCatalog.Has(id,ItemFeatures.HousePreset),"Editor-only preset in walk inventory");
   foreach(int[] group in new[]{new[]{27,15,18},new[]{1,22},new[]{9,11},new[]{10,24},new[]{4,14,16,26},new[]{5,6,7,8,23,25},new[]{12,20,29}})foreach(int id in group)Require(ResortItemCatalog.Replacements(id).SequenceEqual(group),"Existing replacement behavior changed");
-  Require(ResortItemCatalog.Names[0]=="水上别墅"&&ResortItemCatalog.Names[28]=="海上木栈道"&&ResortItemCatalog.Names[31]=="房屋入口","Persisted item IDs changed");
+  Require(ResortItemCatalog.Names[0]==global::Seaside.LocalizedText.Get("339968029f48f8e4")&&ResortItemCatalog.Names[28]==global::Seaside.LocalizedText.Get("c27ff21507683ab6")&&ResortItemCatalog.Names[31]==global::Seaside.LocalizedText.Get("f090a2e43ec5219d"),"Persisted item IDs changed");
   Require(ResortItemCatalog.Get(29).OpeningWidth==1.3f&&ResortItemCatalog.Get(20).OpeningHeight==2.7f,"Wall-opening dimensions changed");
   var roofs=new HashSet<int>{15,18,27};var exterior=new HashSet<int>{15,16,18,21,24};var ground=new HashSet<int>{4,13,14,15,16,18,22,23,26,27,30,31};
   for(int id=0;id<34;id++){
@@ -46,9 +46,9 @@ public static class ResortArchitectureChecks {
   building.structures.Add(new StoreyStructure{storey=1,outdoor=true,scaleX=1.8f,scaleZ=.7f,offset=new Vector3(3,2,-1)});
   building.roomBlocks.Add(new RoomBlock{uid="initial-room",storey=1,origin=new Vector3(0,.26f,0)});building.roomBlocks.Add(new RoomBlock{uid="added-room",storey=1,origin=new Vector3(3,.26f,0)});
   building.roomPlanLoosePoints.Add(new RoomPlanLoosePoint{storey=1,position=new Vector2(2,3)});
-  var floor=new ResortEditor.Group{id="floor",name="1 层",role="storey",storey=1};floor.items.Add(itemData);
-  var house=new ResortEditor.Group{id="house",name="房屋",isBuilding=true,typeId=0,presentation=new ResortEditor.Item{kind=0,generatedHouse=true},building=building};house.groups.Add(floor);
-  var region=new ResortEditor.Group{id="region",name="默认区",role="region"};region.groups.Add(house);
+  var floor=new ResortEditor.Group{id="floor",name=global::Seaside.LocalizedText.Get("ad9a748bf086392a"),role="storey",storey=1};floor.items.Add(itemData);
+  var house=new ResortEditor.Group{id="house",name=global::Seaside.LocalizedText.Get("f0129ab31fcffec4"),isBuilding=true,typeId=0,presentation=new ResortEditor.Item{kind=0,generatedHouse=true},building=building};house.groups.Add(floor);
+  var region=new ResortEditor.Group{id="region",name=global::Seaside.LocalizedText.Get("cb73c5808db80c35"),role="region"};region.groups.Add(house);
   var layout=new ResortEditor.Layout{hotbar=new List<int>{-1,6,7,11,12,3,14,19,29},hotbarSlot=4};layout.root.groups.Add(region);
   string json=JsonUtility.ToJson(layout);var restored=JsonUtility.FromJson<ResortEditor.Layout>(json);
   Require(JsonUtility.ToJson(restored)==json,"Layout round-trip changed serialized values");

@@ -10,12 +10,12 @@ public partial class ResortEditor {
   var item=PositionGroup?CurrentHouse():selected;if(item==null)return;
   EndHierarchyReposition();slideCurveEditor=null;StopBezierGizmoDrag();EndPositionEdit();
   positionEditing=true;positionEditOwner=item.data.uid;positionEditDepth=selectionDepth;positionEditOutdoor=outdoorArea;placementClick=false;
-  message="编辑位置：拖中心点移动 · 拖角点调整横纵尺寸 · 对角固定 · Esc 完成";
+  message=global::Seaside.LocalizedText.Get("af045e09c84117a6");
  }
  // LateUpdate applies the final cuts when the handle is released.
  void RefreshPositionCuts(){if(positionHandle<0)NegativeSpaceSystem.Refresh();}
  void EndPositionEdit(){if(positionHandle>=0&&GUIUtility.hotControl==positionHandleControl)GUIUtility.hotControl=0;positionHandle=-1;positionEditing=false;}
- void DrawPositionEditButton(Rect rect){if(GUI.Button(rect,positionEditing?"完成编辑":"编辑位置",button)){if(positionEditing)EndPositionEdit();else BeginPositionEdit();}}
+ void DrawPositionEditButton(Rect rect){if(GUI.Button(rect,positionEditing?global::Seaside.LocalizedText.Get("37b5a36966aeab63"):global::Seaside.LocalizedText.Get("26a73fd407a70a45"),button)){if(positionEditing)EndPositionEdit();else BeginPositionEdit();}}
  bool PositionTarget(out Placed item){
   item=FindItem(positionEditOwner);if(!positionEditing||item==null||!item.go||preview||walkMode||selectionDepth!=positionEditDepth||StructureScope&&outdoorArea!=positionEditOutdoor||(PositionGroup?CurrentHouse():selected)!=item){if(positionEditing)EndPositionEdit();return false;}return true;
  }
@@ -48,7 +48,7 @@ public partial class ResortEditor {
  void DrawPositionHandles(){
   if(!PositionTarget(out var item))return;if(positionHandle<0)positionAxes=selectedBlock!=null?item.go.transform.localToWorldMatrix*Matrix4x4.TRS(selectedBlock.origin,selectedBlock.Orientation,Vector3.one):Matrix4x4.Rotate(Quaternion.Euler(0,item.data.rotation,0));if(!PositionBounds(item,out var bounds))return;
   for(int i=0;i<4;i++){var point=PositionCorner(bounds,i);var next=PositionCorner(bounds,i^1);DrawBezierScreenLine(positionAxes.MultiplyPoint3x4(point),positionAxes.MultiplyPoint3x4(next),new Color(.3f,1,.8f));next=PositionCorner(bounds,i^2);DrawBezierScreenLine(positionAxes.MultiplyPoint3x4(point),positionAxes.MultiplyPoint3x4(next),new Color(.3f,1,.8f));DrawBezierDot(positionAxes.MultiplyPoint3x4(point),positionHandle==i+1?Color.white:new Color(.3f,1,.8f),9,"");}
-  DrawBezierDot(positionAxes.MultiplyPoint3x4(bounds.center),positionHandle==0?Color.white:new Color(1,.75f,.2f),11,"移动");
+  DrawBezierDot(positionAxes.MultiplyPoint3x4(bounds.center),positionHandle==0?Color.white:new Color(1,.75f,.2f),11,global::Seaside.LocalizedText.Get("fc6bb436b8caf08b"));
  }
  bool HandlePositionHandles(EventType type,int button,Vector2 mouse){
   int control=GUIUtility.GetControlID(17349286,FocusType.Passive);if(!PositionTarget(out var item))return false;

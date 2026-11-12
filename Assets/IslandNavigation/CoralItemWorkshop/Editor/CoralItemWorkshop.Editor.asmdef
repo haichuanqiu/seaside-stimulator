@@ -1,0 +1,6 @@
+{
+  "name": "CoralItemWorkshop.Editor",
+  "references": ["CoralConstruction.Core", "CoralConstruction.Scene"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

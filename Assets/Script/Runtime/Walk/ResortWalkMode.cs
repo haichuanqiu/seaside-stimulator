@@ -14,11 +14,11 @@ public partial class ResortEditor {
  [NonSerialized] WalkReturn walkReturn;
  Placed WalkScope(){var scope=CurrentHouse();if(scope!=null)return scope;if(selected!=null){scope=IsContainer(selected.data)?selected:FindItem(selected.data.owner);if(scope!=null)return scope;}foreach(var p in objects)if(IsBuilding(p.data))return p;return null;}
  bool EnterWalk(){
-  if(walkMode)return true;var scope=WalkScope();if(scope==null){message="请先放置一栋房屋或木栈道";return false;}
+  if(walkMode)return true;var scope=WalkScope();if(scope==null){message=global::Seaside.LocalizedText.Get("3f90aee21afe2e2d");return false;}
   walkReturn=new WalkReturn{room=room?CurrentHouse()?.data.uid:null,selected=selected?.data.uid,level=activeLevel,interior=interior,preview=floorPreview,depth=selectionDepth,target=target,yaw=yaw,pitch=pitch,distance=distance,fov=cam.fieldOfView};
   Cancel();pendingOrbit=Vector2.zero;pendingZoom=0;selected=null;room=scope.go;interior=false;floorPreview=false;RefreshCutaway();RefreshFloorVisuals();NegativeSpaceSystem.Refresh();Physics.SyncTransforms();
-  walkBody=new GameObject("Walk In · 玩家");walkBody.layer=2;walkController=walkBody.AddComponent<CharacterController>();walkController.enabled=false;walkController.height=WalkHeight;walkController.radius=.28f;walkController.center=Vector3.up*(WalkHeight/2);walkController.skinWidth=.025f;walkController.stepOffset=.34f;walkController.slopeLimit=50;
-  walkMode=true;EnableWalkMouseEvents();walkInventory=false;walkPaused=false;walkSwimming=false;walkSwimMotion=walkCameraBob=walkCameraBobVelocity=walkCameraRoll=walkCameraRollVelocity=0;walkSlot=0;walkEmptyHand=true;walkHotbar[0]=-1;walkYaw=scope.go.transform.eulerAngles.y;walkRotation=walkYaw;walkPitch=10;walkVertical=0;walkHome=FindWalkSpawn(scope);walkBody.transform.position=walkHome;walkController.enabled=true;cam.fieldOfView=ResortContentLibrary.Current.Scene.settings.walkFieldOfView;cam.nearClipPlane=ResortContentLibrary.Current.Scene.settings.walkNearClip;walkIgnoreInputUntil=Time.unscaledTime+.25f;ResetWalkDeletion();SetWalkCursor();UpdateWalkCamera();message="Walk In：走进海里可游泳 · E 物品栏 · Esc 菜单";return true;
+  walkBody=new GameObject(global::Seaside.LocalizedText.Get("db4cb90619bc8ecb"));walkBody.layer=2;walkController=walkBody.AddComponent<CharacterController>();walkController.enabled=false;walkController.height=WalkHeight;walkController.radius=.28f;walkController.center=Vector3.up*(WalkHeight/2);walkController.skinWidth=.025f;walkController.stepOffset=.34f;walkController.slopeLimit=50;
+  walkMode=true;EnableWalkMouseEvents();walkInventory=false;walkPaused=false;walkSwimming=false;walkSwimMotion=walkCameraBob=walkCameraBobVelocity=walkCameraRoll=walkCameraRollVelocity=0;walkSlot=0;walkEmptyHand=true;walkHotbar[0]=-1;walkYaw=scope.go.transform.eulerAngles.y;walkRotation=walkYaw;walkPitch=10;walkVertical=0;walkHome=FindWalkSpawn(scope);walkBody.transform.position=walkHome;walkController.enabled=true;cam.fieldOfView=ResortContentLibrary.Current.Scene.settings.walkFieldOfView;cam.nearClipPlane=ResortContentLibrary.Current.Scene.settings.walkNearClip;walkIgnoreInputUntil=Time.unscaledTime+.25f;ResetWalkDeletion();SetWalkCursor();UpdateWalkCamera();message=global::Seaside.LocalizedText.Get("436c4714bd035e5e");return true;
  }
  Vector3 FindWalkSpawn(Placed scope){
   var candidates=new List<Vector3>();float localFloor=.26f;var layers=ActualLayers(scope.data);if(layers.Count>0)localFloor=layers[Mathf.Clamp(activeLevel,0,layers.Count-1)].height;
@@ -35,7 +35,7 @@ public partial class ResortEditor {
  void ExitWalk(){
   if(!walkMode)return;walkMode=false;walkInventory=false;walkPaused=false;StopWalkResources();Cursor.lockState=CursorLockMode.None;Cursor.visible=true;cam.nearClipPlane=ResortContentLibrary.Current.Scene.settings.nearClip;
   if(walkReturn!=null){cam.fieldOfView=walkReturn.fov;room=FindItem(walkReturn.room)?.go;activeLevel=walkReturn.level;interior=walkReturn.interior&&room;floorPreview=walkReturn.preview;selectionDepth=room?walkReturn.depth:SelectionDepth.World;selected=FindItem(walkReturn.selected);selectedFloor=null;selectedWindow=null;selectedBlock=null;target=walkReturn.target;yaw=walkReturn.yaw;pitch=walkReturn.pitch;distance=walkReturn.distance;}
-  cameraReady=false;UpdateCamera();message="已返回编辑模式 · 漫游中的摆放与拆除已保留";
+  cameraReady=false;UpdateCamera();message=global::Seaside.LocalizedText.Get("1a074871c9b93b0b");
  }
  void StopWalkResources(){walkSwimming=false;yachtRespawn=false;yachtHelmDwell=0;yachtHelmArmed=true;WaterPropFloat.SetViewer(null);ResortAutoDoor.SetViewer(null);StopWalkSlide();boardwalkDown=boardwalkUp=false;DisableWalkMouseEvents();if(walkGhost){Destroy(walkGhost);walkGhost=null;}if(walkBody){walkBody.SetActive(false);Destroy(walkBody);walkBody=null;}if(walkGhostMaterial){Destroy(walkGhostMaterial);walkGhostMaterial=null;}ResetWalkDeletion();}
  void UpdateWalkCamera(){
@@ -56,7 +56,7 @@ public partial class ResortEditor {
  }
  void SetWalkInventory(bool open){walkInventory=open;walkPaused=false;walkGuiLook=Vector2.zero;walkRawLook=Vector2.zero;ResetWalkDeletion();walkIgnoreInputUntil=Time.unscaledTime+.2f;SetWalkCursor();if(walkGhost)walkGhost.SetActive(false);}
  void SelectWalkSlot(int slot){boardwalkDown=boardwalkUp=false;walkSlot=(slot+9)%9;walkEmptyHand=walkSlot==0;walkGhostKind=-1;ResetWalkDeletion();}
- void AssignWalkSlot(int kind){if(walkSlot==0){message="第一格固定为空手，请选择 2–9 格";return;}if(!WalkAllowedKind(kind))return;walkHotbar[walkSlot]=kind;walkEmptyHand=false;walkGhostKind=-1;message="已放入快捷栏 "+(walkSlot+1)+"："+ResortGeometry.Names[kind];}
+ void AssignWalkSlot(int kind){if(walkSlot==0){message=global::Seaside.LocalizedText.Get("fcfb546daf49af31");return;}if(!WalkAllowedKind(kind))return;walkHotbar[walkSlot]=kind;walkEmptyHand=false;walkGhostKind=-1;message=global::Seaside.LocalizedText.Get("42f9752202c8419e")+(walkSlot+1)+"："+ResortGeometry.Names[kind];}
  static bool WalkAllowedKind(int kind)=>ItemSystem.WalkAllowed(kind);
  float WalkJumpSpeed(){
   // A small sphere covers the gaps between net strands without catching remote surfaces.
@@ -68,17 +68,17 @@ public partial class ResortEditor {
  void MoveWalk(Vector3 input,bool run,bool rise,bool dive,float dt){
   float localSurface=PoolWater.Surface(walkBody.transform.position,out float poolSurface)?poolSurface:OceanWaves.Height(walkBody.transform.position,Time.time);bool inWater=walkBody.transform.position.y<localSurface-.12f;
   if(inWater){
-   if(!walkSwimming){walkSwimming=true;walkVertical=0;message="正在游泳 · Space 上浮 · Ctrl 下潜";}
+   if(!walkSwimming){walkSwimming=true;walkVertical=0;message=global::Seaside.LocalizedText.Get("7d05d3a9f5e80425");}
    walkSwimMotion=Mathf.MoveTowards(walkSwimMotion,input.magnitude,dt*2.6f);
    float swimTarget=localSurface+(WalkSwimHeight-WalkWaterSurface);float vertical=rise?WalkSwimVerticalSpeed:dive?-WalkSwimVerticalSpeed:Mathf.Clamp((swimTarget-walkBody.transform.position.y)*2.2f,-1.1f,1.1f);
    walkController.Move((input*WalkSwimSpeed+Vector3.up*vertical)*dt);
    return;
   }
   walkSwimMotion=Mathf.MoveTowards(walkSwimMotion,0,dt*4);
-  if(walkSwimming){walkSwimming=false;walkVertical=-2;message="已离开水面";}
+  if(walkSwimming){walkSwimming=false;walkVertical=-2;message=global::Seaside.LocalizedText.Get("095157631532f46d");}
   if(walkController.isGrounded){walkVertical=-2;if(rise)walkVertical=WalkJumpSpeed();}walkVertical-=22*dt;walkController.Move((input*(run?5.5f:3.2f)+Vector3.up*walkVertical)*dt);
  }
- void LoadWalkHotbar(Layout layout){if(layout.hotbar!=null&&layout.hotbar.Count==9){for(int i=0;i<9;i++)if(WalkAllowedKind(layout.hotbar[i]))walkHotbar[i]=layout.hotbar[i];walkSlot=Mathf.Clamp(layout.hotbarSlot,0,8);walkHotbar[0]=-1;walkEmptyHand=walkSlot==0;}}
+ void LoadWalkHotbar(Layout layout){if(walkHotbar==null||walkHotbar.Length!=9)walkHotbar=new int[9];if(layout.hotbar!=null&&layout.hotbar.Count==9){for(int i=0;i<9;i++)if(WalkAllowedKind(layout.hotbar[i]))walkHotbar[i]=layout.hotbar[i];walkSlot=Mathf.Clamp(layout.hotbarSlot,0,8);walkHotbar[0]=-1;walkEmptyHand=walkSlot==0;}}
  void UpdateWalk(){
   var k=Keyboard.current;var m=Mouse.current;if(k==null||m==null)return;
   if(k.escapeKey.wasPressedThisFrame){if(walkInventory)SetWalkInventory(false);else{walkPaused=!walkPaused;ResetWalkDeletion();walkIgnoreInputUntil=Time.unscaledTime+.2f;SetWalkCursor();}}

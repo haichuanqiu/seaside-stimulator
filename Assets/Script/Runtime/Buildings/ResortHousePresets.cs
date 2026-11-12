@@ -24,7 +24,7 @@ public partial class ResortEditor {
    house.data.position+=endpoint-EntranceAnchor(entrance);
    house.go.transform.position=house.data.position;SyncOwnedTransforms();
   }
-  ReconcileSceneHierarchy();var houseNode=PlacedNode(house.data.uid);if(houseNode!=null&&sceneHierarchy.CanMove(houseNode.id,sceneParent)){sceneHierarchy.Move(houseNode.id,sceneParent);houseNode.poseEdited=true;BindHierarchyOwners();}NavigateToPlacedItem(house);browseCatalog=true;category=(int)CatalogSection.Presets;message="已按端点切线方向新建房屋，入口方向和锚点均已对齐";
+  ReconcileSceneHierarchy();var houseNode=PlacedNode(house.data.uid);if(houseNode!=null&&sceneHierarchy.CanMove(houseNode.id,sceneParent)){sceneHierarchy.Move(houseNode.id,sceneParent);houseNode.poseEdited=true;BindHierarchyOwners();}NavigateToPlacedItem(house);browseCatalog=true;category=(int)CatalogSection.Presets;message=global::Seaside.LocalizedText.Get("8c8de1caf36bb104");
  }
 }
 }

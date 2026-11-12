@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Seaside {
 public static class WaterPropAssetTools {
  const string Prefabs="Assets/Prefab/Resort/WaterProps",Materials="Assets/Material/WaterProps",Meshes="Assets/Mesh/WaterProps";
- static readonly string[] Names={"藤编漂浮果盘","椰子饮品浮盘","珊瑚粉泳圈","海盐蓝泳圈","双人充气浮排"};
+ static readonly string[] Names={global::Seaside.LocalizedText.Get("4f8829501ba3353d"),global::Seaside.LocalizedText.Get("5b97e38d6427b43b"),global::Seaside.LocalizedText.Get("1eecfbad53c9cd1e"),global::Seaside.LocalizedText.Get("44ea41047ae2dc06"),global::Seaside.LocalizedText.Get("0a1935eb456cc87c")};
  static Material Mat(string name,string hex){string path=Materials+"/"+name+".mat";var mat=AssetDatabase.LoadAssetAtPath<Material>(path);if(!mat){mat=ResortGeometry.Mat(hex,.45f);AssetDatabase.CreateAsset(mat,path);}return mat;}
  static GameObject Part(Transform root,string name,Vector3 pos,Vector3 scale,Material material,PrimitiveType type=PrimitiveType.Sphere,bool collider=false){
   var go=GameObject.CreatePrimitive(type);go.name=name;go.transform.SetParent(root,false);go.transform.localPosition=pos;go.transform.localScale=scale;go.GetComponent<Renderer>().sharedMaterial=material;
@@ -60,12 +60,12 @@ public static class WaterPropAssetTools {
   try{for(int i=0;i<Names.Length;i++){
    int id=36+i;var go=new GameObject(Names[i]);UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go,scene);Create(go.transform,i);
    var prefab=PrefabUtility.SaveAsPrefabAsset(go,Prefabs+"/"+id+"-"+Names[i]+".prefab");UnityEngine.Object.DestroyImmediate(go);
-   var definition=new ResortPresetDefinition{id=id,sortOrder=id,rootVisualId=id,name=Names[i],symbol=i<2?"果":"浮",section=CatalogSection.Water,features=ItemFeatures.WaterSurface|ItemFeatures.GroundAnchored,walkAllowed=true,replacements=i<2?new[]{36,37}:new[]{38,39,40},item=new ResortEditor.Item{kind=id,area=2,scale=1,planarScale=Vector2.one,position=Vector3.up*WaterPropPlacement.SurfaceY},hierarchyInteraction=""};
+   var definition=new ResortPresetDefinition{id=id,sortOrder=id,rootVisualId=id,name=Names[i],symbol=i<2?global::Seaside.LocalizedText.Get("fb8866222f9da0b0"):global::Seaside.LocalizedText.Get("1baf29b1a0efa56e"),section=CatalogSection.Water,features=ItemFeatures.WaterSurface|ItemFeatures.GroundAnchored,walkAllowed=true,replacements=i<2?new[]{36,37}:new[]{38,39,40},item=new ResortEditor.Item{kind=id,area=2,scale=1,planarScale=Vector2.one,position=Vector3.up*WaterPropPlacement.SurfaceY},hierarchyInteraction=""};
    string path="Assets/Data/Presets/"+id+"-"+Names[i]+".json";File.WriteAllText(path,JsonUtility.ToJson(definition,true));AssetDatabase.ImportAsset(path);
    var reference=new ResortContentReference{definition=AssetDatabase.LoadAssetAtPath<TextAsset>(path),visual=prefab};if(library.presets.Count==id)library.presets.Add(reference);else library.presets[id]=reference;
   }EditorUtility.SetDirty(library);AssetDatabase.SaveAssets();}
   finally{EditorSceneManager.ClosePreviewScene(scene);}
-  EditorApplication.delayCall+=()=>EditorUtility.RequestScriptReload();return new{added=Names,ids=new[]{36,37,38,39,40},category="水上",savedAssets=true};
+  EditorApplication.delayCall+=()=>EditorUtility.RequestScriptReload();return new{added=Names,ids=new[]{36,37,38,39,40},category=global::Seaside.LocalizedText.Get("c7b9abadfe91e3e7"),savedAssets=true};
  }
  public static object Check(){
   int meshes=0;for(int id=36;id<=40;id++){

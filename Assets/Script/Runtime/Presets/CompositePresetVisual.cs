@@ -19,7 +19,7 @@ public static class CompositePresetVisual {
  }
 
  public static GameObject CreateSeaPlatform(){
-  var source=ResortContentLibrary.Current.seaPlatformPrefab;if(!source)throw new InvalidOperationException("内容库缺少海上平台 prefab");var root=UnityEngine.Object.Instantiate(source);root.name="海上平台";return root;
+  var source=ResortContentLibrary.Current.seaPlatformPrefab;if(!source)throw new InvalidOperationException(global::Seaside.LocalizedText.Get("91f7a50cd53c265e"));var root=UnityEngine.Object.Instantiate(source);root.name=global::Seaside.LocalizedText.Get("8861e05218be7e6b");return root;
  }
 
  static void PrepareHouse(GameObject go,ResortEditor.Item item){

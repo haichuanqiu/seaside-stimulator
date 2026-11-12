@@ -21,24 +21,24 @@ public partial class ResortEditor {
   RestoreSceneHierarchy(null);presetStudio.definitionId=id;var definition=ItemSystem.Preset(id);
   if(definition.presetKind!=ResortPresetKind.Item){InstantiateCompositePreset(id,Vector3.zero,0,1);pendingCompositeRoot=null;}
   else Add(id,Vector3.zero,0,1);
-  foreach(var placed in objects)InitializeFloors(placed);ResetIslandView();message="预设工作室 · 已从 JSON 加载 "+definition.name;
+  foreach(var placed in objects)InitializeFloors(placed);ResetIslandView();message=global::Seaside.LocalizedText.Get("e7ac41d657fa006d")+definition.name;
  }
 
  void DrawPresetStudioToolbar(float width){
   if(studioPresetIds.Length==0)return;float x=width-660;
   if(GUI.Button(new Rect(x,24,54,36),"◀",button)){studioPresetIndex=(studioPresetIndex-1+studioPresetIds.Length)%studioPresetIds.Length;}
   int id=studioPresetIds[studioPresetIndex];GUI.Label(new Rect(x+62,27,270,30),$"{id:00} · {ItemSystem.Preset(id).name}",small);
-  if(GUI.Button(new Rect(x+340,24,88,36),"加载 JSON",button))LoadStudioPreset(id);
-  if(GUI.Button(new Rect(x+438,24,100,36),"Save 发布",button))PublishStudioPreset(id);
-  if(GUI.Button(new Rect(x+548,24,88,36),"撤销",button))UndoHierarchy();
+  if(GUI.Button(new Rect(x+340,24,88,36),global::Seaside.LocalizedText.Get("f3fbd430a25a0a2c"),button))LoadStudioPreset(id);
+  if(GUI.Button(new Rect(x+438,24,100,36),global::Seaside.LocalizedText.Get("7738b8a3482acdc3"),button))PublishStudioPreset(id);
+  if(GUI.Button(new Rect(x+548,24,88,36),global::Seaside.LocalizedText.Get("926a50b98ece2667"),button))UndoHierarchy();
  }
 
  void PublishStudioPreset(int id){
   try{
    var layout=JsonUtility.FromJson<Layout>(Snapshot());ReadGroupDocument(layout);
-   if(!PresetStudioWorkspace.Publish(id,layout)){message="发布桥接器未连接，请确认在 Unity Editor 中运行";return;}
-   var definition=ItemSystem.Preset(id);bool composite=definition.presetKind!=ResortPresetKind.Item;message=(composite?"已发布 JSON · ":"已发布 Prefab + JSON · ")+definition.name;
-  }catch(Exception exception){message="发布失败 · "+exception.Message;}
+   if(!PresetStudioWorkspace.Publish(id,layout)){message=global::Seaside.LocalizedText.Get("7427a1e81b2c0ac7");return;}
+   var definition=ItemSystem.Preset(id);bool composite=definition.presetKind!=ResortPresetKind.Item;message=(composite?global::Seaside.LocalizedText.Get("0774a4927f622c11"):global::Seaside.LocalizedText.Get("c3d084da0b5f91c6"))+definition.name;
+  }catch(Exception exception){message=global::Seaside.LocalizedText.Get("2ef6ab3e659c0c34")+exception.Message;}
  }
 }
 }

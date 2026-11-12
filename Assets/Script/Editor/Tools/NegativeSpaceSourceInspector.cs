@@ -5,12 +5,12 @@ namespace Seaside {
 public class NegativeSpaceSourceInspector:Editor {
  public override void OnInspectorGUI(){
   DrawDefaultInspector();var source=(NegativeSpaceSource)target;
-  EditorGUILayout.HelpBox("Trigger Volume 决定开洞范围；Axis 决定唯一贯穿方向。调整 Collider 的 Center、Size、Radius 或子节点变换后，开洞会更新。",MessageType.Info);
+  EditorGUILayout.HelpBox(global::Seaside.LocalizedText.Get("c5ed4576fa6eff6f"),MessageType.Info);
   if(source.triggerVolume){
-   if(!source.triggerVolume.isTrigger)EditorGUILayout.HelpBox("请勾选 Collider 的 Is Trigger，否则该负空间不会生效。",MessageType.Warning);
-   if(!NegativeSpaceColliderShape.Supported(source.triggerVolume))EditorGUILayout.HelpBox("当前支持 Box / Sphere / Capsule。复杂形状可使用 Box 配合 Preserve Profile Outline 保留原轮廓。",MessageType.Warning);
-   if(GUILayout.Button("选中触发体，编辑 Collider")){Selection.activeGameObject=source.triggerVolume.gameObject;EditorGUIUtility.PingObject(source.triggerVolume);}
-  }else if(GUILayout.Button("按现有轮廓生成 Box Trigger")){
+   if(!source.triggerVolume.isTrigger)EditorGUILayout.HelpBox(global::Seaside.LocalizedText.Get("51d4ed4df7085eb1"),MessageType.Warning);
+   if(!NegativeSpaceColliderShape.Supported(source.triggerVolume))EditorGUILayout.HelpBox(global::Seaside.LocalizedText.Get("7674a07a20badf7d"),MessageType.Warning);
+   if(GUILayout.Button(global::Seaside.LocalizedText.Get("bf4efe04e2803302"))){Selection.activeGameObject=source.triggerVolume.gameObject;EditorGUIUtility.PingObject(source.triggerVolume);}
+  }else if(GUILayout.Button(global::Seaside.LocalizedText.Get("4623757611f0778b"))){
    Undo.RecordObject(source,"Create negative space trigger");try{var box=NegativeSpaceColliderShape.AttachBox(source);Undo.RegisterCreatedObjectUndo(box.gameObject,"Create negative space trigger");EditorUtility.SetDirty(source);Selection.activeGameObject=box.gameObject;}catch(System.Exception e){Debug.LogWarning(e.Message,source);}
   }
  }

@@ -61,7 +61,7 @@ public class ResortWall:MonoBehaviour {
   foreach(var o in openings)if(OwnsFrame(o)){var frame=Frame(o.width,o.height,frameMaterial,true,o.panoramic,o.door,exterior,o.glassDoor,o.slidingDoor);frame.transform.SetParent(transform,false);frame.transform.localPosition=new Vector3(Center(o).x,Center(o).y,0);var handle=frame.AddComponent<WindowHandle>();handle.wall=this;handle.opening=o;}
  }
  public static GameObject Frame(float width,float height,Material mat,bool colliders,bool panoramic=false,bool door=false,bool exterior=false,bool glassDoor=false,bool slidingDoor=false){
-  var root=new GameObject(door?"自动开关木门":"通透窗框");float b=.085f;
+  var root=new GameObject(door?global::Seaside.LocalizedText.Get("b22dc052b9beb6d1"):global::Seaside.LocalizedText.Get("163c0da6504dea03"));float b=.085f;
   ResortGeometry.Part(root.transform,"Left jamb",new Vector3(-width/2,0,0),new Vector3(b,height+b,.28f),mat);
   ResortGeometry.Part(root.transform,"Right jamb",new Vector3(width/2,0,0),new Vector3(b,height+b,.28f),mat);
   ResortGeometry.Part(root.transform,"Lintel",new Vector3(0,height/2,0),new Vector3(width,b,.28f),mat);

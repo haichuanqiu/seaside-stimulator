@@ -21,11 +21,11 @@ public partial class ResortEditor {
    walkSlideT=Mathf.Min(1,walkSlideT+walkSlideSpeed*dt/Mathf.Max(.1f,length));
    // Feet follow the flume; eye height remains in world metres, regardless of item scale.
    walkBody.transform.position=tr.TransformPoint(BezierWaterSlide.Point(walkSlide.data.bezierKeys,walkSlideT)+Vector3.up*.27f)+Vector3.up*.12f;
-   walkSlideHint="正在滑行 · 鼠标自由看向";
+   walkSlideHint=global::Seaside.LocalizedText.Get("96e9608f9a2da19b");
    if(walkSlideT>=1){
     var direction=tr.TransformVector(BezierWaterSlide.Tangent(walkSlide.data.bezierKeys,1));direction.y=0;direction.Normalize();
     walkBody.transform.position+=direction*.65f;
-    StopWalkSlide();walkVertical=-2;walkSlideCooldown=Time.time+1.5f;message="已滑到出口";
+    StopWalkSlide();walkVertical=-2;walkSlideCooldown=Time.time+1.5f;message=global::Seaside.LocalizedText.Get("969e90bbf7b5b5e8");
    }
    UpdateWalkCamera();return true;
   }
@@ -38,13 +38,13 @@ public partial class ResortEditor {
    bool atTop=Vector3.Distance(foot,top)<.85f;
    bool atLadder=Vector3.Distance(foot,bottom)<2.2f;
    if(!atTop&&!atLadder)continue;
-   walkSlideHint="F 乘坐水滑梯 · 走到顶部自动滑行";
+   walkSlideHint=global::Seaside.LocalizedText.Get("575034531813bf1f");
    if(!atTop&&!use)continue;
    walkSlide=item;walkSlideT=0;walkSlideSpeed=2;walkController.enabled=false;
    ResetWalkDeletion();selected=null;walkAimItem=null;walkAimName="";
    if(walkGhost)walkGhost.SetActive(false);
    var forward=tr.TransformVector(BezierWaterSlide.Tangent(item.data.bezierKeys,0));walkYaw=Mathf.Atan2(forward.x,forward.z)*Mathf.Rad2Deg;walkPitch=18;
-   message="开始滑行";return TickWalkSlide(dt,false);
+   message=global::Seaside.LocalizedText.Get("2150b80fec0abb23");return TickWalkSlide(dt,false);
   }
   return false;
  }

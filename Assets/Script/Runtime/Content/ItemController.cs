@@ -45,19 +45,19 @@ public static class ItemControllers {
  static Dictionary<string,ItemController> Controllers(GameObject root){
   var result=new Dictionary<string,ItemController>();
   foreach(var controller in root.GetComponentsInChildren<ItemController>(true)){
-   if(result.ContainsKey(controller.ControllerId))throw new InvalidOperationException("物品控制器 ID 重复："+controller.ControllerId);
+   if(result.ContainsKey(controller.ControllerId))throw new InvalidOperationException(global::Seaside.LocalizedText.Get("36a212ce610ffa08")+controller.ControllerId);
    result.Add(controller.ControllerId,controller);
   }
   return result;
  }
  public static void Restore(GameObject root,List<string> records){
   var controllers=Controllers(root);if(records==null)return;var seen=new HashSet<string>();
-  foreach(var raw in records){var record=JsonUtility.FromJson<ItemControllerRecord>(raw);if(record==null||string.IsNullOrEmpty(record.id)||!seen.Add(record.id))throw new InvalidOperationException("物品控制器数据无效或重复");if(controllers.TryGetValue(record.id,out var controller))controller.RestoreData(record.json);}
+  foreach(var raw in records){var record=JsonUtility.FromJson<ItemControllerRecord>(raw);if(record==null||string.IsNullOrEmpty(record.id)||!seen.Add(record.id))throw new InvalidOperationException(global::Seaside.LocalizedText.Get("22acd269b7185264"));if(controllers.TryGetValue(record.id,out var controller))controller.RestoreData(record.json);}
  }
  public static void Capture(GameObject root,List<string> records){
   if(records==null)throw new ArgumentNullException(nameof(records));var controllers=Controllers(root);var seen=new HashSet<string>();
   for(int i=0;i<records.Count;i++){
-   var record=JsonUtility.FromJson<ItemControllerRecord>(records[i]);if(record==null||string.IsNullOrEmpty(record.id)||!seen.Add(record.id))throw new InvalidOperationException("物品控制器数据无效或重复");
+   var record=JsonUtility.FromJson<ItemControllerRecord>(records[i]);if(record==null||string.IsNullOrEmpty(record.id)||!seen.Add(record.id))throw new InvalidOperationException(global::Seaside.LocalizedText.Get("22acd269b7185264"));
    if(controllers.TryGetValue(record.id,out var controller)){record.json=controller.CaptureData();records[i]=JsonUtility.ToJson(record);}
   }
   foreach(var pair in controllers)if(seen.Add(pair.Key))records.Add(JsonUtility.ToJson(new ItemControllerRecord{id=pair.Key,json=pair.Value.CaptureData()}));

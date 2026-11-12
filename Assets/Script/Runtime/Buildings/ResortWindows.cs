@@ -47,14 +47,14 @@ public partial class ResortEditor {
  }
  void RebuildWindows(Placed house){foreach(var wall in house.go.GetComponentsInChildren<ResortWall>(true)){var id=wall.GetComponent<InteriorWallIdentity>();var partition=id?house.data.interiorWalls.Find(w=>w.uid==id.uid):null;if(id&&partition==null)continue;wall.openings=id?partition.openings:house.data.windows;wall.Rebuild();}}
  void ChooseWindow(bool panoramic=false,bool door=false,bool glassDoor=false,bool slidingDoor=false){
-  if(!room||!IsBuilding(CurrentHouse().data)){message="先点击一栋水屋，再选择通透窗户";return;}
+  if(!room||!IsBuilding(CurrentHouse().data)){message=global::Seaside.LocalizedText.Get("60373c6b23af0d9c");return;}
   Cancel();doorWindow=door;panoramicWindow=panoramic;glassDoorWindow=glassDoor;slidingDoorWindow=slidingDoor;var definition=ItemSystem.Get(slidingDoor?45:door?29:panoramic?20:12);windowWidth=definition.OpeningWidth;windowHeight=definition.OpeningHeight;tool=12;selected=null;selectedWindow=null;
   if(!windowPreviewMaterial)windowPreviewMaterial=ResortGeometry.Mat("#57DAB7");
-  RefreshWindowPreview();message="移到墙面预览 · 右键单击开窗 · 边缘自动限位，不跨拐角";
+  RefreshWindowPreview();message=global::Seaside.LocalizedText.Get("831bb6351a2622f6");
  }
  void RefreshWindowPreview(){
   if(preview&&previewDoor==doorWindow&&previewPanoramic==panoramicWindow&&Mathf.Approximately(previewWidth,windowWidth)&&Mathf.Approximately(previewHeight,windowHeight))return;
-  if(preview){preview.SetActive(false);Destroy(preview);}preview=ResortWall.Frame(windowWidth,windowHeight,windowPreviewMaterial,false,panoramicWindow,doorWindow,false,glassDoorWindow,slidingDoorWindow);preview.name="通透窗户（墙面预览）";previewWidth=windowWidth;previewHeight=windowHeight;previewPanoramic=panoramicWindow;previewDoor=doorWindow;
+  if(preview){preview.SetActive(false);Destroy(preview);}preview=ResortWall.Frame(windowWidth,windowHeight,windowPreviewMaterial,false,panoramicWindow,doorWindow,false,glassDoorWindow,slidingDoorWindow);preview.name=global::Seaside.LocalizedText.Get("038a6d1f520e0e24");previewWidth=windowWidth;previewHeight=windowHeight;previewPanoramic=panoramicWindow;previewDoor=doorWindow;
  }
  bool FindWindowPosition(Ray ray,out ResortWall hitWall,out Vector2 center){
   hitWall=null;center=Vector2.zero;if(!room)return false;float nearest=float.PositiveInfinity;
@@ -71,25 +71,25 @@ public partial class ResortEditor {
  void ProcessWindowPointer(Vector2 pos,bool clicked){
   RefreshWindowPreview();bool valid=FindWindowPosition(cam.ScreenPointToRay(pos),out var wall,out var center)&&!OverUI(pos);
   foreach(var r in preview.GetComponentsInChildren<Renderer>())r.enabled=valid;
-  if(!valid){if(clicked)message="无法开窗：请指向墙面空白处，避开已有窗户或减小尺寸";return;}
+  if(!valid){if(clicked)message=global::Seaside.LocalizedText.Get("dde0542640075cfe");return;}
   preview.transform.SetPositionAndRotation(wall.transform.TransformPoint(new Vector3(center.x,center.y,0)),wall.transform.rotation);
   preview.transform.localScale=wall.transform.lossyScale;
-  if(clicked){Remember();var opening=new WindowOpening{door=doorWindow,glassDoor=glassDoorWindow,slidingDoor=slidingDoorWindow,panoramic=panoramicWindow,wall=wall.index,x=center.x,y=center.y,width=windowWidth,height=windowHeight,anchored=room.GetComponentInChildren<ResortBuilding>(true)!=null&&!wall.GetComponent<InteriorWallIdentity>(),anchor=room.transform.InverseTransformPoint(wall.transform.TransformPoint(new Vector3(center.x,center.y,0)))};if(movingWindow){var previous=movingWindow.wall;previous.openings.Remove(movingWindow.opening);if(previous!=wall)previous.RebuildOpeningSegments();}wall.openings.Add(opening);wall.RebuildOpeningSegments();Cancel();holdWallsAfterOpening=true;foreach(var handle in wall.GetComponentsInChildren<WindowHandle>(true))if(handle.opening==opening)selectedWindow=handle;selectionDepth=SelectionDepth.Item;browseCatalog=true;sidebarTab=1;sidebarSelection=SidebarSelectionKey();RefreshCutaway();message="已放置门窗并保持完整墙面 · 可直接从左侧继续新增其他物品";}
+  if(clicked){Remember();var opening=new WindowOpening{door=doorWindow,glassDoor=glassDoorWindow,slidingDoor=slidingDoorWindow,panoramic=panoramicWindow,wall=wall.index,x=center.x,y=center.y,width=windowWidth,height=windowHeight,anchored=room.GetComponentInChildren<ResortBuilding>(true)!=null&&!wall.GetComponent<InteriorWallIdentity>(),anchor=room.transform.InverseTransformPoint(wall.transform.TransformPoint(new Vector3(center.x,center.y,0)))};if(movingWindow){var previous=movingWindow.wall;previous.openings.Remove(movingWindow.opening);if(previous!=wall)previous.RebuildOpeningSegments();}wall.openings.Add(opening);wall.RebuildOpeningSegments();Cancel();holdWallsAfterOpening=true;foreach(var handle in wall.GetComponentsInChildren<WindowHandle>(true))if(handle.opening==opening)selectedWindow=handle;selectionDepth=SelectionDepth.Item;browseCatalog=true;sidebarTab=1;sidebarSelection=SidebarSelectionKey();RefreshCutaway();message=global::Seaside.LocalizedText.Get("cc73a2a84ecc50a8");}
  }
- void DeleteWindow(){if(!selectedWindow)return;Remember();var wall=selectedWindow.wall;wall.openings.Remove(selectedWindow.opening);selectedWindow=null;wall.RebuildOpeningSegments();if(room)SelectStorey(activeLevel);message="窗户已删除，墙面已补回";}
+ void DeleteWindow(){if(!selectedWindow)return;Remember();var wall=selectedWindow.wall;wall.openings.Remove(selectedWindow.opening);selectedWindow=null;wall.RebuildOpeningSegments();if(room)SelectStorey(activeLevel);message=global::Seaside.LocalizedText.Get("0685f5ffb763a07f");}
  void MoveWindow(){if(!selectedWindow)return;var wall=selectedWindow.wall;var opening=selectedWindow.opening;var handle=selectedWindow;if(!room)EnterRoom(wall.transform.parent.gameObject);ChooseWindow(opening.panoramic,opening.door,opening.glassDoor,opening.slidingDoor);movingWindow=handle;windowWidth=opening.width;windowHeight=opening.height;}
  bool DrawWindowUI(float x){
   if(tool!=12&&!selectedWindow)return false;
   if(tool==12){
-   GUI.Label(new Rect(x,240,190,24),"窗宽  "+windowWidth.ToString("F2")+" m",small);
+   GUI.Label(new Rect(x,240,190,24),global::Seaside.LocalizedText.Get("25c523ebdb4745ca")+windowWidth.ToString("F2")+" m",small);
    windowWidth=FineSlider(new Rect(x,272,185,20),windowWidth,.6f,Mathf.Max(movingWindow?movingWindow.opening.width:0,(panoramicWindow||slidingDoorWindow)?10:3.8f));
-   GUI.Label(new Rect(x,305,190,24),"窗高  "+windowHeight.ToString("F2")+" m",small);
+   GUI.Label(new Rect(x,305,190,24),global::Seaside.LocalizedText.Get("0ebcf84b55613681")+windowHeight.ToString("F2")+" m",small);
    windowHeight=FineSlider(new Rect(x,337,185,20),windowHeight,.6f,Mathf.Max(movingWindow?movingWindow.opening.height:0,doorWindow?3.8f:panoramicWindow?3.5f:2.8f));
-   GUI.Label(new Rect(x,378,190,100),"窗框自动贴墙\n边缘自动限位，不跨拐角\n与已有窗户保持间距\n开窗时显示完整墙面",small);
+   GUI.Label(new Rect(x,378,190,100),global::Seaside.LocalizedText.Get("b26952035bd1743d"),small);
   }else{
-   GUI.Label(new Rect(x,245,190,60),"已选中通透窗户\n"+selectedWindow.opening.width.ToString("F2")+" × "+selectedWindow.opening.height.ToString("F2")+" m",small);
-   if(GUI.Button(new Rect(x,325,190,36),"调整位置 / 尺寸",button))MoveWindow();
-   if(GUI.Button(new Rect(x,373,190,36),"删除窗户 / 补回墙面",button))DeleteWindow();
+   GUI.Label(new Rect(x,245,190,60),global::Seaside.LocalizedText.Get("0319f828aac95486")+selectedWindow.opening.width.ToString("F2")+" × "+selectedWindow.opening.height.ToString("F2")+" m",small);
+   if(GUI.Button(new Rect(x,325,190,36),global::Seaside.LocalizedText.Get("5aaeb665f0c2d860"),button))MoveWindow();
+   if(GUI.Button(new Rect(x,373,190,36),global::Seaside.LocalizedText.Get("627996345f91d332"),button))DeleteWindow();
   }
   return true;
  }

@@ -34,8 +34,8 @@ public partial class ResortEditor {
    EnterContainerEditor(owner);if(parent.scope==EditorScope.HouseExterior)SetHouseExteriorEditorView();if(placed!=null&&parent.scope!=EditorScope.HouseExterior){var layers=Layers(owner.data);int level=layers.FindIndex(s=>s.id==placed.data.storey);if(level>=0)SetLevel(level);}
   }
   if(placed!=null)SelectPlacedItemEditor(placed);
-  else if(node.type==SceneNodeKind.Item){hierarchySelection=node.id;hierarchyFocus=node.parent;selectionDepth=SelectionDepth.Item;selected=null;hierarchyLegacy=false;message="已选中 "+node.name+" · 调整整体参数";}
-  else message="已进入 "+node.name;
+  else if(node.type==SceneNodeKind.Item){hierarchySelection=node.id;hierarchyFocus=node.parent;selectionDepth=SelectionDepth.Item;selected=null;hierarchyLegacy=false;message=global::Seaside.LocalizedText.Get("8619493b389d053b")+node.name+global::Seaside.LocalizedText.Get("1d54983c4b61135a");}
+  else message=global::Seaside.LocalizedText.Get("eb21bf740fc53474")+node.name;
 
  }
  bool ShowContainerRootContents(Placed house){var location=CurrentEditorLocation();if(location.scope!=EditorScope.Node)return false;var root=PlacedNode(house.data.uid);if(location.node==root?.id)return true;var parent=ParentEditorLocation(location);return parent?.scope==EditorScope.Node&&parent.node==root?.id;}
@@ -101,17 +101,17 @@ public partial class ResortEditor {
   }path.Reverse();return path;
  }
  string EditorLocationName(EditorLocation location){
-  var node=GraphNode(location.node);if(location.scope==EditorScope.Node)return node?.name??"海岛";
-  var owner=FindItem(node?.placedUid);if(owner==null)return node?.name??"海岛";
+  var node=GraphNode(location.node);if(location.scope==EditorScope.Node)return node?.name??global::Seaside.LocalizedText.Get("e25c462c67f6bc1c");
+  var owner=FindItem(node?.placedUid);if(owner==null)return node?.name??global::Seaside.LocalizedText.Get("e25c462c67f6bc1c");
   switch(location.scope){
-   case EditorScope.Storey:var layers=Layers(owner.data);int index=layers.FindIndex(s=>s.id==location.storey);return index<0?"楼层":LayerName(layers[index],index);
-   case EditorScope.Area:return "楼层";
-   case EditorScope.HouseExterior:return "室外";
-   case EditorScope.Structure:return "结构";
-   case EditorScope.Block:int block=owner.data.blocks.FindIndex(b=>b.uid==location.block);return "房间体块 "+(block+1).ToString("D2");
-   case EditorScope.Surface:return selectedFloor&&selectedFloor.wall?"墙体":"地板 / 屋面";
-   case EditorScope.Window:return "门窗";
-   case EditorScope.Route:return "航线";
+   case EditorScope.Storey:var layers=Layers(owner.data);int index=layers.FindIndex(s=>s.id==location.storey);return index<0?global::Seaside.LocalizedText.Get("ce3b386bd714e8be"):LayerName(layers[index],index);
+   case EditorScope.Area:return global::Seaside.LocalizedText.Get("ce3b386bd714e8be");
+   case EditorScope.HouseExterior:return global::Seaside.LocalizedText.Get("f5d52875bd2ba7a7");
+   case EditorScope.Structure:return global::Seaside.LocalizedText.Get("3b15fa5b2ac08ae5");
+   case EditorScope.Block:int block=owner.data.blocks.FindIndex(b=>b.uid==location.block);return global::Seaside.LocalizedText.Get("08b05505d88faa02")+(block+1).ToString("D2");
+   case EditorScope.Surface:return selectedFloor&&selectedFloor.wall?global::Seaside.LocalizedText.Get("7e65f63dbae2c40d"):global::Seaside.LocalizedText.Get("81b23cc41c8292ab");
+   case EditorScope.Window:return global::Seaside.LocalizedText.Get("81af0fe309e7181a");
+   case EditorScope.Route:return global::Seaside.LocalizedText.Get("486b1df0634d143f");
    default:return node.name;
   }
  }
@@ -152,7 +152,7 @@ public partial class ResortEditor {
   var owner=FindItem(GraphNode(location.node)?.placedUid);if(owner==null||!IsBuilding(owner.data)){NavigateToEditorLocation(location);return;}
   var layers=Layers(owner.data);int current=layers.FindIndex(s=>s.id==location.storey);int next=(Mathf.Max(0,current)+1)%layers.Count;
   NavigateToEditorLocation(new EditorLocation{node=location.node,scope=EditorScope.Storey,storey=layers[next].id});
-  message="已切换到 "+LayerName(layers[next],next)+" · 点击顶部楼层可继续循环切换";
+  message=global::Seaside.LocalizedText.Get("543b8d1935f06493")+LayerName(layers[next],next)+global::Seaside.LocalizedText.Get("eaf4060c35c6b473");
  }
 }
 }

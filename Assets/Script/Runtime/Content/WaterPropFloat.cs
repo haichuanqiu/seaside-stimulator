@@ -26,7 +26,7 @@ public class WaterPropFloat:MonoBehaviour {
   // The root remains the saved placement anchor. Props on tables/decks retain their collisions.
   var hits=Physics.RaycastAll(transform.position+Vector3.up*.2f,Vector3.down,.5f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
   Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
-  foreach(var hit in hits)if(!hit.transform.IsChildOf(transform)&&!hit.transform.GetComponentInParent<PlacementPreview>()&&hit.normal.y>.6f&&Mathf.Abs(hit.point.y-transform.position.y)<.22f){string name=hit.transform.name;var renderer=hit.transform.GetComponent<Renderer>();if(name.IndexOf("water",StringComparison.OrdinalIgnoreCase)>=0||name.Contains("水")||renderer&&renderer.sharedMaterial&&renderer.sharedMaterial.shader.name=="Seaside/Lagoon")return true;return false;}
+  foreach(var hit in hits)if(!hit.transform.IsChildOf(transform)&&!hit.transform.GetComponentInParent<PlacementPreview>()&&hit.normal.y>.6f&&Mathf.Abs(hit.point.y-transform.position.y)<.22f){string name=hit.transform.name;var renderer=hit.transform.GetComponent<Renderer>();if(hit.transform.GetComponentInParent<PoolWater>()||name.IndexOf("water",StringComparison.OrdinalIgnoreCase)>=0||renderer&&renderer.sharedMaterial&&renderer.sharedMaterial.shader.name=="Seaside/Lagoon")return true;return false;}
   return Mathf.Abs(transform.position.y-WaterPropPlacement.SurfaceY)<.22f;
  }
  void RestoreCollision(){if(colliders==null||originalCollision==null)return;for(int i=0;i<colliders.Length;i++)if(colliders[i])colliders[i].enabled=originalCollision[i];}

@@ -1,0 +1,1 @@
+{"name":"CoralBay.Inspiration.Editor","references":["CoralBay.Inspiration","CoralBay.IslandNavigation","CoralBay.WalkIn","Unity.ugui"],"includePlatforms":["Editor"]}

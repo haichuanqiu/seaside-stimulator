@@ -26,8 +26,8 @@ public partial class ResortEditor {
   TryStairFloors(out var house, out int source, out int destination);
   var floors = ActualLayers(house.data);
   var floor = floors[stairStart.HasValue ? destination : source];
-  message = (source + 1) + "F → " + (destination + 1) + "F · 左键选择"
-   + (stairStart.HasValue ? "落点" : "起点") + " · Esc 取消";
+  message = (source + 1) + "F → " + (destination + 1) + global::Seaside.LocalizedText.Get("69cee606204efeae")
+   + (stairStart.HasValue ? global::Seaside.LocalizedText.Get("7079ac58ae56f019") : global::Seaside.LocalizedText.Get("5491701e1c3a8cfd")) + global::Seaside.LocalizedText.Get("de75dc60db98531d");
   var frame = house.go.transform;
   var plane = new Plane(frame.up, frame.TransformPoint(Vector3.up * floor.height));
   var ray = cam.ScreenPointToRay(pointer);
@@ -49,7 +49,7 @@ public partial class ResortEditor {
   var last = stairHover.Value;
   var span = last - first;
   if (Vector3.ProjectOnPlane(span, Vector3.up).sqrMagnitude < .25f) {
-   message = "起点和落点需要至少 0.5 米的水平距离";
+   message = global::Seaside.LocalizedText.Get("13fc7a8efebaa25a");
    return;
   }
   var item = ResortContentLibrary.Current.DefaultItem(tool);
@@ -86,10 +86,10 @@ public partial class ResortEditor {
    DrawBezierScreenLine(d, a, tint);
   }
   if (stairStart.HasValue)
-   DrawBezierDot(stairStart.Value, Color.yellow, 7, (source + 1) + "F 起点");
+   DrawBezierDot(stairStart.Value, Color.yellow, 7, (source + 1) + global::Seaside.LocalizedText.Get("76497238a93621f1"));
   if (!stairHover.HasValue) return;
   var end = stairHover.Value;
-  DrawBezierDot(end, Color.cyan, 7, stairStart.HasValue ? (destination + 1) + "F 落点" : (source + 1) + "F 起点");
+  DrawBezierDot(end, Color.cyan, 7, stairStart.HasValue ? (destination + 1) + global::Seaside.LocalizedText.Get("6a77395c64cc395a") : (source + 1) + global::Seaside.LocalizedText.Get("76497238a93621f1"));
   if (!stairStart.HasValue) return;
   var start = stairStart.Value;
   var span = end - start;

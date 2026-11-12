@@ -8,7 +8,7 @@ public partial class ResortEditor {
  class ChildEntry {public string label;public SceneNode node;public Placed item;public FloorMembership surface;public WindowHandle window;public RoomBlock block;public int area=-1;public bool structure;}
  readonly Dictionary<string,Matrix4x4> houseMatrices=new Dictionary<string,Matrix4x4>();
  readonly Dictionary<string,Quaternion> houseRotations=new Dictionary<string,Quaternion>();
- string HierarchyTitle=>!room&&!hierarchyLegacy&&GraphNode(hierarchySelection)!=null?GraphNode(hierarchySelection).name:StructureScope?AreaName+(selectionDepth==SelectionDepth.Structure?" · 结构":""):selectedWindow?(selectedWindow.opening.slidingDoor?"六扇自动玻璃推拉门":selectedWindow.opening.door?"自动开关木门":selectedWindow.opening.panoramic?"落地排窗":"通透窗户"):preview&&tool>=0?ResortGeometry.Names[tool]:selectionDepth==SelectionDepth.Floor?CurrentLayerName:SelectedExteriorDeck?"海上木平台":selectedFloor?(selectedFloor.wall?"墙体参数":"地板参数"):selectedBlock!=null?BlockName(selectedBlock):selected!=null?(selected.data.generator=="seaPlatform"?"海上平台":selected.data.generatedHouse?(PlacedNode(selected.data.uid)?.name??selected.data.generatedHouseName):ResortGeometry.Names[selected.data.preset==LagoonPalace.Key?17:selected.data.kind]):"设计设置";
+ string HierarchyTitle=>!room&&!hierarchyLegacy&&GraphNode(hierarchySelection)!=null?GraphNode(hierarchySelection).name:StructureScope?AreaName+(selectionDepth==SelectionDepth.Structure?global::Seaside.LocalizedText.Get("a3d7292ea864edfe"):""):selectedWindow?(selectedWindow.opening.slidingDoor?global::Seaside.LocalizedText.Get("8a3f361cb3c94afe"):selectedWindow.opening.door?global::Seaside.LocalizedText.Get("b22dc052b9beb6d1"):selectedWindow.opening.panoramic?global::Seaside.LocalizedText.Get("ec04dae8491e96cd"):global::Seaside.LocalizedText.Get("6d1c96283e0cdb25")):preview&&tool>=0?ResortGeometry.Names[tool]:selectionDepth==SelectionDepth.Floor?CurrentLayerName:SelectedExteriorDeck?global::Seaside.LocalizedText.Get("3971834d17afbf43"):selectedFloor?(selectedFloor.wall?global::Seaside.LocalizedText.Get("fba860afc099fdd6"):global::Seaside.LocalizedText.Get("ddcd11551c7ccbe0")):selectedBlock!=null?BlockName(selectedBlock):selected!=null?(selected.data.generator=="seaPlatform"?global::Seaside.LocalizedText.Get("8861e05218be7e6b"):selected.data.generatedHouse?(PlacedNode(selected.data.uid)?.name??selected.data.generatedHouseName):ResortGeometry.Names[selected.data.preset==LagoonPalace.Key?17:selected.data.kind]):global::Seaside.LocalizedText.Get("ec7f23294cc5036e");
  void DrawHierarchyPath(){DrawCanonicalHierarchyPath();}
  void SyncOwnedTransforms(){
   ReconcileSceneHierarchy();BindHierarchyOwners();
@@ -18,11 +18,11 @@ public partial class ResortEditor {
   }
  }
  void SelectHouseNode(Placed house){NavigateToPlacedItem(house);}
- void EnterContainerEditor(Placed house){if(house==null)return;if(house.data.kind==MarinaKind){EnterMarinaEditor(house);return;}parentRoomBlock=null;EnterRoom(house.go);selected=house;selectionDepth=SelectionDepth.House;childrenScroll=Vector2.zero;browseCatalog=false;message="已选中 "+ContainerName+" · 选择楼层查看其物品";}
+ void EnterContainerEditor(Placed house){if(house==null)return;if(house.data.kind==MarinaKind){EnterMarinaEditor(house);return;}parentRoomBlock=null;EnterRoom(house.go);selected=house;selectionDepth=SelectionDepth.House;childrenScroll=Vector2.zero;browseCatalog=false;message=global::Seaside.LocalizedText.Get("8619493b389d053b")+ContainerName+global::Seaside.LocalizedText.Get("d8e08bea9b9ae10f");}
  void SelectItemNode(Placed item){NavigateToPlacedItem(item);}
- void SelectPlacedItemEditor(Placed item){if(item==null)return;Cancel();selected=item;if(item.data.kind==YachtKind)BindYachtItem(item);selectedFloor=null;selectedBlock=null;selectionDepth=SelectionDepth.Item;browseCatalog=false;catalogScroll=Vector2.zero;var node=SceneEditorSelection(PlacedNode(item.data.uid));hierarchySelection=node?.id;hierarchyFocus=SceneEditorScope(node)?.id??"island";hierarchyLegacy=true;message="已选中 "+ResortGeometry.Names[item.data.kind]+" · 可调整整体参数";}
+ void SelectPlacedItemEditor(Placed item){if(item==null)return;Cancel();selected=item;if(item.data.kind==YachtKind)BindYachtItem(item);selectedFloor=null;selectedBlock=null;selectionDepth=SelectionDepth.Item;browseCatalog=false;catalogScroll=Vector2.zero;var node=SceneEditorSelection(PlacedNode(item.data.uid));hierarchySelection=node?.id;hierarchyFocus=SceneEditorScope(node)?.id??"island";hierarchyLegacy=true;message=global::Seaside.LocalizedText.Get("8619493b389d053b")+ResortGeometry.Names[item.data.kind]+global::Seaside.LocalizedText.Get("9a2157256ba87ac2");}
  void HierarchyBack(){NavigateEditorParent();}
- void UndoHierarchy(){if(history.Count==0)return;var location=CurrentEditorLocation();var parent=ParentEditorLocation(location);Cancel();Restore(history.Pop());NavigateToEditorLocation(GraphNode(location.node)==null&&parent!=null?parent:location);message="已撤销";}
+ void UndoHierarchy(){if(history.Count==0)return;var location=CurrentEditorLocation();var parent=ParentEditorLocation(location);Cancel();Restore(history.Pop());NavigateToEditorLocation(GraphNode(location.node)==null&&parent!=null?parent:location);message=global::Seaside.LocalizedText.Get("fef96e34f77b742b");}
  void PickHierarchy(Vector2 point){
   if(PickBezierKey(point))return;ReconcileSceneHierarchy();
   var hits=Physics.RaycastAll(cam.ScreenPointToRay(point),400,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
@@ -55,9 +55,9 @@ public partial class ResortEditor {
  List<ChildEntry> RawFloorChildren(){
   var result=new List<ChildEntry>();var house=CurrentHouse();if(house==null)return result;int id=Layers(house.data)[Mathf.Clamp(activeLevel,0,Layers(house.data).Count-1)].id;
   foreach(var p in objects)if(p.data.owner==house.data.uid&&p.data.storey==id&&!IsHouseExteriorMember(p,house)&&SceneEditorVisibleItem(p)&&DirectContainerMember(p,house))result.Add(new ChildEntry{item=p,label=ResortGeometry.Names[p.data.kind]});
-  foreach(var tag in house.go.GetComponentsInChildren<FloorMembership>(true))if(tag.storey==id&&!tag.itemMember&&!HouseExteriorSurface(tag)&&!tag.seam&&SurfaceAvailable(house,tag))result.Add(new ChildEntry{surface=tag,label=tag.GetComponent<InteriorWallIdentity>()?"内墙 · "+tag.name:tag.wall?"墙体":"地板 / 屋面"});
-  foreach(var handle in house.go.GetComponentsInChildren<WindowHandle>(true)){var tag=handle.wall.GetComponent<FloorMembership>();if(tag&&tag.storey==id&&SurfaceAvailable(house,tag))result.Add(new ChildEntry{window=handle,label=handle.opening.slidingDoor?"六扇自动玻璃推拉门":handle.opening.door?"自动开关木门":handle.opening.panoramic?"落地排窗":"通透窗户"});}
-  foreach(var b in house.data.blocks)if(b.storey==id)result.Add(new ChildEntry{block=b,label="房间体块"});return result;
+  foreach(var tag in house.go.GetComponentsInChildren<FloorMembership>(true))if(tag.storey==id&&!tag.itemMember&&!HouseExteriorSurface(tag)&&!tag.seam&&SurfaceAvailable(house,tag))result.Add(new ChildEntry{surface=tag,label=tag.GetComponent<InteriorWallIdentity>()?global::Seaside.LocalizedText.Get("c015b7efe16be413")+tag.name:tag.wall?global::Seaside.LocalizedText.Get("7e65f63dbae2c40d"):global::Seaside.LocalizedText.Get("81b23cc41c8292ab")});
+  foreach(var handle in house.go.GetComponentsInChildren<WindowHandle>(true)){var tag=handle.wall.GetComponent<FloorMembership>();if(tag&&tag.storey==id&&SurfaceAvailable(house,tag))result.Add(new ChildEntry{window=handle,label=handle.opening.slidingDoor?global::Seaside.LocalizedText.Get("8a3f361cb3c94afe"):handle.opening.door?global::Seaside.LocalizedText.Get("b22dc052b9beb6d1"):handle.opening.panoramic?global::Seaside.LocalizedText.Get("ec04dae8491e96cd"):global::Seaside.LocalizedText.Get("6d1c96283e0cdb25")});}
+  foreach(var b in house.data.blocks)if(b.storey==id)result.Add(new ChildEntry{block=b,label=global::Seaside.LocalizedText.Get("623df2123b0a946c")});return result;
  }
  bool SurfaceAvailable(Placed house,FloorMembership tag){var surface=tag.GetComponent<BuildingSurface>();if(surface&&surface.retired)return false;var partition=tag.GetComponent<InteriorWallIdentity>();if(partition&&partition.retired)return false;return !house.data.floorOverrides.Exists(value=>value.key==tag.key&&value.removed);}
  void SelectChild(ChildEntry entry){
@@ -71,10 +71,10 @@ public partial class ResortEditor {
  bool DrawHierarchyInspector(float x){
   if(preview||selectedWindow||selectionDepth==SelectionDepth.Item||!room)return false;var house=CurrentHouse();if(house==null)return false;
   hierarchyInspectorScroll=GUI.BeginScrollView(new Rect(x,235,205,Mathf.Max(180,Screen.height/UIScale-300)),hierarchyInspectorScroll,new Rect(0,0,185,475));
-  if(selectionDepth==SelectionDepth.House&&IsBuilding(house.data)){GUI.Label(new Rect(0,0,185,35),"整栋房屋参数",small);if(GUI.Button(new Rect(0,40,185,30),"调整所属",button)){var node=PlacedNode(house.data.uid);if(node!=null){ownershipNodeId=node.id;ownershipScroll=Vector2.zero;}}}
-  else GUI.Label(new Rect(0,0,185,62),selectionDepth==SelectionDepth.House?"整体参数":"当前楼层参数\n移动会带动本层物品",small);
+  if(selectionDepth==SelectionDepth.House&&IsBuilding(house.data)){GUI.Label(new Rect(0,0,185,35),global::Seaside.LocalizedText.Get("25c37fad15c0ef6f"),small);if(GUI.Button(new Rect(0,40,185,30),global::Seaside.LocalizedText.Get("0d5d474e2460fc91"),button)){var node=PlacedNode(house.data.uid);if(node!=null){ownershipNodeId=node.id;ownershipScroll=Vector2.zero;}}}
+  else GUI.Label(new Rect(0,0,185,62),selectionDepth==SelectionDepth.House?global::Seaside.LocalizedText.Get("49c4f7ed834a6ddd"):global::Seaside.LocalizedText.Get("4c2656e6d51ec61d"),small);
   DrawGroupPositionSliders(house,0,78);DrawHierarchyRepositionButton(new Rect(0,325,185,34));
-  GUI.Label(new Rect(0,382,185,65),"重新拖动：跟随鼠标，右键放下\n编辑位置：拖中心点移动、角点缩放",small);
+  GUI.Label(new Rect(0,382,185,65),global::Seaside.LocalizedText.Get("0ef773505ad4d6ec"),small);
   GUI.EndScrollView();return true;
  }
 }

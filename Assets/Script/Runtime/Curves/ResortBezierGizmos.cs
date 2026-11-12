@@ -76,12 +76,12 @@ public partial class ResortEditor {
   }
   if(bezierKey>=0&&bezierKey<keys.Count){
    var key=keys[bezierKey];var center=p.go.transform.TransformPoint(key.position+Vector3.up*.3f);
-   for(int h=1;h<=2;h++){var handle=p.go.transform.TransformPoint(BezierHandleLocal(key,h)+Vector3.up*.3f);DrawBezierScreenLine(center,handle,new Color(1,.75f,.3f));DrawBezierDot(handle,bezierHandle==h?Color.white:new Color(1,.75f,.3f),bezierHandle==h?6:4,h==1?"入柄":"出柄");}
+   for(int h=1;h<=2;h++){var handle=p.go.transform.TransformPoint(BezierHandleLocal(key,h)+Vector3.up*.3f);DrawBezierScreenLine(center,handle,new Color(1,.75f,.3f));DrawBezierDot(handle,bezierHandle==h?Color.white:new Color(1,.75f,.3f),bezierHandle==h?6:4,h==1?global::Seaside.LocalizedText.Get("cbae0a62c27c1708"):global::Seaside.LocalizedText.Get("f64ec5277e7999fc"));}
    DrawBezierScreenLine(center,center+Vector3.right*.8f,new Color(1,.25f,.2f));DrawBezierScreenLine(center,center+Vector3.forward*.8f,new Color(.2f,.45f,1));
   }
   for(int i=0;i<keys.Count;i++)DrawBezierDot(p.go.transform.TransformPoint(keys[i].position+Vector3.up*.3f),keys[i].binding!=null&&keys[i].binding.active?NearestAnchorColor:i==bezierKey?new Color(1,.75f,.15f):new Color(.15f,.85f,1),i==bezierKey?8:6,"K"+(i+1),KeyAnchorId(p,i));
   DrawBezierBranchAnchors(p);
-  int houseNumber=0;foreach(var house in objects)if(house.data.kind==31)DrawBezierDot(EntranceAnchor(house),new Color(.4f,1,.65f),4,"入口 "+(++houseNumber),EntranceAnchorId(house));
+  int houseNumber=0;foreach(var house in objects)if(house.data.kind==31)DrawBezierDot(EntranceAnchor(house),new Color(.4f,1,.65f),4,global::Seaside.LocalizedText.Get("645965b93f976fdd")+(++houseNumber),EntranceAnchorId(house));
  }
  bool SelectOtherBezierGizmo(Vector2 mouse){
   Placed candidate=null;int index=-1;float nearest=12*UIScale;

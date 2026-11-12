@@ -20,7 +20,7 @@ public partial class ResortEditor {
   Remember();var change=house.data.floorOverrides.Find(value=>value.key==selectedFloor.key);
   if(change==null){change=new FloorOverride{key=selectedFloor.key,storey=selectedFloor.storey};house.data.floorOverrides.Add(change);}change.removed=true;
   var surface=selectedFloor.GetComponent<BuildingSurface>();if(surface){surface.removed=true;if(surface.wall)surface.wall.ShowFootprint(false);}
-  selectedFloor.gameObject.SetActive(false);selectedFloor=null;var building=HouseBuilding(house);if(building)building.RemoveUnhostedOpenings();RefreshFloorVisuals();message="已删除选中墙体 · Ctrl+Z 可撤销";return true;
+  selectedFloor.gameObject.SetActive(false);selectedFloor=null;var building=HouseBuilding(house);if(building)building.RemoveUnhostedOpenings();RefreshFloorVisuals();message=global::Seaside.LocalizedText.Get("3bccca63baf78604");return true;
  }
 }
 }

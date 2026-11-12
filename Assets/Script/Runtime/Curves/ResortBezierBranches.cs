@@ -55,7 +55,7 @@ public partial class ResortEditor {
   var data=new Item{kind=4,bezierKeys=keys,pathWidth=parent.data.pathWidth,branchParent=parent.data.uid,branchSegment=chosen.segment,branchT=chosen.t,branchSide=chosen.side};
   Add(4,root,Mathf.Atan2(chosen.direction.x,chosen.direction.z)*Mathf.Rad2Deg,size,null,null,data);
   var child=FindItem(data.uid);FinishPlacement(child);bezierSelection=data.uid;bezierKey=1;bezierHandle=0;browseCatalog=true;
-  message="已创建外侧分叉 · 拖动末端圆点调整方向和长度 · 拖动接头可解除连接";return true;
+  message=global::Seaside.LocalizedText.Get("1b4bed6f3b391852");return true;
  }
  void RefreshBezierBranches(){var visited=new HashSet<string>();foreach(var p in objects)if(p.data.kind==4)RefreshBezierBranch(p,visited);}
  void RefreshBezierBranch(Placed child,HashSet<string> visited){

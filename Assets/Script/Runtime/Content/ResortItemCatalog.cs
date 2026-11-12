@@ -21,7 +21,7 @@ public static class ResortItemCatalog {
  public static bool Has(int id,ItemFeatures feature)=>Get(id)?.Has(feature)==true;
  public static bool WalkAllowed(int id)=>id>=0&&id<Count&&ResortContentLibrary.Current.Get(id).walkAllowed;
  public static int[] Replacements(int id)=>id>=0&&id<Count?replacements[id]:Array.Empty<int>();
- public static string Symbol(int id)=>id<0?"空":Get(id)?.Symbol??"建";
+ public static string Symbol(int id)=>id<0?global::Seaside.LocalizedText.Get("2f8267a89ad55e6b"):Get(id)?.Symbol??global::Seaside.LocalizedText.Get("bbfd39f3cc657767");
  static string[] BuildNames(){var result=new string[definitions.Length];foreach(var item in definitions)result[item.Id]=item.Name;return result;}
  static int[][] BuildSections(bool walk){
   var lists=new List<int>[SectionNames.Length];for(int i=0;i<lists.Length;i++)lists[i]=new List<int>();

@@ -1,0 +1,6 @@
+{
+  "name": "CoralBay.IslandNavigation",
+  "rootNamespace": "CoralBay.IslandNavigation",
+  "references": ["Unity.ugui", "Unity.InputSystem", "CoralBay.WalkIn", "CoralBay.Building", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+  "autoReferenced": true
+}

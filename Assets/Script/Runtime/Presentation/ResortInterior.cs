@@ -17,7 +17,7 @@ public partial class ResortEditor {
   var building=house.GetComponentInChildren<ResortBuilding>(true);distance=(building?Mathf.Max(15,building.LocalBounds.size.magnitude*1.5f):15)*house.transform.localScale.x;
   var container=CurrentHouse();if(container!=null&&container.data.kind==BoardwalkGroupKind){var bounds=ContainerBounds(container);target=bounds.center;distance=Mathf.Max(20,bounds.size.magnitude*1.5f);}
   height=FurnitureHeight;BindSpecialEditorContext(CurrentHouse());
-  message="室内编辑：选择家具放到地板上 · 右键环绕 · Esc 或右下角返回";
+  message=global::Seaside.LocalizedText.Get("25290a9ea1cbb44f");
   RefreshCutaway();RefreshFloorVisuals();
  }
  void ExitRoom(){LeaveSpecialEditor();}
@@ -29,7 +29,7 @@ public partial class ResortEditor {
   Cancel();selectionDepth=SelectionDepth.World;browseCatalog=false;room=null;floorPreview=false;activeLevel=0;interior=false;selected=null;category=(int)CatalogSection.Structure;height=outsideHeight;
   ResetIslandView();
   foreach(var o in objects)if(o.go)ApplyCutaway(o.go);
-  message="全岛编辑：点击水屋进入室内";
+  message=global::Seaside.LocalizedText.Get("2376ad761b7e6aa3");
  }
  void AnimateCamera(){
   var desired=target+Quaternion.Euler(pitch,yaw,0)*new Vector3(0,0,-distance);

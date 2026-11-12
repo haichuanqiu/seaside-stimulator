@@ -12,10 +12,10 @@ public partial class ResortEditor {
  }
  void Add(int id,Vector3 position,float rotation,float scale,List<WindowOpening> openings=null,List<RoomBlock> blocks=null,Item saved=null){
   if(id==ResortContentLibrary.PlayerAssemblyId&&saved?.assembly!=null){InstantiateCompositePreset(id,position,rotation,scale,AssemblyProtocol.ToSceneLayout(saved.assembly));return;}
-  var preset=ResortContentLibrary.Current.Get(id);if(saved==null&&preset.presetKind!=ResortPresetKind.Item){if(!HasGroupContent(preset.group))throw new InvalidOperationException("组合预设尚未配置内容："+preset.name);InstantiateCompositePreset(id,position,rotation,scale);return;}if(IsHousePreset(id))id=preset.item.kind;
+  var preset=ResortContentLibrary.Current.Get(id);if(saved==null&&preset.presetKind!=ResortPresetKind.Item){if(!HasGroupContent(preset.group))throw new InvalidOperationException(global::Seaside.LocalizedText.Get("2dc67e26e95aa82d")+preset.name);InstantiateCompositePreset(id,position,rotation,scale);return;}if(IsHousePreset(id))id=preset.item.kind;
   if(saved==null){saved=ResortContentLibrary.Current.DefaultItem(id);if(openings!=null)saved.windows=openings;if(blocks!=null)saved.blocks=blocks;}
   var data=saved??new Item{kind=id,windows=openings??new List<WindowOpening>(),blocks=blocks??new List<RoomBlock>()};
-  if(id==ResortContentLibrary.PlayerAssemblyId&&data.generator!="primitive")throw new InvalidOperationException("素体物品缺少类型");
+  if(id==ResortContentLibrary.PlayerAssemblyId&&data.generator!="primitive")throw new InvalidOperationException(global::Seaside.LocalizedText.Get("4242a7b5ef2f9713"));
   data.kind=id;ItemCurveController.RestoreBeforeCreate(data);if(id==2)EnsureSlideCurve(data);
   var root=CreatePlacedGeometry(id,data);PrepareItemControllers(root,data);
   root.transform.SetPositionAndRotation(position,Quaternion.Euler(0,rotation,0));
@@ -43,7 +43,7 @@ public partial class ResortEditor {
  internal static GameObject CreatePlacedGeometry(int id,Item saved){
   if(saved!=null&&(id==2||id==4))ItemCurveController.RestoreBeforeCreate(saved);
   if(ParametricItemFactory.TryCreate(saved,out var generated))return generated;
-  if(IsBuilding(saved)&&saved.generatedHouse)return new GameObject(saved.generatedHouseName??"房屋");
+  if(IsBuilding(saved)&&saved.generatedHouse)return new GameObject(saved.generatedHouseName??global::Seaside.LocalizedText.Get("f0129ab31fcffec4"));
   if(IsBuilding(saved)){var library=ResortContentLibrary.Current;int visualId=string.IsNullOrEmpty(saved.preset)?saved.kind:library.Get(library.PresetFor(saved)).rootVisualId;return library.CreateVisual(visualId);}
   if(saved!=null&&!string.IsNullOrEmpty(saved.preset)){var library=ResortContentLibrary.Current;return library.CreateVisual(library.PresetFor(saved));}
   return ResortGeometry.Create(id);

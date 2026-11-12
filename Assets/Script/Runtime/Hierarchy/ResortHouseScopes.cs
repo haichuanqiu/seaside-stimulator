@@ -10,7 +10,7 @@ public partial class ResortEditor {
  }
  SceneNode HouseScopeNode(Placed house,bool exterior,int storey=0){
   string id="house-scope:"+house.data.uid+":"+(exterior?"exterior":storey.ToString());var node=GraphNode(id);
-  if(node==null)node=NewNode(SceneNodeKind.Layer,PlacedNode(house.data.uid).id,exterior?"室外":storey==RoofStoreyId?"屋顶层":storey+" 层",id);
+  if(node==null)node=NewNode(SceneNodeKind.Layer,PlacedNode(house.data.uid).id,exterior?global::Seaside.LocalizedText.Get("f5d52875bd2ba7a7"):storey==RoofStoreyId?global::Seaside.LocalizedText.Get("d082a2efe25e8eac"):storey+global::Seaside.LocalizedText.Get("396b6c05fce66524"),id);
   node.houseOwner=house.data.uid;node.houseScope=exterior?"exterior":"storey";node.houseStorey=storey;return node;
  }
  void ReconcileHouseScopes(){

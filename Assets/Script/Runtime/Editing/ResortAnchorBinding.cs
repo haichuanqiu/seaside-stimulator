@@ -45,20 +45,20 @@ public partial class ResortEditor {
   BindKeyToAnchor(path,key,pending.x,true);
  }
  void BindKeyToAnchor(Placed path,BezierKey key,BezierAnchorBinding reference,bool fullAlignment){
-  if(BindingWouldCycle(path,reference)){message="这两个锚点会形成循环连接，请选择其他目标";pendingKeyAnchors.Remove(key);return;}
+  if(BindingWouldCycle(path,reference)){message=global::Seaside.LocalizedText.Get("2d35229e07ff828f");pendingKeyAnchors.Remove(key);return;}
   if(!ResolveAnchor(reference,out var surface)){pendingKeyAnchors.Remove(key);return;}
   BeginParameterChange();var world=path.go.transform.TransformPoint(key.position);var target=surface-path.go.transform.TransformVector(Vector3.up*.27f);
   var binding=reference.Copy();binding.active=true;binding.heightOffset=fullAlignment?0:world.y-target.y;key.binding=binding;
   PrepareBezierAnchorGrowth(path,path.data.bezierKeys.IndexOf(key));
   world.x=target.x;world.z=target.z;if(fullAlignment)world.y=target.y;key.position=path.go.transform.InverseTransformPoint(world);
   int index=path.data.bezierKeys.IndexOf(key);if(index==0)path.data.branchParent=null;if(index==path.data.bezierKeys.Count-1)path.data.branchEndEntrance=null;
-  RebuildBezier(path);message="已锁定锚点："+binding.label+" · 目标移动时节点跟随";
+  RebuildBezier(path);message=global::Seaside.LocalizedText.Get("30947a8431da1973")+binding.label+global::Seaside.LocalizedText.Get("d580f21f6b86a3d1");
  }
  float DrawFollowAnchorButton(Placed path,BezierKey key,float y){
   if(!pendingKeyAnchors.TryGetValue(key,out var pending)||pending.follow==null||key.binding!=null&&key.binding.active&&key.binding.Identity==pending.follow.Identity)return 0;
   var old=GUI.backgroundColor;GUI.backgroundColor=NearestAnchorColor;
   var style=new GUIStyle(button){fontSize=13,wordWrap=true,normal={textColor=Color.white},fixedHeight=0};
-  if(GUI.Button(new Rect(0,y,185,42),"一键锁定此锚点\n"+pending.follow.label,style))BindKeyToAnchor(path,key,pending.follow,true);
+  if(GUI.Button(new Rect(0,y,185,42),global::Seaside.LocalizedText.Get("c91df0c7b2745251")+pending.follow.label,style))BindKeyToAnchor(path,key,pending.follow,true);
   GUI.backgroundColor=old;return 52;
  }
  void RefreshBezierAnchorBindings(){UpgradeLegacyBranchBindings();var completed=new HashSet<string>();var visiting=new HashSet<string>();foreach(var path in objects)if(IsBezierKind(path.data.kind))RefreshBoundCurve(path,completed,visiting);}
@@ -79,7 +79,7 @@ public partial class ResortEditor {
   var previous=GUI.color;GUI.color=NearestAnchorColor;
   GUI.DrawTexture(new Rect(3,y+11,12,10),Texture2D.whiteTexture);
   GUI.DrawTexture(new Rect(5,y+5,2,7),Texture2D.whiteTexture);GUI.DrawTexture(new Rect(11,y+5,2,7),Texture2D.whiteTexture);GUI.DrawTexture(new Rect(5,y+4,8,2),Texture2D.whiteTexture);
-  GUI.color=previous;GUI.Label(new Rect(22,y,163,39),"已黏附："+key.binding.label,new GUIStyle(small){normal={textColor=NearestAnchorColor},wordWrap=true});
+  GUI.color=previous;GUI.Label(new Rect(22,y,163,39),global::Seaside.LocalizedText.Get("909e845ac11b250b")+key.binding.label,new GUIStyle(small){normal={textColor=NearestAnchorColor},wordWrap=true});
  }
 }
 }

@@ -6,10 +6,10 @@ public partial class ResortEditor {
  public static bool IsBuilding(Item item)=>item!=null&&item.buildingGroup;
  static bool IsContainer(int kind)=>IsBuilding(kind)||kind==BoardwalkGroupKind||kind==MarinaKind;
  static bool IsContainer(Item item)=>item!=null&&(item.buildingGroup||item.kind==BoardwalkGroupKind||item.kind==MarinaKind);
- string ContainerName=>CurrentHouse()!=null&&CurrentHouse().data.kind==MarinaKind?"游艇码头":CurrentHouse()!=null&&CurrentHouse().data.kind==BoardwalkGroupKind?"海上木栈道":"房屋";
+ string ContainerName=>CurrentHouse()!=null&&CurrentHouse().data.kind==MarinaKind?global::Seaside.LocalizedText.Get("938aa7a45f1359ce"):CurrentHouse()!=null&&CurrentHouse().data.kind==BoardwalkGroupKind?global::Seaside.LocalizedText.Get("c27ff21507683ab6"):global::Seaside.LocalizedText.Get("f0129ab31fcffec4");
  Placed BoardwalkGroup(float height){
   foreach(var p in objects)if(p.data.kind==BoardwalkGroupKind)return p;
-  var data=new Item{uid="sea-boardwalks",kind=BoardwalkGroupKind,position=new Vector3(0,height,0),scale=1,baseStorey=1};data.storeys.Add(new Storey{id=1,height=.27f});var root=new GameObject("海上木栈道");root.transform.position=data.position;var group=new Placed{data=data,go=root};objects.Insert(0,group);return group;
+  var data=new Item{uid="sea-boardwalks",kind=BoardwalkGroupKind,position=new Vector3(0,height,0),scale=1,baseStorey=1};data.storeys.Add(new Storey{id=1,height=.27f});var root=new GameObject(global::Seaside.LocalizedText.Get("c27ff21507683ab6"));root.transform.position=data.position;var group=new Placed{data=data,go=root};objects.Insert(0,group);return group;
  }
  void InitializeBoardwalk(Placed p){
   var group=BoardwalkGroup(p.data.position.y);p.data.owner=group.data.uid;p.data.storey=1;

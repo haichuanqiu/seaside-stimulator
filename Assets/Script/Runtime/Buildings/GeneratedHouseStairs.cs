@@ -2,7 +2,7 @@ using UnityEngine;
 namespace Seaside {
 public static class GeneratedHouseStairs {
  public static GameObject Create(Vector3 dimensions){
-  float width=dimensions.x,rise=dimensions.y,run=dimensions.z;var root=new GameObject("AI 直跑楼梯");var material=ResortContentLibrary.Current.Visual(19).GetComponentInChildren<Renderer>(true).sharedMaterial;
+  float width=dimensions.x,rise=dimensions.y,run=dimensions.z;var root=new GameObject(global::Seaside.LocalizedText.Get("d7b31c1d89e74b8f"));var material=ResortContentLibrary.Current.Visual(19).GetComponentInChildren<Renderer>(true).sharedMaterial;
   int steps=Mathf.CeilToInt(rise/.16f);float depth=run/steps;
   for(int i=0;i<steps;i++){float top=rise*(i+1)/steps;ResortGeometry.Part(root.transform,"Step "+(i+1),new Vector3(0,top/2,(i+.5f)*depth),new Vector3(width,top,depth+.002f),material);}
   // Only cut the upper slab. Excluding this root prevents cutting our own treads.

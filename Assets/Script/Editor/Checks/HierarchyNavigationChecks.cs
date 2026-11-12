@@ -29,7 +29,7 @@ public static class HierarchyNavigationChecks {
     if(parent!=null){call("HierarchyBack",null);require(key(call("CurrentEditorLocation",null))==key(parent),"Back did not follow breadcrumb parent: "+node.name);}
     entries++;
    }
-   call("NavigateToSceneNode",new object[]{"island"});var regionNode=(SceneNode)call("CreateGraphNode",new object[]{SceneNodeKind.Region,"导航检查区"});var folder=(SceneNode)call("CreateGraphNode",new object[]{SceneNodeKind.Layer,"导航检查层级"});
+   call("NavigateToSceneNode",new object[]{"island"});var regionNode=(SceneNode)call("CreateGraphNode",new object[]{SceneNodeKind.Region,global::Seaside.LocalizedText.Get("10ab1d3bc744777f")});var folder=(SceneNode)call("CreateGraphNode",new object[]{SceneNodeKind.Layer,global::Seaside.LocalizedText.Get("08915200f1ec9cd1")});
    var subject=nodes.First(n=>n.interaction=="boardwalkGroup");call("NavigateToSceneNode",new object[]{subject.id});
    call("ReparentGraphNode",new object[]{subject.id,folder.id});var updated=path();require(updated.Any(p=>p.StartsWith(regionNode.id+"/"))&&updated.Any(p=>p.StartsWith(folder.id+"/")),"Live reparent did not update navigation ancestry");
    call("HierarchyBack",null);require((string)field(call("CurrentEditorLocation",null),"node")==folder.id,"Reparented object returned to old entry context");

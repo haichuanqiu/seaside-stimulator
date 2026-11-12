@@ -4,7 +4,7 @@ namespace Seaside {
 public partial class ResortEditor {
  bool outdoorArea;
  bool StructureScope=>!HouseExteriorScopeActive&&(selectionDepth==SelectionDepth.Structure||selectionDepth==SelectionDepth.Area);
- string AreaName=>HouseExteriorScopeActive?"室外":"本层";
+ string AreaName=>HouseExteriorScopeActive?global::Seaside.LocalizedText.Get("f5d52875bd2ba7a7"):global::Seaside.LocalizedText.Get("0246daeaec4ade49");
  int StructureLayer(Placed house)=>Layers(house.data)[Mathf.Clamp(activeLevel,0,Layers(house.data).Count-1)].id;
  static Vector3 ItemScale(Item data){var planar=data.planarScale;if(planar.x<=0||planar.y<=0)planar=Vector2.one;return new Vector3(planar.x,data.heightScale>0?data.heightScale:1,planar.y)*data.scale;}
  StoreyStructure StructureState(Placed house,int layer,bool outdoor){
@@ -35,11 +35,11 @@ public partial class ResortEditor {
  List<ChildEntry> AreaChildren(SelectionDepth depth,bool exteriorArea){
   var all=RawFloorChildren();var result=new List<ChildEntry>();var house=CurrentHouse();if(house==null)return result;bool structure=depth==SelectionDepth.Structure;
   if(structure){int layer=StructureLayer(house);foreach(var block in house.data.blocks)if(block.storey==layer)result.Add(new ChildEntry{block=block,label=BlockName(block)});}
-  else result.Add(new ChildEntry{label="结构 · 墙体 / 地板",area=0,structure=true});
+  else result.Add(new ChildEntry{label=global::Seaside.LocalizedText.Get("3042074a36877bed"),area=0,structure=true});
   foreach(var child in all){bool hard=child.surface||child.block!=null||child.item!=null&&StructuralItem(child.item);if(hard!=structure||child.block!=null)continue;
    if(structure&&child.surface&&house.data.blocks.Exists(b=>b.storey==child.surface.storey&&BlockOwnsSurface(b,child.surface)))continue;
    if(structure&&child.item!=null){var point=house.go.transform.InverseTransformPoint(child.item.go.transform.position);if(house.data.blocks.Exists(b=>b.storey==child.item.data.storey&&b.ContainsFootprint(point)))continue;}
-   if(child.surface&&child.surface.exterior)child.label="海上地板";result.Add(child);
+   if(child.surface&&child.surface.exterior)child.label=global::Seaside.LocalizedText.Get("566e4360391c6b50");result.Add(child);
   }return result;
  }
  List<Renderer> StructureRenderers(){
@@ -99,9 +99,9 @@ public partial class ResortEditor {
  }
  void DrawStructureControls(Placed house,float x,float y,bool onlyDeck=false){
   int layer=onlyDeck&&selectedFloor?selectedFloor.storey:StructureLayer(house);var state=StructureState(house,layer,outdoorArea);var position=StructurePosition(house,layer);var next=position;
-  for(int row=0;row<3;row++){int a=row==0?0:row==1?2:1;GUI.Label(new Rect(x,y+row*80,185,24),(a==0?"横向 X":a==2?"纵向 Z":"高度 Y")+"  "+position[a].ToString("F3")+" m",small);next[a]=FineSlider(new Rect(x,y+row*80+29,185,20),position[a],-100,250,false,PositionAnchors(a),"structure:"+house.data.uid+":"+layer+":"+outdoorArea+":"+a);}
-  GUI.Label(new Rect(x,y+240,185,24),"横向缩放 X  "+state.scaleX.ToString("F2"),small);float sx=FineSlider(new Rect(x,y+269,185,20),state.scaleX,.2f,5,false,null,"structureScaleX:"+outdoorArea);
-  GUI.Label(new Rect(x,y+320,185,24),"纵向缩放 Y（地图纵向） "+state.scaleZ.ToString("F2"),small);float sz=FineSlider(new Rect(x,y+349,185,20),state.scaleZ,.2f,5,false,null,"structureScaleZ:"+outdoorArea);
+  for(int row=0;row<3;row++){int a=row==0?0:row==1?2:1;GUI.Label(new Rect(x,y+row*80,185,24),(a==0?global::Seaside.LocalizedText.Get("dc8f8a64ca4dbcf1"):a==2?global::Seaside.LocalizedText.Get("c85ed09e33b301df"):global::Seaside.LocalizedText.Get("3eec2b5797f3e0ed"))+"  "+position[a].ToString("F3")+" m",small);next[a]=FineSlider(new Rect(x,y+row*80+29,185,20),position[a],-100,250,false,PositionAnchors(a),"structure:"+house.data.uid+":"+layer+":"+outdoorArea+":"+a);}
+  GUI.Label(new Rect(x,y+240,185,24),global::Seaside.LocalizedText.Get("d3eb65f8fac8ae84")+state.scaleX.ToString("F2"),small);float sx=FineSlider(new Rect(x,y+269,185,20),state.scaleX,.2f,5,false,null,"structureScaleX:"+outdoorArea);
+  GUI.Label(new Rect(x,y+320,185,24),global::Seaside.LocalizedText.Get("a1f1f27824d180a2")+state.scaleZ.ToString("F2"),small);float sz=FineSlider(new Rect(x,y+349,185,20),state.scaleZ,.2f,5,false,null,"structureScaleZ:"+outdoorArea);
   if((next-position).sqrMagnitude>.0000001f||Mathf.Abs(sx-state.scaleX)>.00001f||Mathf.Abs(sz-state.scaleZ)>.00001f){BeginParameterChange();if(onlyDeck)TransformExteriorDeck(house,next-position,new Vector2(sx/state.scaleX,sz/state.scaleZ));else TransformStructure(house,layer,next-position,new Vector2(sx/state.scaleX,sz/state.scaleZ));}
  }
  bool DrawStructureInspector(float x){
@@ -112,24 +112,24 @@ public partial class ResortEditor {
   if(leaf)return DrawPlanarFloorInspector(x,selected);
   if(deck)outdoorArea=true;
   hierarchyInspectorScroll=GUI.BeginScrollView(new Rect(x,235,205,Mathf.Max(180,Screen.height/UIScale-300)),hierarchyInspectorScroll,new Rect(0,0,185,690));
-  GUI.Label(new Rect(0,0,185,34),"当前选择的结构参数",small);
-  GUI.Label(new Rect(0,44,185,64),(deck?"室外 · 海上木平台\n只调整木平台，不移动房间和家具":AreaName+" · 结构\n移动带动本区域本层物品\n缩放仅改变结构，物品位置不变"),small);DrawStructureControls(house,0,116,deck);
+  GUI.Label(new Rect(0,0,185,34),global::Seaside.LocalizedText.Get("728239c2b11f64cd"),small);
+  GUI.Label(new Rect(0,44,185,64),(deck?global::Seaside.LocalizedText.Get("879368ebf9678ed9"):AreaName+global::Seaside.LocalizedText.Get("9f46a0ae43f5883a")),small);DrawStructureControls(house,0,116,deck);
   DrawHierarchyRepositionButton(new Rect(0,510,185,32));
-  GUI.Label(new Rect(0,556,185,65),"结构和物品统一在左侧“场景”选择\n窗户与家具并列，不归入结构",small);
+  GUI.Label(new Rect(0,556,185,65),global::Seaside.LocalizedText.Get("47a8409ca6b1ac6b"),small);
   GUI.EndScrollView();return true;
  }
  bool DrawPlanarFloorInspector(float x,Placed item){
   selectedInspectorScroll=GUI.BeginScrollView(new Rect(x,235,205,Mathf.Max(180,Screen.height/UIScale-300)),selectedInspectorScroll,new Rect(0,0,185,700));
-  GUI.Label(new Rect(0,0,185,45),(item.data.generator=="seaPlatform"?"海上平台":"独立地板")+" · 横纵缩放\n不会改变家具的位置和大小",small);
-  var pos=item.data.position;var next=pos;for(int row=0;row<3;row++){int a=row==0?0:row==1?2:1;GUI.Label(new Rect(0,55+row*80,185,24),(a==0?"横向 X":a==2?"纵向 Z":"高度 Y")+"  "+pos[a].ToString("F3")+" m",small);next[a]=FineSlider(new Rect(0,84+row*80,185,20),pos[a],-100,250,false,PositionAnchors(a),"floor:"+item.data.uid+":"+a);}
+  GUI.Label(new Rect(0,0,185,45),(item.data.generator=="seaPlatform"?global::Seaside.LocalizedText.Get("8861e05218be7e6b"):global::Seaside.LocalizedText.Get("003dc2cc02c7c78e"))+global::Seaside.LocalizedText.Get("b2d2cdb9e1c39c71"),small);
+  var pos=item.data.position;var next=pos;for(int row=0;row<3;row++){int a=row==0?0:row==1?2:1;GUI.Label(new Rect(0,55+row*80,185,24),(a==0?global::Seaside.LocalizedText.Get("dc8f8a64ca4dbcf1"):a==2?global::Seaside.LocalizedText.Get("c85ed09e33b301df"):global::Seaside.LocalizedText.Get("3eec2b5797f3e0ed"))+"  "+pos[a].ToString("F3")+" m",small);next[a]=FineSlider(new Rect(0,84+row*80,185,20),pos[a],-100,250,false,PositionAnchors(a),"floor:"+item.data.uid+":"+a);}
   var planar=item.data.planarScale;if(planar.x<=0||planar.y<=0)planar=Vector2.one;
-  GUI.Label(new Rect(0,300,185,24),"横向缩放 X  "+planar.x.ToString("F2"),small);float sx=FineSlider(new Rect(0,329,185,20),planar.x,.2f,5,false,null,"floorScaleX");
-  GUI.Label(new Rect(0,380,185,24),"纵向缩放 Y  "+planar.y.ToString("F2"),small);float sz=FineSlider(new Rect(0,409,185,20),planar.y,.2f,5,false,null,"floorScaleY");
-  GUI.Label(new Rect(0,460,185,24),"旋转  "+item.data.rotation.ToString("F1")+"°",small);float turn=FineSlider(new Rect(0,489,185,20),Mathf.Repeat(item.data.rotation,360),0,360,false,null,"floorTurn");
+  GUI.Label(new Rect(0,300,185,24),global::Seaside.LocalizedText.Get("d3eb65f8fac8ae84")+planar.x.ToString("F2"),small);float sx=FineSlider(new Rect(0,329,185,20),planar.x,.2f,5,false,null,"floorScaleX");
+  GUI.Label(new Rect(0,380,185,24),global::Seaside.LocalizedText.Get("c53472d7dee71980")+planar.y.ToString("F2"),small);float sz=FineSlider(new Rect(0,409,185,20),planar.y,.2f,5,false,null,"floorScaleY");
+  GUI.Label(new Rect(0,460,185,24),global::Seaside.LocalizedText.Get("5e98582cce8f23b2")+item.data.rotation.ToString("F1")+"°",small);float turn=FineSlider(new Rect(0,489,185,20),Mathf.Repeat(item.data.rotation,360),0,360,false,null,"floorTurn");
   if((next-pos).sqrMagnitude>.0000001f||Mathf.Abs(sx-planar.x)>.00001f||Mathf.Abs(sz-planar.y)>.00001f||Mathf.Abs(Mathf.DeltaAngle(turn,item.data.rotation))>.00001f){BeginParameterChange();item.data.position=next;item.data.rotation=turn;item.data.planarScale=new Vector2(sx,sz);item.go.transform.SetPositionAndRotation(next,Quaternion.Euler(0,turn,0));item.go.transform.localScale=ItemScale(item.data);InitializeFloors(item);RefreshPositionCuts();}
-  if(GUI.Button(new Rect(0,645,88,34),"重新拖动",button))BeginCopyOrMove(true);DrawPositionEditButton(new Rect(95,645,88,34));
-  GUI.Label(new Rect(0,550,185,34),"层级选择在左侧“场景”栏",small);
-  if(GUI.Button(new Rect(0,595,88,34),"复制",button))BeginCopyOrMove(false);if(GUI.Button(new Rect(95,595,88,34),"删除",button))Delete();GUI.EndScrollView();return true;
+  if(GUI.Button(new Rect(0,645,88,34),global::Seaside.LocalizedText.Get("b3fa06b3b464a867"),button))BeginCopyOrMove(true);DrawPositionEditButton(new Rect(95,645,88,34));
+  GUI.Label(new Rect(0,550,185,34),global::Seaside.LocalizedText.Get("cf4469a1a2980163"),small);
+  if(GUI.Button(new Rect(0,595,88,34),global::Seaside.LocalizedText.Get("63d90d977348ab1f"),button))BeginCopyOrMove(false);if(GUI.Button(new Rect(95,595,88,34),global::Seaside.LocalizedText.Get("2f9daa828907b93f"),button))Delete();GUI.EndScrollView();return true;
  }
 }
 }

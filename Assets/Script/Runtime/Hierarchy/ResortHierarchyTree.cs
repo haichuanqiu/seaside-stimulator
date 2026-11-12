@@ -15,7 +15,7 @@ public partial class ResortEditor {
  void DrawHierarchyTree(){
   ReconcileSceneHierarchy();string selectedTreeNode=TreeSelectedNode();bool reveal=treeLastSelection!=selectedTreeNode;if(reveal){treeLastSelection=selectedTreeNode;for(var ancestor=GraphNode(GraphNode(selectedTreeNode)?.parent);ancestor!=null;ancestor=GraphNode(ancestor.parent))treeExpanded.Add(ancestor.id);}
   treeRows.Clear();treeDepths.Clear();CollectTreeRows(GraphNode("island"),0);
-  GUI.Label(new Rect(26,159,220,43),"拖动物品或普通层级调整所属\n房屋、码头可拖动；区和楼层固定",small);
+  GUI.Label(new Rect(26,159,220,43),global::Seaside.LocalizedText.Get("b5a6081f71431772"),small);
   float h=Mathf.Max(100,Screen.height/UIScale-285);var ev=Event.current;
   if(reveal){int selectedRow=treeRows.FindIndex(n=>n.id==selectedTreeNode);float top=selectedRow*30;if(selectedRow>=0&&(top<treeScroll.y||top+30>treeScroll.y+h))treeScroll.y=Mathf.Max(0,top-h/2); }
   treeScroll=GUI.BeginScrollView(new Rect(24,207,230,h),treeScroll,new Rect(0,0,208,Mathf.Max(h,treeRows.Count*30)));
@@ -28,7 +28,7 @@ public partial class ResortEditor {
    if(hover&&ev.type==EventType.MouseDown&&ev.button==0&&ev.mousePosition.x>indent+20){treePressed=node.id;treePress=ev.mousePosition;treeDragStarted=false;ev.Use();}
    if(hover&&ev.type==EventType.MouseUp&&ev.button==0){
     string selectedId=treePressed;bool dragging=treeDragStarted;string moved=treeDragging;treePressed=null;treeDragging=null;treeDragStarted=false;
-    if(dragging&&canDrop){Remember();ReparentGraphNode(moved,node.id);treeExpanded.Add(node.id);RecordGraphTransforms();message="已移入 "+node.name+"，位置保持不变";}
+    if(dragging&&canDrop){Remember();ReparentGraphNode(moved,node.id);treeExpanded.Add(node.id);RecordGraphTransforms();message=global::Seaside.LocalizedText.Get("1b80df721a9a2357")+node.name+global::Seaside.LocalizedText.Get("821541103faabb93");}
     else if(!dragging&&selectedId==node.id){NavigateToSceneNode(node.id);sidebarTab=3;}
     ev.Use();break;
    }
@@ -36,7 +36,7 @@ public partial class ResortEditor {
   if(ev.type==EventType.MouseDrag&&treePressed!=null&&(ev.mousePosition-treePress).sqrMagnitude>25&&TreeCanDrag(GraphNode(treePressed))){treeDragging=treePressed;treeDragStarted=true;ev.Use();}
   GUI.EndScrollView();
   if(ev.type==EventType.MouseUp){treePressed=null;treeDragging=null;treeDragStarted=false;}
-  if(treeDragStarted){GUI.Label(new Rect(28,Screen.height/UIScale-72,224,28),"拖动中："+GraphNode(treeDragging)?.name,small);}
+  if(treeDragStarted){GUI.Label(new Rect(28,Screen.height/UIScale-72,224,28),global::Seaside.LocalizedText.Get("eac8b7f1286b9d93")+GraphNode(treeDragging)?.name,small);}
  }
 
 }

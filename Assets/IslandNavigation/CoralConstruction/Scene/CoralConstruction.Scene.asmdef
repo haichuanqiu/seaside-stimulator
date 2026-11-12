@@ -1,0 +1,6 @@
+{
+  "name": "CoralConstruction.Scene",
+  "rootNamespace": "CoralConstruction.Scene",
+  "references": ["CoralConstruction.Core", "Unity.ugui"],
+  "autoReferenced": true
+}

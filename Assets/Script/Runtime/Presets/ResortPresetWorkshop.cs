@@ -18,34 +18,34 @@ public partial class ResortEditor {
  AssemblyPart PresetPart=>presetDraft?.parts.Find(p=>p.id==presetPartId);
  void ChoosePlayerPreset(AssemblyPreset value){
   presetLibrary=false;Choose(ResortContentLibrary.PlayerAssemblyId);if(tool!=ResortContentLibrary.PlayerAssemblyId||!preview)return;housePlacementData=ItemSystem.DefaultItem(ResortContentLibrary.PlayerAssemblyId);housePlacementData.assembly=AssemblyProtocol.Copy(value);
-  if(preview){preview.SetActive(false);Destroy(preview);}preview=AssemblyVisual.Create(value);preview.AddComponent<PlacementPreview>();foreach(var c in preview.GetComponentsInChildren<Collider>())c.enabled=false;message="放置 "+value.name+" · 右键单击放下";
+  if(preview){preview.SetActive(false);Destroy(preview);}preview=AssemblyVisual.Create(value);preview.AddComponent<PlacementPreview>();foreach(var c in preview.GetComponentsInChildren<Collider>())c.enabled=false;message=global::Seaside.LocalizedText.Get("c503005132f1bae2")+value.name+global::Seaside.LocalizedText.Get("605df8add735b9dd");
  }
  void OpenPresetWorkshop(AssemblyPreset value=null){
   if(presetWorkshop)return;Cancel();presetLibrary=false;presetWorkshop=true;presetDraft=value==null?new AssemblyPreset():AssemblyProtocol.Copy(value);presetSavedState=AssemblyProtocol.Json(presetDraft);presetPartId=presetDraft.parts.FirstOrDefault()?.id;presetHistory.Clear();presetGesture=false;presetDragMode=false;presetNumberDrafts.Clear();
   presetReturnTarget=target;presetReturnYaw=yaw;presetReturnPitch=pitch;presetReturnDistance=distance;presetReturnMask=cam.cullingMask;presetCameraPosition=cam.transform.position;presetCameraRotation=cam.transform.rotation;presetReturnFog=RenderSettings.fog;
   cam.cullingMask=1<<WorkshopLayer;target=new Vector3(0,10000,0);yaw=35;pitch=28;distance=12;pendingOrbit=Vector2.zero;pendingZoom=0;rightPointerHeld=false;cameraReady=false;RenderSettings.fog=false;Shader.SetGlobalVector("_SeasideDistanceFog",new Vector4(1000000,2000000,0,0));
-  RebuildPresetDraft();FramePreset();presetStatus="添加素体开始制作；选中部件后在右侧编辑，或开启编辑位置拖动。";
+  RebuildPresetDraft();FramePreset();presetStatus=global::Seaside.LocalizedText.Get("0ddff80aade46550");
  }
  void ClosePresetWorkshop(){
   presetWorkshop=false;EndPresetDrag();if(presetRoot){presetRoot.SetActive(false);Destroy(presetRoot);}presetRoot=null;presetTransforms.Clear();
-  cam.cullingMask=presetReturnMask;cam.transform.SetPositionAndRotation(presetCameraPosition,presetCameraRotation);target=presetReturnTarget;yaw=presetReturnYaw;pitch=presetReturnPitch;distance=presetReturnDistance;cameraReady=false;RenderSettings.fog=presetReturnFog;pendingOrbit=Vector2.zero;pendingZoom=0;rightPointerHeld=false;if(Event.current!=null)GUI.FocusControl(null);UpdateDistanceFog();presetStatus="草稿保留在本次会话中；保存后可从我的预设使用。";
+  cam.cullingMask=presetReturnMask;cam.transform.SetPositionAndRotation(presetCameraPosition,presetCameraRotation);target=presetReturnTarget;yaw=presetReturnYaw;pitch=presetReturnPitch;distance=presetReturnDistance;cameraReady=false;RenderSettings.fog=presetReturnFog;pendingOrbit=Vector2.zero;pendingZoom=0;rightPointerHeld=false;if(Event.current!=null)GUI.FocusControl(null);UpdateDistanceFog();presetStatus=global::Seaside.LocalizedText.Get("e1763410e43a5cdf");
  }
  void RebuildPresetDraft(){
   EndPresetDrag();presetNumberDrafts.Clear();if(presetRoot){presetRoot.SetActive(false);Destroy(presetRoot);}presetTransforms.Clear();presetRoot=AssemblyVisual.Create(presetDraft,WorkshopLayer);presetRoot.transform.position=new Vector3(0,10000,0);foreach(var tag in presetRoot.GetComponentsInChildren<AssemblyPartIdentity>())presetTransforms[tag.id]=tag.transform;Physics.SyncTransforms();presetColorText=PresetPart?.color;
  }
  void RecordPreset(){presetHistory.Push(AssemblyProtocol.Json(presetDraft));}
  void BeginPresetGesture(){if(!presetGesture){RecordPreset();presetGesture=true;}}
- void UndoPreset(){if(presetHistory.Count==0)return;presetDraft=JsonUtility.FromJson<AssemblyPreset>(presetHistory.Pop());if(PresetPart==null)presetPartId=presetDraft.parts.FirstOrDefault()?.id;RebuildPresetDraft();presetStatus="已撤销预设编辑";}
+ void UndoPreset(){if(presetHistory.Count==0)return;presetDraft=JsonUtility.FromJson<AssemblyPreset>(presetHistory.Pop());if(PresetPart==null)presetPartId=presetDraft.parts.FirstOrDefault()?.id;RebuildPresetDraft();presetStatus=global::Seaside.LocalizedText.Get("09b2dda42c9d749a");}
  void SelectPresetPart(string id){EndPresetDrag();presetPartId=id;presetColorText=PresetPart?.color;presetInspectorScroll=Vector2.zero;presetParentMenu=false;if(Event.current!=null)GUI.FocusControl(null);}
  void AddPresetPart(string type){
-  if(presetDraft.parts.Count>=128){presetStatus="最多 128 个素体和分组。";return;}RecordPreset();var parent=PresetPart?.primitive=="Group"?PresetPart.id:"";var part=new AssemblyPart{id=Guid.NewGuid().ToString("N"),name=AssemblyProtocol.Labels[Array.IndexOf(AssemblyProtocol.Types,type)]+" "+(presetDraft.parts.Count+1),primitive=type,parent=parent,position=type=="Group"?Vector3.zero:new Vector3(0,.5f,0)};presetDraft.parts.Add(part);presetPartId=part.id;RebuildPresetDraft();
+  if(presetDraft.parts.Count>=128){presetStatus=global::Seaside.LocalizedText.Get("70544c53035f9809");return;}RecordPreset();var parent=PresetPart?.primitive=="Group"?PresetPart.id:"";var part=new AssemblyPart{id=Guid.NewGuid().ToString("N"),name=AssemblyProtocol.Labels[Array.IndexOf(AssemblyProtocol.Types,type)]+" "+(presetDraft.parts.Count+1),primitive=type,parent=parent,position=type=="Group"?Vector3.zero:new Vector3(0,.5f,0)};presetDraft.parts.Add(part);presetPartId=part.id;RebuildPresetDraft();
  }
  void DeletePresetPart(){var p=PresetPart;if(p==null)return;RecordPreset();var ids=presetDraft.parts.Where(n=>AssemblyProtocol.Descendant(presetDraft,n.id,p.id)).Select(n=>n.id).ToHashSet();presetDraft.parts.RemoveAll(n=>ids.Contains(n.id));presetPartId=presetDraft.parts.FirstOrDefault()?.id;RebuildPresetDraft();}
  void DuplicatePresetPart(){
-  var p=PresetPart;if(p==null)return;var all=presetDraft.parts.Where(n=>AssemblyProtocol.Descendant(presetDraft,n.id,p.id)).ToArray();if(presetDraft.parts.Count+all.Length>128){presetStatus="复制后超过 128 个节点。";return;}RecordPreset();var map=all.ToDictionary(n=>n.id,n=>Guid.NewGuid().ToString("N"));foreach(var source in all){var copy=JsonUtility.FromJson<AssemblyPart>(JsonUtility.ToJson(source));copy.id=map[source.id];copy.parent=map.TryGetValue(source.parent??"",out var parent)?parent:source.parent;if(source==p){copy.position+=Vector3.right;copy.name+=" 副本";}presetDraft.parts.Add(copy);}presetPartId=map[p.id];RebuildPresetDraft();
+  var p=PresetPart;if(p==null)return;var all=presetDraft.parts.Where(n=>AssemblyProtocol.Descendant(presetDraft,n.id,p.id)).ToArray();if(presetDraft.parts.Count+all.Length>128){presetStatus=global::Seaside.LocalizedText.Get("47517da50aabe1b6");return;}RecordPreset();var map=all.ToDictionary(n=>n.id,n=>Guid.NewGuid().ToString("N"));foreach(var source in all){var copy=JsonUtility.FromJson<AssemblyPart>(JsonUtility.ToJson(source));copy.id=map[source.id];copy.parent=map.TryGetValue(source.parent??"",out var parent)?parent:source.parent;if(source==p){copy.position+=Vector3.right;copy.name+=global::Seaside.LocalizedText.Get("6ded4e175cd7f0e1");}presetDraft.parts.Add(copy);}presetPartId=map[p.id];RebuildPresetDraft();
  }
  void UpdatePresetPose(AssemblyPart part){if(!presetTransforms.TryGetValue(part.id,out var t))return;t.localPosition=part.position;t.localEulerAngles=part.rotation;t.localScale=part.scale;Physics.SyncTransforms();}
- void SavePresetDraft(bool copy){try{presetDraft=PlayerPresets.Save(presetDraft,copy);presetSavedState=AssemblyProtocol.Json(presetDraft);presetStatus="已保存到我的预设："+presetDraft.name+"。场景中的副本保持独立。";}catch(Exception e){presetStatus="保存失败："+e.Message;}}
+ void SavePresetDraft(bool copy){try{presetDraft=PlayerPresets.Save(presetDraft,copy);presetSavedState=AssemblyProtocol.Json(presetDraft);presetStatus=global::Seaside.LocalizedText.Get("43c098b0ff8d99f0")+presetDraft.name+global::Seaside.LocalizedText.Get("57aa70856c170258");}catch(Exception e){presetStatus=global::Seaside.LocalizedText.Get("6ade7baf8737c099")+e.Message;}}
  bool PresetBounds(out Bounds bounds){bounds=new Bounds();var p=PresetPart;if(p==null||!presetTransforms.TryGetValue(p.id,out var t))return false;bool any=false;foreach(var r in t.GetComponentsInChildren<Renderer>()){if(!any){bounds=r.bounds;any=true;}else bounds.Encapsulate(r.bounds);}if(!any)bounds=new Bounds(t.position,Vector3.one*.5f);return true;}
  void FramePreset(){var renderers=presetRoot.GetComponentsInChildren<Renderer>();Bounds b=new Bounds(presetRoot.transform.position,Vector3.one*2);if(renderers.Length>0){b=renderers[0].bounds;foreach(var r in renderers)b.Encapsulate(r.bounds);}target=b.center;distance=Mathf.Clamp(b.size.magnitude*1.7f,4,250);cameraReady=false;AnimateCamera();}
  void TickPresetWorkshop(){
@@ -81,7 +81,7 @@ public partial class ResortEditor {
  void DrawPresetGizmos(){
   var origin=presetRoot.transform.position;for(int i=-10;i<=10;i++){var color=i==0?new Color(.25f,.55f,.55f):new Color(.2f,.3f,.32f);DrawBezierScreenLine(origin+new Vector3(i,0,-10),origin+new Vector3(i,0,10),color);DrawBezierScreenLine(origin+new Vector3(-10,0,i),origin+new Vector3(10,0,i),color);}
   if(!PresetBounds(out var b))return;var min=b.min;var max=b.max;for(int i=0;i<8;i++)for(int axis=0;axis<3;axis++)if((i&(1<<axis))==0){int next=i|(1<<axis);Func<int,Vector3> corner=n=>new Vector3((n&1)==0?min.x:max.x,(n&2)==0?min.y:max.y,(n&4)==0?min.z:max.z);DrawBezierScreenLine(corner(i),corner(next),new Color(1,.75f,.2f));}
-  if(presetDragMode){DrawBezierDot(b.center,new Color(1,.75f,.2f),11,"移动");for(int i=0;i<4;i++)DrawBezierDot(PositionCorner(b,i),new Color(.3f,1,.8f),9,"");}
+  if(presetDragMode){DrawBezierDot(b.center,new Color(1,.75f,.2f),11,global::Seaside.LocalizedText.Get("fc6bb436b8caf08b"));for(int i=0;i<4;i++)DrawBezierDot(PositionCorner(b,i),new Color(.3f,1,.8f),9,"");}
  }
 }
 }

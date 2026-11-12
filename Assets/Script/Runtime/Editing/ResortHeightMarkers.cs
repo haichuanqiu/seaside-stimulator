@@ -30,8 +30,8 @@ public partial class ResortEditor {
    // Match the slider's thumb travel, including its end padding.
    float x=Mathf.Lerp(rect.x+5,rect.x+rect.width-62,Mathf.InverseLerp(low,high,targetHeight));
    var old=GUI.color;GUI.color=new Color(.15f,.65f,1);GUI.DrawTexture(new Rect(x-1,rect.y-2,2,12),Texture2D.whiteTexture);GUI.color=old;
-   if(GUI.Button(new Rect(x-14,rect.y+8,28,26),new GUIContent("▲","贴合此表面："+targetHeight.ToString("F3")+" m（点击应用，拖过不会吸附）"),markerStyle)){
-    value=targetHeight;message="已贴合对应表面 · 高度 "+targetHeight.ToString("F3")+" m";
+   if(GUI.Button(new Rect(x-14,rect.y+8,28,26),new GUIContent("▲",global::Seaside.LocalizedText.Get("f6df59be4065789c")+targetHeight.ToString("F3")+global::Seaside.LocalizedText.Get("601304d670810e05")),markerStyle)){
+    value=targetHeight;message=global::Seaside.LocalizedText.Get("00d409d171df96a2")+targetHeight.ToString("F3")+" m";
    }
   }
   return value;

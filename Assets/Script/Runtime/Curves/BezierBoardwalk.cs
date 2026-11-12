@@ -15,7 +15,7 @@ public class BezierBoardwalk:MonoBehaviour {
   return new List<BezierKey>{new BezierKey(new Vector3(0,0,-extent/2),Vector3.forward*tangent),new BezierKey(new Vector3(0,0,extent/2),Vector3.forward*tangent)};
  }
  public static Vector3 Point(BezierKey a,BezierKey b,float t){float u=1-t;return u*u*u*a.position+3*u*u*t*(a.position+a.outTangent)+3*u*t*t*(b.position+b.inTangent)+t*t*t*b.position;}
- public static GameObject Create(List<BezierKey> keys,float width){var root=new GameObject("贝塞尔木栈道");root.AddComponent<BezierBoardwalk>().Rebuild(keys,width);return root;}
+ public static GameObject Create(List<BezierKey> keys,float width){var root=new GameObject(global::Seaside.LocalizedText.Get("24cc5842dcf6b2ad"));root.AddComponent<BezierBoardwalk>().Rebuild(keys,width);return root;}
  public void Rebuild(List<BezierKey> keys,float width){
   foreach(Transform child in transform){child.gameObject.SetActive(false);Destroy(child.gameObject);}if(generated)Destroy(generated);if(railMesh)Destroy(railMesh);
   if(keys==null||keys.Count<2)return;

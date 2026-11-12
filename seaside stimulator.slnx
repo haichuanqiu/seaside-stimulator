@@ -1,4 +1,16 @@
 ﻿<Solution>
   <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="CoralBay.Inspiration.Editor.csproj" />
   <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="CoralBay.IslandNavigation.csproj" />
+  <Project Path="CoralBay.Building.csproj" />
+  <Project Path="CoralConstruction.Core.csproj" />
+  <Project Path="CoralItemWorkshop.Editor.csproj" />
+  <Project Path="CoralConstruction.Core.Tests.csproj" />
+  <Project Path="CoralBay.Inspiration.csproj" />
+  <Project Path="CoralBay.Building.Editor.csproj" />
+  <Project Path="CoralBay.IslandNavigation.Editor.csproj" />
+  <Project Path="CoralBay.WalkIn.csproj" />
+  <Project Path="CoralConstruction.Scene.csproj" />
+  <Project Path="CoralConstruction.AssetSync.Editor.csproj" />
 </Solution>

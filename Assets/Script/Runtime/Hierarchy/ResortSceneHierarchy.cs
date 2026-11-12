@@ -14,8 +14,8 @@ public partial class ResortEditor {
  SceneNode NewNode(SceneNodeKind type,string parent,string name,string id=null){var node=new SceneNode{id=id??Guid.NewGuid().ToString("N"),parent=parent,name=name,type=type};sceneHierarchy.nodes.Add(node);sceneHierarchy.Invalidate();return node;}
  void ReconcileSceneHierarchy(){
   if(sceneHierarchy==null)sceneHierarchy=new SceneHierarchy();if(sceneHierarchy.nodes==null)sceneHierarchy.nodes=new List<SceneNode>();
-  if(GraphNode("island")==null)NewNode(SceneNodeKind.Island,null,"海岛","island");
-  if(!sceneHierarchy.nodes.Any(n=>n.type==SceneNodeKind.Region))NewNode(SceneNodeKind.Region,"island","默认区","region:default");
+  if(GraphNode("island")==null)NewNode(SceneNodeKind.Island,null,global::Seaside.LocalizedText.Get("e25c462c67f6bc1c"),"island");
+  if(!sceneHierarchy.nodes.Any(n=>n.type==SceneNodeKind.Region))NewNode(SceneNodeKind.Region,"island",global::Seaside.LocalizedText.Get("cb73c5808db80c35"),"region:default");
   string region=GraphNode("region:default")?.type==SceneNodeKind.Region?"region:default":sceneHierarchy.nodes.First(n=>n.type==SceneNodeKind.Region).id;
   var imported=new HashSet<string>();
   var live=new HashSet<string>(objects.Select(p=>p.data.uid));
@@ -24,7 +24,7 @@ public partial class ResortEditor {
   foreach(var n in sceneHierarchy.nodes)if(stale.Contains(n.parent))n.parent=region;
   foreach(var p in objects){if(PlacedNode(p.data.uid)!=null)continue;var definition=ItemSystem.Preset(ItemSystem.PresetFor(p.data));
    bool container=IsContainer(p.data);var label=p.data.generatedHouse&&!string.IsNullOrEmpty(p.data.generatedHouseName)?p.data.generatedHouseName:p.data.generator=="primitive"&&!string.IsNullOrEmpty(p.data.primitiveName)?p.data.primitiveName:definition.name;var node=NewNode(container?SceneNodeKind.Layer:SceneNodeKind.Item,region,label,"placed:"+p.data.uid);node.placedUid=p.data.uid;node.interaction=IsBuilding(p.data)?"building":definition.hierarchyInteraction;imported.Add(p.data.uid);
-   if(container){var body=NewNode(SceneNodeKind.Item,node.id,"主体物品","body:"+p.data.uid);body.sourceUid=p.data.uid;}else node.sourceUid=p.data.uid;
+   if(container){var body=NewNode(SceneNodeKind.Item,node.id,global::Seaside.LocalizedText.Get("a2a1e0400305122e"),"body:"+p.data.uid);body.sourceUid=p.data.uid;}else node.sourceUid=p.data.uid;
   }
   foreach(var p in objects){if(!imported.Contains(p.data.uid))continue;var node=PlacedNode(p.data.uid);if(node==null||node.parent!=region)continue;var owner=PlacedNode(p.data.owner);if(owner==null||owner.id==node.id||sceneHierarchy.Descendant(owner.id,node.id))continue;
    // Existing specialised ownership is imported once. User-authored graph parenting wins.
@@ -60,10 +60,10 @@ public partial class ResortEditor {
  internal void OpenMarinaHierarchy(string uid){var item=FindItem(uid);if(item!=null)EnterMarinaEditor(item);}
  internal void OpenCurveHierarchy(string uid){var item=FindItem(uid);SelectPlacedItemEditor(item);if(item!=null&&item.data.kind==2)slideCurveEditor=uid;}
  internal void OpenObjectHierarchy(string uid){SelectPlacedItemEditor(FindItem(uid));}
- SceneNode CreateGraphNode(SceneNodeKind type,string name){ReconcileSceneHierarchy();var parent=GraphNode(hierarchyFocus);if(parent==null||!SceneHierarchy.Accepts(parent.type,type))throw new InvalidOperationException("当前节点不能包含此类型");Remember();var node=NewNode(type,parent.id,name);node.position=target;SelectGraphNode(node.id);return node;}
+ SceneNode CreateGraphNode(SceneNodeKind type,string name){ReconcileSceneHierarchy();var parent=GraphNode(hierarchyFocus);if(parent==null||!SceneHierarchy.Accepts(parent.type,type))throw new InvalidOperationException(global::Seaside.LocalizedText.Get("1e1c0e27c0c1bb37"));Remember();var node=NewNode(type,parent.id,name);node.position=target;SelectGraphNode(node.id);return node;}
  void AddGraphPrimitive(PrimitiveType type){var parent=GraphNode(hierarchyFocus);if(parent==null||parent.type!=SceneNodeKind.Item)return;Remember();var node=NewNode(SceneNodeKind.Primitive,parent.id,type.ToString());node.primitive=(int)type;node.position=target;node.localScale=Vector3.one;ApplyHierarchyPrimitives();hierarchySelection=node.id;}
  bool ValidGraphDestination(SceneNode node,SceneNode parent){if(node==null||parent==null)return false;if(!sceneHierarchy.CanMove(node.id,parent.id))return false;return node.type!=SceneNodeKind.Primitive||node.primitive>=0||node.sourceUid==parent.sourceUid;}
- void ReparentGraphNode(string id,string parent){if(!ValidGraphDestination(GraphNode(id),GraphNode(parent)))throw new InvalidOperationException("该素体属于原物品，请移动物品本身或在组合中新增素体");sceneHierarchy.Move(id,parent);var node=GraphNode(id);node.poseEdited=true;BindHierarchyOwners();SynchronizeHouseAssignment(node,GraphNode(parent));}
+ void ReparentGraphNode(string id,string parent){if(!ValidGraphDestination(GraphNode(id),GraphNode(parent)))throw new InvalidOperationException(global::Seaside.LocalizedText.Get("ec3f648fc3714ada"));sceneHierarchy.Move(id,parent);var node=GraphNode(id);node.poseEdited=true;BindHierarchyOwners();SynchronizeHouseAssignment(node,GraphNode(parent));}
  void FinishGraphPlacement(Placed p){ReconcileSceneHierarchy();var n=PlacedNode(p.data.uid);if(n==null)return;var parent=GraphNode(hierarchyPlacementParent);if(parent!=null&&sceneHierarchy.CanMove(n.id,parent.id)){sceneHierarchy.Move(n.id,parent.id);n.poseEdited=true;BindHierarchyOwners();}hierarchyPlacementParent=null;}
  Vector3 GraphPosition(SceneNode node){var p=FindItem(!string.IsNullOrEmpty(node.placedUid)?node.placedUid:node.sourceUid);return p!=null?p.go.transform.position:node.position;}
  void TransformGraphNode(SceneNode node,Vector3 position,float angle,float size){

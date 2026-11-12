@@ -18,17 +18,17 @@ public partial class ResortEditor {
   catch(Exception error){
    if(previous!=null){
     try{RestoreCore(ReadLayout(previous));}
-    catch(Exception rollback){throw new AggregateException("读取布局失败，且恢复原布局也失败",error,rollback);}
+    catch(Exception rollback){throw new AggregateException(global::Seaside.LocalizedText.Get("f2e43f40011a55a8"),error,rollback);}
    }
    throw;
   }
  }
  Layout ReadLayout(string json){
   var layout=JsonUtility.FromJson<Layout>(json);
-  if(layout==null||layout.root==null)throw new Exception("布局文件无效：缺少根组合");
+  if(layout==null||layout.root==null)throw new Exception(global::Seaside.LocalizedText.Get("7d2b3aa45da14998"));
   ReadGroupDocument(layout);
-  foreach(var item in layout.items)if(item.kind<0||item.kind>=ItemSystem.Count||item.scale<=0)throw new Exception("布局包含无效物品");
-  foreach(var item in layout.items)if(item.kind==ResortContentLibrary.PlayerAssemblyId&&item.generator!="primitive")throw new Exception("素体物品缺少类型");
+  foreach(var item in layout.items)if(item.kind<0||item.kind>=ItemSystem.Count||item.scale<=0)throw new Exception(global::Seaside.LocalizedText.Get("e43aede7025752be"));
+  foreach(var item in layout.items)if(item.kind==ResortContentLibrary.PlayerAssemblyId&&item.generator!="primitive")throw new Exception(global::Seaside.LocalizedText.Get("4242a7b5ef2f9713"));
   layout.hierarchy.Validate();
   return layout;
  }
@@ -58,8 +58,8 @@ public partial class ResortEditor {
  }
  void LoadSavedLayout(){
   try{
-   if(!File.Exists(savePath)){message="还没有保存的布局";return;}
-   var json=File.ReadAllText(savePath);Remember();Cancel();Restore(json);message="布局已读取";
+   if(!File.Exists(savePath)){message=global::Seaside.LocalizedText.Get("aea0bdd782c872a3");return;}
+   var json=File.ReadAllText(savePath);Remember();Cancel();Restore(json);message=global::Seaside.LocalizedText.Get("4a0eacd3121204d6");
   }catch(Exception exception){message=exception.Message;}
  }
 }

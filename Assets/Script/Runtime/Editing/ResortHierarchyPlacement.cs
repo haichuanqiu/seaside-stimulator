@@ -11,13 +11,13 @@ public partial class ResortEditor {
   hierarchyReposition=true;hierarchyRepositionRecorded=false;hierarchyRepositionTotal=Vector3.zero;hierarchyRepositionOwner=house.data.uid;
   hierarchyRepositionLayer=CurrentGroupLayer(house);hierarchyRepositionDepth=selectionDepth;hierarchyRepositionOutdoor=outdoorArea;
   var center=selectedBlock!=null?house.go.transform.TransformPoint(selectedBlock.origin):StructureScope?StructurePosition(house,hierarchyRepositionLayer):GroupPosition(house,hierarchyRepositionLayer);
-  hierarchyRepositionPlane=new Plane(Vector3.up,center);placementClick=false;message="移动鼠标调整整组位置 · 右键单击放下 · Esc 撤回本次移动";
+  hierarchyRepositionPlane=new Plane(Vector3.up,center);placementClick=false;message=global::Seaside.LocalizedText.Get("754fa59fc93428f5");
  }
  void EndHierarchyReposition(bool cancel=false){
   if(!hierarchyReposition)return;
   var house=FindItem(hierarchyRepositionOwner);
   if(cancel&&house!=null&&selectionDepth==hierarchyRepositionDepth)MoveHierarchyGroup(house,hierarchyRepositionLayer,-hierarchyRepositionTotal);
-  hierarchyReposition=false;placementClick=false;message=cancel?"已撤回本次整组移动":"已放下整组，可调整参数";
+  hierarchyReposition=false;placementClick=false;message=cancel?global::Seaside.LocalizedText.Get("37e12e52bcc53e03"):global::Seaside.LocalizedText.Get("7b1a72e8e2017f00");
  }
  void TickHierarchyReposition(Vector2 pointer){
   var house=FindItem(hierarchyRepositionOwner);
@@ -29,6 +29,6 @@ public partial class ResortEditor {
   if(!hierarchyRepositionRecorded){Remember();hierarchyRepositionRecorded=true;}
   MoveHierarchyGroup(house,hierarchyRepositionLayer,delta);hierarchyRepositionTotal+=delta;
  }
- void DrawHierarchyRepositionButton(Rect rect){float width=(rect.width-6)/2;if(GUI.Button(new Rect(rect.x,rect.y,width,rect.height),hierarchyReposition?"放下整组":"重新拖动",button)){if(hierarchyReposition)EndHierarchyReposition();else BeginHierarchyReposition();}DrawPositionEditButton(new Rect(rect.x+width+6,rect.y,width,rect.height));}
+ void DrawHierarchyRepositionButton(Rect rect){float width=(rect.width-6)/2;if(GUI.Button(new Rect(rect.x,rect.y,width,rect.height),hierarchyReposition?global::Seaside.LocalizedText.Get("5476c7dd0854eaa4"):global::Seaside.LocalizedText.Get("b3fa06b3b464a867"),button)){if(hierarchyReposition)EndHierarchyReposition();else BeginHierarchyReposition();}DrawPositionEditButton(new Rect(rect.x+width+6,rect.y,width,rect.height));}
 }
 }

@@ -6,19 +6,19 @@ public partial class ResortEditor {
   GUI.color=color;if(Mathf.Abs(a.x-b.x)<.1f)GUI.DrawTexture(new Rect(a.x-width/2,Mathf.Min(a.y,b.y),width,Mathf.Abs(a.y-b.y)),Texture2D.whiteTexture);else if(Mathf.Abs(a.y-b.y)<.1f)GUI.DrawTexture(new Rect(Mathf.Min(a.x,b.x),a.y-width/2,Mathf.Abs(a.x-b.x),width),Texture2D.whiteTexture);else{int steps=Mathf.Clamp(Mathf.CeilToInt(Vector2.Distance(a,b)/1.5f),1,1200);for(int i=0;i<=steps;i++){var p=Vector2.Lerp(a,b,(float)i/steps);GUI.DrawTexture(new Rect(p.x-width/2,p.y-width/2,width,width),Texture2D.whiteTexture);}}GUI.color=Color.white;
  }
  void DrawRoomPlan(float width,float height){
-  var house=RoomPlanHouse;if(house==null)return;UpdateRoomPlanCamera();Panel(new Rect(0,0,width,86));GUI.Label(new Rect(24,12,width-390,35),"划分房间 · "+(ActualLayers(house.data).FindIndex(f=>f.id==roomPlanStorey)+1)+" 层",title);GUI.Label(new Rect(25,51,width-350,25),"垂直俯视 · 点连成独立墙体 · 墙高默认 "+roomPlanWallHeight.ToString("0.##")+" m",small);
-  if(GUI.Button(new Rect(width-330,24,90,36),"撤销",button)){UndoRoomPlan();return;}if(GUI.Button(new Rect(width-230,24,90,36),"保存布局",button)){FlushRoomPlan();SaveLayout("划分已保存");}if(GUI.Button(new Rect(width-130,24,110,36),"退出划分",button))ExitRoomPlan();if(!roomPlanMode)return;
-  Panel(new Rect(12,100,250,height-158));GUI.Label(new Rect(27,114,220,28),"点与墙线",title);
-  bool draw=GUI.Toggle(new Rect(26,158,219,36),roomPlanDraw,"连续画墙",button);bool edit=GUI.Toggle(new Rect(26,201,219,36),!roomPlanDraw,"选择 / 拖动点",button);if(draw!=roomPlanDraw||edit==roomPlanDraw){roomPlanDraw=draw!=roomPlanDraw?draw:!edit;roomPlanChain=-1;}
-  snap=GUI.Toggle(new Rect(27,252,220,28),snap,"半米网格吸附");GUI.Label(new Rect(27,288,220,95),roomPlanDraw?"点击空处新增点，继续点击连墙。\n点击墙线可加点并分段。\n拖动端点会带动相连的墙。\n右键单击结束当前连线。":"点击点或线选中，拖点修改。\nDelete 删除点或单面墙。\n删点会删除与它相连的墙。\n删墙后两个端点会保留。",small);
-  GUI.Label(new Rect(27,397,220,28),"拖入正方形四点预设",small);
-  int n=0;foreach(float size in new[]{2f,4f,6f}){var r=new Rect(26,434+n*45,219,36);GUI.Box(r,"□   "+size+" × "+size+" 米",button);var ev=Event.current;if(ev.type==EventType.MouseDown&&ev.button==0&&r.Contains(ev.mousePosition)){roomPlanTemplate=size;roomPlanChain=-1;roomPlanDrag=-1;roomPlanDownPoint=-2;ev.Use();}n++;}
-  GUI.enabled=roomPlanSelected>=0||roomPlanLine>=0;if(GUI.Button(new Rect(26,583,219,36),"删除所选点 / 墙线",button))DeleteRoomPlanSelection();GUI.enabled=true;
-  if(GUI.Button(new Rect(26,628,219,36),"居中显示本层",button))FrameRoomPlan();GUI.Label(new Rect(27,677,220,90),"滚轮缩放 · 右键拖动平移\nCtrl+Z 撤销\nEsc 结束连线，再按退出\n端点靠近灰色体块边线时吸附",small);
+  var house=RoomPlanHouse;if(house==null)return;UpdateRoomPlanCamera();Panel(new Rect(0,0,width,86));GUI.Label(new Rect(24,12,width-390,35),global::Seaside.LocalizedText.Get("47ffa71c2d7f98b9")+(ActualLayers(house.data).FindIndex(f=>f.id==roomPlanStorey)+1)+global::Seaside.LocalizedText.Get("396b6c05fce66524"),title);GUI.Label(new Rect(25,51,width-350,25),global::Seaside.LocalizedText.Get("3fc192ce5f9d6d7d")+roomPlanWallHeight.ToString("0.##")+" m",small);
+  if(GUI.Button(new Rect(width-330,24,90,36),global::Seaside.LocalizedText.Get("926a50b98ece2667"),button)){UndoRoomPlan();return;}if(GUI.Button(new Rect(width-230,24,90,36),global::Seaside.LocalizedText.Get("6124b3799053ab86"),button)){FlushRoomPlan();SaveLayout(global::Seaside.LocalizedText.Get("fbfbe7029fca1a6d"));}if(GUI.Button(new Rect(width-130,24,110,36),global::Seaside.LocalizedText.Get("5cd7acce18a6adb4"),button))ExitRoomPlan();if(!roomPlanMode)return;
+  Panel(new Rect(12,100,250,height-158));GUI.Label(new Rect(27,114,220,28),global::Seaside.LocalizedText.Get("84242ecf8c58637f"),title);
+  bool draw=GUI.Toggle(new Rect(26,158,219,36),roomPlanDraw,global::Seaside.LocalizedText.Get("d4b4f30dc456941c"),button);bool edit=GUI.Toggle(new Rect(26,201,219,36),!roomPlanDraw,global::Seaside.LocalizedText.Get("39a5799dc71a6178"),button);if(draw!=roomPlanDraw||edit==roomPlanDraw){roomPlanDraw=draw!=roomPlanDraw?draw:!edit;roomPlanChain=-1;}
+  snap=GUI.Toggle(new Rect(27,252,220,28),snap,global::Seaside.LocalizedText.Get("f7d26fe2989cc013"));GUI.Label(new Rect(27,288,220,95),roomPlanDraw?global::Seaside.LocalizedText.Get("75035b74576d48db"):global::Seaside.LocalizedText.Get("0a5ea4967def6aca"),small);
+  GUI.Label(new Rect(27,397,220,28),global::Seaside.LocalizedText.Get("4878a98ad6894162"),small);
+  int n=0;foreach(float size in new[]{2f,4f,6f}){var r=new Rect(26,434+n*45,219,36);GUI.Box(r,"□   "+size+" × "+size+global::Seaside.LocalizedText.Get("a8e71fa55ba52733"),button);var ev=Event.current;if(ev.type==EventType.MouseDown&&ev.button==0&&r.Contains(ev.mousePosition)){roomPlanTemplate=size;roomPlanChain=-1;roomPlanDrag=-1;roomPlanDownPoint=-2;ev.Use();}n++;}
+  GUI.enabled=roomPlanSelected>=0||roomPlanLine>=0;if(GUI.Button(new Rect(26,583,219,36),global::Seaside.LocalizedText.Get("e88f7878d8155408"),button))DeleteRoomPlanSelection();GUI.enabled=true;
+  if(GUI.Button(new Rect(26,628,219,36),global::Seaside.LocalizedText.Get("b218a56ccd59e2d7"),button))FrameRoomPlan();GUI.Label(new Rect(27,677,220,90),global::Seaside.LocalizedText.Get("3101cefd9c41ab38"),small);
   var gridChoices = house.data.blocks.Where(block => block.storey == roomPlanStorey).ToList();
   int gridIndex = gridChoices.IndexOf(roomPlanGridBlock) + 1;
-  GUI.Label(new Rect(27, 754, 220, 22), "网格基准", small);
-  GUI.Label(new Rect(62, 781, 145, 30), gridIndex == 0 ? "房屋原点" : BlockName(gridChoices[gridIndex - 1]), small);
+  GUI.Label(new Rect(27, 754, 220, 22), global::Seaside.LocalizedText.Get("d7b02066f50d6660"), small);
+  GUI.Label(new Rect(62, 781, 145, 30), gridIndex == 0 ? global::Seaside.LocalizedText.Get("a4aefb29784ac9ac") : BlockName(gridChoices[gridIndex - 1]), small);
   int choiceCount = gridChoices.Count + 1;
   GUI.enabled = choiceCount > 1;
   if (GUI.Button(new Rect(26, 778, 32, 34), "‹", button)) gridIndex = (gridIndex + choiceCount - 1) % choiceCount;

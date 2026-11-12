@@ -10,9 +10,9 @@ public partial class ResortEditor {
   int kind=WalkKind;if(walkGhost&&walkGhostKind==kind)return;if(walkGhost)Destroy(walkGhost);walkGhostKind=kind;
   if(!walkGhostMaterial)walkGhostMaterial=new Material(Shader.Find("Seaside/PlacementGhost"));
   if(ItemSystem.Has(kind,ItemFeatures.WallOpening))walkGhost=ResortWall.Frame(ItemSystem.Get(kind).OpeningWidth,ItemSystem.Get(kind).OpeningHeight,walkGhostMaterial,false,kind==20,kind==29||kind==43||kind==45,false,kind==43,kind==45);
-  else if(kind==13){walkGhost=new GameObject("房间体块预览");ResortGeometry.Part(walkGhost.transform,"Room volume ghost",Vector3.up*1.65f,new Vector3(3,3.3f,3),walkGhostMaterial);}
+  else if(kind==13){walkGhost=new GameObject(global::Seaside.LocalizedText.Get("c26d0523b7f0695e"));ResortGeometry.Part(walkGhost.transform,"Room volume ghost",Vector3.up*1.65f,new Vector3(3,3.3f,3),walkGhostMaterial);}
   else walkGhost=ResortGeometry.Create(kind);
-  walkGhost.name="Walk In 摆放预览";walkGhost.AddComponent<PlacementPreview>();foreach(var collider in walkGhost.GetComponentsInChildren<Collider>(true))collider.enabled=false;
+  walkGhost.name=global::Seaside.LocalizedText.Get("9d7c3d230d4ef269");walkGhost.AddComponent<PlacementPreview>();foreach(var collider in walkGhost.GetComponentsInChildren<Collider>(true))collider.enabled=false;
   foreach(var renderer in walkGhost.GetComponentsInChildren<Renderer>(true)){var materials=renderer.sharedMaterials;for(int i=0;i<materials.Length;i++)materials[i]=walkGhostMaterial;renderer.sharedMaterials=materials;renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;}
   walkGhost.transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);walkGhostBottom=0;bool any=false;foreach(var filter in walkGhost.GetComponentsInChildren<MeshFilter>())foreach(var v in filter.sharedMesh.vertices){float y=filter.transform.TransformPoint(v).y;if(!any||y<walkGhostBottom){any=true;walkGhostBottom=y;}}
  }
@@ -24,11 +24,11 @@ public partial class ResortEditor {
   if(WaterPropFloat.TryPick(ray,walkHasHit?Mathf.Min(WalkReach,walkHit.distance):WalkReach,out var floatingProp,out float floatingDistance)){
    walkAimItem=WalkPlaced(floatingProp.transform);walkAimWindow=null;walkHit=new RaycastHit{point=ray.GetPoint(floatingDistance),normal=Vector3.up,distance=floatingDistance};walkHasHit=true;
   }
-  if(walkAimWindow){walkAimName=walkAimWindow.opening.slidingDoor?"六扇自动玻璃推拉门":walkAimWindow.opening.door?"自动开关木门":walkAimWindow.opening.panoramic?"落地排窗":"通透窗户";selectedWindow=walkAimWindow;}
-  else if(walkAimItem!=null){walkAimName=IsContainer(walkAimItem.data)?"结构面（请在编辑模式调整）":ResortGeometry.Names[walkAimItem.data.kind];if(!IsContainer(walkAimItem.data))selected=walkAimItem;}
+  if(walkAimWindow){walkAimName=walkAimWindow.opening.slidingDoor?global::Seaside.LocalizedText.Get("8a3f361cb3c94afe"):walkAimWindow.opening.door?global::Seaside.LocalizedText.Get("b22dc052b9beb6d1"):walkAimWindow.opening.panoramic?global::Seaside.LocalizedText.Get("ec04dae8491e96cd"):global::Seaside.LocalizedText.Get("6d1c96283e0cdb25");selectedWindow=walkAimWindow;}
+  else if(walkAimItem!=null){walkAimName=IsContainer(walkAimItem.data)?global::Seaside.LocalizedText.Get("31578389c2cfb627"):ResortGeometry.Names[walkAimItem.data.kind];if(!IsContainer(walkAimItem.data))selected=walkAimItem;}
   if(walkEmptyHand){if(walkGhost)walkGhost.SetActive(false);return;}
   if(ItemSystem.Has(WalkKind,ItemFeatures.WaterSurface)&&WaterPropPlacement.TryPoint(ray,WalkReach,out var waterPoint,out float waterDistance)&&(!walkHasHit||waterDistance<walkHit.distance)){
-   walkHit=new RaycastHit{point=waterPoint,normal=Vector3.up,distance=waterDistance};walkHasHit=true;walkAimItem=null;walkAimWindow=null;walkAimName="海面";selected=null;selectedWindow=null;
+   walkHit=new RaycastHit{point=waterPoint,normal=Vector3.up,distance=waterDistance};walkHasHit=true;walkAimItem=null;walkAimWindow=null;walkAimName=global::Seaside.LocalizedText.Get("6ebdfb798f35e2a5");selected=null;selectedWindow=null;
   }
   EnsureWalkGhost();walkGhost.SetActive(false);if(!walkHasHit)return;
   walkPlaceOwner=walkAimItem==null?CurrentHouse():IsContainer(walkAimItem.data)?walkAimItem:FindItem(walkAimItem.data.owner);
@@ -50,9 +50,9 @@ public partial class ResortEditor {
  }
  bool PlaceWalkItem(){
   if(!walkMode||!walkPlacementValid||walkInventory||walkPaused||walkEmptyHand)return false;int kind=WalkKind;
-  if(ItemSystem.Has(kind,ItemFeatures.WallOpening)){var wall=walkPlaceWall;if(!wall)return false;Remember();var opening=new WindowOpening{wall=wall.index,door=kind==29||kind==43||kind==45,glassDoor=kind==43,slidingDoor=kind==45,panoramic=kind==20,x=walkWindowCenter.x,y=walkWindowCenter.y,width=ItemSystem.Get(kind).OpeningWidth,height=ItemSystem.Get(kind).OpeningHeight,anchored=wall.transform.parent.GetComponent<ResortBuilding>()!=null,anchor=wall.transform.parent.InverseTransformPoint(wall.transform.TransformPoint(new Vector3(walkWindowCenter.x,walkWindowCenter.y,0)))};wall.openings.Add(opening);wall.RebuildOpeningSegments();message="已在墙上开窗";}
+  if(ItemSystem.Has(kind,ItemFeatures.WallOpening)){var wall=walkPlaceWall;if(!wall)return false;Remember();var opening=new WindowOpening{wall=wall.index,door=kind==29||kind==43||kind==45,glassDoor=kind==43,slidingDoor=kind==45,panoramic=kind==20,x=walkWindowCenter.x,y=walkWindowCenter.y,width=ItemSystem.Get(kind).OpeningWidth,height=ItemSystem.Get(kind).OpeningHeight,anchored=wall.transform.parent.GetComponent<ResortBuilding>()!=null,anchor=wall.transform.parent.InverseTransformPoint(wall.transform.TransformPoint(new Vector3(walkWindowCenter.x,walkWindowCenter.y,0)))};wall.openings.Add(opening);wall.RebuildOpeningSegments();message=global::Seaside.LocalizedText.Get("b5f562dde6ef98d9");}
   else if(kind==13){if(walkPlaceOwner==null||!IsBuilding(walkPlaceOwner.data))return false;room=walkPlaceOwner.go;var block=new RoomBlock{origin=room.transform.InverseTransformPoint(walkPlacePosition),size=new Vector3(3,3.3f,3)};if(!CommitBlock(block))return false;}
-  else{Remember();var definition=new Item{kind=kind,owner=walkPlaceOwner?.data.uid};if(kind==4)definition.bezierKeys=BezierBoardwalk.Default();if(walkPlaceOwner!=null){var tag=walkHit.transform?walkHit.transform.GetComponentInParent<FloorMembership>():null;definition.storey=IsRoof(kind)?RoofStoreyId:tag?tag.storey:ClosestStorey(walkPlaceOwner,walkPlaceOwner.go.transform.InverseTransformPoint(walkHit.point).y);}Add(kind,walkPlacePosition,walkRotation,1,null,null,definition);message="已放置 "+ResortGeometry.Names[kind];}
+  else{Remember();var definition=new Item{kind=kind,owner=walkPlaceOwner?.data.uid};if(kind==4)definition.bezierKeys=BezierBoardwalk.Default();if(walkPlaceOwner!=null){var tag=walkHit.transform?walkHit.transform.GetComponentInParent<FloorMembership>():null;definition.storey=IsRoof(kind)?RoofStoreyId:tag?tag.storey:ClosestStorey(walkPlaceOwner,walkPlaceOwner.go.transform.InverseTransformPoint(walkHit.point).y);}Add(kind,walkPlacePosition,walkRotation,1,null,null,definition);message=global::Seaside.LocalizedText.Get("796fb5692883f286")+ResortGeometry.Names[kind];}
   interior=false;floorPreview=false;Physics.SyncTransforms();walkIgnoreInputUntil=Time.unscaledTime+.15f;ResetWalkDeletion();return true;
  }
  string WalkRemovalKey(){if(walkAimWindow)return "window:"+walkAimWindow.opening.GetHashCode();return walkAimItem!=null&&walkAimItem.data.kind!=YachtKind&&!IsContainer(walkAimItem.data)?walkAimItem.data.uid:null;}
@@ -60,8 +60,8 @@ public partial class ResortEditor {
  bool TickWalkDeletion(bool held,float delta){
   string key=WalkRemovalKey();if(!held||key==null||walkInventory||walkPaused){ResetWalkDeletion();return false;}if(key!=walkDeleteKey){walkDeleteKey=key;walkDeleteProgress=0;}walkDeleteProgress+=Mathf.Max(0,delta);if(walkGhost)walkGhost.SetActive(false);
   if(walkDeleteProgress<WalkDeleteDuration)return false;Remember();
-  if(walkAimWindow){var wall=walkAimWindow.wall;wall.openings.Remove(walkAimWindow.opening);wall.RebuildOpeningSegments();selectedWindow=null;walkAimWindow=null;message="已拆除窗户并补回墙面";}
-  else{var p=walkAimItem;objects.Remove(p);p.go.SetActive(false);Destroy(p.go);selected=null;walkAimItem=null;message="已拆除物品 · Ctrl+Z 可撤销";}
+  if(walkAimWindow){var wall=walkAimWindow.wall;wall.openings.Remove(walkAimWindow.opening);wall.RebuildOpeningSegments();selectedWindow=null;walkAimWindow=null;message=global::Seaside.LocalizedText.Get("9b9c5bbea3785a1e");}
+  else{var p=walkAimItem;objects.Remove(p);p.go.SetActive(false);Destroy(p.go);selected=null;walkAimItem=null;message=global::Seaside.LocalizedText.Get("8fd3bc2b74ee7ea9");}
   ResetWalkDeletion();Physics.SyncTransforms();return true;
  }
 }

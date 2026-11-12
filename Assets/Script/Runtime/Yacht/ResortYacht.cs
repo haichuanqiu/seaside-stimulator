@@ -19,7 +19,7 @@ public partial class ResortEditor {
  Vector3 yachtHome=>Marina()!=null?Marina().go.transform.TransformPoint(MarinaBerthLocal):YachtConfiguration.Current.DefaultHome;
  void InitYacht(){
   yachtRoute=YachtConfiguration.Copy(YachtConfiguration.Current.routePreset);
-  yachtLine=new GameObject("游艇航线").AddComponent<LineRenderer>();yachtLine.sharedMaterial=new Material(Shader.Find("Sprites/Default"));yachtLine.startColor=yachtLine.endColor=new Color(1,.72f,.24f);yachtLine.widthMultiplier=.12f;RefreshYachtLine();
+  yachtLine=new GameObject(global::Seaside.LocalizedText.Get("bd47f4900d080ad2")).AddComponent<LineRenderer>();yachtLine.sharedMaterial=new Material(Shader.Find("Sprites/Default"));yachtLine.startColor=yachtLine.endColor=new Color(1,.72f,.24f);yachtLine.widthMultiplier=.12f;RefreshYachtLine();
  }
  void SetOffshoreRoute(){yachtSailing=false;yachtLeg=1;yachtKey=0;yachtRoute=YachtConfiguration.Copy(YachtConfiguration.Current.routePreset);SyncMarinaBerth();RefreshYachtLine();}
  void EnsureYachtItem(){foreach(var p in objects)if(p.data.kind==YachtKind&&p.go){BindYachtItem(p);return;}var data=YachtConfiguration.Copy(YachtConfiguration.Current.vesselDefinition);data.uid=null;data.kind=YachtKind;data.owner=Marina()?.data.uid;data.position=yachtHome;data.rotation=Marina().data.rotation+YachtConfiguration.Current.vesselDefinition.rotation;Add(YachtKind,data.position,data.rotation,data.scale,null,null,data);}
@@ -28,7 +28,7 @@ public partial class ResortEditor {
  void RefreshYachtLine(){if(!yachtLine)return;int count=yachtRoute?.points?.Count??0;if(count==0){yachtLine.positionCount=0;yachtLine.enabled=false;return;}yachtLine.positionCount=count+1;for(int i=0;i<=count;i++)yachtLine.SetPosition(i,yachtRoute.points[i%count]+Vector3.up*.12f);yachtLine.enabled=false;}
  void TickYacht(){
   if(!yacht){float step=Mathf.Min(Time.deltaTime,.05f);foreach(var placed in objects)if(placed.data.kind==YachtKind&&placed.go){var vessel=placed.go.GetComponent<ItemYachtController>();if(vessel)vessel.Tick(step,walkMode&&(walkPaused||walkInventory));}return;}if(walkMode&&(walkPaused||walkInventory||!WalkInputFocused))yachtHelmDwell=0;UpdateYachtHelmLabel();var old=yacht.transform.position;var rot=yacht.transform.rotation;float dt=Mathf.Min(Time.deltaTime,.05f);
-  foreach(var placed in objects)if(placed.data.kind==YachtKind&&placed.go){var controller=placed.go.GetComponent<ItemYachtController>();if(controller&&controller.Tick(dt,walkMode&&(walkPaused||walkInventory))&&placed.go==yacht)message="游艇已返回港口";}
+  foreach(var placed in objects)if(placed.data.kind==YachtKind&&placed.go){var controller=placed.go.GetComponent<ItemYachtController>();if(controller&&controller.Tick(dt,walkMode&&(walkPaused||walkInventory))&&placed.go==yacht)message=global::Seaside.LocalizedText.Get("d9ae7ffdab39a4a2");}
   Physics.SyncTransforms();
   if(walkMode&&walkBody&&walkController){
    // Carry the entire reference frame, including airborne passengers, before their own motion.
@@ -39,6 +39,6 @@ public partial class ResortEditor {
   }else yachtRider=false;
  }
  bool YachtFootprint(Vector3 p){var local=yacht.transform.InverseTransformPoint(p);return Mathf.Abs(local.x)<3.7f&&Mathf.Abs(local.z)<6.7f&&local.y>.5f&&local.y<9;}
- void BoardYacht(){if(!yacht){message="码头目前没有帆船";return;}if(!EnterWalk())return;ReturnToYacht();walkYaw=yacht.transform.eulerAngles.y;UpdateWalkCamera();message="已登船 · 船尾金色驾驶位站满 1 秒启航 / 停船";}
+ void BoardYacht(){if(!yacht){message=global::Seaside.LocalizedText.Get("2d09b932a0130525");return;}if(!EnterWalk())return;ReturnToYacht();walkYaw=yacht.transform.eulerAngles.y;UpdateWalkCamera();message=global::Seaside.LocalizedText.Get("94641f53ec80ff7d");}
 }
 }

@@ -20,10 +20,10 @@ public enum ItemPropertyType { Float, Integer, Boolean, Color, Vector3, Text }
 [Serializable] public sealed class ItemProperties {
  public List<ItemPropertyValue> values=new List<ItemPropertyValue>();
  ItemPropertyValue Find(string key,ItemPropertyType type,bool create){
-  if(string.IsNullOrWhiteSpace(key))throw new ArgumentException("物品属性必须有名称",nameof(key));
+  if(string.IsNullOrWhiteSpace(key))throw new ArgumentException(global::Seaside.LocalizedText.Get("d8e47e60477e313e"),nameof(key));
   if(values==null)values=new List<ItemPropertyValue>();
   var value=values.Find(entry=>entry!=null&&entry.key==key);
-  if(value!=null&&value.type!=type)throw new InvalidOperationException("物品属性类型不匹配："+key);
+  if(value!=null&&value.type!=type)throw new InvalidOperationException(global::Seaside.LocalizedText.Get("51da1490a8d0cfa6")+key);
   if(value==null&&create){value=new ItemPropertyValue{key=key,type=type};values.Add(value);}
   return value;
  }

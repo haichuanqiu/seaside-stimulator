@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace Seaside {
 public partial class ResortEditor {
- BezierAnchorBinding EdgeReference(Placed target,BranchAnchor anchor)=>new BezierAnchorBinding{target=target.data.uid,type="edge",keyId=KeyUid(target.data.bezierKeys[anchor.segment]),index=anchor.segment,t=anchor.t,side=anchor.side,edgeSlotSet=true,edgeSlot=anchor.slot,label="栈道"+(anchor.side<0?"左":"右")+"侧锚点"};
+ BezierAnchorBinding EdgeReference(Placed target,BranchAnchor anchor)=>new BezierAnchorBinding{target=target.data.uid,type="edge",keyId=KeyUid(target.data.bezierKeys[anchor.segment]),index=anchor.segment,t=anchor.t,side=anchor.side,edgeSlotSet=true,edgeSlot=anchor.slot,label=global::Seaside.LocalizedText.Get("1347e0a6ddabd3a0")+(anchor.side<0?global::Seaside.LocalizedText.Get("e2e0c454e5d53186"):global::Seaside.LocalizedText.Get("14ab1f2bce0a8777"))+global::Seaside.LocalizedText.Get("dd6ce26daa11ddc7")};
  bool ResolveDisplayedEdge(Placed target,BezierAnchorBinding reference,out BranchAnchor anchor){
   anchor=new BranchAnchor();var anchors=BezierBranchAnchors(target);if(anchors.Count==0)return false;
   if(!reference.edgeSlotSet){
@@ -26,7 +26,7 @@ public partial class ResortEditor {
     path.data.branchParent=null;
    }
    if(!string.IsNullOrEmpty(path.data.branchEndEntrance)){
-    keys[keys.Count-1].binding=new BezierAnchorBinding{active=true,target=path.data.branchEndEntrance,type="entrance",label="房屋入口锚点"};path.data.branchEndEntrance=null;
+    keys[keys.Count-1].binding=new BezierAnchorBinding{active=true,target=path.data.branchEndEntrance,type="entrance",label=global::Seaside.LocalizedText.Get("a2273d2283d59931")};path.data.branchEndEntrance=null;
    }
   }
  }

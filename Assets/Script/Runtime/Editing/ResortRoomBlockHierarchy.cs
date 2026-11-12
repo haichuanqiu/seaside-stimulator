@@ -6,9 +6,9 @@ public partial class ResortEditor {
  string parentRoomBlock;
  static string BlockUid(RoomBlock block){if(string.IsNullOrEmpty(block.uid))block.uid=Guid.NewGuid().ToString("N");return block.uid;}
  RoomBlock ParentRoomBlock(){var house=CurrentHouse();return house==null?null:house.data.blocks.Find(b=>BlockUid(b)==parentRoomBlock);}
- string BlockName(RoomBlock block){var house=CurrentHouse();return (!string.IsNullOrWhiteSpace(block.name)?block.name+" · ":"")+"房间体块 "+(house==null?1:house.data.blocks.IndexOf(block)+1).ToString("D2");}
+ string BlockName(RoomBlock block){var house=CurrentHouse();return (!string.IsNullOrWhiteSpace(block.name)?block.name+" · ":"")+global::Seaside.LocalizedText.Get("08b05505d88faa02")+(house==null?1:house.data.blocks.IndexOf(block)+1).ToString("D2");}
  void SelectRoomBlock(RoomBlock block){var owner=CurrentHouse();if(owner==null||block==null)return;var target=ScopeLocation(owner,EditorScope.Block);target.block=BlockUid(block);target.storey=block.storey;target.outside=false;NavigateToEditorLocation(target);}
- void SetRoomBlockEditorView(RoomBlock block){Cancel();selected=CurrentHouse();selectedBlock=block;parentRoomBlock=BlockUid(block);outdoorArea=false;selectionDepth=SelectionDepth.Item;browseCatalog=false;message="已选中 "+BlockName(block)+" · 下方为它生成的墙体和地板";}
+ void SetRoomBlockEditorView(RoomBlock block){Cancel();selected=CurrentHouse();selectedBlock=block;parentRoomBlock=BlockUid(block);outdoorArea=false;selectionDepth=SelectionDepth.Item;browseCatalog=false;message=global::Seaside.LocalizedText.Get("8619493b389d053b")+BlockName(block)+global::Seaside.LocalizedText.Get("b45b52446e290065");}
  bool BlockOwnsSurface(RoomBlock block,FloorMembership tag){
   var surface=tag.GetComponent<BuildingSurface>();if(!surface)return false;
   if (surface.axis == 1 && surface.polygon){
@@ -35,7 +35,7 @@ public partial class ResortEditor {
  List<ChildEntry> RoomBlockChildren(RoomBlock block){
   var result=new List<ChildEntry>();var house=CurrentHouse();if(house==null||block==null)return result;int walls=0,floors=0;
   foreach(var child in RawFloorChildren()){
-   if(child.surface&&BlockOwnsSurface(block,child.surface)){child.label=child.surface.wall?"墙体 "+(++walls):child.surface.roof?"屋面":"地板 "+(++floors);result.Add(child);}
+   if(child.surface&&BlockOwnsSurface(block,child.surface)){child.label=child.surface.wall?global::Seaside.LocalizedText.Get("c98874d7c04f7392")+(++walls):child.surface.roof?global::Seaside.LocalizedText.Get("054266e74ce6e1a6"):global::Seaside.LocalizedText.Get("ad82c10d2418dcd7")+(++floors);result.Add(child);}
    else if(child.item!=null&&StructuralItem(child.item)){
     var p=house.go.transform.InverseTransformPoint(child.item.data.position);if(block.ContainsFootprint(p))result.Add(child);
    }
@@ -63,7 +63,7 @@ public partial class ResortEditor {
   RefreshCutaway();
   RefreshFloorVisuals();
   RefreshPositionCuts();
-  message = "房间体块已旋转 · Ctrl+Z 撤销";
+  message = global::Seaside.LocalizedText.Get("adf887e6091cddd3");
  }
  void TransformRoomBlock(Vector3 worldDelta,Vector2 ratio){
   var house=CurrentHouse();var block=selectedBlock;if(house==null||block==null)return;
