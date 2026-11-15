@@ -1,0 +1,267 @@
+
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+
+namespace CoralBayNext.Presentation
+{
+     [RequireComponent(typeof(Camera))]
+     public sealed class IslandOrbitCamera : MonoBehaviour
+     {
+          [Header("Rotation Settings")]
+          [SerializeField, Min(0f)]
+          private float horizontalRotateSensitivity = 0.25f;
+
+          [SerializeField, Min(0f)]
+          private float verticalRotateSensitivity = 0.2f;
+
+          [SerializeField, Range(0f, 89f)]
+          private float minPitch = 15f;
+
+          [SerializeField, Range(0f, 89f)]
+          private float maxPitch = 82f;
+
+          [Header("Zoom Settings")]
+          [SerializeField, Min(0f)]
+          private float zoomSensitivity = 0.07f;
+
+          [SerializeField, Min(0.01f)]
+          private float minDistance = 8f;
+
+          [SerializeField, Min(0.01f)]
+          private float maxDistance = 1000f;
+
+          [Header("Pan Settings")]
+          [SerializeField, Min(0f)]
+          private float panSensitivity = 0.28f;
+
+          [Header("Camera Smoothing")]
+          [SerializeField, Min(0f)]
+          private float cameraSmoothSpeed = 7f;
+
+          [Header("Mouse Drag Settings")]
+          [SerializeField, Min(0f)]
+          private float dragThreshold = 4f;
+
+          private IslandController controller;
+
+          private Vector3 target;
+          private Vector3 cameraLook;
+
+          private float distance;
+          private float yaw;
+          private float pitch;
+
+          private bool active;
+          private bool cameraReady;
+          private bool rightHeld;
+          private bool rightDragged;
+
+          private Vector2 rightStart;
+
+          private void OnValidate()
+          {
+               maxPitch = Mathf.Max(minPitch, maxPitch);
+               maxDistance = Mathf.Max(minDistance, maxDistance);
+          }
+
+          private void Start()
+          {
+               controller = IslandController.Instance;
+
+               if (!controller)
+               {
+                    Debug.LogError(
+                        "IslandOrbitCamera requires an IslandController.",
+                        this
+                    );
+                    return;
+               }
+
+               controller.IslandOpened += OnOpened;
+               controller.IslandClosed += OnClosed;
+
+               if (controller.CurrentIsland)
+               {
+                    OnOpened(
+                        controller.CurrentIsland,
+                        controller.world.EnvironmentTransform
+                    );
+               }
+          }
+
+          private void OnDestroy()
+          {
+               if (controller)
+               {
+                    controller.IslandOpened -= OnOpened;
+                    controller.IslandClosed -= OnClosed;
+               }
+          }
+
+          private void OnOpened(
+              ArrivalIslandDefinition definition,
+              Transform environment
+          )
+          {
+               target = environment.TransformPoint(definition.viewTarget);
+
+               distance = Mathf.Clamp(
+                   definition.viewDistance,
+                   minDistance,
+                   maxDistance
+               );
+
+               yaw = definition.viewYaw;
+
+               pitch = Mathf.Clamp(
+                   definition.viewPitch,
+                   minPitch,
+                   maxPitch
+               );
+
+               active = true;
+               cameraReady = false;
+               rightHeld = false;
+               rightDragged = false;
+
+               Apply();
+          }
+
+          private void OnClosed()
+          {
+               active = false;
+               rightHeld = false;
+               rightDragged = false;
+          }
+
+          private void LateUpdate()
+          {
+               if (!active)
+                    return;
+
+               HandleMouse();
+               HandleKeyboard();
+
+               Apply();
+          }
+
+          private void HandleMouse()
+          {
+               var mouse = Mouse.current;
+
+               if (mouse == null)
+                    return;
+
+               bool overUI =
+                   EventSystem.current &&
+                   EventSystem.current.IsPointerOverGameObject();
+
+               Vector2 position = mouse.position.ReadValue();
+
+               if (mouse.rightButton.wasPressedThisFrame)
+               {
+                    rightHeld = !overUI;
+                    rightDragged = false;
+                    rightStart = position;
+               }
+
+               if (rightHeld && mouse.rightButton.isPressed)
+               {
+                    if ((position - rightStart).sqrMagnitude >
+                        dragThreshold * dragThreshold)
+                    {
+                         rightDragged = true;
+                    }
+
+                    if (rightDragged && !overUI)
+                    {
+                         Vector2 delta = mouse.delta.ReadValue();
+
+                         yaw += delta.x * horizontalRotateSensitivity;
+
+                         pitch = Mathf.Clamp(
+                             pitch - delta.y * verticalRotateSensitivity,
+                             minPitch,
+                             maxPitch
+                         );
+                    }
+               }
+
+               if (mouse.rightButton.wasReleasedThisFrame)
+               {
+                    rightHeld = false;
+                    rightDragged = false;
+               }
+
+               if (!overUI)
+               {
+                    float scroll = mouse.scroll.ReadValue().y;
+
+                    distance = Mathf.Clamp(
+                        distance * Mathf.Exp(
+                            -scroll / 120f * zoomSensitivity
+                        ),
+                        minDistance,
+                        maxDistance
+                    );
+               }
+          }
+
+          private void HandleKeyboard()
+          {
+               var keyboard = Keyboard.current;
+
+               if (keyboard == null)
+                    return;
+
+               Vector3 move = new Vector3(
+                   (keyboard.dKey.isPressed ? 1 : 0) -
+                   (keyboard.aKey.isPressed ? 1 : 0),
+
+                   0f,
+
+                   (keyboard.wKey.isPressed ? 1 : 0) -
+                   (keyboard.sKey.isPressed ? 1 : 0)
+               );
+
+               target +=
+                   Quaternion.Euler(0f, yaw, 0f) *
+                   move *
+                   Time.deltaTime *
+                   distance *
+                   panSensitivity;
+          }
+
+          private void Apply()
+          {
+               Vector3 desired =
+                   target +
+                   Quaternion.Euler(pitch, yaw, 0f) *
+                   new Vector3(0f, 0f, -distance);
+
+               float blend =
+                   cameraReady && Application.isPlaying
+                       ? 1f - Mathf.Exp(
+                           -Time.unscaledDeltaTime * cameraSmoothSpeed
+                       )
+                       : 1f;
+
+               transform.position = Vector3.Lerp(
+                   transform.position,
+                   desired,
+                   blend
+               );
+
+               cameraLook = Vector3.Lerp(
+                   cameraReady ? cameraLook : target,
+                   target,
+                   blend
+               );
+
+               transform.LookAt(cameraLook);
+
+               cameraReady = true;
+          }
+     }
+}

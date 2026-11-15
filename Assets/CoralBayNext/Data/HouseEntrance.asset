@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b616d14a7032f174e912706618ad061a, type: 3}
+  m_Name: HouseEntrance
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
+  id: house-entrance
+  displayName: "\u623F\u5C4B\u5165\u53E3"
+  icon: {fileID: 0}
+  itemType: house-entrance
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 0}
+  tags:
+  - water
+  - entrance
+  prefab: {fileID: 5228445652394361023, guid: 6bae194826d832148a7e8401d5ca3273, type: 3}

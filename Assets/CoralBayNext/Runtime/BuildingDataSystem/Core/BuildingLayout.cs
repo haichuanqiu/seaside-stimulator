@@ -1,0 +1,120 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+namespace CoralBayNext.Model.Buildings
+{
+    [Serializable] public sealed class NodeTransform
+    {
+        public Vector3 position;
+        public float yaw;
+        public float scale=1;
+        public NodeTransform Copy()=>new NodeTransform{position=position,yaw=yaw,scale=scale};
+    }
+    [JsonConverter(typeof(BuildingNodeConverter))]
+    public abstract class BuildingNode
+    {
+        public string id,parentId,name;
+        public abstract string Type {get;}
+        public abstract BuildingNode Copy();
+    }
+    public abstract class SpatialNode:BuildingNode { public NodeTransform transform=new NodeTransform(); }
+    public sealed class ItemNode:SpatialNode
+    {
+        public string itemId;
+        public override string Type=>"item";
+        public override BuildingNode Copy()=>new ItemNode{id=id,parentId=parentId,name=name,transform=transform.Copy(),itemId=itemId};
+    }
+    public sealed class GroupNode:BuildingNode
+    {
+        public override string Type=>"group";
+        public override BuildingNode Copy()=>new GroupNode{id=id,parentId=parentId,name=name};
+    }
+    public sealed class BuildingNodeConverter:JsonConverter
+    {
+        public override bool CanConvert(Type type)=>typeof(BuildingNode).IsAssignableFrom(type);
+        public override void WriteJson(JsonWriter writer,object value,JsonSerializer serializer)
+        {
+            var node=(BuildingNode)value;var codec=SpecialNodeCodecs.Find(node.Type);
+            if(!(node is ItemNode)&&!(node is GroupNode)&&codec==null)throw new JsonSerializationException("未知节点类型："+node.Type);
+            writer.WriteStartObject();writer.WritePropertyName("type");writer.WriteValue(node.Type);
+            writer.WritePropertyName("id");writer.WriteValue(node.id);writer.WritePropertyName("parentId");writer.WriteValue(node.parentId??"");writer.WritePropertyName("name");writer.WriteValue(node.name);
+            if(node is SpatialNode spatial){writer.WritePropertyName("transform");writer.WriteStartObject();writer.WritePropertyName("position");SpecialNodeCodec.WriteVector(writer,spatial.transform.position);writer.WritePropertyName("yaw");writer.WriteValue(spatial.transform.yaw);writer.WritePropertyName("scale");writer.WriteValue(spatial.transform.scale);writer.WriteEndObject();}
+            if(node is ItemNode item){writer.WritePropertyName("itemId");writer.WriteValue(item.itemId);}
+            codec?.Write(writer,node);writer.WriteEndObject();
+        }
+        public override object ReadJson(JsonReader reader,Type type,object existing,JsonSerializer serializer)
+        {
+            var data=JObject.Load(reader);string kind=(string)data["type"];var codec=SpecialNodeCodecs.Find(kind);
+            BuildingNode node=kind=="item"?(BuildingNode)new ItemNode():kind=="group"?new GroupNode():codec?.Create();
+            if(node==null)throw new JsonSerializationException("未知节点类型："+kind);
+            var allowed=new HashSet<string>{"type","id","parentId","name"};if(node is SpatialNode)allowed.Add("transform");if(node is ItemNode)allowed.Add("itemId");if(codec!=null)allowed.UnionWith(codec.Fields);
+            if(data.Properties().Any(p=>!allowed.Contains(p.Name))||allowed.Any(k=>data[k]==null))throw new JsonSerializationException("节点字段缺失或不属于该类型。");
+            node.id=(string)data["id"];node.parentId=(string)data["parentId"];node.name=(string)data["name"];
+            if(node is SpatialNode spatial)
+            {
+                var t=data["transform"] as JObject;if(t==null||t.Count!=3||t["yaw"]==null||t["scale"]==null)throw new JsonSerializationException("变换字段无效。");
+                spatial.transform=new NodeTransform{position=SpecialNodeCodec.ReadVector(t["position"]),yaw=(float)t["yaw"],scale=(float)t["scale"]};
+            }
+            if(node is ItemNode item)item.itemId=(string)data["itemId"];
+            codec?.Read(data,node);return node;
+        }
+    }
+
+    public sealed class BuildingDocument
+    {
+        public int version=1;
+        public string documentId=Guid.NewGuid().ToString("N");
+        public List<BuildingNode> nodes=new List<BuildingNode>();
+        public BuildingNode Find(string id)=>string.IsNullOrEmpty(id)?null:nodes.Find(n=>n.id==id);
+        public BuildingNode Require(string id)=>Find(id)??throw new InvalidOperationException("找不到节点。");
+        public IEnumerable<BuildingNode> Children(string parent)=>nodes.Where(n=>(n.parentId??"")== (parent??""));
+        public BuildingDocument Copy()=>new BuildingDocument{version=version,documentId=documentId,nodes=nodes.Select(n=>n.Copy()).ToList()};
+        public WorldPose World(string id)
+        {
+            var n=Require(id);if(n is SpatialNode item)return new WorldPose(item.transform.position,item.transform.yaw,item.transform.scale);
+            return new WorldPose(Center(id),0,1);
+        }
+        public void SetWorld(string id,WorldPose pose){if(!(Require(id) is SpatialNode item))throw new InvalidOperationException("普通层级没有变换。");item.transform.position=pose.Position;item.transform.yaw=Mathf.Repeat(pose.Yaw,360);item.transform.scale=pose.Scale;}
+        public bool IsInside(string id,string ancestor){for(var n=Find(id);n!=null;n=Find(n.parentId))if(n.id==ancestor)return true;return false;}
+        public IEnumerable<SpatialNode> ItemsIn(string group)=>nodes.OfType<SpatialNode>().Where(n=>IsInside(n.id,group));
+        public Vector3 Center(string group){var items=ItemsIn(group).ToArray();return items.Length==0?Vector3.zero:items.Aggregate(Vector3.zero,(sum,item)=>sum+item.transform.position)/items.Length;}
+        public void TransformGroup(string id,Vector3 position,float yaw,float scale)
+        {
+            if(!(Require(id) is GroupNode))throw new InvalidOperationException("目标不是普通层级。");var items=ItemsIn(id).ToArray();if(items.Length==0)throw new InvalidOperationException("空层级没有中心点。");
+            if(!Finite(scale)||scale<=0)throw new InvalidOperationException("缩放必须大于零。");var center=Center(id);var rotation=Quaternion.Euler(0,yaw,0);
+            foreach(var item in items){item.transform.position=position+rotation*((item.transform.position-center)*scale);item.transform.yaw=Mathf.Repeat(item.transform.yaw+yaw,360);item.transform.scale*=scale;}
+        }
+        public void TransformHouse(string id,WorldPose target)
+        {
+            if(!(Require(id) is HouseNode house))throw new InvalidOperationException("目标不是房屋。");
+            var origin=house.transform.position;float ratio=target.Scale/house.transform.scale,delta=target.Yaw-house.transform.yaw;var rotation=Quaternion.Euler(0,delta,0);
+            foreach(var child in ItemsIn(id).Where(n=>n.id!=id)){child.transform.position=target.Position+rotation*((child.transform.position-origin)*ratio);child.transform.yaw=Mathf.Repeat(child.transform.yaw+delta,360);child.transform.scale*=ratio;}
+            house.transform.position=target.Position;house.transform.yaw=Mathf.Repeat(target.Yaw,360);house.transform.scale=target.Scale;
+        }
+        public void Reparent(string id,string parent)
+        {
+            if(!string.IsNullOrEmpty(parent)&&!(Require(parent) is GroupNode)&&!(Require(parent) is HouseFloorNode))throw new InvalidOperationException("目标必须是普通层级或房屋楼层。");
+            if(Require(id) is HouseFloorNode)throw new InvalidOperationException("不能移动房屋自带楼层。");
+            for(var p=Find(parent);p!=null;p=Find(p.parentId))if(p.id==id)throw new InvalidOperationException("层级不能包含自身。");
+            Require(id).parentId=parent??"";
+        }
+        public void Validate(Func<string,bool> itemExists)
+        {
+            if(version!=1||string.IsNullOrWhiteSpace(documentId)||nodes==null||nodes.Count>2000)throw new InvalidOperationException("布局版本或结构无效。");
+            var ids=new HashSet<string>();foreach(var n in nodes)
+            {
+                if(n==null||string.IsNullOrWhiteSpace(n.id)||!ids.Add(n.id)||string.IsNullOrWhiteSpace(n.name)||n.name.Length>80)throw new InvalidOperationException("节点无效或 ID 重复。");
+                if(n is SpatialNode spatial){var t=spatial.transform;if(t==null||!Finite(t.position.x)||!Finite(t.position.y)||!Finite(t.position.z)||!Finite(t.yaw)||!Finite(t.scale)||t.scale<.01f||t.scale>100)throw new InvalidOperationException("物品变换无效。");}
+                if(n is ItemNode item&&(string.IsNullOrEmpty(item.itemId)||!itemExists(item.itemId)))throw new InvalidOperationException("物品定义不存在："+item.itemId);
+                SpecialNodeCodecs.Find(n.Type)?.Validate(n,this,itemExists);
+            }
+            foreach(var n in nodes){if(!string.IsNullOrEmpty(n.parentId)&&!(Find(n.parentId) is GroupNode)&&!(Find(n.parentId) is HouseFloorNode)&&!(n is HouseFloorNode&&Find(n.parentId) is HouseNode))throw new InvalidOperationException("父层级无效。");var visited=new HashSet<string>();for(var p=n;p!=null;p=Find(p.parentId))if(!visited.Add(p.id)||visited.Count>64)throw new InvalidOperationException("层级循环或过深。");var pose=World(n.id);if(!Finite(pose.Scale)||pose.Scale<.001f||pose.Scale>1000||pose.Position.sqrMagnitude>100000000)throw new InvalidOperationException("世界变换超出范围。");}
+            AnchorReferenceValidation.Validate(this);
+        }
+        static bool Finite(float x)=>!float.IsNaN(x)&&!float.IsInfinity(x);
+    }
+}

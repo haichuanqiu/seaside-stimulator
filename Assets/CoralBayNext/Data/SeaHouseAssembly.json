@@ -1,0 +1,20 @@
+{
+  "houseDefinitionId": "sea-house",
+  "parts": [
+    { "itemId": "house-entrance", "floorIndex": -1, "position": { "x": 8.4, "y": 0.235, "z": 0 }, "yaw": 270, "scale": 1, "entranceAnchorId": "entrance" },
+    { "itemId": "private-pool", "floorIndex": -1, "position": { "x": -8.162, "y": 0.25, "z": 2.187 }, "yaw": 15, "scale": 0.8 },
+    { "itemId": "overwater-hammock", "floorIndex": -1, "position": { "x": -2.109, "y": 0.4, "z": -7.872 }, "yaw": 15, "scale": 1.25 },
+    { "itemId": "wall-lantern", "floorIndex": -1, "position": { "x": 4.62, "y": 2.66, "z": -1.39 }, "yaw": 90, "scale": 1 },
+    { "itemId": "wall-lantern", "floorIndex": -1, "position": { "x": 4.62, "y": 2.66, "z": 1.39 }, "yaw": 90, "scale": 1 },
+    { "itemId": "sun-lounger", "floorIndex": -1, "position": { "x": -7.059, "y": 0.12, "z": -4.74 }, "yaw": 105, "scale": 1 },
+    { "itemId": "sun-lounger", "floorIndex": -1, "position": { "x": -6.671, "y": 0.12, "z": -3.291 }, "yaw": 90, "scale": 1 },
+    { "itemId": "sun-umbrella", "floorIndex": -1, "position": { "x": -5.257, "y": 0.12, "z": -5.74 }, "yaw": 15, "scale": 1 },
+    { "itemId": "indoor-plant", "floorIndex": -1, "position": { "x": -5.213, "y": 0.12, "z": 4.083 }, "yaw": 15, "scale": 1 },
+    { "itemId": "indoor-plant", "floorIndex": -1, "position": { "x": -3.859, "y": 0.12, "z": 5.273 }, "yaw": 15, "scale": 1 },
+    { "itemId": "bed", "floorIndex": 0, "position": { "x": 0, "y": 0.26, "z": 0.8 }, "yaw": 0, "scale": 1 },
+    { "itemId": "villa-entry-door", "floorIndex": 0, "position": { "x": 4.5, "y": 1.46, "z": 0 }, "yaw": 90, "scale": 1 },
+    { "itemId": "villa-glass-door", "floorIndex": 0, "position": { "x": -4.62, "y": 2.01, "z": 0 }, "yaw": 270, "scale": 1 },
+    { "itemId": "villa-window", "floorIndex": 0, "position": { "x": 0, "y": 2.31, "z": -4.02 }, "yaw": 180, "scale": 1 },
+    { "itemId": "villa-window", "floorIndex": 0, "position": { "x": 0, "y": 2.31, "z": 4.02 }, "yaw": 0, "scale": 1 }
+  ]
+}

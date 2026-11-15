@@ -1,0 +1,80 @@
+using System;
+using System.Collections.Generic;
+using Clipper2Lib;
+using UnityEngine;
+namespace CoralBayNext.Presentation
+{
+    public enum CutAxis { X,Y,Z }
+    [RequireComponent(typeof(MeshFilter),typeof(MeshRenderer),typeof(BoxCollider))]
+    public sealed class RuntimeCutSurface : MonoBehaviour
+    {
+        public CutAxis axis=CutAxis.Z;
+        internal readonly Dictionary<RuntimeNegativeSpace,Path64> cuts=new Dictionary<RuntimeNegativeSpace,Path64>();
+        Mesh original,generated;
+        BoxCollider originalCollider;
+        MeshCollider collision;
+        bool originalEnabled;
+        internal BoxCollider proxy;
+        const double Precision=100000;
+        void Capture(){if(original)return;original=GetComponent<MeshFilter>().sharedMesh;originalCollider=GetComponent<BoxCollider>();originalEnabled=originalCollider.enabled;}
+        internal void UpdateProxy(Transform root)
+        {
+            Capture();
+            if(!proxy){var go=new GameObject("Cut surface query: "+name);go.layer=2;go.transform.SetParent(root,false);proxy=go.AddComponent<BoxCollider>();proxy.isTrigger=true;}
+            proxy.transform.SetPositionAndRotation(transform.position,transform.rotation);
+            var s=transform.lossyScale;var p=proxy.transform.parent.lossyScale;
+            proxy.transform.localScale=new Vector3(s.x/p.x,s.y/p.y,s.z/p.z);
+            proxy.center=originalCollider.center;proxy.size=originalCollider.size;
+        }
+        internal Path64 ProjectSource(RuntimeNegativeSpace source)
+        {
+            Capture();var box=source.volume;var matrix=transform.worldToLocalMatrix*box.transform.localToWorldMatrix;
+            var normal=axis==CutAxis.X?Vector3.right:axis==CutAxis.Y?Vector3.up:Vector3.forward;
+            var direction=matrix.MultiplyVector(Vector3.forward);
+            if(Mathf.Abs(Vector3.Dot(direction.normalized,normal))<.999f)return null;
+            var center=matrix.MultiplyPoint3x4(box.center);float half=Mathf.Abs(direction[(int)axis])*box.size.z*.5f;
+            if(center[(int)axis]+half<original.bounds.min[(int)axis]||center[(int)axis]-half>original.bounds.max[(int)axis])return null;
+            var points=new List<Vector2>();
+            foreach(var corner in new[]{new Vector2(-1,-1),new Vector2(1,-1),new Vector2(1,1),new Vector2(-1,1)})
+                points.Add(Project(matrix.MultiplyPoint3x4(box.center+new Vector3(corner.x*box.size.x*.5f,corner.y*box.size.y*.5f,0)),axis));
+            var path=Path(points);if(Clipper.Area(path)<0)path.Reverse();
+            return Math.Abs(Clipper.Area(Clipper.Intersect(Subject(),new Paths64{path},FillRule.NonZero)))>1?path:null;
+        }
+        Paths64 Subject(){var b=original.bounds;var lo=Project(b.min,axis);var hi=Project(b.max,axis);return new Paths64{Path(new List<Vector2>{lo,new Vector2(hi.x,lo.y),hi,new Vector2(lo.x,hi.y)})};}
+        internal void Rebuild()
+        {
+            Capture();if(cuts.Count==0){Restore();return;}
+            var clips=new Paths64();foreach(var path in cuts.Values)clips.Add(path);
+            var result=Clipper.Difference(Subject(),Clipper.Union(clips,FillRule.NonZero),FillRule.NonZero);
+            var b=original.bounds;var normal=axis==CutAxis.X?Vector3.right:axis==CutAxis.Y?Vector3.up:Vector3.forward;
+            var mesh=Extrude(result,b.min[(int)axis],b.max[(int)axis],axis,normal,"Runtime cut: "+name);
+            if(!collision)collision=gameObject.AddComponent<MeshCollider>();collision.sharedMesh=null;collision.enabled=mesh.vertexCount>0;if(mesh.vertexCount>0)collision.sharedMesh=mesh;
+            originalCollider.enabled=false;GetComponent<MeshFilter>().sharedMesh=mesh;if(generated)Destroy(generated);generated=mesh;
+        }
+        internal void Restore(){if(!original)return;GetComponent<MeshFilter>().sharedMesh=original;if(originalCollider)originalCollider.enabled=originalEnabled;if(collision){collision.sharedMesh=null;collision.enabled=false;}if(generated)Destroy(generated);generated=null;}
+        void OnDestroy(){if(proxy)Destroy(proxy.gameObject);if(generated)Destroy(generated);}
+        static Vector3 Point3(Vector2 p,float d,CutAxis a)=>a==CutAxis.X?new Vector3(d,p.x,p.y):a==CutAxis.Y?new Vector3(p.x,d,p.y):new Vector3(p.x,p.y,d);
+        static Vector2 Project(Vector3 p,CutAxis a)=>a==CutAxis.X?new Vector2(p.y,p.z):a==CutAxis.Y?new Vector2(p.x,p.z):new Vector2(p.x,p.y);
+         internal static Mesh Extrude(Paths64 result,float min,float max,CutAxis axis,Vector3 normal,string meshName){
+  Paths64 triangles=new Paths64();
+  if(result.Count>0&&Clipper.Triangulate(result,out triangles,false)!=TriangulateResult.success)throw new InvalidOperationException("Negative-space triangulation failed for "+meshName);
+  var vertices=new List<Vector3>();var indices=new List<int>();var uv=new List<Vector2>();
+  Action<Vector3,Vector3,Vector3,Vector3> triangle=(a,b,c,n)=>{
+   if(Vector3.Dot(Vector3.Cross(b-a,c-a),n)<0){var swap=b;b=c;c=swap;}
+   int start=vertices.Count;vertices.Add(a);vertices.Add(b);vertices.Add(c);uv.Add(Project(a,axis));uv.Add(Project(b,axis));uv.Add(Project(c,axis));indices.Add(start);indices.Add(start+1);indices.Add(start+2);
+  };
+  foreach(var tri in triangles){if(tri.Count!=3)continue;var a=Point(tri[0]);var b=Point(tri[1]);var c=Point(tri[2]);triangle(Point3(a,max,axis),Point3(b,max,axis),Point3(c,max,axis),normal);triangle(Point3(a,min,axis),Point3(b,min,axis),Point3(c,min,axis),-normal);}
+  foreach(var contour in result)for(int i=0;i<contour.Count;i++){
+   Vector2 a=Point(contour[i]),b=Point(contour[(i+1)%contour.Count]),d=b-a;
+   var outward=Point3(new Vector2(d.y,-d.x),0,axis).normalized;
+   var a0=Point3(a,min,axis);var a1=Point3(a,max,axis);var b0=Point3(b,min,axis);var b1=Point3(b,max,axis);
+   triangle(a0,b0,b1,outward);triangle(a0,b1,a1,outward);
+  }
+  var mesh=new Mesh{name=meshName,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.SetVertices(vertices);mesh.SetUVs(0,uv);mesh.SetTriangles(indices,0);mesh.RecalculateNormals();mesh.RecalculateBounds();
+  return mesh;
+ }
+ static Path64 Path(List<Vector2> points){var path=new Path64();foreach(var p in points)path.Add(new Point64((long)Math.Round(p.x*Precision),(long)Math.Round(p.y*Precision)));return path;}
+ static Vector2 Point(Point64 p)=>new Vector2((float)(p.X/Precision),(float)(p.Y/Precision));
+
+    }
+}

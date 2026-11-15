@@ -1,0 +1,77 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+namespace CoralBayNext.Presentation
+{
+    [RequireComponent(typeof(CharacterController))]
+    public sealed class IslandWalkPlayer : MonoBehaviour
+    {
+        public Transform cameraAnchor;
+        public float walkSpeed=3.2f,runSpeed=5.5f,jumpSpeed=6.3f,gravity=22f;
+        public float mouseSensitivity=.12f,fieldOfView=72f,nearClip=.12f;
+        public float swimSpeed=2.45f,swimVerticalSpeed=1.65f,waterLevel=-1.15f;
+        CharacterController body;Camera view;Vector3 home;float yaw,pitch=10,vertical,ignoreUntil;
+        public static IslandWalkPlayer Active {get;private set;}
+        WalkSlide slide;float slideT,slideSpeed,slideCooldown;
+        public bool IsSwimming {get;private set;}
+        public bool IsInSea => IsSwimming&&!WalkWater.PoolSurface(transform.position,out _);
+        public event System.Action SlideStarted;
+        public event System.Action<float> SlideEnded;
+        public event System.Action<float> SlideProgress;
+        float rideDistance;
+        float swimMotion,cameraBob,cameraBobVelocity,cameraRoll,cameraRollVelocity;
+        public bool Paused {get;private set;}
+        public bool MenuOpen {get;private set;}
+        public void SetMenuOpen(bool value){MenuOpen=value;Cursor.lockState=value?CursorLockMode.None:CursorLockMode.Locked;Cursor.visible=value;}
+        public void Initialize(Camera camera,Vector3 spawn,float heading)
+        {
+            Active=this;body=GetComponent<CharacterController>();body.enabled=false;transform.position=home=spawn;
+            yaw=heading;view=camera;view.fieldOfView=fieldOfView;view.nearClipPlane=nearClip;body.enabled=true;
+            ignoreUntil=Time.unscaledTime+.25f;SetPaused(false);Follow();
+        }
+        public void SetPaused(bool value){Paused=value;Cursor.lockState=value?CursorLockMode.None:CursorLockMode.Locked;Cursor.visible=value;}
+        void OnApplicationFocus(bool focused){if(!focused&&view)SetPaused(true);}
+        void Update()
+        {
+            if(!view)return;var k=Keyboard.current;var m=Mouse.current;if(k==null||m==null)return;
+            if(k.tabKey.wasPressedThisFrame){SetMenuOpen(!MenuOpen);return;}
+            if(MenuOpen)return;
+            if(k.escapeKey.wasPressedThisFrame){SetPaused(!Paused);return;}
+            if(Paused||Time.unscaledTime<ignoreUntil)return;
+            var delta=m.delta.ReadValue();yaw+=delta.x*mouseSensitivity;pitch=Mathf.Clamp(pitch-delta.y*mouseSensitivity,-85,85);
+            transform.rotation=Quaternion.Euler(0,yaw,0);
+            float dt=Mathf.Min(Time.deltaTime,.05f);
+            if(slide){AdvanceSlide(dt);return;}
+            if(Time.time>=slideCooldown)foreach(var candidate in Object.FindObjectsByType<WalkSlide>(FindObjectsSortMode.None))if(candidate.CanRide(transform.position,k.fKey.wasPressedThisFrame)){slide=candidate;slideT=0;slideSpeed=slide.initialSpeed;rideDistance=0;body.enabled=false;transform.position=slide.Point(0);vertical=0;var dir=slide.Tangent(0);yaw=Mathf.Atan2(dir.x,dir.z)*Mathf.Rad2Deg;pitch=18;SlideStarted?.Invoke();return;}
+            var input=new Vector3((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),0,(k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));
+            input=transform.rotation*Vector3.ClampMagnitude(input,1);
+            float surface=WalkWater.PoolSurface(transform.position,out float poolSurface)?poolSurface:WalkWater.SeaHeight(transform.position,Time.time,waterLevel);
+            if(transform.position.y<surface-.12f)
+            {
+                IsSwimming=true;vertical=0;swimMotion=Mathf.MoveTowards(swimMotion,input.magnitude,dt*2.6f);float rise=k.spaceKey.isPressed?swimVerticalSpeed:(k.leftCtrlKey.isPressed||k.rightCtrlKey.isPressed)?-swimVerticalSpeed:Mathf.Clamp((surface-1.2f-transform.position.y)*2.2f,-1.1f,1.1f);
+                body.Move((input*swimSpeed+Vector3.up*rise)*dt);
+            }
+            else
+            {
+                if(IsSwimming){IsSwimming=false;vertical=-2;}swimMotion=Mathf.MoveTowards(swimMotion,0,dt*4);
+                if(body.isGrounded){vertical=-2;if(k.spaceKey.wasPressedThisFrame)vertical=jumpSpeed;}
+                vertical-=gravity*dt;body.Move((input*(k.leftShiftKey.isPressed?runSpeed:walkSpeed)+Vector3.up*vertical)*dt);
+            }
+            if(transform.position.y<home.y-100){body.enabled=false;transform.position=home;body.enabled=true;vertical=0;}
+        }
+        void LateUpdate(){if(view)Follow();}
+        void AdvanceSlide(float dt)
+        {
+            var tangent=slide.Tangent(slideT);slideSpeed=Mathf.Min(slide.maxSpeed,slideSpeed+Mathf.Max(1,9.81f*-tangent.normalized.y)*dt);
+            slideT=Mathf.Min(1,slideT+slideSpeed*dt/Mathf.Max(.1f,tangent.magnitude));var previous=transform.position;transform.position=slide.Point(slideT);rideDistance+=Vector3.Distance(previous,transform.position);SlideProgress?.Invoke(rideDistance);
+            if(slideT<1)return;var direction=slide.Tangent(1);direction.y=0;transform.position+=direction.normalized*.65f;slide=null;body.enabled=true;vertical=-2;slideCooldown=Time.time+1.5f;SlideEnded?.Invoke(rideDistance);
+        }
+        void OnDisable(){if(Active==this)Active=null;}
+        void Follow()
+        {
+            float t=Time.time,activity=Mathf.Clamp01(swimMotion),bob=0,roll=0,pitchBob=0,side=0;
+            if(IsSwimming){bob=Mathf.Sin(t*1.35f)*.045f+Mathf.Sin(t*.63f+1.2f)*.025f+Mathf.Sin(t*3.8f)*.028f*activity;roll=Mathf.Sin(t*.82f)*.7f+Mathf.Sin(t*3.1f)*1.05f*activity;pitchBob=Mathf.Cos(t*.71f)*.45f+Mathf.Sin(t*3.8f+1.4f)*.65f*activity;side=Mathf.Sin(t*3.1f+2.1f)*.018f*activity;}
+            cameraBob=Mathf.SmoothDamp(cameraBob,bob,ref cameraBobVelocity,IsSwimming?.22f:.12f);cameraRoll=Mathf.SmoothDampAngle(cameraRoll,roll,ref cameraRollVelocity,IsSwimming?.3f:.12f);
+            var rotation=Quaternion.Euler(pitch+pitchBob,yaw,cameraRoll);view.transform.SetPositionAndRotation(cameraAnchor.position+Vector3.up*cameraBob+rotation*Vector3.right*side,rotation);
+        }
+    }
+}

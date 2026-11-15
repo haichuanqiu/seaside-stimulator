@@ -2,9 +2,13 @@
   <Project Path="Assembly-CSharp.csproj" />
   <Project Path="CoralBay.Inspiration.Editor.csproj" />
   <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="CoralBayNext.Runtime.csproj" />
   <Project Path="CoralBay.IslandNavigation.csproj" />
   <Project Path="CoralBay.Building.csproj" />
+  <Project Path="CoralBayNext.Model.csproj" />
   <Project Path="CoralConstruction.Core.csproj" />
+  <Project Path="CoralBayNext.Editor.csproj" />
+  <Project Path="Clipper2.csproj" />
   <Project Path="CoralItemWorkshop.Editor.csproj" />
   <Project Path="CoralConstruction.Core.Tests.csproj" />
   <Project Path="CoralBay.Inspiration.csproj" />

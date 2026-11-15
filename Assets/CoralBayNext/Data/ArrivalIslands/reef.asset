@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b388ae44e0746944ab0d9b8844228d1, type: 3}
+  m_Name: reef
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.ArrivalIslandDefinition
+  islandId: reef
+  displayName: "\u7901\u77F3\u5C9B"
+  mapIcon: {fileID: 0}
+  mapPosition: {x: 1010, y: -630}
+  purchasePrice: 60000
+  initialIncome: 0
+  initialUncollected: 0
+  initiallyOwned: 0
+  environmentPrefab: {fileID: 8038326921994492879, guid: ac0093910e0d040479aae1970b5b588e, type: 3}
+  layoutSave: {fileID: 4900000, guid: 9db617891a098d341b48645032350f84, type: 3}
+  viewTarget: {x: -3.66, y: 0, z: 33.62}
+  viewDistance: 125
+  viewYaw: -35
+  viewPitch: 40

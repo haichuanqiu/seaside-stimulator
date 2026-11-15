@@ -1,0 +1,6 @@
+{
+  "name": "CoralBayNext.Model",
+  "rootNamespace": "CoralBayNext",
+  "references": ["Unity.Newtonsoft.Json"],
+  "autoReferenced": false
+}

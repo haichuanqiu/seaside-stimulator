@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 941c6b8218b16f94790d863a246bef24, type: 3}
+  m_Name: SeaHouse
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseDefinition
+  id: sea-house
+  displayName: "\u6C34\u4E0A\u522B\u5885"
+  icon: {fileID: 0}
+  itemType: house
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 5863681649422867112, guid: e90a197d4c5eaaf459b332dfec956e8f, type: 3}
+  tags:
+  - water
+  - house
+  prefab: {fileID: 7826519482701989415, guid: d7db4415e4bd4984fbef888f595b0900, type: 3}
+  assembly: {fileID: 4900000, guid: 531cf685e2313bd4a9b1fe6d4b81e9aa, type: 3}
+  firstFloorElevation: 0.26
+  roofElevation: 5.21

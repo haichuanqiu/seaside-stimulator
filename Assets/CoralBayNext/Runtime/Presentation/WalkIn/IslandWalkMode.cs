@@ -1,0 +1,48 @@
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.InputSystem;
+using CoralBayNext.Presentation;
+namespace CoralBayNext.Presentation
+{
+    public sealed class IslandWalkMode : MonoBehaviour
+    {
+        public IslandController islands;
+        public IslandUINavigation navigation;
+        public IslandWalkPlayer playerPrefab;
+        public Camera sceneCamera;
+        public IslandOrbitCamera orbitCamera;
+        public Button enter,exit,resume;
+        public GameObject pausePanel;
+        IslandWalkPlayer player;Vector3 savedPosition;Quaternion savedRotation;float savedFov,savedNear;
+        bool orbitEnabled;CursorLockMode savedLock;bool savedCursor;
+        InputSettings.UpdateMode savedInputMode;
+        public bool IsWalking=>player;
+        void Start(){enter.onClick.AddListener(Enter);exit.onClick.AddListener(Exit);resume.onClick.AddListener(()=>{if(player)player.SetPaused(false);});islands.IslandClosed+=Exit;}
+        public void Enter()
+        {
+            if(player||!islands.CurrentIsland)return;
+            savedPosition=sceneCamera.transform.position;savedRotation=sceneCamera.transform.rotation;savedFov=sceneCamera.fieldOfView;savedNear=sceneCamera.nearClipPlane;
+            savedLock=Cursor.lockState;savedCursor=Cursor.visible;orbitEnabled=orbitCamera.enabled;orbitCamera.enabled=false;
+            savedInputMode=InputSystem.settings.updateMode;InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsInDynamicUpdate;
+            var root=islands.world.EnvironmentTransform;var spawn=root.TransformPoint(islands.CurrentIsland.viewTarget);
+            Physics.SyncTransforms();
+            var hits=Physics.RaycastAll(spawn+Vector3.up*200,Vector3.down,400,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            System.Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
+            foreach(var hit in hits)if(hit.transform.IsChildOf(root)&&hit.normal.y>.6f){spawn=hit.point+Vector3.up*.04f;break;}
+            navigation.Show(IslandUINavigation.Section.Walk);
+            player=Instantiate(playerPrefab,spawn,Quaternion.identity);player.name="Walk In Player";
+            player.Initialize(sceneCamera,spawn,savedRotation.eulerAngles.y);
+        }
+        void Update(){if(pausePanel)pausePanel.SetActive(player&&player.Paused);if(player&&!islands.CurrentIsland)Exit();}
+        public void Exit()
+        {
+            if(!player)return;player.gameObject.SetActive(false);Destroy(player.gameObject);player=null;
+            sceneCamera.transform.SetPositionAndRotation(savedPosition,savedRotation);sceneCamera.fieldOfView=savedFov;sceneCamera.nearClipPlane=savedNear;
+            orbitCamera.enabled=orbitEnabled;Cursor.lockState=savedLock;Cursor.visible=savedCursor;
+            InputSystem.settings.updateMode=savedInputMode;
+            if(pausePanel)pausePanel.SetActive(false);if(navigation&&navigation.isActiveAndEnabled)navigation.Show(IslandUINavigation.Section.Browse);
+        }
+        void OnDisable(){Exit();}
+        void OnDestroy(){if(islands)islands.IslandClosed-=Exit;}
+    }
+}

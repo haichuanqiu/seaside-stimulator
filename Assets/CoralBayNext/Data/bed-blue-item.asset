@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b616d14a7032f174e912706618ad061a, type: 3}
+  m_Name: bed-blue-item
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
+  id: bed-blue
+  displayName: "\u84DD\u8272\u53CC\u4EBA\u5E8A"
+  icon: {fileID: 0}
+  itemType: bed
+  canCreateDirectly: 1
+  tags:
+  - bed
+  prefab: {fileID: 1360623212773229312, guid: 53836723a12639f42be4793a9b465e3f, type: 3}

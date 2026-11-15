@@ -1,0 +1,26 @@
+using System;
+using System.IO;
+using System.Text;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+namespace CoralBayNext.Model.Buildings
+{
+    public sealed class BuildingStore
+    {
+        public string Path {get;}
+        readonly Func<string,bool> exists;
+        public BuildingStore(string path,Func<string,bool> exists){Path=path;this.exists=exists;}
+        public BuildingDocument Decode(string json)
+        {
+            var root=JObject.Parse(json);if(root.Count!=3||root["version"]==null||root["documentId"]==null||root["nodes"]?.Type!=JTokenType.Array)throw new InvalidDataException("布局文件结构无效。");
+            var doc=JsonConvert.DeserializeObject<BuildingDocument>(json,new JsonSerializerSettings{MissingMemberHandling=MissingMemberHandling.Error});doc.Validate(exists);return doc;
+        }
+        public string Encode(BuildingDocument document){document.Validate(exists);return JsonConvert.SerializeObject(document,Formatting.Indented);}
+        public BuildingDocument Load()=>Decode(File.ReadAllText(Path,Encoding.UTF8));
+        public void Save(BuildingDocument document)
+        {
+            var json=Encode(document);Decode(json);Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path));string temp=Path+".tmp";
+            try{using(var stream=new FileStream(temp,FileMode.Create,FileAccess.Write,FileShare.None)){var bytes=Encoding.UTF8.GetBytes(json);stream.Write(bytes,0,bytes.Length);stream.Flush(true);}if(File.Exists(Path))File.Replace(temp,Path,Path+".bak");else File.Move(temp,Path);}finally{if(File.Exists(temp))File.Delete(temp);}
+        }
+    }
+}

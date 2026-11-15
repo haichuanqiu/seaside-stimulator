@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25c486b89714bbf40aa3d2360edc63aa, type: 3}
+  m_Name: BuildingItemCatalog
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemCatalog
+  items:
+  - {fileID: 11400000, guid: 52d47bfecc18ac344bcd845791f7a80a, type: 2}
+  - {fileID: 11400000, guid: b70c87efbdbc6a54d8544080bc1ed5f3, type: 2}
+  - {fileID: 11400000, guid: 5f239fec8e381ef4a8392e8e59e900f5, type: 2}
+  - {fileID: 11400000, guid: 0aa5f3583a63e0449a427a126e153ac2, type: 2}
+  - {fileID: 11400000, guid: cbe82cd6185150e428b9c9c43795c19c, type: 2}
+  - {fileID: 11400000, guid: 2f123303f0ea9a345b9d46a462709fa9, type: 2}
+  - {fileID: 11400000, guid: a9648ada85be18e43b7e62528911caf2, type: 2}
+  - {fileID: 11400000, guid: e79a2658f03792941b66dab19637d41e, type: 2}
+  - {fileID: 11400000, guid: 8029c93c4dacb3d439a8120578366a93, type: 2}
+  - {fileID: 11400000, guid: ef6e233129dae27408c269ac31868964, type: 2}
+  - {fileID: 11400000, guid: 276fe6c16e607324bb6da360f0b8dfb1, type: 2}
+  - {fileID: 11400000, guid: e163e08af4eda9e4ebe9c221a994b9a4, type: 2}
+  - {fileID: 11400000, guid: 12ae29453d1aab046906f70c69544bee, type: 2}
+  - {fileID: 11400000, guid: 3e0d977d71177784fae43cb58c232228, type: 2}
+  - {fileID: 11400000, guid: df8d0208ed474d14ca6a490db7248146, type: 2}

@@ -1,0 +1,22 @@
+using CoralBayNext.Presentation;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UI;
+namespace CoralBayNext.Editor
+{
+    public static class WaterSlideSetup
+    {
+        public static void Install()
+        {
+            var flow=Object.FindFirstObjectByType<ArrivalFlow>();var editor=flow.islandController.world.GetComponent<IslandBuildingEditor>();
+            const string path="Assets/CoralBayNext/Data/WaterSlide.asset";
+            var definition=AssetDatabase.LoadAssetAtPath<WaterSlideDefinition>(path);
+            if(!definition){definition=ScriptableObject.CreateInstance<WaterSlideDefinition>();AssetDatabase.CreateAsset(definition,path);}
+            editor.GetComponent<SlideBuildingHandler>().slideDefinition=definition;
+            
+            definition.editorUIPrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CoralBayNext/Prefabs/UI/water-slideEditorUI.prefab").GetComponent<SpecialEditorUIView>();
+            EditorUtility.SetDirty(definition);EditorUtility.SetDirty(editor);EditorSceneManager.SaveScene(flow.gameObject.scene);AssetDatabase.SaveAssets();
+        }
+    }
+}
