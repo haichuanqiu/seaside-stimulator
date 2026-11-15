@@ -50,10 +50,11 @@ namespace CoralBayNext.Editor
         {
             var flow=UnityEngine.Object.FindFirstObjectByType<ArrivalFlow>();if(!flow)throw new InvalidOperationException("请打开 Arrival 场景。");var editor=flow.islandController.world.GetComponent<IslandBuildingEditor>();
             const string definitionPath="Assets/CoralBayNext/Data/SeaHouse.asset";var definition=AssetDatabase.LoadAssetAtPath<HouseDefinition>(definitionPath);
-            if(!definition){definition=ScriptableObject.CreateInstance<HouseDefinition>();AssetDatabase.CreateAsset(definition,definitionPath);}definition.prefab=CreateHousePrefab();definition.tags=new[]{"water","house"};definition.assembly=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/CoralBayNext/Data/SeaHouseAssembly.json");EditorUtility.SetDirty(definition);editor.catalog.Register(definition);EditorUtility.SetDirty(editor.catalog);editor.GetComponent<HouseBuildingHandler>().houseDefinition=definition;
+            if(!definition){definition=ScriptableObject.CreateInstance<HouseDefinition>();AssetDatabase.CreateAsset(definition,definitionPath);}CreateHousePrefab();definition.contentPrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CoralBayNext/Prefabs/HouseContent.prefab");definition.tags=new[]{"water","house"};definition.assembly=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/CoralBayNext/Data/SeaHouseAssembly.json");EditorUtility.SetDirty(definition);editor.catalog.Register(definition);EditorUtility.SetDirty(editor.catalog);editor.GetComponent<HouseBuildingHandler>().houseDefinition=definition;
             var nav=editor.GetComponent<HouseFloorNavigation>();if(!nav)nav=editor.gameObject.AddComponent<HouseFloorNavigation>();nav.owner=editor;editor.GetComponent<HouseBuildingHandler>().houseNavigation=nav;EditorUtility.SetDirty(nav);
             definition.editorUIPrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CoralBayNext/Prefabs/UI/sea-houseEditorUI.prefab").GetComponent<SpecialEditorUIView>();
             EditorUtility.SetDirty(definition);EditorUtility.SetDirty(editor);EditorSceneManager.SaveScene(flow.gameObject.scene);AssetDatabase.SaveAssets();
         }
     }
 }
+

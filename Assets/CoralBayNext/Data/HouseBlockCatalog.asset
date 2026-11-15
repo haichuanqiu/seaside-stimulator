@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25c486b89714bbf40aa3d2360edc63aa, type: 3}
+  m_Name: HouseBlockCatalog
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemCatalog
+  items:
+  - {fileID: 11400000, guid: 87d9d6cbc7439bd44a7b1293ff5cc73d, type: 2}
+  - {fileID: 11400000, guid: fbb0ca6a9752cd940a81f949a03cad99, type: 2}
+  - {fileID: 11400000, guid: 9e4f0d042192d124e9e4ba705ca60965, type: 2}

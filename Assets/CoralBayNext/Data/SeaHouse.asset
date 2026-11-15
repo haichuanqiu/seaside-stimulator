@@ -21,7 +21,7 @@ MonoBehaviour:
   tags:
   - water
   - house
-  prefab: {fileID: 7826519482701989415, guid: d7db4415e4bd4984fbef888f595b0900, type: 3}
   assembly: {fileID: 4900000, guid: 531cf685e2313bd4a9b1fe6d4b81e9aa, type: 3}
+  contentPrefab: {fileID: 2145360718640381158, guid: c57e6dac52cbc80449e8de68fc940a96, type: 3}
   firstFloorElevation: 0.26
   roofElevation: 5.21

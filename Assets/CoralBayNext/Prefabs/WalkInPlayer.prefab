@@ -68,7 +68,7 @@ MonoBehaviour:
   nearClip: 0.12
   swimSpeed: 2.45
   swimVerticalSpeed: 1.65
-  waterLevel: -1.15
+  waterLevel: 0
 --- !u!1 &1010
 GameObject:
   m_ObjectHideFlags: 0

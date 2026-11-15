@@ -13,6 +13,8 @@ namespace CoralBayNext.Presentation
         public bool canCreateDirectly = true;
         [Tooltip("Instantiated only while this special type is selected or supplies ancestor context.")]
         public SpecialEditorUIView editorUIPrefab;
+        [Tooltip("Optional custom adjustment panel instantiated while this item is selected in house building mode.")]
+        public HouseAdjustmentPanel houseAdjustmentPrefab;
         public string[] tags=Array.Empty<string>();
         public bool HasTag(string tag)=>tags!=null&&tags.Any(value=>string.Equals(value,tag,StringComparison.OrdinalIgnoreCase));
     }

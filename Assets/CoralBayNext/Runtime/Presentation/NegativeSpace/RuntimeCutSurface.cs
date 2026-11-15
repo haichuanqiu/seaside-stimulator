@@ -10,6 +10,8 @@ namespace CoralBayNext.Presentation
     {
         public CutAxis axis=CutAxis.Z;
         internal readonly Dictionary<RuntimeNegativeSpace,Path64> cuts=new Dictionary<RuntimeNegativeSpace,Path64>();
+        readonly Paths64 roomCuts=new Paths64();
+        internal void SetRoomCuts(Paths64 paths){roomCuts.Clear();if(paths!=null)roomCuts.AddRange(paths);Rebuild();}
         Mesh original,generated;
         BoxCollider originalCollider;
         MeshCollider collision;
@@ -43,8 +45,8 @@ namespace CoralBayNext.Presentation
         Paths64 Subject(){var b=original.bounds;var lo=Project(b.min,axis);var hi=Project(b.max,axis);return new Paths64{Path(new List<Vector2>{lo,new Vector2(hi.x,lo.y),hi,new Vector2(lo.x,hi.y)})};}
         internal void Rebuild()
         {
-            Capture();if(cuts.Count==0){Restore();return;}
-            var clips=new Paths64();foreach(var path in cuts.Values)clips.Add(path);
+            Capture();if(cuts.Count==0&&roomCuts.Count==0){Restore();return;}
+            var clips=new Paths64();foreach(var path in cuts.Values)clips.Add(path);clips.AddRange(roomCuts);
             var result=Clipper.Difference(Subject(),Clipper.Union(clips,FillRule.NonZero),FillRule.NonZero);
             var b=original.bounds;var normal=axis==CutAxis.X?Vector3.right:axis==CutAxis.Y?Vector3.up:Vector3.forward;
             var mesh=Extrude(result,b.min[(int)axis],b.max[(int)axis],axis,normal,"Runtime cut: "+name);

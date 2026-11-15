@@ -63,7 +63,7 @@ namespace CoralBayNext.Presentation
             foreach(var node in owner.Session.Document.nodes)
             {
                 if(!owner.TryGetNodeObject(node.id,out var root))continue;
-                if(node is HouseNode house){var view=root.GetComponent<HouseView>();if(view)view.ShowLevel(house.id==activeHouse?level:HouseFloorNode.OutdoorIndex,owner.sceneCamera);}
+                if(node is HouseNode house){var view=root.GetComponentInChildren<HouseView>(true);if(view)view.ShowLevel(house.id==activeHouse?level:HouseFloorNode.OutdoorIndex,owner.sceneCamera);}
                 if(node is HouseFloorNode floor)
                     root.SetActive(floor.parentId!=activeHouse||level<0||floor.index==HouseFloorNode.OutdoorIndex||floor.index>=0&&floor.index<=level);
             }

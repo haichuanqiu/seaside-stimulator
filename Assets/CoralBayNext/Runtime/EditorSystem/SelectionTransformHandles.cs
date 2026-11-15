@@ -3,41 +3,48 @@ using UnityEngine;
 
 namespace CoralBayNext.Presentation
 {
+    public enum HandleScaleMode { Uniform, Horizontal, Volume }
+    public struct HandleTransformResult { public Vector3 position, scaleFactor; }
     public sealed class SelectionTransformHandles:MonoBehaviour
     {
-        Camera view;Transform target;Vector2[] screen=new Vector2[5];Bounds bounds;Quaternion axes;bool visible;int active=-1;Texture2D circle;
-        Plane plane;Vector3 startHit,startPosition,startScale,fixedCorner;Bounds startBounds;Quaternion startAxes;
+        Camera view;Transform target;Vector2[] screen=new Vector2[9];Bounds bounds;Quaternion axes;float wallTop;bool wallVolume;bool visible;HandleScaleMode scaleMode;bool wallsOnly;
+        public HandleTransformResult Result {get;private set;}int active=-1;Texture2D circle;
+        Plane plane;Vector3 startHit,startPosition,startScale,fixedCorner;Bounds startBounds;Quaternion startAxes;Vector2 heightStartPointer,heightScreenAxis;float heightStartPixels;
         static Vector2 Gui(Vector2 p)=>new Vector2(p.x,Screen.height-p.y);
-        public void Refresh(Camera camera,Transform selection)
+        public void Refresh(Camera camera,Transform selection,HandleScaleMode mode=HandleScaleMode.Uniform,bool useWallBounds=false)
         {
-            view=camera;target=selection;visible=view&&target&&target.gameObject.activeInHierarchy&&BoundsFor(target,out bounds,out axes);
+            scaleMode=mode;wallsOnly=useWallBounds;view=camera;target=selection;visible=view&&target&&target.gameObject.activeInHierarchy&&BoundsFor(target,out bounds,out axes);
             if(!visible)return;
-            for(int i=0;i<5;i++){var p=view.WorldToScreenPoint(Point(i));if(p.z<=0){visible=false;return;}screen[i]=p;}
+            for(int i=0;i<(scaleMode==HandleScaleMode.Volume?9:5);i++){var p=view.WorldToScreenPoint(Point(i));if(p.z<=0){visible=false;return;}screen[i]=p;}
         }
         bool BoundsFor(Transform root,out Bounds result,out Quaternion rotation)
         {
             rotation=Quaternion.Euler(0,root.eulerAngles.y,0);var inverse=Quaternion.Inverse(rotation);result=new Bounds();bool found=false;
-            foreach(var renderer in root.GetComponentsInChildren<Renderer>())
+            wallVolume=wallsOnly;
+            foreach(var renderer in root.GetComponentsInChildren<Renderer>(true))
             {
+                var wall=renderer.GetComponent<HouseVisualPart>();if(wallVolume&&(!wall||wall.kind!=HouseVisualPartKind.Wall))continue;
                 if(!renderer.enabled||!renderer.gameObject.activeInHierarchy)continue;var filter=renderer.GetComponent<MeshFilter>();bool mesh=filter&&filter.sharedMesh;var box=mesh?filter.sharedMesh.bounds:renderer.bounds;
                 for(int i=0;i<8;i++){var p=box.center+Vector3.Scale(box.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1));if(mesh)p=renderer.transform.TransformPoint(p);p=inverse*p;if(!found){result=new Bounds(p,Vector3.zero);found=true;}else result.Encapsulate(p);}
             }
             if(!found){result=new Bounds(root.position,new Vector3(1,0,1));return true;}
-            var center=result.center;center.y=root.position.y+.08f;result.center=center;var size=result.size;size.x=Mathf.Max(.1f,size.x);size.z=Mathf.Max(.1f,size.z);size.y=0;result.size=size;return true;
+            wallTop=result.max.y;var center=result.center;center.y=wallVolume?result.min.y:root.position.y+.08f;result.center=center;var size=result.size;size.x=Mathf.Max(.1f,size.x);size.z=Mathf.Max(.1f,size.z);size.y=0;result.size=size;return true;
         }
-        Vector3 Point(int i){if(i==0)return axes*bounds.center;int c=i-1;return axes*new Vector3((c&1)==0?bounds.min.x:bounds.max.x,bounds.center.y,(c&2)==0?bounds.min.z:bounds.max.z);}
+        Vector3 Point(int i){if(i==0)return axes*bounds.center;bool top=i>=5;int c=top?i-5:i-1;return axes*new Vector3((c&1)==0?bounds.min.x:bounds.max.x,top?wallTop:bounds.center.y,(c&2)==0?bounds.min.z:bounds.max.z);}
         public bool Begin(Vector2 pointer)
         {
             if(!visible||!view||!target)return false;int chosen=-1;float closest=24;
-            for(int i=0;i<5;i++){var d=Vector2.Distance(pointer,screen[i]);if(d<closest){closest=d;chosen=i;}}
-            if(chosen<0)return false;plane=new Plane(Vector3.up,Point(0));var ray=view.ScreenPointToRay(pointer);if(!plane.Raycast(ray,out float distance))return false;
-            active=chosen;startHit=ray.GetPoint(distance);startPosition=target.position;startScale=target.localScale;startBounds=bounds;startAxes=axes;if(active>0)fixedCorner=Point(((active-1)^3)+1);return true;
+            for(int i=0;i<(scaleMode==HandleScaleMode.Volume?9:5);i++){var d=Vector2.Distance(pointer,screen[i]);if(d<closest){closest=d;chosen=i;}}
+            if(chosen<0)return false;var normal=chosen>=5?Vector3.ProjectOnPlane(view.transform.forward,Vector3.up).normalized:Vector3.up;if(normal.sqrMagnitude<.001f)normal=Vector3.forward;plane=new Plane(normal,Point(chosen>=5?chosen:0));var ray=view.ScreenPointToRay(pointer);if(!plane.Raycast(ray,out float distance))return false;
+            active=chosen;Result=new HandleTransformResult{position=target.position,scaleFactor=Vector3.one};startHit=ray.GetPoint(distance);startPosition=target.position;startScale=target.localScale;startBounds=bounds;startAxes=axes;if(chosen>=5){var top=view.WorldToScreenPoint(Point(chosen));var basePoint=Point(chosen);basePoint.y=bounds.center.y;var bottom=view.WorldToScreenPoint(basePoint);var projected=new Vector2(top.x-bottom.x,top.y-bottom.y);heightStartPixels=projected.magnitude;if(heightStartPixels<4){active=-1;return false;}heightScreenAxis=projected/heightStartPixels;heightStartPointer=pointer;}if(active>0&&active<5)fixedCorner=Point(((active-1)^3)+1);return true;
         }
         public bool Drag(Vector2 pointer)
         {
-            if(active<0||!target||!view)return false;var ray=view.ScreenPointToRay(pointer);if(!plane.Raycast(ray,out float distance))return false;var delta=ray.GetPoint(distance)-startHit;
+            if(active<0||!target||!view)return false;var delta=Vector3.zero;if(active<5){var ray=view.ScreenPointToRay(pointer);if(!plane.Raycast(ray,out float distance))return false;delta=ray.GetPoint(distance)-startHit;}
             if(active==0)target.position=startPosition+delta;
-            else{var local=Quaternion.Inverse(startAxes)*delta;int corner=active-1;float sx=(corner&1)==0?-1:1,sz=(corner&2)==0?-1:1;float rx=Mathf.Clamp(1+sx*local.x/startBounds.size.x,.2f,4f),rz=Mathf.Clamp(1+sz*local.z/startBounds.size.z,.2f,4f);float factor=(rx+rz)*.5f;var offset=Quaternion.Inverse(startAxes)*(startPosition-fixedCorner);target.position=fixedCorner+startAxes*(offset*factor);target.localScale=startScale*factor;}
+            else if(active>=5){float factor=Mathf.Clamp(1+Vector2.Dot(pointer-heightStartPointer,heightScreenAxis)/heightStartPixels,.2f,4f);target.localScale=Vector3.Scale(startScale,new Vector3(1,factor,1));}
+            else{var local=Quaternion.Inverse(startAxes)*delta;int corner=active-1;float sx=(corner&1)==0?-1:1,sz=(corner&2)==0?-1:1;float rx=Mathf.Clamp(1+sx*local.x/startBounds.size.x,.2f,4f),rz=Mathf.Clamp(1+sz*local.z/startBounds.size.z,.2f,4f);var offset=Quaternion.Inverse(startAxes)*(startPosition-fixedCorner);if(scaleMode!=HandleScaleMode.Uniform){target.position=fixedCorner+startAxes*Vector3.Scale(offset,new Vector3(rx,1,rz));target.localScale=Vector3.Scale(startScale,new Vector3(rx,1,rz));}else{float factor=(rx+rz)*.5f;target.position=fixedCorner+startAxes*(offset*factor);target.localScale=startScale*factor;}}
+            Result=new HandleTransformResult{position=target.position,scaleFactor=new Vector3(target.localScale.x/startScale.x,target.localScale.y/startScale.y,target.localScale.z/startScale.z)};
             return (target.position-startPosition).sqrMagnitude>.000001f||(target.localScale-startScale).sqrMagnitude>.000001f;
         }
         public void End(){active=-1;}
@@ -45,12 +52,21 @@ namespace CoralBayNext.Presentation
         void OnGUI()
         {
             if(Event.current.type!=EventType.Repaint||!target||!view)return;
-            Refresh(view,target);
+            Refresh(view,target,scaleMode,wallsOnly);
             if(!visible)return;
             if(!circle){const int n=32;circle=new Texture2D(n,n,TextureFormat.RGBA32,false){name="Selection handle",hideFlags=HideFlags.HideAndDontSave};var px=new Color[n*n];for(int y=0;y<n;y++)for(int x=0;x<n;x++){float d=Vector2.Distance(new Vector2(x+.5f,y+.5f),Vector2.one*n*.5f);px[y*n+x]=new Color(1,1,1,Mathf.Clamp01(n*.5f-d));}circle.SetPixels(px);circle.Apply();}
             var prev=GUI.color;var matrix=GUI.matrix;GUI.color=new Color(.3f,1,.8f);int[] order={1,2,4,3};
             for(int i=0;i<4;i++){var a=Gui(screen[order[i]]);var b=Gui(screen[order[(i+1)%4]]);var d=b-a;GUI.matrix=matrix*Matrix4x4.TRS(new Vector3(a.x,a.y,0),Quaternion.Euler(0,0,Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg),Vector3.one);GUI.DrawTexture(new Rect(0,-1,d.magnitude,2),Texture2D.whiteTexture);}
-            GUI.matrix=matrix;for(int i=0;i<5;i++){var p=Gui(screen[i]);float r=i==0?11:9;GUI.color=new Color(.04f,.09f,.1f,.95f);GUI.DrawTexture(new Rect(p.x-r-2,p.y-r-2,(r+2)*2,(r+2)*2),circle);GUI.color=i==active?Color.white:i==0?new Color(1,.75f,.2f):new Color(.3f,1,.8f);GUI.DrawTexture(new Rect(p.x-r,p.y-r,r*2,r*2),circle);}GUI.color=prev;
+            if(wallVolume)
+            {
+                for(int i=0;i<4;i++)
+                {
+                    var low=Gui(screen[order[i]]);var topWorld=Point(order[i]);topWorld.y=wallTop;var projected=view.WorldToScreenPoint(topWorld);if(projected.z<=0)continue;var top=Gui(projected);
+                    var nextWorld=Point(order[(i+1)%4]);nextWorld.y=wallTop;var nextProjected=view.WorldToScreenPoint(nextWorld);if(nextProjected.z<=0)continue;var next=Gui(nextProjected);
+                    foreach(var segment in new[]{new[]{low,top},new[]{top,next}}){var d=segment[1]-segment[0];GUI.matrix=matrix*Matrix4x4.TRS(new Vector3(segment[0].x,segment[0].y,0),Quaternion.Euler(0,0,Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg),Vector3.one);GUI.DrawTexture(new Rect(0,-1,d.magnitude,2),Texture2D.whiteTexture);}
+                }
+            }
+            GUI.matrix=matrix;for(int i=0;i<(scaleMode==HandleScaleMode.Volume?9:5);i++){var p=Gui(screen[i]);float r=i==0?11:9;GUI.color=new Color(.04f,.09f,.1f,.95f);GUI.DrawTexture(new Rect(p.x-r-2,p.y-r-2,(r+2)*2,(r+2)*2),circle);GUI.color=i==active?Color.white:i==0?new Color(1,.75f,.2f):new Color(.3f,1,.8f);GUI.DrawTexture(new Rect(p.x-r,p.y-r,r*2,r*2),circle);}GUI.color=prev;
         }
         void OnDestroy(){if(circle)Destroy(circle);}
     }

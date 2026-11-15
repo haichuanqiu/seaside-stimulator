@@ -18,12 +18,21 @@ namespace CoralBayNext.Presentation
         public override bool SupportsDefinition(string id)=>Find(id);
         public override Sprite Icon=>houseDefinition?houseDefinition.icon:null;
         public override bool AllowsContent=>true;
+        public override bool IsEditing=>UI is HouseEditorUI ui&&ui.BuildingMode;
         public override bool AcceptsChild(BuildingNode parent,BuildingNode child)=>parent is HouseFloorNode&&!(child is HouseNode)&&!(child is HouseFloorNode);
         public override bool CanAddChildren(BuildingNode node)=>node is HouseFloorNode;
         public override bool IsContainer(BuildingNode node)=>node is HouseNode||node is HouseFloorNode;
         public override bool CanOpenInventory(BuildingNode node)=>!(node is HouseNode);
         public override bool ShowProperties(BuildingNode node)=>!(node is HouseFloorNode);
-        public override void RefreshContext(BuildingNode selected,BuildingNode ancestor){if(houseNavigation&&houseNavigation.bar)houseNavigation.RefreshContext();}
+        public override bool AllowScale(BuildingNode node)=>!(node is HouseNode);
+        public override bool ShowTransformHandles(BuildingNode node)=>!(node is HouseNode);
+        public override string RedirectSelection(BuildingNode node,BuildingDocument document)
+        {
+            if(!(document.Find(node.parentId) is HouseNode house))return node.id;
+            if(node is HouseBlockNode)return house.id;
+            return node is ItemNode item&&Owner.catalog.Find(item.itemId) is BuildingItemDefinition definition&&definition.HasTag("structure")?house.id:node.id;
+        }
+        public override void RefreshContext(BuildingNode selected,BuildingNode ancestor){if(houseNavigation&&houseNavigation.bar)houseNavigation.RefreshContext();if(UI is HouseEditorUI ui)ui.RefreshBuildingMode();}
         public override bool PreparePlacement(string definitionId,BuildingNode selected,ref string parentId)
         {
             if(selected is HouseNode){Owner.status.text="请先选择房屋楼层。";return false;}
@@ -32,12 +41,13 @@ namespace CoralBayNext.Presentation
                 if(p is HouseFloorNode floor){if(Find(definitionId)){Owner.status.text="房屋楼层不能嵌套房屋。";return false;}if(houseNavigation)houseNavigation.Switch(floor.index);break;}
             return true;
         }
-        public override void CloseEditor(){if(houseNavigation)houseNavigation.ResetContext();}
-        public override void ValidateConfiguration(){if(!houseDefinition||!houseDefinition.prefab)throw new InvalidOperationException("房屋定义或预制体缺失。");HouseAssembly.Read(houseDefinition);}
+        public override void CloseEditor(){if(UI is HouseEditorUI ui)ui.EndBuildingMode();if(houseNavigation)houseNavigation.ResetContext();}
+        public override void ValidateConfiguration(){if(!houseDefinition||!houseDefinition.contentPrefab||!houseDefinition.contentPrefab.GetComponent<HouseView>())throw new InvalidOperationException("房屋定义或预制体缺失。");HouseAssembly.Read(houseDefinition);}
         public override bool ApplyPose(BuildingDocument document,BuildingNode node,WorldPose pose){document.TransformHouse(node.id,pose);return true;}
         public override bool Supports(BuildingNode node)=>node is HouseNode;
         public override string NodeDefinitionId(BuildingNode node)=>node is HouseNode house?house.definitionId:"";
-        public override void CreateView(BuildingNode node,GameObject root){if(node is HouseNode house)root.AddComponent<HouseView>().Initialize(Find(house.definitionId));}
+        public override void CreateView(BuildingNode node,GameObject root){if(node is HouseNode house)Instantiate(Find(house.definitionId).contentPrefab,root.transform,false);}
+        public override Transform ChildParent(BuildingNode node,GameObject root)=>node is HouseNode?root.GetComponentInChildren<HouseView>(true).transform:root.transform;
 
         string Build(BuildingDocument document,HouseDefinition definition,HouseAssembly assembly,string parentId,Vector3 position,Quaternion rotation,out string entranceId)
         {
@@ -46,6 +56,19 @@ namespace CoralBayNext.Presentation
             document.nodes.Add(new HouseFloorNode{id=floorId,parentId=id,name="1层",index=0,elevation=definition.firstFloorElevation});
             document.nodes.Add(new HouseFloorNode{id=outdoorId,parentId=id,name="室外",index=-1,elevation=0});
             document.nodes.Add(new HouseFloorNode{id=Guid.NewGuid().ToString("N"),parentId=id,name="屋顶层",index=HouseFloorNode.RoofIndex,elevation=definition.roofElevation});
+            foreach(var part in assembly.structure)
+            {
+                var asset=Owner.FindDefinition(part.definitionId);
+                SpatialNode node;
+                if(asset is HouseBlockDefinition block)
+                    node=new HouseBlockNode{definitionId=block.id,frontEave=block.defaultEave,backEave=block.defaultEave};
+                else if(asset is BuildingItemDefinition item&&item.prefab)
+                    node=new ItemNode{itemId=item.id};
+                else throw new InvalidOperationException("Unknown house structure definition: "+part.definitionId);
+                node.id=Guid.NewGuid().ToString("N");node.parentId=id;node.name=asset.displayName;
+                node.transform=new NodeTransform{position=position+rotation*part.position,yaw=rotation.eulerAngles.y+part.yaw,scale=part.scale};
+                document.nodes.Add(node);
+            }
             foreach(var part in assembly.parts)
             {
                 var item=Owner.catalog.Find(part.itemId);if(!item||!item.prefab)throw new InvalidOperationException("房屋组合物品定义不存在："+part.itemId);
@@ -88,3 +111,5 @@ namespace CoralBayNext.Presentation
         }
     }
 }
+
+

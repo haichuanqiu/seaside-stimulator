@@ -1280,6 +1280,7 @@ GameObject:
   - component: {fileID: 3282042145831191433}
   - component: {fileID: 7869030487256825927}
   - component: {fileID: 3111866713501075668}
+  - component: {fileID: 3842627225901075799}
   m_Layer: 0
   m_Name: villa-glass-door
   m_TagString: Untagged
@@ -1393,6 +1394,18 @@ MonoBehaviour:
   - {fileID: 7291302157256230036}
   - {fileID: 7576812553554158820}
   - {fileID: 6775343929866645201}
+--- !u!114 &3842627225901075799
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4014803538786722216}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: acdeae200f957e54d90be44b67e54d46, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseWallFixtureClip
 --- !u!1 &4050513659568504372
 GameObject:
   m_ObjectHideFlags: 0

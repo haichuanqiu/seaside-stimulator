@@ -6,27 +6,26 @@ namespace CoralBayNext.Presentation
     [DefaultExecutionOrder(100)]
     public sealed class HouseView:MonoBehaviour
     {
-        HouseVisualPart[] parts;
-        bool[] authoredActive;
+        readonly List<HouseVisualPart> parts=new List<HouseVisualPart>();
+        readonly List<HouseVisualPart> removedParts=new List<HouseVisualPart>();
+        readonly HashSet<Renderer> seenRenderers=new HashSet<Renderer>();
+        readonly HashSet<Collider> seenColliders=new HashSet<Collider>();
+        readonly List<Renderer> removedRenderers=new List<Renderer>();
+        readonly List<Collider> removedColliders=new List<Collider>();
+        readonly List<RuntimeNegativeSpace> fixtureSources=new List<RuntimeNegativeSpace>();
+        readonly List<Renderer> sourceRenderers=new List<Renderer>();
+        readonly List<Collider> sourceColliders=new List<Collider>();
         int level=HouseFloorNode.OutdoorIndex;
         Camera viewCamera;
         readonly Dictionary<Renderer,bool> fixtureRenderers=new Dictionary<Renderer,bool>();
         readonly Dictionary<Collider,bool> fixtureColliders=new Dictionary<Collider,bool>();
-        public void Initialize(HouseDefinition definition)
+        readonly Dictionary<HouseVisualPart,bool> initialVisibility=new Dictionary<HouseVisualPart,bool>();
+        void CollectParts()
         {
-            var visual=Instantiate(definition.prefab,transform,false);
-            parts=visual.GetComponentsInChildren<HouseVisualPart>(true);
-            authoredActive=new bool[parts.Length];
-            foreach(var part in parts)
-                if(part.kind==HouseVisualPartKind.Wall&&part.GetComponent<MeshFilter>()&&part.GetComponent<BoxCollider>())
-                {
-                    var surface=part.GetComponent<RuntimeCutSurface>();
-                    if(!surface)surface=part.gameObject.AddComponent<RuntimeCutSurface>();
-                    surface.axis=Mathf.Abs(part.outwardNormal.x)>.5f?CutAxis.X:CutAxis.Z;
-                }
-            for(int i=0;i<parts.Length;i++)authoredActive[i]=parts[i].gameObject.activeSelf;
-        }
-        public void ShowLevel(int selectedLevel,Camera camera)
+            parts.Clear();GetComponentsInChildren(true,parts);
+            removedParts.Clear();foreach(var entry in initialVisibility)if(!entry.Key)removedParts.Add(entry.Key);foreach(var key in removedParts)initialVisibility.Remove(key);
+            foreach(var part in parts)if(part&&!initialVisibility.ContainsKey(part))initialVisibility[part]=part.gameObject.activeSelf;
+        }        public void ShowLevel(int selectedLevel,Camera camera)
         {
             level=selectedLevel;viewCamera=camera;RefreshVisibility();
         }
@@ -34,15 +33,15 @@ namespace CoralBayNext.Presentation
         void LateUpdate(){if(level>=0)RefreshVisibility();}
         void RefreshVisibility()
         {
-            if(parts==null)return;
+            CollectParts();
             bool interior=level>=0;
-            for(int i=0;i<parts.Length;i++)
+            for(int i=0;i<parts.Count;i++)
             {
                 var part=parts[i];if(!part)continue;
-                bool visible=authoredActive[i];
+                bool visible=initialVisibility[part];
                 if(interior)
                 {
-                    visible&=part.kind!=HouseVisualPartKind.Roof&&part.floorIndex<=level;
+                    visible&=part.floorIndex<=level;
                     if(visible&&part.kind==HouseVisualPartKind.Wall&&viewCamera)
                     {
                         // Same facing-plane test as CoralAtelier: remove camera-facing walls.
@@ -56,8 +55,8 @@ namespace CoralBayNext.Presentation
         }
         void RefreshFixtures(bool interior)
         {
-            var seenRenderers=new HashSet<Renderer>();var seenColliders=new HashSet<Collider>();
-            foreach(var source in GetComponentsInChildren<RuntimeNegativeSpace>(true))
+            seenRenderers.Clear();seenColliders.Clear();fixtureSources.Clear();GetComponentsInChildren(true,fixtureSources);
+            foreach(var source in fixtureSources)
             {
                 if(!source||!source.volume)continue;
                 // Horizontal cutters such as pools are not wall fixtures.
@@ -65,12 +64,14 @@ namespace CoralBayNext.Presentation
                 HouseVisualPart wall=source.target?source.target.GetComponent<HouseVisualPart>():null;
                 if(!wall||!wall.transform.IsChildOf(transform))wall=FindFixtureWall(source);
                 bool show=!interior||!wall||wall.gameObject.activeSelf;
-                foreach(var renderer in source.GetComponentsInChildren<Renderer>(true))
+                sourceRenderers.Clear();source.GetComponentsInChildren(true,sourceRenderers);
+                foreach(var renderer in sourceRenderers)
                 {
                     seenRenderers.Add(renderer);if(!fixtureRenderers.ContainsKey(renderer))fixtureRenderers[renderer]=renderer.enabled;
                     renderer.enabled=fixtureRenderers[renderer]&&show;
                 }
-                foreach(var collider in source.GetComponentsInChildren<Collider>(true))
+                sourceColliders.Clear();source.GetComponentsInChildren(true,sourceColliders);
+                foreach(var collider in sourceColliders)
                 {
                     if(collider.isTrigger)continue;seenColliders.Add(collider);if(!fixtureColliders.ContainsKey(collider))fixtureColliders[collider]=collider.enabled;
                     collider.enabled=fixtureColliders[collider]&&show;
@@ -78,8 +79,8 @@ namespace CoralBayNext.Presentation
             }
             foreach(var entry in fixtureRenderers)if(entry.Key&&!seenRenderers.Contains(entry.Key))entry.Key.enabled=entry.Value;
             foreach(var entry in fixtureColliders)if(entry.Key&&!seenColliders.Contains(entry.Key))entry.Key.enabled=entry.Value;
-            var removedRenderers=new List<Renderer>();foreach(var entry in fixtureRenderers)if(!entry.Key||!seenRenderers.Contains(entry.Key))removedRenderers.Add(entry.Key);foreach(var item in removedRenderers)fixtureRenderers.Remove(item);
-            var removedColliders=new List<Collider>();foreach(var entry in fixtureColliders)if(!entry.Key||!seenColliders.Contains(entry.Key))removedColliders.Add(entry.Key);foreach(var item in removedColliders)fixtureColliders.Remove(item);
+            removedRenderers.Clear();foreach(var entry in fixtureRenderers)if(!entry.Key||!seenRenderers.Contains(entry.Key))removedRenderers.Add(entry.Key);foreach(var item in removedRenderers)fixtureRenderers.Remove(item);
+            removedColliders.Clear();foreach(var entry in fixtureColliders)if(!entry.Key||!seenColliders.Contains(entry.Key))removedColliders.Add(entry.Key);foreach(var item in removedColliders)fixtureColliders.Remove(item);
         }
         HouseVisualPart FindFixtureWall(RuntimeNegativeSpace source)
         {

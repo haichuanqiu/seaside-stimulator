@@ -377,6 +377,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 347929591366951047}
+  - component: {fileID: 7013229285725551430}
   m_Layer: 0
   m_Name: HouseBase
   m_TagString: Untagged
@@ -400,6 +401,21 @@ Transform:
   - {fileID: 7167375377280591647}
   m_Father: {fileID: 455832773923623449}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7013229285725551430
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2429755414579069635}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd47e5333a025c346a61a1b093386c61, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseStructureBlock
+  displayName: "\u6D77\u4E0A\u5E73\u53F0"
+  description: "\u623F\u5C4B\u4E0B\u65B9\u7684\u6728\u5E73\u53F0\u4E0E\u652F\u6491\u67F1"
+  displayOrder: 1
 --- !u!1 &2477137197332055422
 GameObject:
   m_ObjectHideFlags: 0
@@ -425,13 +441,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2477137197332055422}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 5.21, z: 0}
   m_LocalScale: {x: 1.65, y: 1.65, z: 1.65}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7580572978443868932}
-  m_Father: {fileID: 455832773923623449}
+  m_Father: {fileID: 6336045271000053162}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &7081387324568679304
 MonoBehaviour:
@@ -576,6 +592,80 @@ MonoBehaviour:
   kind: 2
   floorIndex: 0
   outwardNormal: {x: 0, y: 0, z: -1}
+--- !u!1 &2745089858588666034
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6336045271000053162}
+  - component: {fileID: 5233087834308786673}
+  - component: {fileID: 2624637863407970768}
+  m_Layer: 0
+  m_Name: OriginalHouseBlock
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6336045271000053162
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2745089858588666034}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3798152847047333320}
+  - {fileID: 4612482623498773}
+  m_Father: {fileID: 455832773923623449}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5233087834308786673
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2745089858588666034}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd47e5333a025c346a61a1b093386c61, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseStructureBlock
+  displayName: "\u539F\u88C5\u623F\u5C4B\u4F53\u5757"
+  description: "\u623F\u95F4\u5899\u58C1\u4E0E\u5C4B\u9876"
+  displayOrder: 0
+--- !u!114 &2624637863407970768
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2745089858588666034}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7db2b0ea4a104574e91caed251396809, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseBlockView
+  fixedGeometry: 1
+  terrace: 0
+  width: 9
+  depth: 7.8
+  wallHeight: 4.95
+  wallThickness: 0.16
+  roofHeight: 1.8
+  sideEave: 0.5
+  wallMaterial: {fileID: 0}
+  roofMaterial: {fileID: 0}
+  timberMaterial: {fileID: 0}
+  ropeMaterial: {fileID: 0}
 --- !u!1 &3042363725084204354
 GameObject:
   m_ObjectHideFlags: 0
@@ -840,7 +930,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3605853337088115243}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -851,7 +941,7 @@ Transform:
   - {fileID: 8692982900425382177}
   - {fileID: 6136824658920927561}
   - {fileID: 3038349118857463685}
-  m_Father: {fileID: 455832773923623449}
+  m_Father: {fileID: 6336045271000053162}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &4589350291941165020
 MonoBehaviour:
@@ -1335,8 +1425,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 347929591366951047}
-  - {fileID: 3798152847047333320}
-  - {fileID: 4612482623498773}
+  - {fileID: 6336045271000053162}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &153306477073119225

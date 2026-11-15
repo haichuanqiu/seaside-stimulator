@@ -11640,6 +11640,7 @@ GameObject:
   - component: {fileID: 1170018386}
   - component: {fileID: 1170018387}
   - component: {fileID: 9000000002}
+  - component: {fileID: 9000000003}
   m_Layer: 0
   m_Name: Island Controller
   m_TagString: Untagged
@@ -11701,6 +11702,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.IslandBuildingEditor
   catalog: {fileID: 11400000, guid: 1ced5013e5b64724aa06b01a721e9e75, type: 2}
+  houseBlockCatalog: {fileID: 11400000, guid: 329eb4d580946ea41b96a73ea02c27d3, type: 2}
+  itemChoicePrefab: {fileID: 496015957596579235, guid: 06297f5f1d765ac4e9e1a240c6048913, type: 3}
   inventoryScroll: {fileID: 754036645}
   ordinaryProperties: {fileID: 3985117764461631781}
   sceneCamera: {fileID: 1645096774}
@@ -20777,6 +20780,22 @@ MonoBehaviour:
   photoTitle: {fileID: 756276003}
   photoDescription: {fileID: 1371789441}
   photoStatus: {fileID: 910762527}
+--- !u!114 &9000000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1170018376}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 973444a9942e12940ad4901f76d8337a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseBlockBuildingHandler
+  definitions:
+  - {fileID: 11400000, guid: 9e4f0d042192d124e9e4ba705ca60965, type: 2}
+  - {fileID: 11400000, guid: fbb0ca6a9752cd940a81f949a03cad99, type: 2}
+  - {fileID: 11400000, guid: 87d9d6cbc7439bd44a7b1293ff5cc73d, type: 2}
 --- !u!1 &9000000100
 GameObject:
   m_ObjectHideFlags: 0

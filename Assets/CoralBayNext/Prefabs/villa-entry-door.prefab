@@ -974,6 +974,7 @@ GameObject:
   - component: {fileID: 9000000777}
   - component: {fileID: 70910883462791991}
   - component: {fileID: 260960627399551138}
+  - component: {fileID: 4337045336173620085}
   m_Layer: 0
   m_Name: villa-entry-door
   m_TagString: Untagged
@@ -1056,6 +1057,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.RuntimeNegativeSpace
   volume: {fileID: 4285480292526573267}
+--- !u!114 &4337045336173620085
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7887946079364977886}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: acdeae200f957e54d90be44b67e54d46, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseWallFixtureClip
 --- !u!1 &8675076264094163195
 GameObject:
   m_ObjectHideFlags: 0

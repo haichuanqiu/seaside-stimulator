@@ -12,7 +12,7 @@ namespace CoralBayNext.Presentation
         BuildingDefinition uiDefinition;
         public void UpdateUI(BuildingNode selected,BuildingNode context)
         {
-            var definition=context==null?null:Owner.catalog.FindDefinition(NodeDefinitionId(context));
+            var definition=context==null?null:Owner.FindDefinition(NodeDefinitionId(context));
             if(uiDefinition!=definition)ReleaseUI();
             if(!definition)return;
             if(!UI)
@@ -38,6 +38,7 @@ namespace CoralBayNext.Presentation
         public abstract string Create(BuildingSession session, string definitionId, string parentId, Vector3 position);
         public abstract void CreateView(BuildingNode node, GameObject root);
         public virtual void SyncView(BuildingNode node, GameObject root, BuildingDocument document, PathAnchorResolver anchors) { }
+        public virtual Transform ChildParent(BuildingNode node,GameObject root)=>root.transform;
         public virtual Sprite Icon => null;
         public virtual bool IsEditing => false;
         // Context belongs to an ancestor; selection actions belong only to the selected type.
@@ -46,6 +47,10 @@ namespace CoralBayNext.Presentation
         public virtual bool IsContainer(BuildingNode node)=>false;
         public virtual bool CanOpenInventory(BuildingNode node)=>true;
         public virtual bool ShowProperties(BuildingNode node)=>true;
+        // Policies let special types control normal editor behavior without type checks in the editor.
+        public virtual string RedirectSelection(BuildingNode node,BuildingDocument document)=>node.id;
+        public virtual bool AllowScale(BuildingNode node)=>true;
+        public virtual bool ShowTransformHandles(BuildingNode node)=>true;
         public virtual bool HandleSelectionAction()=>false;
         public virtual void RefreshActions(BuildingNode node) { }
         public virtual void RefreshContext(BuildingNode selected, BuildingNode ancestor) { }

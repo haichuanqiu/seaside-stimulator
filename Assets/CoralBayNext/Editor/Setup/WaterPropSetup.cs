@@ -1,0 +1,34 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using CoralBayNext.Presentation;
+namespace CoralBayNext.Editor
+{
+    public static class WaterPropSetup
+    {
+        [MenuItem("Coral Bay Next/Setup/Import Water Props")]
+        public static void Build()
+        {
+            const string prefabDir="Assets/CoralBayNext/Prefabs/WaterProps";
+            Directory.CreateDirectory(prefabDir);AssetDatabase.Refresh();
+            var catalog=AssetDatabase.LoadAssetAtPath<BuildingItemCatalog>("Assets/CoralBayNext/Data/BuildingItemCatalog.asset");
+            string[] ids={"fruit-tray","drink-tray","coral-swim-ring","blue-swim-ring","double-float"};
+            string[] names={"水果漂浮托盘","椰子饮品托盘","珊瑚色泳圈","蓝色泳圈","双人充气浮床"};
+            for(int i=0;i<ids.Length;i++)
+            {
+                var files=Directory.GetFiles("Assets/Prefab/Resort/WaterProps",(36+i)+"-*.prefab");
+                if(files.Length!=1)throw new InvalidOperationException("Water prop source missing: "+(36+i));
+                var source=AssetDatabase.LoadAssetAtPath<GameObject>(files[0].Replace('\\','/'));
+                var instance=UnityEngine.Object.Instantiate(source);instance.name=names[i];instance.AddComponent<WalkFloatingProp>();
+                var prefab=PrefabUtility.SaveAsPrefabAsset(instance,prefabDir+"/"+ids[i]+".prefab");UnityEngine.Object.DestroyImmediate(instance);
+                string path="Assets/CoralBayNext/Data/"+ids[i]+".asset";
+                var item=AssetDatabase.LoadAssetAtPath<BuildingItemDefinition>(path);
+                if(!item){item=ScriptableObject.CreateInstance<BuildingItemDefinition>();AssetDatabase.CreateAsset(item,path);}
+                item.id=ids[i];item.displayName=names[i];item.itemType=i<2?"floating-tray":"swim-float";item.canCreateDirectly=true;item.tags=new[]{"water-surface"};item.prefab=prefab;
+                catalog.Register(item);EditorUtility.SetDirty(item);
+            }
+            EditorUtility.SetDirty(catalog);AssetDatabase.SaveAssets();AssetDatabase.Refresh();
+        }
+    }
+}

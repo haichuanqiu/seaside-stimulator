@@ -6,6 +6,7 @@ namespace CoralBayNext.Presentation
     {
         public BoxCollider volume;
         internal RuntimeCutSurface target;
+        public RuntimeCutSurface Target => target;
         internal Matrix4x4 previousMatrix;
         internal Vector3 previousSize, previousCenter;
         internal bool initialized;

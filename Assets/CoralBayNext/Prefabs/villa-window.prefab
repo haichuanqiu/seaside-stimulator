@@ -401,6 +401,7 @@ GameObject:
   - component: {fileID: 85183895062302180}
   - component: {fileID: 8324958692050020126}
   - component: {fileID: 7923420280473344920}
+  - component: {fileID: 1704924506149057064}
   m_Layer: 0
   m_Name: villa-window
   m_TagString: Untagged
@@ -481,6 +482,18 @@ MonoBehaviour:
   exteriorCoating: 1
   glassRenderers:
   - {fileID: 8525868935007323108}
+--- !u!114 &1704924506149057064
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4127389887084308612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: acdeae200f957e54d90be44b67e54d46, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseWallFixtureClip
 --- !u!1 &4427438914270110004
 GameObject:
   m_ObjectHideFlags: 0

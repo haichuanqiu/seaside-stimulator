@@ -17,6 +17,9 @@ namespace CoralBayNext.Presentation
             !source||string.IsNullOrWhiteSpace(source.itemType)?Enumerable.Empty<BuildingItemDefinition>():
             Creatable.OfType<BuildingItemDefinition>().Where(item=>item.prefab&&
                 string.Equals(item.itemType,source.itemType,StringComparison.Ordinal));
+        public IEnumerable<BuildingDefinition> ReplacementDefinitions(BuildingDefinition source)=>
+            !source||string.IsNullOrWhiteSpace(source.itemType)?Enumerable.Empty<BuildingDefinition>():
+            Creatable.Where(item=>string.Equals(item.itemType,source.itemType,StringComparison.Ordinal));
         public void Validate(){var ids=new HashSet<string>();foreach(var item in items)if(!item||string.IsNullOrWhiteSpace(item.id)||!ids.Add(item.id)||string.IsNullOrWhiteSpace(item.displayName)||(item is BuildingItemDefinition ordinary&&!ordinary.prefab))throw new InvalidOperationException("物品目录缺少定义、重复 ID 或缺少 prefab。");}
     }
 }

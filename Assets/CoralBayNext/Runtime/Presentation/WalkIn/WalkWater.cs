@@ -19,6 +19,36 @@ namespace CoralBayNext.Presentation
             }
             height=0;return false;
         }
+        public static bool ClampToPool(Vector3 home,ref Vector3 position,float radius)
+        {
+            foreach(var water in surfaces)
+            {
+                var origin=water.transform.InverseTransformPoint(home);
+                if(Mathf.Abs(origin.x)>.5f||Mathf.Abs(origin.z)>.5f)continue;
+                var local=water.transform.InverseTransformPoint(position);
+                float rx=radius/Mathf.Max(.001f,Mathf.Abs(water.transform.lossyScale.x));
+                float rz=radius/Mathf.Max(.001f,Mathf.Abs(water.transform.lossyScale.z));
+                local.x=Mathf.Clamp(local.x,-Mathf.Max(0,.5f-rx),Mathf.Max(0,.5f-rx));
+                local.z=Mathf.Clamp(local.z,-Mathf.Max(0,.5f-rz),Mathf.Max(0,.5f-rz));
+                position=water.transform.TransformPoint(local);return true;
+            }
+            return false;
+        }
+        public static bool TryPlacementPoint(Ray ray,float reach,out Vector3 point,out float distance)
+        {
+            point=Vector3.zero;distance=reach;bool found=false;
+            foreach(var water in surfaces)
+            {
+                var plane=new Plane(water.transform.up,water.transform.position);
+                if(!plane.Raycast(ray,out float d)||d>distance)continue;
+                var candidate=ray.GetPoint(d);var local=water.transform.InverseTransformPoint(candidate);
+                if(Mathf.Abs(local.x)>.5f||Mathf.Abs(local.z)>.5f)continue;
+                point=candidate;distance=d;found=true;
+            }
+            var sea=new Plane(Vector3.up,Vector3.zero);
+            if(sea.Raycast(ray,out float seaDistance)&&seaDistance<=distance){point=ray.GetPoint(seaDistance);distance=seaDistance;found=true;}
+            return found;
+        }
         public static float SeaHeight(Vector3 p,float time,float baseHeight)
         {
             var xz=new Vector2(p.x,p.z);

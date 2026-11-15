@@ -8,7 +8,7 @@ namespace CoralBayNext.Presentation
         public Transform cameraAnchor;
         public float walkSpeed=3.2f,runSpeed=5.5f,jumpSpeed=6.3f,gravity=22f;
         public float mouseSensitivity=.12f,fieldOfView=72f,nearClip=.12f;
-        public float swimSpeed=2.45f,swimVerticalSpeed=1.65f,waterLevel=-1.15f;
+        public float swimSpeed=2.45f,swimVerticalSpeed=1.65f,waterLevel=0f;
         CharacterController body;Camera view;Vector3 home;float yaw,pitch=10,vertical,ignoreUntil;
         public static IslandWalkPlayer Active {get;private set;}
         WalkSlide slide;float slideT,slideSpeed,slideCooldown;
@@ -47,7 +47,7 @@ namespace CoralBayNext.Presentation
             float surface=WalkWater.PoolSurface(transform.position,out float poolSurface)?poolSurface:WalkWater.SeaHeight(transform.position,Time.time,waterLevel);
             if(transform.position.y<surface-.12f)
             {
-                IsSwimming=true;vertical=0;swimMotion=Mathf.MoveTowards(swimMotion,input.magnitude,dt*2.6f);float rise=k.spaceKey.isPressed?swimVerticalSpeed:(k.leftCtrlKey.isPressed||k.rightCtrlKey.isPressed)?-swimVerticalSpeed:Mathf.Clamp((surface-1.2f-transform.position.y)*2.2f,-1.1f,1.1f);
+                IsSwimming=true;vertical=0;swimMotion=Mathf.MoveTowards(swimMotion,input.magnitude,dt*2.6f);float rise=k.spaceKey.isPressed?swimVerticalSpeed:(k.leftCtrlKey.isPressed||k.rightCtrlKey.isPressed)?-swimVerticalSpeed:Mathf.Clamp((surface-1.3f-transform.position.y)*2.2f,-1.1f,1.1f);
                 body.Move((input*swimSpeed+Vector3.up*rise)*dt);
             }
             else

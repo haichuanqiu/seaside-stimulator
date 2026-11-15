@@ -24,7 +24,7 @@ namespace CoralBayNext.Presentation
                 foreach(var hit in hits)
                 {
                     if(hit.collider.isTrigger&&!hit.collider.GetComponent<PhotoOccluder>())continue;
-                    var subject=hit.collider.GetComponentInParent<PhotoSubject>();if(subject&&subject.isActiveAndEnabled)found.Add(subject);
+                    foreach(var subject in hit.collider.GetComponentsInParent<PhotoSubject>())if(subject&&subject.isActiveAndEnabled)found.Add(subject);
                     break;
                 }
             }
