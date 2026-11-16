@@ -14,10 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
   id: wall-lantern
   displayName: "\u6696\u5149\u58C1\u706F"
+  constructionPrice: 100
   icon: {fileID: 0}
   itemType: wall-lantern
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
   tags:
   - wall-lantern
   prefab: {fileID: 8850112352883402453, guid: 8098d5ef50a51004f806e5865550d619, type: 3}
+  supportsStructuralPlacement: 0

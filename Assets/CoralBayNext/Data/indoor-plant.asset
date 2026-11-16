@@ -14,10 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
   id: indoor-plant
   displayName: "\u5BA4\u5185\u7EFF\u690D"
+  constructionPrice: 100
   icon: {fileID: 0}
   itemType: plant
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
   tags:
   - plant
   prefab: {fileID: 1548366263334584557, guid: 8a68eeae28619534ca83d76efa9842fe, type: 3}
+  supportsStructuralPlacement: 0

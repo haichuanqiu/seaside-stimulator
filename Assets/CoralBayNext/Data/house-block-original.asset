@@ -14,10 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseBlockDefinition
   id: house-block-original
   displayName: "\u623F\u5C4B\u4F53\u5757\xB7\u539F\u6709\u5C4B\u9876\u4E0E\u5899\u58C1"
+  constructionPrice: 50
   icon: {fileID: 0}
   itemType: house-block
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 5667538311364146962, guid: 8f859365b68cc9e4e8176674643456f2, type: 3}
+  adjustmentPanelPrefab: {fileID: 0}
   tags:
   - house
   - structure

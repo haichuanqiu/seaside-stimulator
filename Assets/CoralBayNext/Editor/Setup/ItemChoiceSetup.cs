@@ -21,7 +21,7 @@ namespace CoralBayNext.Editor
             for(int i=editor.catalog.items.Count-1;i>=0;i--)
                 if(editor.catalog.items[i] is HouseBlockDefinition block){catalog.Register(block);editor.catalog.items.RemoveAt(i);}
             var card=CreateCard();
-            editor.houseBlockCatalog=catalog;editor.itemChoicePrefab=card;
+            var houseBlocks=editor.GetComponent<HouseBlockBuildingHandler>();if(!houseBlocks)throw new InvalidOperationException("House block handler is missing.");houseBlocks.catalog=catalog;EditorUtility.SetDirty(houseBlocks);editor.itemChoicePrefab=card;
             EditorUtility.SetDirty(editor.catalog);EditorUtility.SetDirty(catalog);EditorUtility.SetDirty(editor);
             ConfigureGrid("Assets/CoralBayNext/Prefabs/UI/HouseBuilding/HouseAddPanel.prefab");
             ConfigureGrid("Assets/CoralBayNext/Prefabs/UI/HouseBuilding/HouseReplacementSection.prefab");

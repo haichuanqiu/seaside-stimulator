@@ -14,14 +14,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseDefinition
   id: sea-house
   displayName: "\u6C34\u4E0A\u522B\u5885"
+  constructionPrice: 100
   icon: {fileID: 0}
   itemType: house
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 5863681649422867112, guid: e90a197d4c5eaaf459b332dfec956e8f, type: 3}
+  adjustmentPanelPrefab: {fileID: 0}
   tags:
   - water
   - house
   assembly: {fileID: 4900000, guid: 531cf685e2313bd4a9b1fe6d4b81e9aa, type: 3}
   contentPrefab: {fileID: 2145360718640381158, guid: c57e6dac52cbc80449e8de68fc940a96, type: 3}
   firstFloorElevation: 0.26
+  defaultUpperFloor: {fileID: 11400000, guid: ac3ab56dfe2ba424782a598f5cfe15ae, type: 2}
   roofElevation: 5.21
+  incomePerMinute: 100

@@ -21,18 +21,16 @@ namespace CoralBayNext.Presentation
                 worldRoot=new GameObject("Island Runtime Content");worldRoot.transform.SetParent(transform,false);
                 environment=Instantiate(definition.environmentPrefab,worldRoot.transform,false);
                 environment.name=definition.islandId+" Environment";
-                buildingEditor.LoadIsland(definition,worldRoot.transform);
-                LoadedNodeCount=buildingEditor.Session.Document.nodes.Count;
                 CurrentIsland=definition;worldRoot.SetActive(true);
             }
             catch {Close();throw;}
         }
         public void Close()
         {
-            if(buildingEditor)buildingEditor.CloseIsland();
             if(worldRoot){worldRoot.SetActive(false);Destroy(worldRoot);worldRoot=null;}
             environment=null;
             LoadedNodeCount=0;CurrentIsland=null;
         }
+        public void SetLoadedNodeCount(int count)=>LoadedNodeCount=count;
     }
 }

@@ -53,7 +53,7 @@ namespace CoralBayNext.Model.Buildings
             BuildingNode node=kind=="item"?(BuildingNode)new ItemNode():kind=="group"?new GroupNode():codec?.Create();
             if(node==null)throw new JsonSerializationException("未知节点类型："+kind);
             var allowed=new HashSet<string>{"type","id","parentId","name"};if(node is SpatialNode)allowed.Add("transform");if(node is ItemNode){allowed.Add("itemId");allowed.Add("dimensions");}if(codec!=null)allowed.UnionWith(codec.Fields);
-            if(data.Properties().Any(p=>!allowed.Contains(p.Name))||allowed.Any(k=>data[k]==null&&!(node is ItemNode&&k=="dimensions")))throw new JsonSerializationException("节点字段缺失或不属于该类型。");
+            if(data.Properties().Any(p=>!allowed.Contains(p.Name))||allowed.Any(k=>data[k]==null&&!(codec?.OptionalFields.Contains(k)??false)&&!(node is ItemNode&&k=="dimensions")))throw new JsonSerializationException("节点字段缺失或不属于该类型。");
             node.id=(string)data["id"];node.parentId=(string)data["parentId"];node.name=(string)data["name"];
             if(node is SpatialNode spatial)
             {
@@ -89,17 +89,14 @@ namespace CoralBayNext.Model.Buildings
             if(!Finite(scale)||scale<=0)throw new InvalidOperationException("缩放必须大于零。");var center=Center(id);var rotation=Quaternion.Euler(0,yaw,0);
             foreach(var item in items){item.transform.position=position+rotation*((item.transform.position-center)*scale);item.transform.yaw=Mathf.Repeat(item.transform.yaw+yaw,360);item.transform.scale*=scale;}
         }
-        public void TransformHouse(string id,WorldPose target)
-        {
-            if(!(Require(id) is HouseNode house))throw new InvalidOperationException("目标不是房屋。");
-            var origin=house.transform.position;float ratio=target.Scale/house.transform.scale,delta=target.Yaw-house.transform.yaw;var rotation=Quaternion.Euler(0,delta,0);
-            foreach(var child in ItemsIn(id).Where(n=>n.id!=id)){child.transform.position=target.Position+rotation*((child.transform.position-origin)*ratio);child.transform.yaw=Mathf.Repeat(child.transform.yaw+delta,360);child.transform.scale*=ratio;}
-            house.transform.position=target.Position;house.transform.yaw=Mathf.Repeat(target.Yaw,360);house.transform.scale=target.Scale;
-        }
+        static bool AcceptsChild(BuildingNode parent,BuildingNode child)=>
+            parent is GroupNode||parent!=null&&(SpecialNodeCodecs.Find(parent.Type)?.AcceptsChild(parent,child)??false);
+        static bool AcceptsReparentedChild(BuildingNode parent,BuildingNode child)=>
+            parent is GroupNode||parent!=null&&(SpecialNodeCodecs.Find(parent.Type)?.AcceptsReparentedChild(parent,child)??false);
         public void Reparent(string id,string parent)
         {
-            if(!string.IsNullOrEmpty(parent)&&!(Require(parent) is GroupNode)&&!(Require(parent) is HouseFloorNode))throw new InvalidOperationException("目标必须是普通层级或房屋楼层。");
-            if(Require(id) is HouseFloorNode)throw new InvalidOperationException("不能移动房屋自带楼层。");
+            if(!string.IsNullOrEmpty(parent)&&!AcceptsReparentedChild(Require(parent),Require(id)))throw new InvalidOperationException("目标层级不能接收此节点。");
+            if(SpecialNodeCodecs.Find(Require(id).Type)?.AllowsReparenting(Require(id))==false)throw new InvalidOperationException("此节点不能调整所属层级。");
             for(var p=Find(parent);p!=null;p=Find(p.parentId))if(p.id==id)throw new InvalidOperationException("层级不能包含自身。");
             Require(id).parentId=parent??"";
         }
@@ -114,7 +111,7 @@ namespace CoralBayNext.Model.Buildings
                 if(n is ItemNode item&&(string.IsNullOrEmpty(item.itemId)||!itemExists(item.itemId)))throw new InvalidOperationException("物品定义不存在："+item.itemId);
                 SpecialNodeCodecs.Find(n.Type)?.Validate(n,this,itemExists);
             }
-            foreach(var n in nodes){if(!string.IsNullOrEmpty(n.parentId)&&!(Find(n.parentId) is GroupNode)&&!(Find(n.parentId) is HouseFloorNode)&&!((n is HouseFloorNode||n is ItemNode||n is HouseBlockNode)&&Find(n.parentId) is HouseNode))throw new InvalidOperationException("父层级无效。");var visited=new HashSet<string>();for(var p=n;p!=null;p=Find(p.parentId))if(!visited.Add(p.id)||visited.Count>64)throw new InvalidOperationException("层级循环或过深。");var pose=World(n.id);if(!Finite(pose.Scale)||pose.Scale<.001f||pose.Scale>1000||pose.Position.sqrMagnitude>100000000)throw new InvalidOperationException("世界变换超出范围。");}
+            foreach(var n in nodes){if(!string.IsNullOrEmpty(n.parentId)&&!AcceptsChild(Find(n.parentId),n))throw new InvalidOperationException("父层级无效。");var visited=new HashSet<string>();for(var p=n;p!=null;p=Find(p.parentId))if(!visited.Add(p.id)||visited.Count>64)throw new InvalidOperationException("层级循环或过深。");var pose=World(n.id);if(!Finite(pose.Scale)||pose.Scale<.001f||pose.Scale>1000||pose.Position.sqrMagnitude>100000000)throw new InvalidOperationException("世界变换超出范围。");}
             AnchorReferenceValidation.Validate(this);
         }
         static bool Finite(float x)=>!float.IsNaN(x)&&!float.IsInfinity(x);

@@ -14,10 +14,18 @@ namespace CoralBayNext.Model.Buildings
     {
         public abstract string Type { get; }
         public abstract string[] Fields { get; }
+        public virtual string[] OptionalFields=>Array.Empty<string>();
         public abstract BuildingNode Create();
         public abstract void Write(JsonWriter writer, BuildingNode node);
         public abstract void Read(JObject data, BuildingNode node);
         public virtual void Validate(BuildingNode node,BuildingDocument document,Func<string,bool> definitionExists) { }
+        // Container and editing policies live with the special node type, not in the document.
+        public virtual bool AcceptsChild(BuildingNode parent,BuildingNode child)=>false;
+        public virtual bool AllowsReparenting(BuildingNode node)=>true;
+        public virtual bool AcceptsReparentedChild(BuildingNode parent,BuildingNode child)=>false;
+        public virtual bool MoveDescendantsWhenDuplicated(BuildingNode node)=>false;
+        public virtual void RemapCopiedReferences(BuildingNode node,IReadOnlyDictionary<string,string> ids) { }
+        public virtual void AfterDocumentEdited(BuildingNode node,BuildingDocument document) { }
         public static void WriteVector(JsonWriter writer,Vector3 value)
         {
             writer.WriteStartObject();writer.WritePropertyName("x");writer.WriteValue(value.x);writer.WritePropertyName("y");writer.WriteValue(value.y);writer.WritePropertyName("z");writer.WriteValue(value.z);writer.WriteEndObject();

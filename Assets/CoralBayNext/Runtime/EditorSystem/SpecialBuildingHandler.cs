@@ -32,6 +32,10 @@ namespace CoralBayNext.Presentation
             UI=null;uiDefinition=null;
         }
         public abstract string DefinitionId { get; }
+        // A special type may own a separate catalog without the shared editor knowing its type.
+        public virtual BuildingItemCatalog DefinitionCatalog=>null;
+        public virtual void PreserveReplacementState(BuildingSession session,BuildingNode previous,BuildingDefinition target,string replacementId) { }
+        public virtual System.Collections.Generic.IEnumerable<string> ReplacementRemovals(BuildingNode previous,BuildingDefinition target)=>System.Array.Empty<string>();
         public virtual bool SupportsDefinition(string id)=>DefinitionId==id;
         public abstract bool Supports(BuildingNode node);
         public abstract string NodeDefinitionId(BuildingNode node);
@@ -57,10 +61,14 @@ namespace CoralBayNext.Presentation
         public virtual void RefreshChildSelection(BuildingNode selected, BuildingNode ancestor) { }
         public virtual bool AcceptsChild(BuildingNode parent, BuildingNode child)=>CanAddChildren(parent);
         public virtual bool PreparePlacement(string definitionId,BuildingNode selected,ref string parentId)=>true;
+        public virtual bool TryResolvePlacement(BuildingDefinition definition,string parentId,RaycastHit hit,ref Vector3 position,ref float yaw,out string reason){reason=null;return true;}
+        public virtual bool TryGetDragPlane(BuildingNode node,Transform target,out Plane plane){plane=default;return false;}
+        public virtual bool ConstrainManipulation(BuildingNode node,Transform target)=>true;
         public virtual void Bind() { }
         public virtual void CloseEditor() { }
         public virtual void RefreshSelection(BuildingNode node) { }
         public virtual void ValidateConfiguration() { }
+        public virtual void PrepareSave(BuildingDocument document) { }
         public virtual void FindAnchor(BuildingNode node,Transform root,Vector3 position,ref float best,ref PathAnchorReference reference,ref Vector3 snapped) { }
         public virtual bool ApplyPose(BuildingDocument document,BuildingNode node,WorldPose pose)=>false;
     }

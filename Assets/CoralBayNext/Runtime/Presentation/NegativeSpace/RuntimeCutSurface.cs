@@ -12,6 +12,53 @@ namespace CoralBayNext.Presentation
         internal readonly Dictionary<RuntimeNegativeSpace,Path64> cuts=new Dictionary<RuntimeNegativeSpace,Path64>();
         readonly Paths64 roomCuts=new Paths64();
         internal void SetRoomCuts(Paths64 paths){roomCuts.Clear();if(paths!=null)roomCuts.AddRange(paths);Rebuild();}
+        internal bool IntersectsRoomCut(RuntimeNegativeSpace source)
+        {
+            if(roomCuts.Count==0||!source||!source.volume)return false;
+            var opening=ProjectSource(source);if(opening==null)return false;
+            var overlap=Clipper.Intersect(new Paths64{opening},roomCuts,FillRule.NonZero);
+            foreach(var path in overlap)if(Math.Abs(Clipper.Area(path))>1)return true;
+            return false;
+        }
+        // The bounds are expressed in this surface's local coordinates. Unlike
+        // the generated mesh, roomCuts does not include openings made by fixtures.
+        internal bool IntersectsRoomCutBounds(Vector3 min,Vector3 max)
+        {
+            if(roomCuts.Count==0)return false;
+            var low=Project(min,axis);var high=Project(max,axis);
+            var footprint=Path(new List<Vector2>{low,new Vector2(high.x,low.y),high,new Vector2(low.x,high.y)});
+            var overlap=Clipper.Intersect(new Paths64{footprint},roomCuts,FillRule.NonZero);
+            foreach(var path in overlap)if(Math.Abs(Clipper.Area(path))>1)return true;
+            return false;
+        }
+        public bool SupportsOpening(RuntimeNegativeSpace source,bool allowBelowWall=false)
+        {
+            if(!source||!source.volume)return false;
+            var opening=ProjectSource(source);if(opening==null)return false;
+            var openingPaths=new Paths64{opening};
+            if(allowBelowWall&&(axis==CutAxis.X||axis==CutAxis.Z))
+            {
+                // Door cutters deliberately extend below the floor to avoid a sill.
+                // Only the part inside the wall's vertical range needs support.
+                var min=Project(original.bounds.min,axis);const float extent=100000f;
+                var clip=axis==CutAxis.X
+                    ?Path(new List<Vector2>{new Vector2(min.x,-extent),new Vector2(extent,-extent),new Vector2(extent,extent),new Vector2(min.x,extent)})
+                    :Path(new List<Vector2>{new Vector2(-extent,min.y),new Vector2(extent,min.y),new Vector2(extent,extent),new Vector2(-extent,extent)});
+                openingPaths=Clipper.Intersect(openingPaths,new Paths64{clip},FillRule.NonZero);
+                if(openingPaths.Count==0)return false;
+            }
+            var triangles=new Paths64();var vertices=original.vertices;var indices=original.triangles;
+            for(int i=0;i+2<indices.Length;i+=3)
+            {
+                var triangle=Path(new List<Vector2>{Project(vertices[indices[i]],axis),Project(vertices[indices[i+1]],axis),Project(vertices[indices[i+2]],axis)});
+                var area=Clipper.Area(triangle);if(Math.Abs(area)<=1)continue;if(area<0)triangle.Reverse();triangles.Add(triangle);
+            }
+            if(triangles.Count==0)return false;
+            var silhouette=Clipper.Union(triangles,FillRule.NonZero);
+            var outside=Clipper.Difference(openingPaths,silhouette,FillRule.NonZero);
+            foreach(var path in outside)if(Math.Abs(Clipper.Area(path))>Precision*Precision*.0001)return false;
+            return true;
+        }
         Mesh original,generated;
         BoxCollider originalCollider;
         MeshCollider collision;

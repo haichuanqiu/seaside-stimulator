@@ -33,15 +33,15 @@ namespace CoralBayNext.Editor
             var fixedBlock=CreateFixed(original);
             var definitions=new[]{Definition("house-block-hipped","房屋体块·屋檐顶",pitched,ui,true),Definition("house-block-terrace","房屋体块·顶层露台",terrace,ui,true),Definition("house-block-original","房屋体块·原有屋顶与墙壁",fixedBlock,ui,false)};
             var handler=editor.GetComponent<HouseBlockBuildingHandler>();if(!handler)handler=editor.gameObject.AddComponent<HouseBlockBuildingHandler>();
-            if(!editor.houseBlockCatalog)throw new InvalidOperationException("House block catalog is not configured.");
-            foreach(var d in definitions){editor.catalog.items.Remove(d);editor.houseBlockCatalog.Register(d);}
-            EditorUtility.SetDirty(editor.catalog);EditorUtility.SetDirty(editor.houseBlockCatalog);EditorUtility.SetDirty(handler);AssetDatabase.SaveAssets();EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);
+            if(!handler.catalog)throw new InvalidOperationException("House block catalog is not configured.");
+            foreach(var d in definitions){editor.catalog.items.Remove(d);handler.catalog.Register(d);}
+            EditorUtility.SetDirty(editor.catalog);EditorUtility.SetDirty(handler.catalog);EditorUtility.SetDirty(handler);AssetDatabase.SaveAssets();EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);
         }
         static HouseBlockDefinition Definition(string id,string label,HouseBlockView prefab,SpecialEditorUIView ui,bool editable)
         {
             string path="Assets/CoralBayNext/Data/"+id+".asset";var d=AssetDatabase.LoadAssetAtPath<HouseBlockDefinition>(path);
             if(!d){d=ScriptableObject.CreateInstance<HouseBlockDefinition>();AssetDatabase.CreateAsset(d,path);}
-            d.id=id;d.displayName=label;d.itemType="house-block";d.tags=new[]{"house","structure"};d.basePrefab=prefab;d.editorUIPrefab=ui;d.editableEaves=editable;if(editable&&!d.houseAdjustmentPrefab)d.houseAdjustmentPrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CoralBayNext/Prefabs/UI/HouseBuilding/HouseAdjustControlPoints.prefab").GetComponent<HouseAdjustmentPanel>();d.canCreateDirectly=true;EditorUtility.SetDirty(d);return d;
+            d.id=id;d.displayName=label;d.itemType="house-block";d.tags=new[]{"house","structure"};d.basePrefab=prefab;d.editorUIPrefab=ui;d.editableEaves=editable;if(editable&&!d.adjustmentPanelPrefab)d.adjustmentPanelPrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CoralBayNext/Prefabs/UI/HouseBuilding/HouseAdjustControlPoints.prefab").GetComponent<HouseAdjustmentPanel>();d.canCreateDirectly=true;EditorUtility.SetDirty(d);return d;
         }
         static HouseBlockView CreateBase(string label,bool terrace,Material wall,Material roof,Material timber,Material rope)
         {

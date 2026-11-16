@@ -15,7 +15,9 @@ namespace CoralBayNext.Presentation
         readonly List<RuntimeNegativeSpace> fixtureSources=new List<RuntimeNegativeSpace>();
         readonly List<Renderer> sourceRenderers=new List<Renderer>();
         readonly List<Collider> sourceColliders=new List<Collider>();
+        static readonly float[] roomSamples={-.35f,0f,.35f};
         int level=HouseFloorNode.OutdoorIndex;
+        bool hideObstructingWalls=true;
         Camera viewCamera;
         readonly Dictionary<Renderer,bool> fixtureRenderers=new Dictionary<Renderer,bool>();
         readonly Dictionary<Collider,bool> fixtureColliders=new Dictionary<Collider,bool>();
@@ -25,9 +27,9 @@ namespace CoralBayNext.Presentation
             parts.Clear();GetComponentsInChildren(true,parts);
             removedParts.Clear();foreach(var entry in initialVisibility)if(!entry.Key)removedParts.Add(entry.Key);foreach(var key in removedParts)initialVisibility.Remove(key);
             foreach(var part in parts)if(part&&!initialVisibility.ContainsKey(part))initialVisibility[part]=part.gameObject.activeSelf;
-        }        public void ShowLevel(int selectedLevel,Camera camera)
+        }        public void ShowLevel(int selectedLevel,Camera camera,bool hideWalls=true)
         {
-            level=selectedLevel;viewCamera=camera;RefreshVisibility();
+            level=selectedLevel;viewCamera=camera;hideObstructingWalls=hideWalls;RefreshVisibility();
         }
         // Run after the orbit camera, so orbiting immediately changes the front cutaway walls.
         void LateUpdate(){if(level>=0)RefreshVisibility();}
@@ -42,16 +44,34 @@ namespace CoralBayNext.Presentation
                 if(interior)
                 {
                     visible&=part.floorIndex<=level;
-                    if(visible&&part.kind==HouseVisualPartKind.Wall&&viewCamera)
+                    if(visible&&hideObstructingWalls&&part.kind==HouseVisualPartKind.Wall&&viewCamera)
                     {
-                        // Same facing-plane test as CoralAtelier: remove camera-facing walls.
+                        // A camera can be inside a neighboring room, behind this wall's
+                        // outward-facing plane, while the wall still blocks this room.
                         var normal=part.transform.TransformDirection(part.outwardNormal).normalized;
-                        visible=Vector3.Dot(normal,viewCamera.transform.position-part.transform.position)<=.2f;
+                        visible=Vector3.Dot(normal,viewCamera.transform.position-part.transform.position)<=.2f&&!BlocksRoomView(part,viewCamera);
                     }
                 }
                 if(part.gameObject.activeSelf!=visible)part.gameObject.SetActive(visible);
             }
             RefreshFixtures(interior);
+        }
+        static bool BlocksRoomView(HouseVisualPart wall,Camera camera)
+        {
+            var room=wall.GetComponentInParent<HouseBlockView>();var box=wall.GetComponent<BoxCollider>();
+            if(!room||!box)return false;
+            var bounds=new Bounds(box.center,box.size);
+            var origin=wall.transform.InverseTransformPoint(camera.transform.position);
+            // Check several interior positions, not only the center: an offset or
+            // rotated room can be partly obscured even when its center is visible.
+            foreach(float x in roomSamples)foreach(float z in roomSamples)
+            {
+                var point=room.transform.TransformPoint(new Vector3(room.width*x,room.wallBase+room.wallHeight*.5f,room.depth*z));
+                var delta=wall.transform.InverseTransformPoint(point)-origin;float distance=delta.magnitude;
+                if(distance<.001f)continue;
+                if(bounds.IntersectRay(new Ray(origin,delta/distance),out float hit)&&hit>.001f&&hit<distance-.001f)return true;
+            }
+            return false;
         }
         void RefreshFixtures(bool interior)
         {

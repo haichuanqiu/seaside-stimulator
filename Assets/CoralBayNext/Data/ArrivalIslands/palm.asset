@@ -26,3 +26,27 @@ MonoBehaviour:
   viewDistance: 125
   viewYaw: -35
   viewPitch: 40
+  terrainFeatures:
+  - "\u6D77\u5C9B"
+  - "\u6D45\u6D77"
+  naturePrefab: {fileID: 818531322680193362, guid: 318af290ff615184381c1df842176fc4, type: 3}
+  natureSites:
+  - id: school-1
+    displayName: FishV1
+    fishPrefab: {fileID: 104517609856167801, guid: 94c015d94f6e5364e9b36b960bbe1b77, type: 3}
+    position: {x: 32.34, y: -2, z: 53.62}
+    fishScale: 1.5
+    discoveryDistance: 11
+  - id: school-2
+    displayName: FishV2
+    fishPrefab: {fileID: 7770584863604633872, guid: 67de17aaa6711224f80123d9b1ef8cb7, type: 3}
+    position: {x: 18.34, y: -2, z: -8.380001}
+    fishScale: 1.5
+    discoveryDistance: 11
+  - id: school-3
+    displayName: FishV3
+    fishPrefab: {fileID: 2206852426022253465, guid: de500f6b90f89bc4c87a6585b2dea01a, type: 3}
+    position: {x: 41.34, y: -2, z: 15.619999}
+    fishScale: 1.5
+    discoveryDistance: 11
+  mapHalfSize: 95

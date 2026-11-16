@@ -8,6 +8,8 @@ namespace CoralBayNext.Model.Buildings
     {
         sealed class Edit{public BuildingDocument before,after;}
         readonly List<Edit> history=new List<Edit>();readonly Func<string,bool> exists;int cursor;
+        public int Revision {get;private set;}
+        public int LastEditFrame {get;private set;}=-1;
         public BuildingDocument Document{get;private set;}
         public event Action Changed;
         BuildingDocument transaction;
@@ -24,12 +26,21 @@ namespace CoralBayNext.Model.Buildings
         public void Execute(string label,Action<BuildingDocument> change)
         {
             if(transaction!=null){change(transaction);return;}
-            var candidate=Document.Copy();change(candidate);candidate.Validate(exists);
-            history.RemoveRange(cursor,history.Count-cursor);history.Add(new Edit{before=Document.Copy(),after=candidate.Copy()});if(history.Count>80)history.RemoveAt(0);cursor=history.Count;Document=candidate;Changed?.Invoke();
+            var candidate=Document.Copy();change(candidate);
+            foreach(var node in candidate.nodes)SpecialNodeCodecs.Find(node.Type)?.AfterDocumentEdited(node,candidate);
+            candidate.Validate(exists);
+            history.RemoveRange(cursor,history.Count-cursor);history.Add(new Edit{before=Document.Copy(),after=candidate.Copy()});if(history.Count>80)history.RemoveAt(0);cursor=history.Count;Document=candidate;Revision++;LastEditFrame=Time.frameCount;Changed?.Invoke();
         }
-        public void Load(BuildingDocument doc){doc.Validate(exists);Document=doc.Copy();history.Clear();cursor=0;Changed?.Invoke();}
-        public void Undo(){if(cursor>0){Document=history[--cursor].before.Copy();Changed?.Invoke();}}
-        public void Redo(){if(cursor<history.Count){Document=history[cursor++].after.Copy();Changed?.Invoke();}}
+        public void ExecuteAutomatic(string label,Action<BuildingDocument> change,int originatingRevision)
+        {
+            if(originatingRevision<0||originatingRevision!=Revision||cursor==0||cursor!=history.Count){Execute(label,change);LastEditFrame=-1;return;}
+            var candidate=Document.Copy();change(candidate);
+            foreach(var node in candidate.nodes)SpecialNodeCodecs.Find(node.Type)?.AfterDocumentEdited(node,candidate);
+            candidate.Validate(exists);history[cursor-1].after=candidate.Copy();Document=candidate;Revision++;LastEditFrame=-1;Changed?.Invoke();
+        }
+        public void Load(BuildingDocument doc){doc.Validate(exists);Document=doc.Copy();history.Clear();cursor=0;Revision++;LastEditFrame=-1;Changed?.Invoke();}
+        public void Undo(){if(cursor>0){Document=history[--cursor].before.Copy();Revision++;LastEditFrame=-1;Changed?.Invoke();}}
+        public void Redo(){if(cursor<history.Count){Document=history[cursor++].after.Copy();Revision++;LastEditFrame=-1;Changed?.Invoke();}}
         public string Add(string itemId,string name,string parent,Vector3 position)
         {string id=Guid.NewGuid().ToString("N");Execute("添加物品",d=>{d.nodes.Add(new ItemNode{id=id,parentId=parent??"",name=name,itemId=itemId});d.SetWorld(id,new WorldPose(position,0,1));});return id;}
         public string Group(string id)
@@ -39,7 +50,7 @@ namespace CoralBayNext.Model.Buildings
         public string Duplicate(string id)
         {
             string result=null;Execute("复制",d=>{var ids=new HashSet<string>{id};bool changed;do{changed=false;foreach(var n in d.nodes)if(ids.Contains(n.parentId??"")&&ids.Add(n.id))changed=true;}while(changed);
-                var source=d.nodes.Where(n=>ids.Contains(n.id)).ToArray();var map=source.ToDictionary(n=>n.id,n=>Guid.NewGuid().ToString("N"));foreach(var n in source){var copy=n.Copy();copy.id=map[n.id];if(map.TryGetValue(n.parentId??"",out var parent))copy.parentId=parent;if(copy is BoardwalkNode boardwalk)foreach(var point in boardwalk.points)if(point.target!=null&&map.TryGetValue(point.target.targetId,out var targetId))point.target.targetId=targetId;d.nodes.Add(copy);}result=map[id];var offset=new Vector3(2,0,2);if(d.Require(result) is GroupNode||d.Require(result) is HouseNode){foreach(var item in d.ItemsIn(result))item.transform.position+=offset;}else{var pose=d.World(result);d.SetWorld(result,new WorldPose(pose.Position+offset,pose.Yaw,pose.Scale));}});return result;
+                var source=d.nodes.Where(n=>ids.Contains(n.id)).ToArray();var map=source.ToDictionary(n=>n.id,n=>Guid.NewGuid().ToString("N"));foreach(var n in source){var copy=n.Copy();copy.id=map[n.id];if(map.TryGetValue(n.parentId??"",out var parent))copy.parentId=parent;SpecialNodeCodecs.Find(copy.Type)?.RemapCopiedReferences(copy,map);if(copy is BoardwalkNode boardwalk)foreach(var point in boardwalk.points)if(point.target!=null&&map.TryGetValue(point.target.targetId,out var targetId))point.target.targetId=targetId;d.nodes.Add(copy);}result=map[id];var offset=new Vector3(2,0,2);if(d.Require(result) is GroupNode||(SpecialNodeCodecs.Find(d.Require(result).Type)?.MoveDescendantsWhenDuplicated(d.Require(result))??false)){foreach(var item in d.ItemsIn(result))item.transform.position+=offset;}else{var pose=d.World(result);d.SetWorld(result,new WorldPose(pose.Position+offset,pose.Yaw,pose.Scale));}});return result;
         }
     }
 }

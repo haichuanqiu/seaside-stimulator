@@ -6,8 +6,10 @@ namespace CoralBayNext.Presentation
 {
     public sealed class HouseBlockBuildingHandler : SpecialBuildingHandler
     {
-        public override string DefinitionId => Owner.houseBlockCatalog?Owner.houseBlockCatalog.items.OfType<HouseBlockDefinition>().FirstOrDefault()?.id:null;
-        public HouseBlockDefinition Definition(string id) => Owner.houseBlockCatalog?Owner.houseBlockCatalog.FindDefinition(id) as HouseBlockDefinition:null;
+        public BuildingItemCatalog catalog;
+        public override BuildingItemCatalog DefinitionCatalog=>catalog;
+        public override string DefinitionId => catalog?catalog.items.OfType<HouseBlockDefinition>().FirstOrDefault()?.id:null;
+        public HouseBlockDefinition Definition(string id) => catalog?catalog.FindDefinition(id) as HouseBlockDefinition:null;
         public override bool SupportsDefinition(string id) => Definition(id);
         public override bool Supports(BuildingNode node) => node is HouseBlockNode;
         public override string NodeDefinitionId(BuildingNode node) => ((HouseBlockNode)node).definitionId;
@@ -16,7 +18,7 @@ namespace CoralBayNext.Presentation
         public override void RefreshSelection(BuildingNode node){if(UI is HouseBlockEditorUI ui)ui.Refresh();}
         public override void ValidateConfiguration()
         {
-            var definitions=Owner.houseBlockCatalog?Owner.houseBlockCatalog.items.OfType<HouseBlockDefinition>().ToArray():Array.Empty<HouseBlockDefinition>();
+            var definitions=catalog?catalog.items.OfType<HouseBlockDefinition>().ToArray():Array.Empty<HouseBlockDefinition>();
             if(definitions==null||definitions.Length==0||definitions.Any(d=>!d||!d.basePrefab||!d.editorUIPrefab)||definitions.Select(d=>d.id).Distinct().Count()!=definitions.Length)throw new InvalidOperationException("房屋体块的 Definition、Base Prefab 或编辑 UI 未配置。");
         }
         public override string Create(BuildingSession session,string definitionId,string parentId,Vector3 position)
@@ -25,6 +27,13 @@ namespace CoralBayNext.Presentation
             session.Execute("创建房屋体块",doc=>doc.nodes.Add(new HouseBlockNode{id=id,parentId=parentId,name=d.displayName,definitionId=d.id,transform=new NodeTransform{position=position},frontEave=d.defaultEave,backEave=d.defaultEave}));return id;
         }
         public override void CreateView(BuildingNode node,GameObject root) => Instantiate(Definition(((HouseBlockNode)node).definitionId).basePrefab,root.transform,false);
+        public override void PreserveReplacementState(BuildingSession session,BuildingNode previous,BuildingDefinition target,string replacementId)
+        {
+            if(previous is HouseBlockNode block&&target is HouseBlockDefinition)
+                session.Execute("Preserve floor",d=>{var replacement=(HouseBlockNode)d.Find(replacementId);replacement.floorIndex=block.floorIndex;replacement.dimensions=block.dimensions;});
+        }
+        public override System.Collections.Generic.IEnumerable<string> ReplacementRemovals(BuildingNode previous,BuildingDefinition target)=>
+            previous is HouseBlockNode block&&target is HouseBlockDefinition replacement?HouseStructureOperations.FindUnsupportedWallFixtures(Owner,block,replacement):Array.Empty<string>();
                 public override void SyncView(BuildingNode node,GameObject root,BuildingDocument document,PathAnchorResolver anchors)
         {
             var data=(HouseBlockNode)node;var view=root.GetComponentInChildren<HouseBlockView>();view.transform.localScale=data.dimensions;view.Sync(data);view.floorIndex=data.floorIndex;

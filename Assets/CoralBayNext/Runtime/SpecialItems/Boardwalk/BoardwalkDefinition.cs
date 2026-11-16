@@ -5,5 +5,7 @@ namespace CoralBayNext.Presentation
     public sealed class BoardwalkDefinition:BuildingDefinition
     {
         public BoardwalkViewCurrent basePrefab;
+        [Min(0)] public float incomePerMinute;
+        public override float IncomePerMinute=>incomePerMinute;
     }
 }

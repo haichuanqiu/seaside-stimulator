@@ -14,11 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BoardwalkDefinition
   id: boardwalk
   displayName: "\u6728\u6808\u9053"
+  constructionPrice: 800
   icon: {fileID: 0}
   itemType: boardwalk
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 6075118292588457849, guid: 92c04a7862008ad4b8f318a90969a9dd, type: 3}
+  adjustmentPanelPrefab: {fileID: 0}
   tags:
   - water
   - passage
   basePrefab: {fileID: 1005, guid: 51a8c6307ae446dc8e87f09a9532ef50, type: 3}
+  incomePerMinute: 0

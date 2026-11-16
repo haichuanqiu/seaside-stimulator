@@ -6,6 +6,7 @@ namespace CoralBayNext.Presentation
     {
         public string Id { get; private set; }
         public string AssetId { get; private set; }
-        public void Bind(string id, string asset) { Id = id; AssetId = asset; }
+        public BuildingDefinition Definition { get; private set; }
+        public void Bind(string id, string asset, BuildingDefinition definition = null) { Id = id; AssetId = asset; Definition = definition; }
     }
 }

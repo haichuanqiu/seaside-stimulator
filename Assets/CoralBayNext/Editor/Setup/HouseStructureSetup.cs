@@ -67,7 +67,7 @@ namespace CoralBayNext.Editor
                     var prefab=PrefabUtility.SaveAsPrefabAsset(platform,"Assets/CoralBayNext/Prefabs/SeaPlatform.prefab");
                     const string path="Assets/CoralBayNext/Data/sea-platform.asset";var definition=AssetDatabase.LoadAssetAtPath<BuildingItemDefinition>(path);
                     if(!definition){definition=ScriptableObject.CreateInstance<BuildingItemDefinition>();AssetDatabase.CreateAsset(definition,path);}
-                    definition.id="sea-platform";definition.displayName="海上平台";definition.itemType="sea-platform";definition.tags=new[]{"house","outdoor","structure"};definition.prefab=prefab;definition.supportsRoomBlocks=true;definition.canCreateDirectly=true;EditorUtility.SetDirty(definition);catalog.Register(definition);
+                    definition.id="sea-platform";definition.displayName="海上平台";definition.itemType="sea-platform";definition.tags=new[]{"house","outdoor","structure"};definition.prefab=prefab;definition.supportsStructuralPlacement=true;definition.canCreateDirectly=true;EditorUtility.SetDirty(definition);catalog.Register(definition);
                 }
                 finally{Object.DestroyImmediate(platform);}
             }

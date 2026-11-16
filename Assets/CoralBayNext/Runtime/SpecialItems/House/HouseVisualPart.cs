@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CoralBayNext.Presentation
 {
-    public enum HouseVisualPartKind { Storey, Roof, Wall }
+    public enum HouseVisualPartKind { Storey, Roof, Wall, Support }
 
     // Authored on model geometry; editor visibility never changes saved building data.
     public sealed class HouseVisualPart : MonoBehaviour

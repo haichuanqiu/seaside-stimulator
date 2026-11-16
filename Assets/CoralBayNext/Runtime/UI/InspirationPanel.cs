@@ -8,12 +8,12 @@ namespace CoralBayNext.Presentation
 {
     public sealed class InspirationPanel:MonoBehaviour
     {
-        [Serializable] sealed class Progress { public List<string> completed=new List<string>(); }
+        [Serializable] public sealed class Progress { public List<string> completed=new List<string>(); }
         public IslandController islands;public GameObject panel;public Button open,close,all,incomplete;public Text islandName;public Button[] completeButtons;public Text[] states;public GameObject[] rows;
         public GameObject photoReview; public RawImage reviewImage; public Text reviewTitle,reviewConditions; public Button reviewRetake,reviewConfirm; public InspirationDefinition[] tasks; public Button walkOpen,photoCapture,photoBack; public GameObject photoUI; public Text photoTitle,photoDescription,photoStatus;
         Texture2D reviewTexture; bool reviewing,capturing,reviewPassed; PhotoTaskChecker checker; SlideTaskPanel slidePanel; float nextPhotoRefresh; Progress progress;bool onlyIncomplete,photoMode,waiting,recording,enteredSea;InspirationDefinition active;IslandWalkPlayer tracked;float rideDistance,deadline;Vector3 landing;string message="";
         string SavePath=>Path.Combine(Application.persistentDataPath,"CoralBayNext","Inspiration",Uri.EscapeDataString(islands.CurrentIsland.islandId)+".json");
-        void Start(){EnsureRows();reviewRetake.onClick.AddListener(Retake);reviewConfirm.onClick.AddListener(ConfirmPhoto);photoReview.SetActive(false);walkOpen.onClick.AddListener(Open);photoCapture.onClick.AddListener(PerformCaptureAction);photoBack.onClick.AddListener(Cancel);photoUI.SetActive(false);open.onClick.AddListener(Open);close.onClick.AddListener(ClosePanel);all.onClick.AddListener(()=>{onlyIncomplete=false;Refresh();});incomplete.onClick.AddListener(()=>{onlyIncomplete=true;Refresh();});for(int i=0;i<completeButtons.Length;i++){int index=i;completeButtons[i].onClick.AddListener(()=>StartTask(index));}islands.IslandOpened+=OnIslandOpened;islands.IslandClosed+=OnIslandClosed;panel.SetActive(false);}
+        void Start(){EnsureRows();reviewRetake.onClick.AddListener(Retake);reviewConfirm.onClick.AddListener(ConfirmPhoto);photoReview.SetActive(false);walkOpen.onClick.AddListener(Open);photoCapture.onClick.AddListener(PerformCaptureAction);photoBack.onClick.AddListener(Cancel);photoUI.SetActive(false);open.onClick.AddListener(Open);close.onClick.AddListener(ClosePanel);all.onClick.AddListener(()=>{onlyIncomplete=false;Refresh();});incomplete.onClick.AddListener(()=>{onlyIncomplete=true;Refresh();});for(int i=0;i<completeButtons.Length;i++){int index=i;completeButtons[i].onClick.AddListener(()=>StartTask(index));}panel.SetActive(false);}
         void EnsureRows()
         {
             if(tasks==null||rows==null||rows.Length==0||tasks.Length<=rows.Length)return;
@@ -26,9 +26,10 @@ namespace CoralBayNext.Presentation
                 completeButtons[i]=rows[i].GetComponentInChildren<Button>(true);
             }
         }
-        void OnDestroy(){CloseReview();Unbind();if(islands){islands.IslandOpened-=OnIslandOpened;islands.IslandClosed-=OnIslandClosed;}}
-        void OnIslandOpened(ArrivalIslandDefinition definition,Transform root){try{progress=File.Exists(SavePath)?JsonUtility.FromJson<Progress>(File.ReadAllText(SavePath)):new Progress();if(progress==null||progress.completed==null)throw new InvalidDataException("灵感进度格式无效");}catch(Exception e){progress=null;Debug.LogError("无法读取灵感进度："+e.Message);}}
-        void OnIslandClosed(){ClosePanel();Cancel();progress=null;}
+        void OnDestroy(){CloseReview();Unbind();}
+        public static Progress ReadProgress(ArrivalIslandDefinition definition){var path=Path.Combine(Application.persistentDataPath,"CoralBayNext","Inspiration",Uri.EscapeDataString(definition.islandId)+".json");var result=File.Exists(path)?JsonUtility.FromJson<Progress>(File.ReadAllText(path)):new Progress();if(result==null||result.completed==null)throw new InvalidDataException("灵感进度格式无效");return result;}
+        public void SetIslandProgress(Progress value){progress=value;}
+        public void ClearIsland(){StopAllCoroutines();ClosePanel();Cancel();Unbind();progress=null;}
         void Open(){if(!islands.CurrentIsland||progress==null)return;onlyIncomplete=false;islandName.text=islands.CurrentIsland.displayName;panel.SetActive(true);if(IslandWalkPlayer.Active)IslandWalkPlayer.Active.SetMenuOpen(true);Refresh();}
         void ClosePanel(){if(panel)panel.SetActive(false);if(IslandWalkPlayer.Active)IslandWalkPlayer.Active.SetMenuOpen(false);}
         void StartTask(int index)

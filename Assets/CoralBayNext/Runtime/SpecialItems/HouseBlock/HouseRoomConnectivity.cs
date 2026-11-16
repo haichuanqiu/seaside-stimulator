@@ -10,18 +10,28 @@ namespace CoralBayNext.Presentation
     {
         HouseBlockView block;
         readonly List<HouseBlockView> rooms=new List<HouseBlockView>();
+        readonly List<HouseBlockView> floorRooms=new List<HouseBlockView>();
         int previousHash;
         bool initialized;
         const double Precision=100000;
-        void Awake(){block=GetComponent<HouseBlockView>();}
+        void Awake(){block=GetComponent<HouseBlockView>();var floor=FindFloor(block);if(floor&&!floor.GetComponent<RuntimeCutSurface>())floor.gameObject.AddComponent<RuntimeCutSurface>().axis=CutAxis.Y;}
+        public void RefreshNow()=>LateUpdate();
+        static Transform FindFloor(HouseBlockView room)
+        {
+            if(!room)return null;
+            foreach(var child in room.GetComponentsInChildren<Transform>(true))if(child.name=="Room Floor"&&child.GetComponent<BoxCollider>())return child;
+            return null;
+        }
         void LateUpdate()
         {
             if(!block)return;
             HouseRoomQuery.GetOtherRooms(block,rooms);
+            floorRooms.Clear();var house=block.GetComponentInParent<HouseView>();if(house)house.GetComponentsInChildren(true,floorRooms);
             unchecked
             {
                 int hash=17;hash=hash*31+transform.localToWorldMatrix.GetHashCode();hash=hash*31+block.floorIndex;
                 foreach(var room in rooms)if(room){hash=hash*31+room.GetInstanceID();hash=hash*31+room.transform.localToWorldMatrix.GetHashCode();hash=hash*31+room.floorIndex;}
+                foreach(var room in floorRooms)if(room){hash=hash*31+room.GetInstanceID();hash=hash*31+room.transform.localToWorldMatrix.GetHashCode();hash=hash*31+room.floorIndex;}
                 if(initialized&&hash==previousHash)return;previousHash=hash;initialized=true;
             }
             foreach(var surface in GetComponentsInChildren<RuntimeCutSurface>(true))
@@ -48,6 +58,30 @@ namespace CoralBayNext.Presentation
                 }
                 surface.SetRoomCuts(paths);
             }
+            UpdateFloorCuts();
+        }
+        void UpdateFloorCuts()
+        {
+            var floor=FindFloor(block);if(!floor)return;
+            var surface=floor.GetComponent<RuntimeCutSurface>();var box=floor.GetComponent<BoxCollider>();if(!surface||!box)return;
+            var min=box.center-box.size*.5f;var max=box.center+box.size*.5f;
+            var polygon=new List<Vector3>{new Vector3(min.x,max.y,min.z),new Vector3(max.x,max.y,min.z),new Vector3(max.x,max.y,max.z),new Vector3(min.x,max.y,max.z)};
+            var paths=new Paths64();
+            foreach(var other in floorRooms)
+            {
+                if(!other||other==block||other.floorIndex!=block.floorIndex||other.GetInstanceID()>block.GetInstanceID())continue;
+                var otherFloor=FindFloor(other);if(!otherFloor)continue;var otherBox=otherFloor.GetComponent<BoxCollider>();
+                var matrix=otherFloor.worldToLocalMatrix*floor.localToWorldMatrix;
+                var otherTop=otherBox.center.y+otherBox.size.y*.5f;
+                // Only coplanar floor surfaces overlap visually; floors at different heights remain intact.
+                bool coplanar=true;foreach(var point in polygon)if(Mathf.Abs(matrix.MultiplyPoint3x4(point).y-otherTop)>.001f){coplanar=false;break;}
+                if(!coplanar)continue;
+                var lo=otherBox.center-otherBox.size*.5f;var hi=otherBox.center+otherBox.size*.5f;var clipped=new List<Vector3>(polygon);
+                foreach(int axis in new[]{0,2}){clipped=Clip(clipped,matrix,axis,lo[axis],true);clipped=Clip(clipped,matrix,axis,hi[axis],false);if(clipped.Count<3)break;}
+                if(clipped.Count<3)continue;var path=new Path64();foreach(var p in clipped)path.Add(new Point64((long)Math.Round(p.x*Precision),(long)Math.Round(p.z*Precision)));
+                if(Math.Abs(Clipper.Area(path))<1)continue;if(Clipper.Area(path)<0)path.Reverse();paths.Add(path);
+            }
+            surface.SetRoomCuts(paths);
         }
         static List<Vector3> Clip(List<Vector3> points,Matrix4x4 toRoom,int axis,float edge,bool minimum)
         {

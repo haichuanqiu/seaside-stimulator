@@ -3,17 +3,17 @@ using UnityEngine;
 
 namespace CoralBayNext.Presentation
 {
-    public enum HandleScaleMode { Uniform, Horizontal, Volume }
+    public enum HandleScaleMode { Uniform, Horizontal, Volume, Wall }
     public struct HandleTransformResult { public Vector3 position, scaleFactor; }
     public sealed class SelectionTransformHandles:MonoBehaviour
     {
-        Camera view;Transform target;Vector2[] screen=new Vector2[9];Bounds bounds;Quaternion axes;float wallTop;bool wallVolume;bool visible;HandleScaleMode scaleMode;bool wallsOnly;
+        Camera view;Transform target;Vector2[] screen=new Vector2[9];Bounds bounds;Quaternion axes;float wallTop;bool wallVolume;bool visible;HandleScaleMode scaleMode;bool wallsOnly;Func<Renderer,bool> boundsFilter;Func<Transform,bool> transformConstraint;
         public HandleTransformResult Result {get;private set;}int active=-1;Texture2D circle;
         Plane plane;Vector3 startHit,startPosition,startScale,fixedCorner;Bounds startBounds;Quaternion startAxes;Vector2 heightStartPointer,heightScreenAxis;float heightStartPixels;
         static Vector2 Gui(Vector2 p)=>new Vector2(p.x,Screen.height-p.y);
-        public void Refresh(Camera camera,Transform selection,HandleScaleMode mode=HandleScaleMode.Uniform,bool useWallBounds=false)
+        public void Refresh(Camera camera,Transform selection,HandleScaleMode mode=HandleScaleMode.Uniform,bool useWallBounds=false,Func<Renderer,bool> rendererFilter=null,Func<Transform,bool> constraint=null)
         {
-            scaleMode=mode;wallsOnly=useWallBounds;view=camera;target=selection;visible=view&&target&&target.gameObject.activeInHierarchy&&BoundsFor(target,out bounds,out axes);
+            scaleMode=mode;wallsOnly=useWallBounds;boundsFilter=rendererFilter;transformConstraint=constraint;view=camera;target=selection;visible=view&&target&&target.gameObject.activeInHierarchy&&BoundsFor(target,out bounds,out axes);
             if(!visible)return;
             for(int i=0;i<(scaleMode==HandleScaleMode.Volume?9:5);i++){var p=view.WorldToScreenPoint(Point(i));if(p.z<=0){visible=false;return;}screen[i]=p;}
         }
@@ -23,27 +23,60 @@ namespace CoralBayNext.Presentation
             wallVolume=wallsOnly;
             foreach(var renderer in root.GetComponentsInChildren<Renderer>(true))
             {
-                var wall=renderer.GetComponent<HouseVisualPart>();if(wallVolume&&(!wall||wall.kind!=HouseVisualPartKind.Wall))continue;
+                if(boundsFilter!=null&&!boundsFilter(renderer))continue;
                 if(!renderer.enabled||!renderer.gameObject.activeInHierarchy)continue;var filter=renderer.GetComponent<MeshFilter>();bool mesh=filter&&filter.sharedMesh;var box=mesh?filter.sharedMesh.bounds:renderer.bounds;
                 for(int i=0;i<8;i++){var p=box.center+Vector3.Scale(box.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1));if(mesh)p=renderer.transform.TransformPoint(p);p=inverse*p;if(!found){result=new Bounds(p,Vector3.zero);found=true;}else result.Encapsulate(p);}
             }
             if(!found){result=new Bounds(root.position,new Vector3(1,0,1));return true;}
-            wallTop=result.max.y;var center=result.center;center.y=wallVolume?result.min.y:root.position.y+.08f;result.center=center;var size=result.size;size.x=Mathf.Max(.1f,size.x);size.z=Mathf.Max(.1f,size.z);size.y=0;result.size=size;return true;
+            wallTop=result.max.y;var center=result.center;var size=result.size;
+            if(scaleMode==HandleScaleMode.Wall){center.z=(inverse*root.position).z;size.x=Mathf.Max(.1f,size.x);size.y=Mathf.Max(.1f,size.y);size.z=0;}
+            else{center.y=wallVolume?result.min.y:root.position.y+.08f;size.x=Mathf.Max(.1f,size.x);size.z=Mathf.Max(.1f,size.z);size.y=0;}
+            result.center=center;result.size=size;return true;
         }
-        Vector3 Point(int i){if(i==0)return axes*bounds.center;bool top=i>=5;int c=top?i-5:i-1;return axes*new Vector3((c&1)==0?bounds.min.x:bounds.max.x,top?wallTop:bounds.center.y,(c&2)==0?bounds.min.z:bounds.max.z);}
+        Vector3 Point(int i){if(i==0)return axes*bounds.center;bool top=i>=5;int c=top?i-5:i-1;if(scaleMode==HandleScaleMode.Wall)return axes*new Vector3((c&1)==0?bounds.min.x:bounds.max.x,(c&2)==0?bounds.min.y:bounds.max.y,bounds.center.z);return axes*new Vector3((c&1)==0?bounds.min.x:bounds.max.x,top?wallTop:bounds.center.y,(c&2)==0?bounds.min.z:bounds.max.z);}
         public bool Begin(Vector2 pointer)
         {
             if(!visible||!view||!target)return false;int chosen=-1;float closest=24;
             for(int i=0;i<(scaleMode==HandleScaleMode.Volume?9:5);i++){var d=Vector2.Distance(pointer,screen[i]);if(d<closest){closest=d;chosen=i;}}
-            if(chosen<0)return false;var normal=chosen>=5?Vector3.ProjectOnPlane(view.transform.forward,Vector3.up).normalized:Vector3.up;if(normal.sqrMagnitude<.001f)normal=Vector3.forward;plane=new Plane(normal,Point(chosen>=5?chosen:0));var ray=view.ScreenPointToRay(pointer);if(!plane.Raycast(ray,out float distance))return false;
+            if(chosen<0)return false;var normal=scaleMode==HandleScaleMode.Wall?axes*Vector3.forward:chosen>=5?Vector3.ProjectOnPlane(view.transform.forward,Vector3.up).normalized:Vector3.up;if(normal.sqrMagnitude<.001f)normal=Vector3.forward;plane=new Plane(normal,Point(chosen>=5?chosen:0));var ray=view.ScreenPointToRay(pointer);if(!plane.Raycast(ray,out float distance))return false;
             active=chosen;Result=new HandleTransformResult{position=target.position,scaleFactor=Vector3.one};startHit=ray.GetPoint(distance);startPosition=target.position;startScale=target.localScale;startBounds=bounds;startAxes=axes;if(chosen>=5){var top=view.WorldToScreenPoint(Point(chosen));var basePoint=Point(chosen);basePoint.y=bounds.center.y;var bottom=view.WorldToScreenPoint(basePoint);var projected=new Vector2(top.x-bottom.x,top.y-bottom.y);heightStartPixels=projected.magnitude;if(heightStartPixels<4){active=-1;return false;}heightScreenAxis=projected/heightStartPixels;heightStartPointer=pointer;}if(active>0&&active<5)fixedCorner=Point(((active-1)^3)+1);return true;
         }
         public bool Drag(Vector2 pointer)
         {
-            if(active<0||!target||!view)return false;var delta=Vector3.zero;if(active<5){var ray=view.ScreenPointToRay(pointer);if(!plane.Raycast(ray,out float distance))return false;delta=ray.GetPoint(distance)-startHit;}
+            if(active<0||!target||!view)return false;var oldPosition=target.position;var oldScale=target.localScale;var oldRotation=target.rotation;var delta=Vector3.zero;if(active<5){var ray=view.ScreenPointToRay(pointer);if(!plane.Raycast(ray,out float distance))return false;delta=ray.GetPoint(distance)-startHit;}
+            if(scaleMode==HandleScaleMode.Wall&&active>0&&active<5&&transformConstraint!=null)
+            {
+                var local=Quaternion.Inverse(startAxes)*delta;int corner=active-1;
+                float rx=Mathf.Clamp(1+((corner&1)==0?-1:1)*local.x/startBounds.size.x,.2f,4f);
+                float ry=Mathf.Clamp(1+((corner&2)==0?-1:1)*local.y/startBounds.size.y,.2f,4f);
+                var offset=Quaternion.Inverse(startAxes)*(startPosition-fixedCorner);
+                float currentX=oldScale.x/startScale.x,currentY=oldScale.y/startScale.y;
+                bool TryScale(float x,float y)
+                {
+                    var factor=new Vector3(x,y,1);var position=fixedCorner+startAxes*Vector3.Scale(offset,factor);
+                    target.position=position;target.localScale=Vector3.Scale(startScale,factor);
+                    if(!transformConstraint(target))return false;
+                    var adjustment=Quaternion.Inverse(startAxes)*(target.position-position);
+                    return Mathf.Abs(adjustment.x)<.0001f&&Mathf.Abs(adjustment.y)<.0001f;
+                }
+                float Limit(float current,float desired,bool horizontal,float other)
+                {
+                    bool Valid(float value)=>horizontal?TryScale(value,other):TryScale(other,value);
+                    if(Valid(desired))return desired;
+                    float valid=current,invalid=desired;
+                    for(int i=0;i<18;i++){float mid=(valid+invalid)*.5f;if(Valid(mid))valid=mid;else invalid=mid;}
+                    return valid;
+                }
+                currentX=Limit(currentX,rx,true,currentY);
+                currentY=Limit(currentY,ry,false,currentX);
+                if(!TryScale(currentX,currentY)){target.SetPositionAndRotation(oldPosition,oldRotation);target.localScale=oldScale;}
+                Result=new HandleTransformResult{position=target.position,scaleFactor=new Vector3(target.localScale.x/startScale.x,target.localScale.y/startScale.y,target.localScale.z/startScale.z)};
+                return (target.position-startPosition).sqrMagnitude>.000001f||(target.localScale-startScale).sqrMagnitude>.000001f;
+            }
             if(active==0)target.position=startPosition+delta;
             else if(active>=5){float factor=Mathf.Clamp(1+Vector2.Dot(pointer-heightStartPointer,heightScreenAxis)/heightStartPixels,.2f,4f);target.localScale=Vector3.Scale(startScale,new Vector3(1,factor,1));}
-            else{var local=Quaternion.Inverse(startAxes)*delta;int corner=active-1;float sx=(corner&1)==0?-1:1,sz=(corner&2)==0?-1:1;float rx=Mathf.Clamp(1+sx*local.x/startBounds.size.x,.2f,4f),rz=Mathf.Clamp(1+sz*local.z/startBounds.size.z,.2f,4f);var offset=Quaternion.Inverse(startAxes)*(startPosition-fixedCorner);if(scaleMode!=HandleScaleMode.Uniform){target.position=fixedCorner+startAxes*Vector3.Scale(offset,new Vector3(rx,1,rz));target.localScale=Vector3.Scale(startScale,new Vector3(rx,1,rz));}else{float factor=(rx+rz)*.5f;target.position=fixedCorner+startAxes*(offset*factor);target.localScale=startScale*factor;}}
+            else{var local=Quaternion.Inverse(startAxes)*delta;int corner=active-1;float sx=(corner&1)==0?-1:1,sy=(corner&2)==0?-1:1;float rx=Mathf.Clamp(1+sx*local.x/startBounds.size.x,.2f,4f);var offset=Quaternion.Inverse(startAxes)*(startPosition-fixedCorner);if(scaleMode==HandleScaleMode.Wall){float ry=Mathf.Clamp(1+sy*local.y/startBounds.size.y,.2f,4f);var factor=new Vector3(rx,ry,1);target.position=fixedCorner+startAxes*Vector3.Scale(offset,factor);target.localScale=Vector3.Scale(startScale,factor);}else{float rz=Mathf.Clamp(1+sy*local.z/startBounds.size.z,.2f,4f);if(scaleMode!=HandleScaleMode.Uniform){target.position=fixedCorner+startAxes*Vector3.Scale(offset,new Vector3(rx,1,rz));target.localScale=Vector3.Scale(startScale,new Vector3(rx,1,rz));}else{float factor=(rx+rz)*.5f;target.position=fixedCorner+startAxes*(offset*factor);target.localScale=startScale*factor;}}}
+            if(transformConstraint!=null&&!transformConstraint(target)){target.SetPositionAndRotation(oldPosition,oldRotation);target.localScale=oldScale;}
             Result=new HandleTransformResult{position=target.position,scaleFactor=new Vector3(target.localScale.x/startScale.x,target.localScale.y/startScale.y,target.localScale.z/startScale.z)};
             return (target.position-startPosition).sqrMagnitude>.000001f||(target.localScale-startScale).sqrMagnitude>.000001f;
         }
@@ -52,7 +85,7 @@ namespace CoralBayNext.Presentation
         void OnGUI()
         {
             if(Event.current.type!=EventType.Repaint||!target||!view)return;
-            Refresh(view,target,scaleMode,wallsOnly);
+            Refresh(view,target,scaleMode,wallsOnly,boundsFilter,transformConstraint);
             if(!visible)return;
             if(!circle){const int n=32;circle=new Texture2D(n,n,TextureFormat.RGBA32,false){name="Selection handle",hideFlags=HideFlags.HideAndDontSave};var px=new Color[n*n];for(int y=0;y<n;y++)for(int x=0;x<n;x++){float d=Vector2.Distance(new Vector2(x+.5f,y+.5f),Vector2.one*n*.5f);px[y*n+x]=new Color(1,1,1,Mathf.Clamp01(n*.5f-d));}circle.SetPixels(px);circle.Apply();}
             var prev=GUI.color;var matrix=GUI.matrix;GUI.color=new Color(.3f,1,.8f);int[] order={1,2,4,3};

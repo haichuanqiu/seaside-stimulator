@@ -1,0 +1,8 @@
+{
+  "houseDefinitionId": "sea-house-open",
+  "structure": [
+    { "definitionId": "house-block-open-top", "position": { "x": 0, "y": 0, "z": 0 }, "yaw": 0, "scale": 1 },
+    { "definitionId": "sea-platform", "position": { "x": 0, "y": 0, "z": 0 }, "yaw": 0, "scale": 1 }
+  ],
+  "parts": []
+}

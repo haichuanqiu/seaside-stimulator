@@ -17,10 +17,29 @@ namespace CoralBayNext.Presentation
         public event System.Action SlideStarted;
         public event System.Action<float> SlideEnded;
         public event System.Action<float> SlideProgress;
+        public event System.Action MapToggleRequested;
         float rideDistance;
         float swimMotion,cameraBob,cameraBobVelocity,cameraRoll,cameraRollVelocity;
         public bool Paused {get;private set;}
         public bool MenuOpen {get;private set;}
+        public bool IsGrounded=>body&&body.isGrounded;
+        Transform movingVessel;Vector3 vesselPosition;Quaternion vesselRotation;
+        void CarryWithVessel()
+        {
+            if(movingVessel)
+            {
+                var turn=movingVessel.rotation*Quaternion.Inverse(vesselRotation);
+                body.enabled=false;transform.position=movingVessel.position+turn*(transform.position-vesselPosition);body.enabled=true;
+                yaw+=Mathf.DeltaAngle(vesselRotation.eulerAngles.y,movingVessel.eulerAngles.y);
+            }
+            if(Physics.SphereCast(transform.position+Vector3.up*.3f,.16f,Vector3.down,out var hit,.55f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+            {
+                var yacht=hit.transform.GetComponentInParent<YachtView>();
+                movingVessel=yacht&&hit.transform.IsChildOf(yacht.Vessel)?yacht.Vessel:null;
+            }
+            else movingVessel=null;
+            if(movingVessel){vesselPosition=movingVessel.position;vesselRotation=movingVessel.rotation;}
+        }
         public void SetMenuOpen(bool value){MenuOpen=value;Cursor.lockState=value?CursorLockMode.None:CursorLockMode.Locked;Cursor.visible=value;}
         public void Initialize(Camera camera,Vector3 spawn,float heading)
         {
@@ -32,8 +51,8 @@ namespace CoralBayNext.Presentation
         void OnApplicationFocus(bool focused){if(!focused&&view)SetPaused(true);}
         void Update()
         {
-            if(!view)return;var k=Keyboard.current;var m=Mouse.current;if(k==null||m==null)return;
-            if(k.tabKey.wasPressedThisFrame){SetMenuOpen(!MenuOpen);return;}
+            if(!view)return;CarryWithVessel();var k=Keyboard.current;var m=Mouse.current;if(k==null||m==null)return;
+            if(k.tabKey.wasPressedThisFrame){MapToggleRequested?.Invoke();return;}
             if(MenuOpen)return;
             if(k.escapeKey.wasPressedThisFrame){SetPaused(!Paused);return;}
             if(Paused||Time.unscaledTime<ignoreUntil)return;

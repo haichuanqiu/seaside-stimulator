@@ -10,7 +10,7 @@ namespace CoralBayNext.Presentation
         public Text label;
         public void Bind(BuildingDefinition definition,Action choose)
         {
-            label.text=definition.displayName;
+            label.text=definition.displayName+"  ·  "+definition.constructionPrice.ToString("N0");
             icon.sprite=definition.icon;
             icon.enabled=definition.icon;
             button.onClick.RemoveAllListeners();

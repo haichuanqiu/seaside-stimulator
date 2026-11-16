@@ -7,7 +7,11 @@ namespace CoralBayNext.Presentation
         public TextAsset assembly;
         [Tooltip("Runtime container for the house and its child objects.")] public GameObject contentPrefab;
         public float firstFloorElevation=.24f;
+        public HouseBlockDefinition defaultUpperFloor;
         public float roofElevation=3.54f;
+        [Min(0), Tooltip("Income generated per minute by one completed house.")]
+        public float incomePerMinute=100f;
+        public override float IncomePerMinute=>incomePerMinute;
     }
 }
 

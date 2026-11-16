@@ -14,11 +14,12 @@ namespace CoralBayNext.Presentation
     public sealed class IslandBuildingEditor:MonoBehaviour
     {
         public BuildingItemCatalog catalog;
-        public BuildingItemCatalog houseBlockCatalog;
+        public GlobalEconomyManager globalEconomy;
         public ItemChoiceCard itemChoicePrefab;
-        public BuildingDefinition FindDefinition(string id)=>catalog.FindDefinition(id)??houseBlockCatalog.FindDefinition(id);
+        IEnumerable<BuildingItemCatalog> DefinitionCatalogs=>new[]{catalog}.Concat(Handlers.Select(h=>h.DefinitionCatalog)).Where(c=>c).Distinct();
+        public BuildingDefinition FindDefinition(string id)=>DefinitionCatalogs.Select(c=>c.FindDefinition(id)).FirstOrDefault(d=>d);
         public IEnumerable<BuildingDefinition> ReplacementsFor(BuildingDefinition source)=>
-            source is HouseBlockDefinition?houseBlockCatalog.ReplacementDefinitions(source):catalog.ReplacementDefinitions(source);
+            DefinitionCatalogs.FirstOrDefault(c=>c.items.Contains(source))?.ReplacementDefinitions(source)??Enumerable.Empty<BuildingDefinition>();
         public ScrollRect inventoryScroll;
         public BuildingPropertiesUI ordinaryProperties;
         public void ApplySelection()=>Run(Apply);
@@ -32,9 +33,18 @@ namespace CoralBayNext.Presentation
         public Transform hierarchyContent;
         public InputField x,y,z,yaw,scale,nameField;
         public Text status,selection;
+        public Text constructionBudget;
         public Image selectionIcon; public SelectionTransformHandles transformHandles;
         public BuildingSession Session{get;private set;}
+        public bool IsEditing=>editing;
+        public bool HasActivePreview=>dragging||transformHandlesDragging;
+        public BuildingDefinition HeldItemDefinition=>!editing?null:placing?catalog.FindDefinition(placingId):SelectedItemDefinition;
         public BuildingStore Store{get;private set;}
+        public event Action<string,BuildingDocument> LayoutSaved;
+        BuildingDocument savedDocument;
+        string currentIslandId;
+        int budgetSessionRevision=-1,budgetFinancialRevision=-1;
+        bool committingConstruction;
         public string SelectedId{get;private set;}
         public BuildingItemDefinition SelectedItemDefinition => Session?.Document.Find(SelectedId) is ItemNode item ? catalog.Find(item.itemId) : null;
         public Transform SelectedObject=>SelectedId!=null&&objects.TryGetValue(SelectedId,out var value)?value.transform:null;
@@ -62,11 +72,13 @@ namespace CoralBayNext.Presentation
         }
         public void SelectNode(string id){var target=SelectableNodeId(id);if(target==null)return;SelectedId=target;Refresh();}
         readonly Dictionary<string,GameObject> objects=new Dictionary<string,GameObject>();
+        readonly HashSet<string> hiddenForConstruction=new HashSet<string>();
         Transform content;bool placing,editing,saveBlocked,dragging,dragMoved;Plane dragPlane;Vector3 dragStart,dragHit,dragPreview;string dragId;
         GameObject groupHandle;Material handleMaterial;
         string placingId="bed",placementParent="";
         void Start()
         {
+            if(globalEconomy&&globalEconomy.Economy!=null)globalEconomy.Economy.Changed+=OnEconomyChanged;
             open.onClick.AddListener(()=>SetEditing(true));close.onClick.AddListener(()=>Run(FinishEditing));
             inventoryToggle.onClick.AddListener(ToggleInventory);furnitureCategory.onClick.AddListener(ToggleInventory);
             replaceToggle.onClick.AddListener(()=>{if(Handlers.Any(h=>h.HandleSelectionAction()))return;var selected=Session?.Document.Find(SelectedId);hierarchyPanel.SetActive(false);if(CanAddChildren(selected)){replacePanel.SetActive(false);inventoryPanel.SetActive(!inventoryPanel.activeSelf);}else if(selected is ItemNode){inventoryPanel.SetActive(false);BuildReplacementMenu();replacePanel.SetActive(!replacePanel.activeSelf);}});
@@ -76,33 +88,31 @@ namespace CoralBayNext.Presentation
             save.onClick.AddListener(()=>Run(Save));reload.onClick.AddListener(()=>Run(Reload));ordinaryProperties.Bind(this);
             group.onClick.AddListener(()=>Run(Group));ungroup.onClick.AddListener(()=>Run(Ungroup));undo.onClick.AddListener(()=>Run(()=>Session.Undo()));redo.onClick.AddListener(()=>Run(()=>Session.Redo()));
         }
-        public void LoadIsland(ArrivalIslandDefinition definition,Transform root)
+        public void LoadIsland(ArrivalIslandDefinition definition,Transform root,BuildingDocument loadedDocument)
         {
             handlers=GetComponents<SpecialBuildingHandler>();
             var ids=new HashSet<string>();foreach(var handler in Handlers)if(string.IsNullOrWhiteSpace(handler.DefinitionId)||catalog.Contains(handler.DefinitionId)||!ids.Add(handler.DefinitionId))throw new InvalidOperationException("特殊物品定义缺失或 ID 重复。");
             if(string.IsNullOrEmpty(definition.islandId)||definition.islandId.Any(c=>!char.IsLetterOrDigit(c)&&c!='-'&&c!='_'))throw new InvalidOperationException("岛屿 ID 无效。");
-            catalog.Validate();
-            if(!houseBlockCatalog)throw new InvalidOperationException("House block catalog is not configured.");
-            houseBlockCatalog.Validate();
-            if(catalog.items.Any(d=>d&&houseBlockCatalog.FindDefinition(d.id)))throw new InvalidOperationException("Duplicate ID across item and house block catalogs.");
-            foreach(var definitionEntry in catalog.items.Concat(houseBlockCatalog.items).Where(d=>d&&!(d is BuildingItemDefinition)))
+            var allDefinitions=DefinitionCatalogs.ToArray();foreach(var list in allDefinitions)list.Validate();
+            var definitionIds=new HashSet<string>();foreach(var entry in allDefinitions.SelectMany(list=>list.items))if(!definitionIds.Add(entry.id))throw new InvalidOperationException("Duplicate ID across item catalogs: "+entry.id);
+            foreach(var definitionEntry in allDefinitions.SelectMany(list=>list.items).Where(d=>d&&!(d is BuildingItemDefinition)))
             {
                 int count=Handlers.Count(handler=>handler.SupportsDefinition(definitionEntry.id));
                 if(count!=1)throw new InvalidOperationException("特殊物品必须恰好由一个处理器支持："+definitionEntry.id+"（当前 " +count+" 个）。");
             }
             foreach(var handler in Handlers)handler.ValidateConfiguration();CloseIsland();Store=new BuildingStore(Path.Combine(Application.persistentDataPath,"CoralBayNext","BuildingLayouts",definition.islandId+".json"),DefinitionExists);
-            BuildingDocument doc;try{doc=File.Exists(Store.Path)?Store.Load():Store.Decode(definition.layoutSave.text);saveBlocked=false;}catch(Exception e){saveBlocked=true;throw new InvalidOperationException("岛屿布局读取失败，原存档未覆盖："+e.Message,e);}
-            var holder=new GameObject("Placed Buildings");holder.transform.SetParent(root,false);content=holder.transform;Session=new BuildingSession(doc,DefinitionExists);Session.Changed+=Sync;Sync();
+            if(loadedDocument==null)throw new InvalidOperationException("岛屿布局未加载。");saveBlocked=false;
+            currentIslandId=definition.islandId;savedDocument=loadedDocument.Copy();var holder=new GameObject("Placed Buildings");holder.transform.SetParent(root,false);content=holder.transform;Session=new BuildingSession(loadedDocument,DefinitionExists);Session.Changed+=Sync;Sync();
         }
         bool DefinitionExists(string id)=>FindDefinition(id)&&(catalog.Contains(id)||HandlerFor(id)!=null);
-        public void PlaceAt(Vector3 position)
+        public void PlaceAt(Vector3 position,float placementYaw=0f)
         {
             var definition=catalog.FindDefinition(placingId);
             if(!definition||!definition.canCreateDirectly)throw new InvalidOperationException("Item cannot be created: "+placingId);
             position.y=Mathf.Max(0f,position.y);
             string parent=placementParent??"";
             if(definition is BuildingItemDefinition item)
-                SelectedId=Session.Add(item.id,item.displayName,parent,position);
+                Session.Transaction("放置物品",()=>{SelectedId=Session.Add(item.id,item.displayName,parent,position);if(Mathf.Abs(placementYaw)>.0001f)Session.SetPose(SelectedId,new WorldPose(position,placementYaw,1));});
             else
             {
                 var handler=HandlerFor(definition.id);
@@ -118,22 +128,61 @@ namespace CoralBayNext.Presentation
             foreach(var handler in Handlers)if(!handler.PreparePlacement(id,selected,ref placementParent))return;
             placingId=id;placing=true;inventoryPanel.SetActive(false);status.text=string.IsNullOrEmpty(placementParent)?"点击表面放置物品；Esc 取消。":"点击表面，放置到选中层级；Esc 取消。";
         }
-        public void CloseIsland(){negativeSpaces.Clear();foreach(var handler in Handlers)handler.ReleaseUI();ordinaryProperties.Present(this);CancelDrag();ClearSelectionHandles();ClearGroupHandle();placing=false;editing=false;if(navigation&&navigation.isActiveAndEnabled)navigation.Show(IslandUINavigation.Section.Browse);if(Session!=null)Session.Changed-=Sync;Session=null;Store=null;Anchors=null;SelectedId=null;content=null;objects.Clear();}
+        public void CloseIsland(){negativeSpaces.Clear();foreach(var handler in Handlers)handler.ReleaseUI();ordinaryProperties.Present(this);CancelDrag();ClearSelectionHandles();ClearGroupHandle();placing=false;editing=false;if(navigation&&navigation.isActiveAndEnabled)navigation.Show(IslandUINavigation.Section.Browse);if(Session!=null)Session.Changed-=Sync;Session=null;Store=null;savedDocument=null;currentIslandId=null;Anchors=null;SelectedId=null;content=null;objects.Clear();hiddenForConstruction.Clear();}
         void ClearSelectionHandles(){if(transformHandles){transformHandles.Cancel();transformHandles.Refresh(null,null);}transformHandlesDragging=false;transformHandlesId=null;transformHandlesSnapshot=null;transformHandlesChanged=false;}
         void FinishEditing(){foreach(var handler in Handlers)handler.CloseEditor();CancelDrag();ClearSelectionHandles();Save();SetEditing(false);}
-        void SetEditing(bool value){if(Session==null)return;foreach(var handler in Handlers)handler.CloseEditor();CancelDrag();editing=value;placing=false;if(!value){ClearSelectionHandles();ClearGroupHandle();SelectedId=null;}inventoryPanel.SetActive(false);propertiesPanel.SetActive(false);replacePanel.SetActive(false);hierarchyPanel.SetActive(false);navigation.Show(value?IslandUINavigation.Section.Build:IslandUINavigation.Section.Browse);Refresh();}
+        void SetEditing(bool value){if(Session==null)return;foreach(var handler in Handlers)handler.CloseEditor();CancelDrag();editing=value;budgetSessionRevision=-1;placing=false;if(!value){ClearSelectionHandles();ClearGroupHandle();SelectedId=null;}inventoryPanel.SetActive(false);propertiesPanel.SetActive(false);replacePanel.SetActive(false);hierarchyPanel.SetActive(false);navigation.Show(value?IslandUINavigation.Section.Build:IslandUINavigation.Section.Browse);ApplyConstructionVisibility();Refresh();UpdateConstructionBudget();}
         void Run(Action action){try{if(Session==null)throw new InvalidOperationException("请先进入岛屿。");action();Refresh();}catch(Exception e){Debug.LogException(e,this);status.text=e.Message;}}
-        public void Save(){if(saveBlocked)throw new InvalidOperationException("原存档读取失败，禁止覆盖。");Store.Save(Session.Document);status.text="已保存当前岛屿布局。";}
-        public void Reload(){if(!File.Exists(Store.Path))throw new InvalidOperationException("尚无保存的布局。");negativeSpaces.Clear();Session.Load(Store.Load());SelectedId=null;status.text="已恢复布局。";}
-        readonly RuntimeNegativeSpaceSystem negativeSpaces=new RuntimeNegativeSpaceSystem();
-        public void RefreshHouseFloorCuts(string houseId,int floorIndex)
+        public void Save(){if(saveBlocked)throw new InvalidOperationException("原存档读取失败，禁止覆盖。");if(!globalEconomy||globalEconomy.Economy==null||savedDocument==null)throw new InvalidOperationException("经济系统未就绪，无法保存建筑。");RefreshNegativeSpaces();var snapshot=Session.Document.Copy();foreach(var handler in Handlers)handler.PrepareSave(snapshot);committingConstruction=true;try{globalEconomy.Economy.CommitLayout(currentIslandId,savedDocument,snapshot,Store,DateTime.UtcNow);savedDocument=snapshot.Copy();}finally{committingConstruction=false;}LayoutSaved?.Invoke(currentIslandId,snapshot);ApplyConstructionVisibility();budgetSessionRevision=-1;UpdateConstructionBudget();int pending=globalEconomy.Economy.PendingBuildings.Count(x=>x.islandId==currentIslandId);status.text=pending>0?"已保存，本岛有 "+pending+" 项建筑等待建造。":"已保存当前岛屿布局。";}
+        public BuildingDefinition DefinitionForNode(BuildingNode node)=>node is ItemNode||node is SpatialNode?FindDefinition(NodeDefinitionId(node)):null;
+        public BuildingDocument ReadSavedLayout(ArrivalIslandDefinition island)
         {
-            if(Session==null||!content)return;
-            foreach(var floor in Session.Document.Children(houseId).OfType<HouseFloorNode>().Where(f=>f.index==floorIndex||f.index==HouseFloorNode.OutdoorIndex))
-                foreach(var node in Session.Document.nodes.Where(n=>Session.Document.IsInside(n.id,floor.id)))
-                    if(objects.TryGetValue(node.id,out var obj)&&obj)foreach(var source in obj.GetComponentsInChildren<RuntimeNegativeSpace>(true))source.RefreshTarget();
-            Physics.SyncTransforms();negativeSpaces.Synchronize(objects.Values,content);
+            var store=new BuildingStore(Path.Combine(Application.persistentDataPath,"CoralBayNext","BuildingLayouts",island.islandId+".json"),DefinitionExists);
+            return File.Exists(store.Path)?store.Load():store.Decode(island.layoutSave.text);
         }
+        public double FacilityIncomePerMinute(BuildingDocument document,Func<string,bool> isPending=null)
+        {
+            double total=0;
+            foreach(var node in document.nodes)
+            {
+                if(node is ItemNode||node is GroupNode)continue;
+                bool available=true;for(var parent=node;parent!=null;parent=document.Find(parent.parentId))if(isPending!=null&&isPending(parent.id)){available=false;break;}if(!available)continue;
+                var definition=FindDefinition(NodeDefinitionId(node));if(!definition)continue;
+                total+=Math.Max(0,definition.IncomePerMinute);
+            }
+            return total;
+        }
+        public void Reload(){if(!File.Exists(Store.Path))throw new InvalidOperationException("尚无保存的布局。");negativeSpaces.Clear();var document=Store.Load();savedDocument=document.Copy();Session.Load(document);SelectedId=null;status.text="已恢复布局。";}
+        void OnDestroy(){if(globalEconomy&&globalEconomy.Economy!=null)globalEconomy.Economy.Changed-=OnEconomyChanged;}
+        void OnEconomyChanged(){ApplyConstructionVisibility();UpdateConstructionBudget();}
+        void UpdateConstructionBudget()
+        {
+            if(!constructionBudget||!editing||Session==null||savedDocument==null||committingConstruction)return;
+            var economy=globalEconomy?globalEconomy.Economy:null;
+            if(economy==null){constructionBudget.text="资金信息不可用";constructionBudget.color=new Color(1,.42f,.38f);return;}
+            if(budgetSessionRevision==Session.Revision&&budgetFinancialRevision==economy.FinancialRevision)return;
+            try
+            {
+                var preview=economy.PreviewLayout(currentIslandId,savedDocument,Session.Document);
+                string change=preview.EditCost>=0?"− "+preview.EditCost.ToString("N0"):"+ "+(-preview.EditCost).ToString("N0");
+                constructionBudget.text=preview.Balance.ToString("N0")+"  "+change+" = "+preview.ProjectedBalance.ToString("N0");
+                constructionBudget.color=preview.AllConstructed?new Color(.45f,1,.65f):new Color(1,.47f,.42f);
+                budgetSessionRevision=Session.Revision;budgetFinancialRevision=economy.FinancialRevision;
+            }
+            catch(Exception error){constructionBudget.text="无法计算建造费用";constructionBudget.color=new Color(1,.42f,.38f);Debug.LogError("建造费用预览失败："+error.Message);budgetSessionRevision=Session.Revision;budgetFinancialRevision=economy.FinancialRevision;}
+        }
+        void ApplyConstructionVisibility()
+        {
+            if(Session==null)return;var economy=globalEconomy?globalEconomy.Economy:null;
+            foreach(var node in Session.Document.nodes)if(objects.TryGetValue(node.id,out var root)&&root)
+            {
+                bool hide=!editing&&economy!=null&&economy.IsPending(currentIslandId,node.id);
+                if(hide){if(root.activeSelf)root.SetActive(false);hiddenForConstruction.Add(node.id);}
+                else if(hiddenForConstruction.Remove(node.id))root.SetActive(true);
+            }
+        }
+        readonly RuntimeNegativeSpaceSystem negativeSpaces=new RuntimeNegativeSpaceSystem();
+        public void RefreshNegativeSpaces(){if(!content)return;Physics.SyncTransforms();negativeSpaces.Synchronize(objects.Values,content);}
         void Sync()
         {
             if(!content||Session==null)return;var doc=Session.Document;Anchors=new PathAnchorResolver(doc,FindSocket);
@@ -145,13 +194,13 @@ namespace CoralBayNext.Presentation
             }
             foreach(var node in doc.nodes)if(!objects.ContainsKey(node.id))
             {
-                var root=new GameObject(node.name);root.transform.SetParent(content,false);root.AddComponent<NodeView>().Bind(node.id,NodeDefinitionId(node));
+                var root=new GameObject(node.name);root.transform.SetParent(content,false);var definitionId=NodeDefinitionId(node);root.AddComponent<NodeView>().Bind(node.id,definitionId,FindDefinition(definitionId));
                 if(node is ItemNode item)Instantiate(catalog.Find(item.itemId).prefab,root.transform,false);else HandlerFor(node)?.CreateView(node,root);objects.Add(node.id,root);
             }
             foreach(var node in doc.nodes){var parent=doc.Find(node.parentId);var parentRoot=parent!=null?objects[parent.id]:null;var holder=parentRoot?(HandlerFor(parent)?.ChildParent(parent,parentRoot)??parentRoot.transform):content;objects[node.id].transform.SetParent(holder,false);}
             foreach(var node in doc.nodes.OrderBy(n=>Depth(doc,n))){var t=objects[node.id].transform;if(node is SpatialNode item){t.position=item.transform.position;t.rotation=Quaternion.Euler(0,item.transform.yaw,0);t.localScale=(item is ItemNode ordinary?ordinary.dimensions:Vector3.one)*(item.transform.scale/Mathf.Max(.001f,t.parent.lossyScale.x));}else{t.localPosition=Vector3.zero;t.localRotation=Quaternion.identity;t.localScale=Vector3.one;}t.name=node.name;}
             foreach(var node in doc.nodes)HandlerFor(node)?.SyncView(node,objects[node.id],doc,Anchors);
-            if(doc.Find(SelectedId)==null)SelectedId=null;Physics.SyncTransforms();negativeSpaces.Synchronize(objects.Values,content);Refresh();
+            if(doc.Find(SelectedId)==null)SelectedId=null;ApplyConstructionVisibility();Physics.SyncTransforms();negativeSpaces.Synchronize(objects.Values,content);Refresh();UpdateConstructionBudget();
         }
         static int Depth(BuildingDocument doc,BuildingNode node){int depth=0;for(var p=doc.Find(node.parentId);p!=null;p=doc.Find(p.parentId))depth++;return depth;}
         public bool TryGetNodeObject(string id,out GameObject root)=>objects.TryGetValue(id,out root)&&root;
@@ -200,22 +249,26 @@ namespace CoralBayNext.Presentation
                 if(definition&&definition.HasTag("water-surface")&&WalkWater.TryPlacementPoint(ray,2000,out var waterPoint,out float waterDistance)&&(!hasHit||waterDistance<hit.distance))
                 {placing=false;Run(()=>{PlaceAt(waterPoint);status.text="已放置，请保存布局。";});return;}
                 if(!hasHit)return;
-                placing=false;Run(()=>{PlaceAt(hit.point);status.text="已放置，请保存布局。";});return;
+                var position=hit.point;float placementYaw=0;
+                foreach(var handler in Handlers)if(!handler.TryResolvePlacement(definition,placementParent,hit,ref position,ref placementYaw,out var reason)){if(!string.IsNullOrEmpty(reason))status.text=reason;return;}
+                placing=false;Run(()=>{PlaceAt(position,placementYaw);status.text="已放置，请保存布局。";});return;
             }
             if(!hasHit)return;
             var view=hit.collider.GetComponentInParent<NodeView>();SelectedId=view?SelectableNodeId(view.Id):null;Refresh();if(SelectedId!=null&&!Handlers.Any(h=>h.IsEditing))BeginDrag(SelectedId,mouse.position.ReadValue());
         }
         bool transformHandlesDragging,transformHandlesChanged;string transformHandlesId;BuildingDocument transformHandlesSnapshot;
-        void FinishTransformHandles(){transformHandles.End();transformHandlesDragging=false;var id=transformHandlesId;transformHandlesId=null;if(!transformHandlesChanged){Sync();return;}var root=SelectedObject;var position=root.position;var angle=root.eulerAngles.y;var factor=root.localScale.x;try{Session.Execute("调整物品",doc=>{var node=doc.Require(id);if(node is GroupNode)doc.TransformGroup(id,position,angle,factor);else ApplyPose(doc,node,new WorldPose(position,angle,factor));});}catch(Exception error){Session.Load(transformHandlesSnapshot);status.text=error.Message;}transformHandlesSnapshot=null;Refresh();}
+        bool IsWallMounted(BuildingNode node)=>node is ItemNode item&&catalog.Find(item.itemId)&&catalog.Find(item.itemId).HasTag("wall-mounted");
+        bool ConstrainManipulation(BuildingNode node,Transform target){foreach(var handler in Handlers)if(!handler.ConstrainManipulation(node,target))return false;return true;}
+        void FinishTransformHandles(){var result=transformHandles.Result;transformHandles.End();transformHandlesDragging=false;var id=transformHandlesId;transformHandlesId=null;if(!transformHandlesChanged){Sync();return;}var root=SelectedObject;var position=root.position;var angle=root.eulerAngles.y;var factor=root.localScale.x;try{Session.Execute("调整物品",doc=>{var node=doc.Require(id);if(IsWallMounted(node)&&node is ItemNode fixture){fixture.dimensions=Vector3.Scale(fixture.dimensions,result.scaleFactor);ApplyPose(doc,node,new WorldPose(position,angle,fixture.transform.scale));}else if(node is GroupNode)doc.TransformGroup(id,position,angle,factor);else ApplyPose(doc,node,new WorldPose(position,angle,factor));});}catch(Exception error){Session.Load(transformHandlesSnapshot);status.text=error.Message;}transformHandlesSnapshot=null;Refresh();}
         void BeginDrag(string id,Vector2 pointer){if(!objects.TryGetValue(id,out var root))return;dragId=id;dragStart=Session.Document.Find(id) is GroupNode?Session.Document.Center(id):root.transform.position;StartDragPlane(pointer);}
-        void StartDragPlane(Vector2 pointer){dragPlane=new Plane(Vector3.up,dragStart);var ray=sceneCamera.ScreenPointToRay(pointer);if(!dragPlane.Raycast(ray,out float d)){dragId=null;return;}dragHit=ray.GetPoint(d);dragPreview=dragStart;dragMoved=false;dragging=true;}
+        void StartDragPlane(Vector2 pointer){var node=Session.Document.Find(dragId);dragPlane=new Plane(Vector3.up,dragStart);if(IsWallMounted(node)){bool found=false;foreach(var handler in Handlers)if(handler.TryGetDragPlane(node,objects[dragId].transform,out dragPlane)){found=true;break;}if(!found){dragId=null;status.text="请先将门窗放到墙面上。";return;}}var ray=sceneCamera.ScreenPointToRay(pointer);if(!dragPlane.Raycast(ray,out float d)){dragId=null;return;}dragHit=ray.GetPoint(d);dragPreview=dragStart;dragMoved=false;dragging=true;}
         void PreviewDrag(Vector2 pointer)
         {
             var ray=sceneCamera.ScreenPointToRay(pointer);if(!dragPlane.Raycast(ray,out float d))return;dragPreview=dragStart+ray.GetPoint(d)-dragHit;dragMoved=(dragPreview-dragStart).sqrMagnitude>.0001f;
             {
                 var preview=Session.Document.Copy();
                 if(Session.Document.Find(dragId) is GroupNode){foreach(var item in Session.Document.ItemsIn(dragId))objects[item.id].transform.position=item.transform.position+(dragPreview-dragStart);if(groupHandle)groupHandle.transform.position=dragPreview;preview.TransformGroup(dragId,dragPreview,0,1);}
-                else if(objects.TryGetValue(dragId,out var root)){root.transform.position=dragPreview;var pose=preview.World(dragId);ApplyPose(preview,preview.Find(dragId),new WorldPose(dragPreview,pose.Yaw,pose.Scale));}
+                else if(objects.TryGetValue(dragId,out var root)){var previous=root.transform.position;root.transform.position=dragPreview;if(!ConstrainManipulation(preview.Find(dragId),root.transform)){root.transform.position=previous;return;}dragPreview=root.transform.position;dragMoved=(dragPreview-dragStart).sqrMagnitude>.0001f;var pose=preview.World(dragId);ApplyPose(preview,preview.Find(dragId),new WorldPose(dragPreview,pose.Yaw,pose.Scale));}
                 PreviewDocument(preview);
             }
         }
@@ -248,14 +301,16 @@ namespace CoralBayNext.Presentation
             var source=FindDefinition(NodeDefinitionId(old));var target=FindDefinition(definitionId);
             if(!ReplacementsFor(source).Contains(target))throw new InvalidOperationException("只能替换为同类型、可新建的物品。");
             var parent=old.parentId;var pose=Session.Document.World(nodeId);string createdId=null;
+            var removals=HandlerFor(old)?.ReplacementRemovals(old,target).Distinct().ToArray()??Array.Empty<string>();
             Session.Transaction("Replace item",()=>
             {
+                foreach(var id in removals)Session.Delete(id);
                 Session.Delete(nodeId);
                 if(target is BuildingItemDefinition item)createdId=Session.Add(item.id,item.displayName,parent,pose.Position);
                 else createdId=HandlerFor(target.id).Create(Session,target.id,parent,pose.Position);
                 Session.SetPose(createdId,pose);
                 if(old is ItemNode oldItem&&target is BuildingItemDefinition)Session.Execute("Preserve item dimensions",d=>((ItemNode)d.Find(createdId)).dimensions=oldItem.dimensions);
-                if(old is HouseBlockNode previous && target is HouseBlockDefinition)Session.Execute("Preserve floor",d=>{var replacement=(HouseBlockNode)d.Find(createdId);replacement.floorIndex=previous.floorIndex;replacement.dimensions=previous.dimensions;});
+                HandlerFor(old)?.PreserveReplacementState(Session,old,target,createdId);
             });
             return createdId;
         }
@@ -307,7 +362,7 @@ namespace CoralBayNext.Presentation
             RefreshHierarchy();foreach(var button in new[]{apply,duplicate,delete,group})button.interactable=node!=null;ungroup.interactable=node is GroupNode;
             if(node==null){ClearGroupHandle();if(transformHandles)transformHandles.Refresh(sceneCamera,null);return;}
             var item=node as SpatialNode;var position=item!=null?item.transform.position:Session.Document.Center(node.id);
-            if(node is GroupNode&&Session.Document.ItemsIn(node.id).Any())ShowGroupHandle(node.id,position);else ClearGroupHandle();if(transformHandles)transformHandles.Refresh(sceneCamera,node is SpatialNode&&(HandlerFor(node)?.ShowTransformHandles(node)??true)&&!Handlers.Any(h=>h.IsEditing)?SelectedObject:null);
+            if(node is GroupNode&&Session.Document.ItemsIn(node.id).Any())ShowGroupHandle(node.id,position);else ClearGroupHandle();if(transformHandles){bool wall=IsWallMounted(node);transformHandles.Refresh(sceneCamera,node is SpatialNode&&(HandlerFor(node)?.ShowTransformHandles(node)??true)&&!Handlers.Any(h=>h.IsEditing)?SelectedObject:null,wall?HandleScaleMode.Wall:HandleScaleMode.Uniform,false,null,wall?(Func<Transform,bool>)(target=>ConstrainManipulation(node,target)):null);}
             nameField.SetTextWithoutNotify(node.name);x.SetTextWithoutNotify(position.x.ToString("0.##",CultureInfo.InvariantCulture));y.SetTextWithoutNotify(position.y.ToString("0.##",CultureInfo.InvariantCulture));z.SetTextWithoutNotify(position.z.ToString("0.##",CultureInfo.InvariantCulture));yaw.SetTextWithoutNotify((item!=null?item.transform.yaw:0).ToString("0.##",CultureInfo.InvariantCulture));scale.SetTextWithoutNotify((item!=null?item.transform.scale:1).ToString("0.##",CultureInfo.InvariantCulture));scale.interactable=HandlerFor(node)?.AllowScale(node)??true;
         }
         void ShowGroupHandle(string id,Vector3 center)
