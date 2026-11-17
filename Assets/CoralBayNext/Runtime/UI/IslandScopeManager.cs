@@ -9,6 +9,7 @@ namespace CoralBayNext.Presentation
         public IslandBuildingStateManager buildings;
         public IslandInspirationStateManager inspirations;
         public IslandNatureManager nature;
+        public IslandDayNightManager dayNight;
         public void Open(ArrivalIslandDefinition island)
         {
             if(!world||!buildings||!buildings.editor||!inspirations||!inspirations.panel)throw new InvalidOperationException("岛屿管理器未配置完整。");
@@ -19,6 +20,7 @@ namespace CoralBayNext.Presentation
             try
             {
                 world.Open(island);
+                if(dayNight)dayNight.Open(world.EnvironmentTransform);
                 buildings.Load(island,world.worldRoot.transform,layout);
                 inspirations.Load(progress);
                 if(nature)nature.Load(island,world.EnvironmentTransform,natureProgress);
@@ -28,7 +30,7 @@ namespace CoralBayNext.Presentation
         }
         public void Clear()
         {
-            try{if(nature)nature.Clear();if(inspirations)inspirations.Clear();}
+            try{if(dayNight)dayNight.Clear();if(nature)nature.Clear();if(inspirations)inspirations.Clear();}
             finally{try{if(buildings)buildings.Clear();}finally{if(world)world.Close();}}
         }
     }

@@ -12,6 +12,7 @@ Shader "Seaside/Water Contact Foam" {
  #pragma fragment frag
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+ float4 _CoralBayDaylight;
  struct A {float4 positionOS:POSITION;};
  struct V {float4 positionCS:SV_POSITION;float3 world:TEXCOORD0;};
  CBUFFER_START(UnityPerMaterial)
@@ -41,7 +42,7 @@ Shader "Seaside/Water Contact Foam" {
  float3 viewDir=SafeNormalize(_WorldSpaceCameraPos-i.world);
  float grazing=pow(1-saturate(abs(viewDir.y)),2);
  alpha*=lerp(.35,1,grazing);
- return half4(_Color.rgb,alpha);
+ return half4(_Color.rgb*lerp(1.0,_CoralBayDaylight.x,saturate(_CoralBayDaylight.y)),alpha);
  }
  ENDHLSL
  }

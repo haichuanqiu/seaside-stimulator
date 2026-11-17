@@ -18,6 +18,7 @@ Shader "Resort/Weathered Roof Shingles"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            float4 _CoralBayDaylight;
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Straw;
@@ -78,7 +79,8 @@ Shader "Resort/Weathered Roof Shingles"
                 #endif
                 Light sun = GetMainLight(shadowCoord);
                 half diffuse = saturate(dot(normal, sun.direction));
-                half3 lighting = max(SampleSH(normal), half3(0.30, 0.28, 0.25));
+                half floorLight=lerp(1.0,_CoralBayDaylight.x,saturate(_CoralBayDaylight.y));
+                half3 lighting = max(SampleSH(normal), half3(0.30, 0.28, 0.25)*floorLight);
                 lighting += sun.color * diffuse * sun.shadowAttenuation * 0.75;
                 return half4(albedo * lighting, 1);
             }

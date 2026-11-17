@@ -16,5 +16,6 @@
   <Project Path="CoralBay.IslandNavigation.Editor.csproj" />
   <Project Path="CoralBay.WalkIn.csproj" />
   <Project Path="CoralConstruction.Scene.csproj" />
+  <Project Path="sc.skyboxes.demo.runtime.csproj" />
   <Project Path="CoralConstruction.AssetSync.Editor.csproj" />
 </Solution>

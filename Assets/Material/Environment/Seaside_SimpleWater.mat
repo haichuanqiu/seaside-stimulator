@@ -11,7 +11,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: ecef07319da12da468cd02abd4e51196, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _INFINITEOCEAN_ON
   m_InvalidKeywords: []
   m_LightmapFlags: 2
   m_EnableInstancingVariants: 1
@@ -75,18 +76,38 @@ Material:
     - _FoamScale: 4
     - _FoamStrength: 0.35
     - _FresnelStrength: 0.38
+    - _HorizonDarkness: 0.25
+    - _InfiniteOcean: 1
+    - _LargeWaveScale: 0.035
+    - _LargeWaveSpeed: 0.12
+    - _LargeWaveStrength: 0.12
     - _MaxAlpha: 0.72
+    - _MediumWaveStrength: 0.08
     - _MinAlpha: 0.32
     - _NormalScale: 0.05
     - _NormalStrength: 0.15
+    - _OceanHorizonEnd: 30000
+    - _OceanHorizonStart: 10000
     - _OpacityCurve: 1.43
     - _QueueControl: 0
     - _QueueOffset: 0
+    - _ReflectionRoughness: 0.12
+    - _ReflectionStrength: 1
     - _RefractionStrength: 0.03
     - _ShoreFadeDistance: 0.4
     - _ShoreFadePower: 1
+    - _SkyVariation: 1
     - _SpecularPower: 180
     - _SpecularStrength: 0.48
+    - _SunGlitterBreakup: 0.65
+    - _SunGlitterIntensity: 2
+    - _SunGlitterSharpness: 0.85
+    - _SunsetReflectionStrength: 0.85
+    - _SunsetReflectionWidth: 5
+    - _TwilightEndElevation: 20
+    - _TwilightHorizonSpread: 0.45
+    - _TwilightStartElevation: -16
+    - _TwilightWarmStrength: 0.85
     - _WaveSpeed: 1
     m_Colors:
     - Color_36218622185947c6a5ae36366d8e21d8: {r: 0.025, g: 0.28, b: 0.37, a: 0.92}
@@ -95,6 +116,7 @@ Material:
     - _DeepColor: {r: 0.025, g: 0.34, b: 0.5, a: 1}
     - _FoamColor: {r: 0.85, g: 1, b: 0.95, a: 1}
     - _ShallowColor: {r: 0.055, g: 0.71, b: 0.62, a: 1}
+    - _TimeOfDayTint: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &7038249036506366565

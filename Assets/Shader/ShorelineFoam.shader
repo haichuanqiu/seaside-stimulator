@@ -17,6 +17,7 @@ Shader "Seaside/Shoreline Foam" {
    #pragma fragment frag
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+   float4 _CoralBayDaylight;
    struct Attributes { float4 positionOS:POSITION; float2 uv:TEXCOORD0; };
    struct Varyings { float4 positionCS:SV_POSITION; float3 world:TEXCOORD0; float2 uv:TEXCOORD1; };
    CBUFFER_START(UnityPerMaterial)
@@ -68,7 +69,7 @@ Shader "Seaside/Shoreline Foam" {
     float grazing=pow(1-saturate(abs(dot(n,viewDir))),2);
     alpha*=lerp(.4,1,grazing);
     float lighting=.75+.25*saturate(dot(n,normalize(float3(.4,1,.3))));
-    return half4(_FoamColor.rgb*lighting,alpha);
+    return half4(_FoamColor.rgb*lighting*lerp(1.0,_CoralBayDaylight.x,saturate(_CoralBayDaylight.y)),alpha);
    }
    ENDHLSL
   }

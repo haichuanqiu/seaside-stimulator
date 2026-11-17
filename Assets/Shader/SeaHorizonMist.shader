@@ -23,6 +23,7 @@ Shader "Seaside/Sea Horizon Mist"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            float4 _CoralBayDaylight;
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _MistColor;
@@ -82,8 +83,13 @@ Shader "Seaside/Sea Horizon Mist"
                 float lifeCycle = MistNoise(drift * 3.0 + float2(13.7, time * 0.035));
                 float puffs = smoothstep(0.38, 0.72, puffShape)
                     * smoothstep(0.24, 0.7, lifeCycle);
-                float density = lerp(1.0, puffs, _MistClumping);
-                return half4(_MistColor.rgb, _MistColor.a * distanceFade * skyFade * underwaterFade * density);
+                float night = saturate(_CoralBayDaylight.w) * saturate(_CoralBayDaylight.y);
+                // Bright, patchy daytime sea haze otherwise looks luminous against a dark sky.
+                float density = lerp(lerp(1.0, puffs, _MistClumping), 0.55, night);
+                float3 dayColor = _MistColor.rgb * lerp(1.0, _CoralBayDaylight.x, saturate(_CoralBayDaylight.y));
+                float3 mistColor = lerp(dayColor, float3(0.025, 0.055, 0.10), night);
+                float opacity = _MistColor.a * distanceFade * skyFade * underwaterFade * density * lerp(1.0, 0.35, night);
+                return half4(mistColor, opacity);
             }
             ENDHLSL
         }
