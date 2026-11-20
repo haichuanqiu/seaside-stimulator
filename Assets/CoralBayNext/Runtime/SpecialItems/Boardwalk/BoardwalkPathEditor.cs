@@ -12,20 +12,37 @@ namespace CoralBayNext.Presentation
     {
         public IslandBuildingEditor owner;
         [System.NonSerialized] public GameObject panel;
-        [System.NonSerialized] public Button close,previous,next,insert,remove,apply,detach;
+        [System.NonSerialized] public Button close,previous,next,insert,remove,apply,detach,returnToPrevious;
         [System.NonSerialized] public InputField x,y,z,width;
         [System.NonSerialized] public Text pointLabel;
         public bool IsEditing{get;private set;}
         string editingId;int index;bool dragging,moved;Plane plane;Vector3 start,hitStart,preview;PathAnchorReference pendingAnchor;
         bool houseMenuOpen;
+        struct PreviousPath { public string id; public int pointIndex; }
+        readonly Stack<PreviousPath> previousPaths=new Stack<PreviousPath>();
         BuildingDocument previewDocument;
         public bool EndpointSelected=>IsEditing&&Current!=null&&(index==0||index==Current.points.Count-1);
         BoardwalkNode Current=>owner.Session?.Document.Find(editingId) as BoardwalkNode;
         bool BoundPoint=>Current?.points[index].target!=null;
-        public void BindUI(){close.onClick.AddListener(()=>{End();owner.RefreshSelection();});previous.onClick.AddListener(()=>{index=Mathf.Max(0,index-1);Refresh();});next.onClick.AddListener(()=>{index=Mathf.Min(Current.points.Count-1,index+1);Refresh();});apply.onClick.AddListener(()=>Run(Apply));insert.onClick.AddListener(()=>Run(Insert));remove.onClick.AddListener(()=>Run(Remove));detach.onClick.AddListener(()=>Run(Detach));panel.SetActive(false);}
-        public void Begin(){if(!(owner.Session?.Document.Find(owner.SelectedId) is BoardwalkNode n))return;editingId=n.id;index=n.points[0].target==null?0:n.points.Count-1;IsEditing=true;panel.SetActive(true);Refresh();}
+        public void BindUI(){close.onClick.AddListener(()=>{End();owner.RefreshSelection();});previous.onClick.AddListener(()=>{index=Mathf.Max(0,index-1);Refresh();});next.onClick.AddListener(()=>{index=Mathf.Min(Current.points.Count-1,index+1);Refresh();});apply.onClick.AddListener(()=>Run(Apply));insert.onClick.AddListener(()=>Run(Insert));remove.onClick.AddListener(()=>Run(Remove));detach.onClick.AddListener(()=>Run(Detach));if(returnToPrevious)returnToPrevious.onClick.AddListener(ReturnToPrevious);panel.SetActive(false);}
+        public void Begin(){if(!(owner.Session?.Document.Find(owner.SelectedId) is BoardwalkNode n))return;previousPaths.Clear();editingId=n.id;index=n.points[0].target==null?0:n.points.Count-1;IsEditing=true;panel.SetActive(true);Refresh();}
         public void SelectionChanged(){if(!IsEditing||editingId==owner.SelectedId)return;if(dragging)CancelDrag();editingId=owner.SelectedId;index=Current?.points[0].target==null?0:Current.points.Count-1;Refresh();}
-        public void End(){if(dragging)CancelDrag();CloseHouseMenu();IsEditing=false;editingId=null;if(panel)panel.SetActive(false);if(owner&&owner.hierarchyToggle)owner.hierarchyToggle.interactable=true;}
+        public void End(){if(dragging)CancelDrag();CloseHouseMenu();previousPaths.Clear();IsEditing=false;editingId=null;if(panel)panel.SetActive(false);if(owner&&owner.hierarchyToggle)owner.hierarchyToggle.interactable=true;}
+        void ReturnToPrevious()
+        {
+            if(!IsEditing||owner.Session==null)return;
+            while(previousPaths.Count>0)
+            {
+                var previousPath=previousPaths.Pop();
+                if(!(owner.Session.Document.Find(previousPath.id) is BoardwalkNode path))continue;
+                if(dragging)CancelDrag();CloseHouseMenu();
+                owner.SelectNode(path.id);
+                if(owner.SelectedId!=path.id)break;
+                editingId=path.id;index=Mathf.Clamp(previousPath.pointIndex,0,path.points.Count-1);
+                panel.SetActive(true);Refresh();owner.status.text="已返回上一条栈道，继续编辑路径。";return;
+            }
+            Refresh();
+        }
         public void RefreshEndpointActions()
         {
             if(!IsEditing)return;
@@ -78,6 +95,8 @@ namespace CoralBayNext.Presentation
             if(!IsEditing||Current==null)return;index=Mathf.Clamp(index,0,Current.points.Count-1);var p=owner.Anchors.LocalPoints(Current)[index];pointLabel.text=$"节点 {index+1} / {Current.points.Count}"+(BoundPoint?" · 已连接":"");
             x.SetTextWithoutNotify(p.x.ToString("0.##",CultureInfo.InvariantCulture));y.SetTextWithoutNotify(p.y.ToString("0.##",CultureInfo.InvariantCulture));z.SetTextWithoutNotify(p.z.ToString("0.##",CultureInfo.InvariantCulture));width.SetTextWithoutNotify(Current.width.ToString("0.##",CultureInfo.InvariantCulture));
             detach.interactable=BoundPoint;
+            while(previousPaths.Count>0&&!(owner.Session.Document.Find(previousPaths.Peek().id) is BoardwalkNode))previousPaths.Pop();
+            if(returnToPrevious)returnToPrevious.gameObject.SetActive(previousPaths.Count>0);
             RefreshEndpointActions();
         }
         void Update()
@@ -95,8 +114,9 @@ namespace CoralBayNext.Presentation
         {
             try
             {
-                string parent=editingId,id=Guid.NewGuid().ToString("N");float yaw=Mathf.Atan2(anchor.direction.x,anchor.direction.z)*Mathf.Rad2Deg;float branchWidth=Current.width*Current.transform.scale;
+                string parent=editingId,id=Guid.NewGuid().ToString("N");int parentIndex=index;float yaw=Mathf.Atan2(anchor.direction.x,anchor.direction.z)*Mathf.Rad2Deg;float branchWidth=Current.width*Current.transform.scale;
                 owner.Session.Execute("创建栈道分支",doc=>doc.nodes.Add(new BoardwalkNode{id=id,parentId=Current.parentId,name="栈道分支",definitionId=Current.definitionId,width=branchWidth,transform=new NodeTransform{position=anchor.position,yaw=yaw},points=new System.Collections.Generic.List<BoardwalkPointData>{new BoardwalkPointData{target=new PathAnchorReference{targetId=parent,anchor="edge",pointId=anchor.startId,endPointId=anchor.endId,t=anchor.t,side=anchor.side}},BoardwalkPointData.Free(Vector3.forward*6)}}));
+                previousPaths.Push(new PreviousPath{id=parent,pointIndex=parentIndex});
                 owner.SelectNode(id);SelectionChanged();owner.status.text="已创建分支，拖动末端调整路径；请保存。";
             }
             catch(Exception e){owner.status.text=e.Message;}

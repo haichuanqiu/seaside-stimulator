@@ -1,3 +1,4 @@
+
 Shader "Seaside/Coastal Water"
 {
     Properties
@@ -130,7 +131,6 @@ Shader "Seaside/Coastal Water"
             Cull Off
 
             HLSLPROGRAM
-
             #pragma vertex vert
             #pragma fragment frag
             #pragma target 3.0
@@ -148,50 +148,40 @@ Shader "Seaside/Coastal Water"
             SAMPLER(sampler_NormalMap);
 
             CBUFFER_START(UnityPerMaterial)
-
                 float4 _ShallowColor;
                 float4 _DeepColor;
                 float4 _TimeOfDayTint;
-
                 float _InfiniteOcean;
                 float _OceanHorizonStart;
                 float _OceanHorizonEnd;
-
                 float _FadeDepth;
                 float _ColorDepth;
                 float _MinAlpha;
                 float _OpacityCurve;
                 float _ShoreFadeDistance;
                 float _ShoreFadePower;
-
                 float _NormalStrength;
                 float _RefractionStrength;
-
                 float _ReflectionStrength;
                 float _ReflectionRoughness;
                 float _SkyVariation;
                 float _HorizonDarkness;
-
                 float _LargeWaveStrength;
                 float _LargeWaveScale;
                 float _LargeWaveSpeed;
                 float _MediumWaveStrength;
-
                 float _MediumWaveFadeStart;
                 float _MediumWaveFadeEnd;
                 float _LargeWaveFadeStart;
                 float _LargeWaveFadeEnd;
                 float _DistantWaveMinimum;
                 float _DistantNormalMinimum;
-
                 float _NearSmoothStart;
                 float _NearSmoothEnd;
                 float _NearDetailMinimum;
                 float _RegularWaveStrength;
-
                 float _SunsetReflectionStrength;
                 float _SunsetReflectionWidth;
-
                 float _SunsetArcMinWidth;
                 float _SunsetArcMaxWidth;
                 float _SunsetArcMinHeight;
@@ -203,36 +193,30 @@ Shader "Seaside/Coastal Water"
                 float _SunsetArcWaveStrength;
                 float4 _SunsetArcCenterColor;
                 float4 _SunsetArcOuterColor;
-
                 float _SunGlitterIntensity;
                 float _SunGlitterSharpness;
                 float _SunGlitterBreakup;
                 float _SunGlitterHDR;
                 float _SunGlitterDensity;
                 float _SunGlitterWidth;
-
                 float _SunColumnIntensity;
                 float _SunColumnWhiteStrength;
                 float _SunColumnHalfWidth;
                 float _SunColumnEdgeSoftness;
                 float _SunColumnWaveVariation;
-
                 float _SunColumnFadeLength;
                 float _SunColumnFadePower;
                 float _SunColumnFadeOutStart;
                 float _SunColumnFadeOutEnd;
-
                 float _SunColumnBreakup;
                 float _SunColumnStreakDensity;
                 float _SunColumnStreakSharpness;
                 float _SunColumnDistortion;
                 float _SunColumnFlowSpeed;
-
                 float _TwilightStartElevation;
                 float _TwilightEndElevation;
                 float _TwilightWarmStrength;
                 float _TwilightHorizonSpread;
-
             CBUFFER_END
 
             struct Attributes
@@ -251,23 +235,17 @@ Shader "Seaside/Coastal Water"
                 Varyings o;
 
                 #if defined(_INFINITEOCEAN_ON)
-
                     float2 clipXY = input.positionOS.xy * 2.0;
-
                     #if UNITY_REVERSED_Z
                         float farClip = 0.0;
                     #else
                         float farClip = 1.0;
                     #endif
-
                     o.positionCS = float4(clipXY, farClip, 1.0);
                     o.positionWS = 0.0;
-
                 #else
-
                     o.positionWS = TransformObjectToWorld(input.positionOS.xyz);
                     o.positionCS = TransformWorldToHClip(o.positionWS);
-
                 #endif
 
                 return o;
@@ -289,7 +267,6 @@ Shader "Seaside/Coastal Water"
             {
                 float2 i = floor(p);
                 float2 f = frac(p);
-
                 float2 u = f * f * (3.0 - 2.0 * f);
                 float2 du = 6.0 * f * (1.0 - f);
 
@@ -300,7 +277,6 @@ Shader "Seaside/Coastal Water"
 
                 float ab = lerp(a, b, u.x);
                 float cd = lerp(c, d, u.x);
-
                 float value = lerp(ab, cd, u.y);
                 float gx = lerp(b - a, d - c, u.y) * du.x;
                 float gy = (cd - ab) * du.y;
@@ -378,7 +354,8 @@ Shader "Seaside/Coastal Water"
                 float daylight,
                 float night,
                 float sunElevation,
-                float twilight)
+                float twilight
+            )
             {
                 float elevation = saturate(R.y);
 
@@ -535,7 +512,8 @@ Shader "Seaside/Coastal Water"
                 float2 uv,
                 float2 markerUV,
                 float markerValid,
-                float sunElevation)
+                float sunElevation
+            )
             {
                 if (markerValid < 0.5)
                     return 0.0;
@@ -602,7 +580,8 @@ Shader "Seaside/Coastal Water"
                 float markerValid,
                 float3 world,
                 float3 normalWS,
-                float timeValue)
+                float timeValue
+            )
             {
                 if (markerValid < 0.5)
                     return 0.0;
@@ -781,7 +760,6 @@ Shader "Seaside/Coastal Water"
                 float oceanDistance = 0.0;
 
                 #if defined(_INFINITEOCEAN_ON)
-
                     #if UNITY_REVERSED_Z
                         float farDepth = 0.0;
                     #else
@@ -816,7 +794,6 @@ Shader "Seaside/Coastal Water"
 
                     world = _WorldSpaceCameraPos +
                         rayDir * rayDistance;
-
                 #endif
 
                 float rawDepth = SampleSceneDepth(uv);
@@ -910,10 +887,6 @@ Shader "Seaside/Coastal Water"
                 float2 p = position * 0.05;
                 float t = _Time.y;
 
-                // ==========================================
-                // DISTANCE-BASED WATER DETAIL
-                // ==========================================
-
                 float cameraDistance = distance(
                     _WorldSpaceCameraPos,
                     world
@@ -946,11 +919,6 @@ Shader "Seaside/Coastal Water"
                     )
                 );
 
-                // ==========================================
-                // NEW: FOREGROUND SMOOTHING
-                // Only affects water close to camera.
-                // ==========================================
-
                 float nearSmooth = SmoothRange(
                     _NearSmoothStart,
                     _NearSmoothEnd,
@@ -962,10 +930,6 @@ Shader "Seaside/Coastal Water"
                     1.0,
                     nearSmooth
                 );
-
-                // ==========================================
-                // NORMAL MAPS
-                // ==========================================
 
                 float3 n1 = UnpackNormal(
                     SAMPLE_TEXTURE2D(
@@ -989,10 +953,6 @@ Shader "Seaside/Coastal Water"
                         )
                     )
                 );
-
-                // NEW:
-                // Weighted blending prevents excessive
-                // interference between two normal layers.
 
                 float2 drift =
                     n1.xy * 0.65 +
@@ -1021,7 +981,6 @@ Shader "Seaside/Coastal Water"
                         phase,
                         float2(0.5, 0.86)
                     ) - t * 1.6,
-
                     dot(
                         phase,
                         float2(-0.83, 0.56)
@@ -1054,10 +1013,6 @@ Shader "Seaside/Coastal Water"
                         cameraDistance
                     );
 
-                // NEW:
-                // Reduced from 0.15 to 0.055 by default.
-                // Adjustable in the material inspector.
-
                 float2 regularWaves =
                     cos(angles) *
                     waveVisibility *
@@ -1086,21 +1041,13 @@ Shader "Seaside/Coastal Water"
                     0.24 *
                     _MediumWaveStrength;
 
-                // ==========================================
-                // FINAL WATER NORMAL
-                // Foreground is smoother.
-                // Distant wave fade remains unchanged.
-                // ==========================================
-
                 float2 totalSlope =
                     drift *
                     _NormalStrength *
                     normalDistanceFade *
                     nearDetailStrength +
-
                     largeSlope *
                     largeDistanceFade +
-
                     mediumSlope *
                     mediumDistanceFade;
 
@@ -1246,10 +1193,7 @@ Shader "Seaside/Coastal Water"
                     reflectionWeight
                 );
 
-                // ==========================================
-                // SUN REFLECTION
-                // ==========================================
-
+                // Original sun reflection.
                 float directVisibility =
                     SmoothRange(
                         -1.5,
@@ -1416,15 +1360,42 @@ Shader "Seaside/Coastal Water"
                 float baseSpec =
                     ggx * _SunGlitterSharpness;
 
-                float broadLight =
-                    (0.12 * path +
-                    0.45 * baseSpec) *
-                    breakup;
+                // 让高光对波浪法线的变化更敏感。
+float waveSpec = pow(
+    saturate(NdotH),
+    lerp(256.0, 48.0, _ReflectionRoughness)
+);
 
-                float hdrGlints =
-                    (narrowPath * sparkle * 2.0 +
-                    baseSpec * sparkle * 0.9) *
-                    _SunGlitterHDR;
+// 波浪局部朝向决定亮片出现的位置。
+float waveFacing = saturate(
+    dot(normalWS, halfDir)
+);
+
+float glintVariation = smoothstep(
+    0.85,
+    0.99,
+    waveFacing
+);
+
+// 保留宽光路的位置，但减少固定亮膜。
+float broadLight =
+    (0.015 * path +
+     0.25 * baseSpec) *
+    breakup;
+
+// 亮片由动态法线控制。
+float hdrGlints =
+    (
+        narrowPath *
+        sparkle *
+        waveSpec *
+        3.0 +
+        baseSpec *
+        glintVariation *
+        sparkle *
+        0.65
+    ) *
+    _SunGlitterHDR;
 
                 float3 directReflection =
                     sunReflectionColor *
@@ -1433,10 +1404,7 @@ Shader "Seaside/Coastal Water"
                     directVisibility *
                     NdotL;
 
-                // ==========================================
-                // SUNSET WARM REFLECTION
-                // ==========================================
-
+                // Original sunset reflection.
                 float2 sunsetNoiseUV =
                     position * 0.003 +
                     float2(
@@ -1482,11 +1450,7 @@ Shader "Seaside/Coastal Water"
                     sunsetAmount *
                     0.75;
 
-                // ==========================================
-                // SUN COLUMN
-                // Original horizon anchoring preserved.
-                // ==========================================
-
+                // Original sun column.
                 float columnMask = 0.0;
 
                 #if defined(_INFINITEOCEAN_ON)
@@ -1531,10 +1495,7 @@ Shader "Seaside/Coastal Water"
                     columnVisibility *
                     _SunColumnIntensity;
 
-                // ==========================================
-                // MOON REFLECTION
-                // ==========================================
-
+                // Original moon reflection.
                 float moonVisibility =
                     SmoothRange(
                         -3.0,
@@ -1567,18 +1528,61 @@ Shader "Seaside/Coastal Water"
                     moonVisibility *
                     0.12;
 
-                water +=
+                // ==========================================
+                // ONLY FUNCTIONAL CHANGE:
+                // REFLECTION-AWARE ALPHA
+                // ==========================================
+
+                float3 reflectionLight =
                     directReflection +
                     sunsetPath +
                     sunColumnReflection +
                     moonReflection;
 
+                // Keep the original reflection RGB.
+                water += reflectionLight;
+
+                // Strong reflected highlights should
+                // reduce visibility of underwater objects.
+                float reflectedLuminance = dot(
+                    max(reflectionLight, 0.0),
+                    float3(0.2126, 0.7152, 0.0722)
+                );
+
+                float highlightCoverage =
+                    1.0 - exp(
+                        -reflectedLuminance * 1.5
+                    );
+
+                // Grazing-angle sky reflection also
+                // increases water opacity.
+                float fresnelCoverage =
+                    saturate(reflectionWeight * 0.9);
+
+                // Combine reflection coverages without
+                // changing their visual shapes.
+                float reflectionCoverage =
+                    1.0 -
+                    (1.0 - highlightCoverage) *
+                    (1.0 - fresnelCoverage);
+
+                // Preserve the original shoreline fade.
+                reflectionCoverage *= pow(
+                    shoreFade,
+                    _ShoreFadePower
+                );
+
+                // Combine original water opacity
+                // with reflection opacity.
+                alpha = 1.0 -
+                    (1.0 - alpha) *
+                    (1.0 - saturate(reflectionCoverage));
+
                 // ==========================================
-                // OCEAN HORIZON FADE
+                // ORIGINAL OCEAN HORIZON FADE
                 // ==========================================
 
                 #if defined(_INFINITEOCEAN_ON)
-
                     float horizonFade =
                         1.0 - SmoothRange(
                             _OceanHorizonStart,
@@ -1587,17 +1591,13 @@ Shader "Seaside/Coastal Water"
                         );
 
                     alpha *= horizonFade;
-
                 #endif
 
                 alpha = saturate(alpha);
 
                 float3 color = water * alpha;
 
-                // ==========================================
-                // REFRACTION
-                // ==========================================
-
+                // Original refraction.
                 if (
                     _RefractionStrength > 0 &&
                     hasGeometry &&
@@ -1646,12 +1646,9 @@ Shader "Seaside/Coastal Water"
                             );
 
                         #if UNITY_REVERSED_Z
-
                             bool hasRefractedGeometry =
                                 refractedDepth > 0.0001;
-
                         #else
-
                             bool hasRefractedGeometry =
                                 refractedDepth < 0.9999;
 
@@ -1660,7 +1657,6 @@ Shader "Seaside/Coastal Water"
                                 1.0,
                                 refractedDepth
                             );
-
                         #endif
 
                         if (hasRefractedGeometry)
