@@ -23,7 +23,7 @@ namespace CoralBayNext.Presentation
             try
             {
                 var target=point.target;if(target==null)return ToWorld(owner,point.position);
-                if(target.anchor=="socket"){var socket=sockets?.Invoke(target.targetId,target.pointId);if(!socket)throw new InvalidOperationException("目标插槽不存在："+target.pointId);return socket.TransformPoint(target.offset);}
+                if(target.anchor=="socket"){var socket=sockets?.Invoke(target.targetId,target.pointId);if(!socket)throw new InvalidOperationException("目标插槽不存在："+target.pointId);return socket.TransformPoint(target.offset)-Vector3.up*(BoardwalkViewCurrent.DeckHeight*owner.transform.scale);}
                 var other=document.Require(target.targetId) as BoardwalkNode;if(other==null)throw new InvalidOperationException("锚点目标不是栈道。");
                 int i=other.points.FindIndex(p=>p.id==target.pointId);if(i<0)throw new InvalidOperationException("目标控制点不存在。");
                 Vector3 resolved;

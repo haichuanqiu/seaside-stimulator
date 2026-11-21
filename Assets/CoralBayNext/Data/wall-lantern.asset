@@ -21,6 +21,7 @@ MonoBehaviour:
   editorUIPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
   tags:
+  - lighting-and-plants
   - wall-lantern
   prefab: {fileID: 8850112352883402453, guid: 8098d5ef50a51004f806e5865550d619, type: 3}
   supportsStructuralPlacement: 0

@@ -21,6 +21,7 @@ MonoBehaviour:
   editorUIPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
   tags:
+  - lighting-and-plants
   - plant
   prefab: {fileID: 1548366263334584557, guid: 8a68eeae28619534ca83d76efa9842fe, type: 3}
   supportsStructuralPlacement: 0

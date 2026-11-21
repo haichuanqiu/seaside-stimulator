@@ -19,7 +19,7 @@ namespace CoralBayNext.Presentation
             editor.returnToPrevious=returnToPrevious;
             editor.x=x;editor.y=y;editor.z=z;editor.width=width;editor.pointLabel=pointLabel;
             editor.BindUI();
-            editPath.onClick.AddListener(()=>{owner.propertiesPanel.SetActive(false);editor.Begin();});
+            editPath.onClick.AddListener(boardwalk.ResumePointEditing);
         }
     }
 }

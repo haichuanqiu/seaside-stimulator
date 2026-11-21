@@ -21,6 +21,7 @@ MonoBehaviour:
   editorUIPrefab: {fileID: 2355686103708673744, guid: f2bc246efd567a0439e6a94f753349ac, type: 3}
   adjustmentPanelPrefab: {fileID: 0}
   tags:
+  - pools-and-facilities
   - water
   - slide
   basePrefab: {fileID: 1005, guid: 04fa6cb82fba4e4191a9c041706b025d, type: 3}

@@ -21,6 +21,7 @@ MonoBehaviour:
   editorUIPrefab: {fileID: 6075118292588457849, guid: 92c04a7862008ad4b8f318a90969a9dd, type: 3}
   adjustmentPanelPrefab: {fileID: 0}
   tags:
+  - docks-and-paths
   - water
   - passage
   basePrefab: {fileID: 1005, guid: 51a8c6307ae446dc8e87f09a9532ef50, type: 3}

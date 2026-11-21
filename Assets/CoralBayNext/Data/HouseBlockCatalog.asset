@@ -13,11 +13,7 @@ MonoBehaviour:
   m_Name: HouseBlockCatalog
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemCatalog
   items:
-  - {fileID: 11400000, guid: 87d9d6cbc7439bd44a7b1293ff5cc73d, type: 2}
-  - {fileID: 11400000, guid: fbb0ca6a9752cd940a81f949a03cad99, type: 2}
-  - {fileID: 11400000, guid: 9e4f0d042192d124e9e4ba705ca60965, type: 2}
   - {fileID: 11400000, guid: ac3ab56dfe2ba424782a598f5cfe15ae, type: 2}
-  - {fileID: 11400000, guid: c03fdc105b3a0a1438a8dbf130fdacd3, type: 2}
-  - {fileID: 11400000, guid: 5ffcc15e2deda0b4aba8d562fe7f6690, type: 2}
-  - {fileID: 11400000, guid: 8d05a351c1fa23f49a770c4fb4c7f94b, type: 2}
-  - {fileID: 11400000, guid: c9846e19cfdb3f3429dc6707e33f1c23, type: 2}
+  - {fileID: 11400000, guid: 0b801e33c517482198d10386f3bf2701, type: 2}
+  - {fileID: 11400000, guid: 0b801e33c517482198d10386f3bf2702, type: 2}
+  - {fileID: 11400000, guid: 0b801e33c517482198d10386f3bf2703, type: 2}

@@ -21,6 +21,7 @@ MonoBehaviour:
   editorUIPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
   tags:
+  - indoor-furniture
   - bed
   prefab: {fileID: 7819289674079500691, guid: 97f00b70f0d486b4c8b06497a8cd93a7, type: 3}
   supportsStructuralPlacement: 0

@@ -5,6 +5,7 @@ namespace CoralBayNext.Presentation
     public sealed class RuntimeNegativeSpace : MonoBehaviour
     {
         public BoxCollider volume;
+        public bool floorOpening;
         internal RuntimeCutSurface target;
         public RuntimeCutSurface Target => target;
         internal Matrix4x4 previousMatrix;

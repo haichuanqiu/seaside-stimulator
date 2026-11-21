@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Globalization;
 using CoralBayNext.Model.Buildings;
@@ -52,7 +53,7 @@ namespace CoralBayNext.Presentation
             if(!IsEditing||!owner.SelectedObject)return;var mouse=Mouse.current;if(mouse==null)return;
             if(Keyboard.current?.escapeKey.wasPressedThisFrame==true){End();owner.RefreshSelection();return;}
             var pointer=mouse.position.ReadValue();var ray=owner.sceneCamera.ScreenPointToRay(pointer);
-            if(dragging){var plane=new Plane(Vector3.up,Point(index));if(plane.Raycast(ray,out var distance))preview=ray.GetPoint(distance);if(mouse.leftButton.wasReleasedThisFrame){dragging=false;var p=owner.SelectedObject.InverseTransformPoint(preview);p.y=0;Run(()=>owner.Session.Execute("移动航点",d=>((YachtNode)d.Require(editingId)).points[index]=p));}return;}
+            if(dragging){var plane=new Plane(Vector3.up,Point(index));if(plane.Raycast(ray,out var distance))preview=owner.AlignOnGround(ray.GetPoint(distance),editingId,false,Current.points.Where((_,i)=>i!=index&&i>0).Select(owner.SelectedObject.TransformPoint));if(mouse.leftButton.wasReleasedThisFrame){dragging=false;var p=owner.SelectedObject.InverseTransformPoint(preview);p.y=0;Run(()=>owner.Session.Execute("移动航点",d=>((YachtNode)d.Require(editingId)).points[index]=p));}return;}
             if(!mouse.leftButton.wasPressedThisFrame||(EventSystem.current&&EventSystem.current.IsPointerOverGameObject()))return;
             int best=-1;float near=24;for(int i=0;i<Current.points.Count;i++){float distance=CurveScreenHandles.Distance(owner.sceneCamera,Point(i),pointer);if(distance<near){near=distance;best=i;}}
             if(best<0)return;index=best;Refresh();if(index>0){preview=Point(index);dragging=true;}

@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using CoralBayNext.Presentation;
 namespace CoralBayNext.Presentation
 {
@@ -16,6 +18,10 @@ namespace CoralBayNext.Presentation
         IslandWalkPlayer player;Vector3 savedPosition;Quaternion savedRotation;float savedFov,savedNear;
         bool orbitEnabled;CursorLockMode savedLock;bool savedCursor;
         InputSettings.UpdateMode savedInputMode;
+        UniversalRenderPipelineAsset shadowPipeline;
+        float originalShadowDistance;
+        int originalShadowResolution, originalShadowCascades;
+        bool shadowProfileApplied, shadowProfileWalk;
         public bool IsWalking=>player;
         void Start(){enter.onClick.AddListener(Enter);exit.onClick.AddListener(Exit);resume.onClick.AddListener(()=>{if(player)player.SetPaused(false);});islands.IslandClosed+=Exit;}
         public void Enter()
@@ -34,6 +40,38 @@ namespace CoralBayNext.Presentation
             player.Initialize(sceneCamera,spawn,savedRotation.eulerAngles.y);
         }
         void Update(){if(pausePanel)pausePanel.SetActive(player&&player.Paused);if(player&&!islands.CurrentIsland)Exit();}
+        void LateUpdate()
+        {
+            var pipeline=GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            if(pipeline!=shadowPipeline)
+            {
+                RestoreShadowProfile();
+                shadowPipeline=pipeline;
+                if(!shadowPipeline)return;
+                originalShadowDistance=shadowPipeline.shadowDistance;
+                originalShadowResolution=shadowPipeline.mainLightShadowmapResolution;
+                originalShadowCascades=shadowPipeline.shadowCascadeCount;
+            }
+            if(!shadowPipeline)return;
+            bool walk=IsWalking;
+            if(shadowProfileApplied&&shadowProfileWalk==walk)return;
+            shadowPipeline.shadowDistance=walk?50f:240f;
+            shadowPipeline.mainLightShadowmapResolution=walk?2048:4096;
+            shadowPipeline.shadowCascadeCount=4;
+            shadowProfileWalk=walk;
+            shadowProfileApplied=true;
+        }
+        void RestoreShadowProfile()
+        {
+            if(shadowPipeline&&shadowProfileApplied)
+            {
+                shadowPipeline.shadowDistance=originalShadowDistance;
+                shadowPipeline.mainLightShadowmapResolution=originalShadowResolution;
+                shadowPipeline.shadowCascadeCount=originalShadowCascades;
+            }
+            shadowPipeline=null;
+            shadowProfileApplied=false;
+        }
         public void Exit()
         {
             if(!player)return;player.gameObject.SetActive(false);Destroy(player.gameObject);player=null;
@@ -42,7 +80,7 @@ namespace CoralBayNext.Presentation
             InputSystem.settings.updateMode=savedInputMode;
             if(pausePanel)pausePanel.SetActive(false);if(navigation&&navigation.isActiveAndEnabled)navigation.Show(IslandUINavigation.Section.Browse);
         }
-        void OnDisable(){Exit();}
+        void OnDisable(){Exit();RestoreShadowProfile();}
         void OnDestroy(){if(islands)islands.IslandClosed-=Exit;}
     }
 }

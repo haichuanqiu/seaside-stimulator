@@ -1,0 +1,228 @@
+using System.Collections.Generic;
+using Clipper2Lib;
+using UnityEngine;
+using CoralBayNext.Presentation.BuildingGeometry;
+using GeometryOpening=CoralBayNext.Presentation.BuildingGeometry.Opening;
+
+namespace CoralBayNext.Presentation
+{
+    // Scene adapter only: capture authoring parameters, run the pipeline, present its output.
+    [DefaultExecutionOrder(200)]
+    public sealed class HouseRoomConnectivity : MonoBehaviour
+    {
+        [Min(.001f)] public float wallThickness=.1f;
+        public BuildingItemCatalog generatedObjectCatalog;
+        static Material coneThatchMaterial;
+        readonly List<HouseBlockView> rooms=new List<HouseBlockView>();
+        readonly List<RuntimeNegativeSpace> openings=new List<RuntimeNegativeSpace>();
+        readonly BuildingGeometryPipeline pipeline=new BuildingGeometryPipeline();
+        readonly MeshBuilder meshBuilder=new MeshBuilder();
+        readonly MeshBuilder previewMeshBuilder=new MeshBuilder();
+        readonly SurfaceMaterialPipeline surfaceMaterials=new SurfaceMaterialPipeline();
+        readonly SurfaceMaterialPipeline previewSurfaceMaterials=new SurfaceMaterialPipeline();
+        readonly Dictionary<string,string> partGenerators=new Dictionary<string,string>();
+        readonly Dictionary<string,BuildingPart> previewParts=new Dictionary<string,BuildingPart>();
+        readonly Dictionary<string,BuildingPartResult> previewResults=new Dictionary<string,BuildingPartResult>();
+        float previewThickness=-1;
+        string interactiveConeId;
+        readonly Dictionary<int,HouseBlockView> floorMaterials=new Dictionary<int,HouseBlockView>();
+        readonly Dictionary<string,Material> partMaterials=new Dictionary<string,Material>();
+        MeshAssembler assembler;
+        MeshAssembler previewAssembler;
+        bool editingStructure;
+        int visibleLevel=-1;
+        bool hideExterior;
+        public bool OwnsGeneratedObject(GameObject value)=>(assembler!=null&&assembler.Owns(value))||(previewAssembler!=null&&previewAssembler.Owns(value));
+        public bool IsGeneratedWall(GameObject value)=>assembler!=null&&assembler.IsWall(value);
+        public void SetInteractiveCone(string nodeId,bool active)
+        {
+            if(!active&&interactiveConeId!=null&&previewParts.TryGetValue(interactiveConeId,out var original))
+                previewAssembler?.SetConePreviewHeight(interactiveConeId,original.Center,1f);
+            interactiveConeId=active?nodeId+"/roof":null;
+        }
+        bool previewUpperFloor;
+        public void SetWallVisibility(int level,bool hideWalls,bool previewUpper=false)
+        {visibleLevel=level;hideExterior=hideWalls;previewUpperFloor=previewUpper;assembler?.SetVisibility(editingStructure,level,hideWalls,previewUpperFloor);}
+        public void SetStructureEditing(bool editing)
+        {
+            if(!editing)SetInteractiveCone(null,false);
+            editingStructure=editing;
+            fixtureCore=null;
+            Collect();SetPreviews(editing);
+            if(!editing)previewAssembler?.SetVisibility(true,-1,false);
+            if(!editing)RefreshNow();
+            assembler?.SetVisibility(editingStructure,visibleLevel,hideExterior,previewUpperFloor);
+        }
+        CoreOccupancyData fixtureCore;
+        public void RefreshFixtureOccupancy()=>Rebuild(true);
+        public void RefreshNow()=>Rebuild();
+        void LateUpdate()=>Rebuild();
+        void Collect()
+        {
+            rooms.Clear();GetComponentsInChildren(true,rooms);openings.Clear();GetComponentsInChildren(true,openings);
+            rooms.RemoveAll(room=>OwnsGeneratedObject(room.gameObject));openings.RemoveAll(opening=>OwnsGeneratedObject(opening.gameObject));
+        }
+        void Rebuild(bool fixtureCheck=false)
+        {
+            Collect();
+            SetPreviews(editingStructure);
+            var instances=new List<BuildingInstance>();floorMaterials.Clear();partMaterials.Clear();partGenerators.Clear();
+            foreach(var room in rooms)
+            {
+                var node=room.GetComponentInParent<NodeView>();
+                string id=node&&!string.IsNullOrEmpty(node.Id)?node.Id:room.GetInstanceID().ToString();
+                var instance=new BuildingInstance{Id=id,LocalToWorld=room.transform.localToWorldMatrix};
+                if(!room.openPavilion)instance.CoreVolumes=new[]{new CoreVolumeParameters{FloorIndex=room.floorIndex,Center=Vector3.up*(room.wallBase+room.wallHeight*.5f),Size=new Vector3(room.width,room.wallHeight,room.depth)}};
+                if(room.DefinitionId=="house-block-ridge"||room.DefinitionId=="house-block-cone"||room.DefinitionId=="house-block-balcony")
+                {
+                    var kind=room.DefinitionId=="house-block-cone"?BuildingPartKind.ConeRoof:room.DefinitionId=="house-block-balcony"?BuildingPartKind.Balcony:BuildingPartKind.AdjustableRidgeRoof;
+                    var option=room.SelectedRoofMaterial;
+                    instance.Parts=new[]{new BuildingPartParameters{Id="roof",Kind=kind,FloorIndex=room.floorIndex,Center=Vector3.up*(room.wallBase+room.wallHeight),Length=kind==BuildingPartKind.Balcony?room.BalconyExtension:room.depth+room.sideEave*2,Width=room.width+room.sideEave*2,RidgeHeight=room.roofHeight*(kind==BuildingPartKind.ConeRoof?room.ConeHeightMultiplier:1f),WallLength=room.depth,WallWidth=room.width,RidgeFrontInset=room.RidgeFrontInset,RidgeBackInset=room.RidgeBackInset}};
+                    if(room.DefinitionId=="house-block-cone"&&!coneThatchMaterial)
+                        coneThatchMaterial=Resources.Load<Material>("Materials/ConeThatchRoof");
+                    var selected=option!=null?option.material:null;
+                    if(option!=null&&!string.IsNullOrEmpty(option.generatorId))partGenerators[id+"/roof"]=option.generatorId;
+                    partMaterials["roof:"+id+"/roof"]=selected?selected:kind==BuildingPartKind.Balcony?room.timberMaterial:room.DefinitionId=="house-block-cone"&&coneThatchMaterial?coneThatchMaterial:room.roofMaterial;
+                }
+                instances.Add(instance);if(!floorMaterials.ContainsKey(room.floorIndex))floorMaterials.Add(room.floorIndex,room);
+            }
+            if(editingStructure)
+            {
+                if(fixtureCheck)
+                {
+                    fixtureCore=CoreSolver.Solve(InstanceResolver.Resolve(instances).CoreVolumes,Mathf.Max(.001f,wallThickness));
+                    return;
+                }
+                // During a cone-height drag the existing preview can be stretched
+                // around its eaves; avoid even regrouping the thousands of straw surfaces.
+                if(interactiveConeId!=null&&previewAssembler!=null&&previewThickness==Mathf.Max(.001f,wallThickness)&&previewParts.TryGetValue(interactiveConeId,out var previous))
+                {
+                    foreach(var instance in instances)
+                    {
+                        if(instance.Id+"/roof"!=interactiveConeId)continue;
+                        var current=InstanceResolver.Resolve(new[]{instance}).Parts;
+                        if(current.Count==1&&current[0].SameExceptHeight(previous)&&previous.RidgeHeight>.0001f)
+                        {
+                            previewAssembler.SetConePreviewHeight(interactiveConeId,current[0].Center,current[0].RidgeHeight/previous.RidgeHeight);
+                            return;
+                        }
+                        break;
+                    }
+                }
+                BuildRoofPreviews(instances);
+                return;
+            }
+            var cuts=new List<GeometryOpening>();
+            var floorCuts=new List<GeometryOpening>();
+            foreach(var source in openings)
+            {
+                if(!source||!source.volume||!source.isActiveAndEnabled||!source.gameObject.activeInHierarchy)continue;
+                var box=source.volume;
+                if(source.floorOpening)
+                {
+                    floorCuts.Add(new GeometryOpening{Id=source.GetInstanceID().ToString(),LocalToWorld=box.transform.localToWorldMatrix,Center=box.center,Size=box.size});
+                    continue;
+                }
+                if(Mathf.Abs(Vector3.Dot(box.transform.forward,Vector3.up))>.5f)continue;
+                cuts.Add(new GeometryOpening{Id=source.GetInstanceID().ToString(),LocalToWorld=box.transform.localToWorldMatrix,Center=box.center,Size=box.size});
+            }
+            var geometry=pipeline.Update(instances,cuts,Mathf.Max(.001f,wallThickness),floorCuts);
+            var meshes=meshBuilder.Build(surfaceMaterials.Apply(geometry,partGenerators,pipeline.Resolved.Parts,pipeline.Core),transform.worldToLocalMatrix);
+            if(assembler==null)assembler=new MeshAssembler(transform);
+            assembler.Apply(meshes,MaterialFor,ObjectFor);
+            assembler.SetVisibility(false,visibleLevel,hideExterior,previewUpperFloor);
+        }
+        void BuildRoofPreviews(List<BuildingInstance> instances)
+        {
+            var resolved=InstanceResolver.Resolve(instances);
+            var results=new List<BuildingPartResult>();var alive=new HashSet<string>();
+            BuildingPart scaledPart=null,originalPart=null;
+            float thickness=Mathf.Max(.001f,wallThickness);
+            foreach(var part in resolved.Parts)
+            {
+                alive.Add(part.Id);
+                if(part.Id==interactiveConeId&&part.Kind==BuildingPartKind.ConeRoof&&previewThickness==thickness&&previewParts.TryGetValue(part.Id,out var original)&&part.SameExceptHeight(original)&&original.RidgeHeight>.0001f&&previewResults.TryGetValue(part.Id,out var cached))
+                {scaledPart=part;originalPart=original;results.Add(cached);continue;}
+                if(previewThickness!=thickness||!previewParts.TryGetValue(part.Id,out var previous)||!part.SameParameters(previous))
+                {previewParts[part.Id]=part;previewResults[part.Id]=BuildingPartSolver.Preview(part,thickness);}
+                results.Add(previewResults[part.Id]);
+            }
+            var removed=new List<string>();foreach(var id in previewParts.Keys)if(!alive.Contains(id))removed.Add(id);
+            foreach(var id in removed){previewParts.Remove(id);previewResults.Remove(id);}
+            previewThickness=thickness;
+            var geometry=new BuildingGeometryResult(new WallGeometryResult(new List<PlanarSurface>(),new List<PlanarSurface>(),new List<PlanarSurface>()),new FloorCeilingResult(new List<PlanarSurface>(),new List<PlanarSurface>()),results);
+            if(previewAssembler==null)previewAssembler=new MeshAssembler(transform,false);
+            previewAssembler.Apply(previewMeshBuilder.Build(previewSurfaceMaterials.Apply(geometry,partGenerators,resolved.Parts,null),transform.worldToLocalMatrix),MaterialFor,ObjectFor);
+            if(scaledPart!=null)previewAssembler.SetConePreviewHeight(scaledPart.Id,scaledPart.Center,scaledPart.RidgeHeight/originalPart.RidgeHeight);
+            previewAssembler.SetVisibility(false,-1,false);
+            previewAssembler.DisableColliders();
+        }
+        Material MaterialFor(string id,int level)
+        {
+            if(partMaterials.TryGetValue(id,out var material))return material;
+            int separator=id.IndexOf(':');
+            if(separator>=0&&int.TryParse(id.Substring(separator+1),out var materialFloor))level=materialFloor;
+            if(!floorMaterials.TryGetValue(level,out var room))floorMaterials.TryGetValue(level-1,out room);
+            if(!room)return null;
+            return id.StartsWith("timber:")&&room.timberMaterial?room.timberMaterial:room.wallMaterial;
+        }
+        GameObject ObjectFor(string id)
+        {
+            var definition=generatedObjectCatalog?generatedObjectCatalog.FindDefinition(id) as BuildingItemDefinition:null;
+            return definition?definition.prefab:null;
+        }
+        void SetPreviews(bool visible)
+        {
+            foreach(var room in rooms)foreach(var surface in room.GetComponentsInChildren<RuntimeCutSurface>(true))
+                surface.SetBuildingPipeline(this,visible);
+        }
+        // Placement uses the cached final boundaries, never the overlap between raw block boxes.
+        internal bool SupportsWallArea(RuntimeCutSurface surface,Vector3 localMin,Vector3 localMax)
+        {
+            var core=editingStructure?fixtureCore:pipeline.Core;
+            if(core==null)return true;
+            var part=surface.GetComponent<HouseVisualPart>();if(!part||part.kind!=HouseVisualPartKind.Wall)return true;
+            var matrix=surface.transform.localToWorldMatrix;
+            var box=surface.GetComponent<BoxCollider>();
+            var localCenter=(localMin+localMax)*.5f;localCenter[(int)surface.axis]=box.center[(int)surface.axis];
+            var center=matrix.MultiplyPoint3x4(localCenter);
+            var tangent=matrix.MultiplyVector(surface.axis==CutAxis.X?Vector3.forward:Vector3.right).normalized;
+            var normal=Vector3.Cross(Vector3.up,tangent);
+            float length=matrix.MultiplyVector(surface.axis==CutAxis.X?Vector3.forward*(localMax.z-localMin.z):Vector3.right*(localMax.x-localMin.x)).magnitude;
+            foreach(var floor in core.Floors)
+            {
+                if(floor.FloorIndex!=part.floorIndex)continue;
+                // Doors may deliberately extend below the floor, but not above the storey.
+                float bottom=matrix.MultiplyPoint3x4(localMin).y,top=matrix.MultiplyPoint3x4(localMax).y;
+                if(top>floor.TopY+.02f||top<floor.BottomY||bottom>floor.TopY)continue;
+                foreach(var loop in floor.InnerBoundaries)for(int i=0;i<loop.Vertices.Count;i++)
+                {
+                    var a=loop.Vertices[i];var b=loop.Vertices[(i+1)%loop.Vertices.Count];
+                    var start=new Vector3(a.x,center.y,a.y);var end=new Vector3(b.x,center.y,b.y);var d=end-start;
+                    if(d.sqrMagnitude<.000001f||Mathf.Abs(Vector3.Dot(d.normalized,tangent))<.999f)continue;
+                    if(Mathf.Abs(Vector3.Dot(center-start,normal))>core.WallThickness+.02f)continue;
+                    float t=Vector3.Dot(center-start,d.normalized);
+                    if(t-length*.5f>=-.01f&&t+length*.5f<=d.magnitude+.01f)return true;
+                }
+            }
+            return false;
+        }
+        internal HouseVisualPart FindPlacementWall(Vector3 point,Vector3 hitNormal)
+        {
+            HouseVisualPart best=null;float distance=float.PositiveInfinity;
+            foreach(var room in rooms)foreach(var surface in room.GetComponentsInChildren<RuntimeCutSurface>(true))
+            {
+                var part=surface.GetComponent<HouseVisualPart>();if(!part||part.kind!=HouseVisualPartKind.Wall)continue;
+                var box=surface.GetComponent<BoxCollider>();if(!box)continue;
+                var normal=surface.transform.TransformDirection(part.outwardNormal).normalized;
+                if(Mathf.Abs(Vector3.Dot(normal,hitNormal))<.9f)continue;
+                var local=surface.transform.InverseTransformPoint(point);var low=box.center-box.size*.5f;var high=box.center+box.size*.5f;
+                var near=new Vector3(Mathf.Clamp(local.x,low.x,high.x),Mathf.Clamp(local.y,low.y,high.y),Mathf.Clamp(local.z,low.z,high.z));
+                float score=(surface.transform.TransformPoint(near)-point).sqrMagnitude;
+                if(score<distance&&SupportsWallArea(surface,local,local)){distance=score;best=part;}
+            }
+            return best;
+        }
+        void OnDestroy(){assembler?.Dispose();meshBuilder.Dispose();previewAssembler?.Dispose();previewMeshBuilder.Dispose();}
+    }
+}

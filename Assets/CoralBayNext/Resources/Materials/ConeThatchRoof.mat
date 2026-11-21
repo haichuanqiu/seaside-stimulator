@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: ConeThatchRoof
+  m_Shader: {fileID: 4800000, guid: 8791a53c9c8a44a9af79bf0a76f2fbe1, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _BladeColorVariation: 0.12
+    - _FiberDensity: 30
+    - _FiberVariation: 0.24
+    - _GrassCount: 0
+    - _GrassHeight: 0.16
+    - _GrassRandom: 0.5
+    - _GrassSlope: 0.65
+    - _GrassWidth: 0.018
+    - _LayerLength: 0.55
+    - _RootDarkening: 0.22
+    - _Roughness: 0.8
+    - _WindSpeed: 4
+    - _WindStrength: 0.0556
+    m_Colors:
+    - _BaseColor: {r: 0.62, g: 0.37, b: 0.13, a: 1}
+    - _TipColor: {r: 0.93, g: 0.72, b: 0.42, a: 1}
+    - _WindDirection: {r: 1, g: 0, b: 0.35, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

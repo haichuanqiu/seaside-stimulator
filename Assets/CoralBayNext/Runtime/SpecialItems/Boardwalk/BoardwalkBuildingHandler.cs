@@ -16,8 +16,45 @@ namespace CoralBayNext.Presentation
         public override bool HandleSelectionAction(){if(!IsEditing)return false;boardwalkEditor.ToggleHouseMenu();return true;}
         public override void RefreshActions(BuildingNode node){if(IsEditing)boardwalkEditor.RefreshEndpointActions();}
         public override void ValidateConfiguration(){if(!boardwalkDefinition||!boardwalkDefinition.basePrefab||boardwalkDefinition.basePrefab.plankShades==null||boardwalkDefinition.basePrefab.plankShades.Length==0||!boardwalkDefinition.basePrefab.ropeMaterial)throw new InvalidOperationException("栈道定义或材质缺失。");}
-        public override void CloseEditor(){if(editBoardwalk)editBoardwalk.gameObject.SetActive(false);if(boardwalkEditor)boardwalkEditor.End();}
-        public override void RefreshSelection(BuildingNode node){if(editBoardwalk){editBoardwalk.interactable=Supports(node);editBoardwalk.gameObject.SetActive(Supports(node));}if(!boardwalkEditor)return;if(!Supports(node))boardwalkEditor.End();else if(boardwalkEditor.IsEditing)boardwalkEditor.SelectionChanged();}
+        string pausedBoardwalkId;
+
+        public override void CloseEditor()
+        {
+            pausedBoardwalkId = null;
+            if (editBoardwalk) editBoardwalk.gameObject.SetActive(false);
+            if (boardwalkEditor) boardwalkEditor.End();
+        }
+
+        public void PausePointEditing()
+        {
+            pausedBoardwalkId = Owner.SelectedId;
+            boardwalkEditor.End();
+            Owner.RefreshSelection();
+        }
+
+        public void ResumePointEditing()
+        {
+            pausedBoardwalkId = null;
+            Owner.RefreshSelection();
+        }
+        public override void RefreshSelection(BuildingNode node)
+        {
+            if (!boardwalkEditor) return;
+            if (!Supports(node))
+            {
+                CloseEditor();
+                return;
+            }
+
+            if (pausedBoardwalkId != node.id)
+            {
+                pausedBoardwalkId = null;
+                if (boardwalkEditor.IsEditing) boardwalkEditor.SelectionChanged();
+                else boardwalkEditor.Begin();
+            }
+
+            if (editBoardwalk) editBoardwalk.gameObject.SetActive(!boardwalkEditor.IsEditing);
+        }
         public override void FindAnchor(BuildingNode node,Transform root,Vector3 position,ref float best,ref PathAnchorReference reference,ref Vector3 snapped)
         {
             if(!(node is BoardwalkNode path))return;

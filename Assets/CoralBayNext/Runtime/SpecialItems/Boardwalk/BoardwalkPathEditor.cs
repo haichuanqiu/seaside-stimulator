@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Globalization;
 using System.Collections.Generic;
@@ -16,6 +17,7 @@ namespace CoralBayNext.Presentation
         [System.NonSerialized] public InputField x,y,z,width;
         [System.NonSerialized] public Text pointLabel;
         public bool IsEditing{get;private set;}
+        int openedFrame;
         string editingId;int index;bool dragging,moved;Plane plane;Vector3 start,hitStart,preview;PathAnchorReference pendingAnchor;
         bool houseMenuOpen;
         struct PreviousPath { public string id; public int pointIndex; }
@@ -24,8 +26,8 @@ namespace CoralBayNext.Presentation
         public bool EndpointSelected=>IsEditing&&Current!=null&&(index==0||index==Current.points.Count-1);
         BoardwalkNode Current=>owner.Session?.Document.Find(editingId) as BoardwalkNode;
         bool BoundPoint=>Current?.points[index].target!=null;
-        public void BindUI(){close.onClick.AddListener(()=>{End();owner.RefreshSelection();});previous.onClick.AddListener(()=>{index=Mathf.Max(0,index-1);Refresh();});next.onClick.AddListener(()=>{index=Mathf.Min(Current.points.Count-1,index+1);Refresh();});apply.onClick.AddListener(()=>Run(Apply));insert.onClick.AddListener(()=>Run(Insert));remove.onClick.AddListener(()=>Run(Remove));detach.onClick.AddListener(()=>Run(Detach));if(returnToPrevious)returnToPrevious.onClick.AddListener(ReturnToPrevious);panel.SetActive(false);}
-        public void Begin(){if(!(owner.Session?.Document.Find(owner.SelectedId) is BoardwalkNode n))return;previousPaths.Clear();editingId=n.id;index=n.points[0].target==null?0:n.points.Count-1;IsEditing=true;panel.SetActive(true);Refresh();}
+        public void BindUI(){close.onClick.AddListener(owner.GetComponent<BoardwalkBuildingHandler>().PausePointEditing);previous.onClick.AddListener(()=>{index=Mathf.Max(0,index-1);Refresh();});next.onClick.AddListener(()=>{index=Mathf.Min(Current.points.Count-1,index+1);Refresh();});apply.onClick.AddListener(()=>Run(Apply));insert.onClick.AddListener(()=>Run(Insert));remove.onClick.AddListener(()=>Run(Remove));detach.onClick.AddListener(()=>Run(Detach));if(returnToPrevious)returnToPrevious.onClick.AddListener(ReturnToPrevious);panel.SetActive(false);}
+        public void Begin(){if(!(owner.Session?.Document.Find(owner.SelectedId) is BoardwalkNode n))return;previousPaths.Clear();editingId=n.id;index=n.points[0].target==null?0:n.points.Count-1;IsEditing=true;openedFrame=Time.frameCount;panel.SetActive(true);Refresh();}
         public void SelectionChanged(){if(!IsEditing||editingId==owner.SelectedId)return;if(dragging)CancelDrag();editingId=owner.SelectedId;index=Current?.points[0].target==null?0:Current.points.Count-1;Refresh();}
         public void End(){if(dragging)CancelDrag();CloseHouseMenu();previousPaths.Clear();IsEditing=false;editingId=null;if(panel)panel.SetActive(false);if(owner&&owner.hierarchyToggle)owner.hierarchyToggle.interactable=true;}
         void ReturnToPrevious()
@@ -56,7 +58,7 @@ namespace CoralBayNext.Presentation
             if(owner.inventoryPanel.activeSelf){CloseHouseMenu();return;}
             var handler=owner.GetComponent<HouseBuildingHandler>();if(!handler)return;
             owner.hierarchyPanel.SetActive(false);owner.inventoryPanel.SetActive(true);houseMenuOpen=true;
-            owner.ShowInventoryChoices(definition=>definition is HouseDefinition,definition=>CreateHouse((HouseDefinition)definition));
+            owner.ShowInventoryChoices(handler.CanAttachToBoardwalk,definition=>CreateHouse((HouseDefinition)definition));
         }
         void CloseHouseMenu()
         {
@@ -68,9 +70,8 @@ namespace CoralBayNext.Presentation
         {
             try
             {
-                if(!EndpointSelected||BoundPoint)return;var path=Current;var points=owner.Anchors.LocalPoints(path);var root=owner.SelectedObject;
-                var endpoint=root.TransformPoint(points[index]);var adjacent=root.TransformPoint(points[index==0?1:index-1]);
-                var id=owner.GetComponent<HouseBuildingHandler>().CreateAtEndpoint(definition,path,index,endpoint,endpoint-adjacent);
+                if (!EndpointSelected || BoundPoint) return;
+                var id = owner.GetComponent<HouseBuildingHandler>().AttachHouseToBoardwalk(definition, editingId, index);
                 CloseHouseMenu();End();owner.SelectNode(id);owner.status.text="房屋已连接到栈道，请保存布局。";
             }
             catch(Exception error){owner.status.text=error.Message;}
@@ -101,9 +102,9 @@ namespace CoralBayNext.Presentation
         }
         void Update()
         {
-            if(!IsEditing||Current==null)return;var mouse=Mouse.current;if(Keyboard.current?.escapeKey.wasPressedThisFrame==true){if(dragging)CancelDrag();else{End();owner.RefreshSelection();}return;}if(mouse==null)return;
+            if(!IsEditing||Current==null||openedFrame==Time.frameCount)return;var mouse=Mouse.current;if(Keyboard.current?.escapeKey.wasPressedThisFrame==true){if(dragging)CancelDrag();else owner.GetComponent<BoardwalkBuildingHandler>().PausePointEditing();return;}if(mouse==null)return;
             var pointer=mouse.position.ReadValue();var ray=owner.sceneCamera.ScreenPointToRay(pointer);
-            if(dragging){if(mouse.leftButton.isPressed&&plane.Raycast(ray,out float d)){preview=start+ray.GetPoint(d)-hitStart;pendingAnchor=null;if(owner.TryFindAnchor(preview,editingId,out var target,out var snapped)){pendingAnchor=target;preview=snapped;}moved=(preview-start).sqrMagnitude>.0001f||pendingAnchor!=null;}if(mouse.leftButton.wasReleasedThisFrame)FinishDrag();return;}
+            if(dragging){if(mouse.leftButton.isPressed&&plane.Raycast(ray,out float d)){preview=start+ray.GetPoint(d)-hitStart;pendingAnchor=null;if(owner.TryFindAnchor(preview,editingId,out var target,out var snapped)){pendingAnchor=target;preview=snapped;}else preview=owner.AlignOnGround(preview,editingId,false,owner.Anchors.LocalPoints(Current).Where((_,i)=>i!=index).Select(owner.SelectedObject.TransformPoint));moved=(preview-start).sqrMagnitude>.0001f||pendingAnchor!=null;}if(mouse.leftButton.wasReleasedThisFrame)FinishDrag();return;}
             if(!mouse.leftButton.wasPressedThisFrame||(EventSystem.current&&EventSystem.current.IsPointerOverGameObject()))return;
             int closest=-1;float near=24;for(int i=0;i<Current.points.Count;i++){float distance=CurveScreenHandles.Distance(owner.sceneCamera,owner.SelectedObject.TransformPoint(owner.Anchors.LocalPoints(Current)[i]),pointer);if(distance<near){near=distance;closest=i;}}
             var anchors=owner.Anchors.Anchors(Current);int best=-1;float greenDistance=Mathf.Min(near,16);for(int i=0;i<anchors.Count;i++){float distance=CurveScreenHandles.Distance(owner.sceneCamera,anchors[i].position,pointer);if(distance<greenDistance){greenDistance=distance;best=i;}}

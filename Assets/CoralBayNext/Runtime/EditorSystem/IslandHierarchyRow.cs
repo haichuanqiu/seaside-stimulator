@@ -8,9 +8,10 @@ namespace CoralBayNext.Presentation
     [RequireComponent(typeof(Button))]
     public sealed class IslandHierarchyRow : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler
     {
+        public LayoutElement indent;
         IslandBuildingEditor editor;
         public string NodeId {get;private set;}
-        public void Bind(IslandBuildingEditor owner,string nodeId){editor=owner;NodeId=nodeId;}
+        public void Bind(IslandBuildingEditor owner,string nodeId,int depth){editor=owner;NodeId=nodeId;indent.preferredWidth=Mathf.Min(depth*20f,200f);}
         public void OnBeginDrag(PointerEventData eventData)
         {
             if(string.IsNullOrEmpty(NodeId))return;

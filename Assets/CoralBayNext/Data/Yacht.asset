@@ -21,6 +21,7 @@ MonoBehaviour:
   editorUIPrefab: {fileID: 15993122399161053, guid: c81b8d8cdd9c541479cfc68f18a61388, type: 3}
   adjustmentPanelPrefab: {fileID: 0}
   tags:
+  - docks-and-paths
   - water-surface
   marinaPrefab: {fileID: 3751073410647093847, guid: eb73ff124247b88408f8029ba04d8590, type: 3}
   vesselPrefab: {fileID: 4123720810611909813, guid: a8b6333a2213e0d4cbfd756d66d08fa3, type: 3}

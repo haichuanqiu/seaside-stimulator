@@ -21,6 +21,7 @@ MonoBehaviour:
   editorUIPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
   tags:
+  - doors-windows-and-stairs
   - window
   - show-walls-while-placing
   - wall-mounted

@@ -21,6 +21,7 @@ MonoBehaviour:
   editorUIPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
   tags:
+  - outdoor-furniture
   - umbrella
   prefab: {fileID: 441397044033458809, guid: 988e1a3e098294f4cb30c0cc3ba87f3e, type: 3}
   supportsStructuralPlacement: 0

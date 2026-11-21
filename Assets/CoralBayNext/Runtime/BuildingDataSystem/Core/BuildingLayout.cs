@@ -22,12 +22,18 @@ namespace CoralBayNext.Model.Buildings
         public abstract BuildingNode Copy();
     }
     public abstract class SpatialNode:BuildingNode { public NodeTransform transform=new NodeTransform(); }
+    public sealed class Opening
+    {
+        public Vector3 center, size;
+    }
+
     public sealed class ItemNode:SpatialNode
     {
         public string itemId;
+        public Opening[] openings = Array.Empty<Opening>();
         public Vector3 dimensions=Vector3.one;
         public override string Type=>"item";
-        public override BuildingNode Copy()=>new ItemNode{id=id,parentId=parentId,name=name,transform=transform.Copy(),itemId=itemId,dimensions=dimensions};
+        public override BuildingNode Copy()=>new ItemNode{id=id,parentId=parentId,name=name,transform=transform.Copy(),itemId=itemId,dimensions=dimensions,openings=openings.Select(o=>new Opening{center=o.center,size=o.size}).ToArray()};
     }
     public sealed class GroupNode:BuildingNode
     {
@@ -44,7 +50,7 @@ namespace CoralBayNext.Model.Buildings
             writer.WriteStartObject();writer.WritePropertyName("type");writer.WriteValue(node.Type);
             writer.WritePropertyName("id");writer.WriteValue(node.id);writer.WritePropertyName("parentId");writer.WriteValue(node.parentId??"");writer.WritePropertyName("name");writer.WriteValue(node.name);
             if(node is SpatialNode spatial){writer.WritePropertyName("transform");writer.WriteStartObject();writer.WritePropertyName("position");SpecialNodeCodec.WriteVector(writer,spatial.transform.position);writer.WritePropertyName("yaw");writer.WriteValue(spatial.transform.yaw);writer.WritePropertyName("scale");writer.WriteValue(spatial.transform.scale);writer.WriteEndObject();}
-            if(node is ItemNode item){writer.WritePropertyName("itemId");writer.WriteValue(item.itemId);if(item.dimensions!=Vector3.one){writer.WritePropertyName("dimensions");SpecialNodeCodec.WriteVector(writer,item.dimensions);}}
+            if(node is ItemNode item){writer.WritePropertyName("itemId");writer.WriteValue(item.itemId);if(item.dimensions!=Vector3.one){writer.WritePropertyName("dimensions");SpecialNodeCodec.WriteVector(writer,item.dimensions);}if(item.openings.Length>0){writer.WritePropertyName("openings");writer.WriteStartArray();foreach(var opening in item.openings){writer.WriteStartObject();writer.WritePropertyName("center");SpecialNodeCodec.WriteVector(writer,opening.center);writer.WritePropertyName("size");SpecialNodeCodec.WriteVector(writer,opening.size);writer.WriteEndObject();}writer.WriteEndArray();}}
             codec?.Write(writer,node);writer.WriteEndObject();
         }
         public override object ReadJson(JsonReader reader,Type type,object existing,JsonSerializer serializer)
@@ -52,16 +58,18 @@ namespace CoralBayNext.Model.Buildings
             var data=JObject.Load(reader);string kind=(string)data["type"];var codec=SpecialNodeCodecs.Find(kind);
             BuildingNode node=kind=="item"?(BuildingNode)new ItemNode():kind=="group"?new GroupNode():codec?.Create();
             if(node==null)throw new JsonSerializationException("未知节点类型："+kind);
-            var allowed=new HashSet<string>{"type","id","parentId","name"};if(node is SpatialNode)allowed.Add("transform");if(node is ItemNode){allowed.Add("itemId");allowed.Add("dimensions");}if(codec!=null)allowed.UnionWith(codec.Fields);
-            if(data.Properties().Any(p=>!allowed.Contains(p.Name))||allowed.Any(k=>data[k]==null&&!(codec?.OptionalFields.Contains(k)??false)&&!(node is ItemNode&&k=="dimensions")))throw new JsonSerializationException("节点字段缺失或不属于该类型。");
+            var allowed=new HashSet<string>{"type","id","parentId","name"};if(node is SpatialNode)allowed.Add("transform");if(node is ItemNode){allowed.Add("itemId");allowed.Add("dimensions");allowed.Add("openings");}if(codec!=null)allowed.UnionWith(codec.Fields);
+            if(data.Properties().Any(p=>!allowed.Contains(p.Name))||allowed.Any(k=>data[k]==null&&!(codec?.OptionalFields.Contains(k)??false)&&!(node is ItemNode&&(k=="dimensions"||k=="openings"))))throw new JsonSerializationException("节点字段缺失或不属于该类型。");
             node.id=(string)data["id"];node.parentId=(string)data["parentId"];node.name=(string)data["name"];
             if(node is SpatialNode spatial)
             {
                 var t=data["transform"] as JObject;if(t==null||t.Count!=3||t["yaw"]==null||t["scale"]==null)throw new JsonSerializationException("变换字段无效。");
                 spatial.transform=new NodeTransform{position=SpecialNodeCodec.ReadVector(t["position"]),yaw=(float)t["yaw"],scale=(float)t["scale"]};
             }
-            if(node is ItemNode item){item.itemId=(string)data["itemId"];item.dimensions=data["dimensions"]==null?Vector3.one:SpecialNodeCodec.ReadVector(data["dimensions"]);}
-            codec?.Read(data,node);return node;
+            if(node is ItemNode item){item.itemId=(string)data["itemId"];item.dimensions=data["dimensions"]==null?Vector3.one:SpecialNodeCodec.ReadVector(data["dimensions"]);if(data["openings"] is JArray openings)item.openings=openings.Select(o=>new Opening{center=SpecialNodeCodec.ReadVector(o["center"]),size=SpecialNodeCodec.ReadVector(o["size"])}).ToArray();}
+            codec?.Read(data,node);
+            return node is ItemNode legacy && legacy.itemId == BezierStairNode.DefinitionId
+                ? BezierStairNode.FromItem(legacy) : node;
         }
     }
 

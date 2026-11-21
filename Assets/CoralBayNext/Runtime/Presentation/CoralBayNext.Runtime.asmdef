@@ -1,6 +1,6 @@
 {
   "name": "CoralBayNext.Runtime",
   "rootNamespace": "CoralBayNext",
-  "references": ["CoralBayNext.Model", "Unity.InputSystem", "Unity.ugui", "Clipper2"],
+  "references": ["CoralBayNext.Model", "Unity.InputSystem", "Unity.ugui", "Clipper2", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
   "autoReferenced": false
 }

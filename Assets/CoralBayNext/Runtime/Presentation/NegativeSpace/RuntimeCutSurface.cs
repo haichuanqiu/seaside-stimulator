@@ -9,28 +9,31 @@ namespace CoralBayNext.Presentation
     public sealed class RuntimeCutSurface : MonoBehaviour
     {
         public CutAxis axis=CutAxis.Z;
+        HouseRoomConnectivity buildingPipeline;
+        bool buildingPreview;
+        internal void SetBuildingPipeline(HouseRoomConnectivity owner,bool preview)
+        {
+            Capture();buildingPipeline=owner;buildingPreview=preview;
+            GetComponent<MeshFilter>().sharedMesh=original;
+            GetComponent<Renderer>().enabled=preview;
+            originalCollider.enabled=preview&&originalEnabled;
+            if(collision){collision.enabled=false;collision.sharedMesh=null;}
+            if(generated){Destroy(generated);generated=null;}
+        }
         internal readonly Dictionary<RuntimeNegativeSpace,Path64> cuts=new Dictionary<RuntimeNegativeSpace,Path64>();
-        readonly Paths64 roomCuts=new Paths64();
-        internal void SetRoomCuts(Paths64 paths){roomCuts.Clear();if(paths!=null)roomCuts.AddRange(paths);Rebuild();}
         internal bool IntersectsRoomCut(RuntimeNegativeSpace source)
         {
-            if(roomCuts.Count==0||!source||!source.volume)return false;
-            var opening=ProjectSource(source);if(opening==null)return false;
-            var overlap=Clipper.Intersect(new Paths64{opening},roomCuts,FillRule.NonZero);
-            foreach(var path in overlap)if(Math.Abs(Clipper.Area(path))>1)return true;
+            if(buildingPipeline&&source&&source.volume)
+            {
+                var box=source.volume;var matrix=transform.worldToLocalMatrix*box.transform.localToWorldMatrix;
+                var min=Vector3.positiveInfinity;var max=Vector3.negativeInfinity;
+                for(int i=0;i<8;i++){var p=matrix.MultiplyPoint3x4(box.center+Vector3.Scale(box.size*.5f,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1)));min=Vector3.Min(min,p);max=Vector3.Max(max,p);}
+                return !buildingPipeline.SupportsWallArea(this,min,max);
+            }
             return false;
         }
-        // The bounds are expressed in this surface's local coordinates. Unlike
-        // the generated mesh, roomCuts does not include openings made by fixtures.
-        internal bool IntersectsRoomCutBounds(Vector3 min,Vector3 max)
-        {
-            if(roomCuts.Count==0)return false;
-            var low=Project(min,axis);var high=Project(max,axis);
-            var footprint=Path(new List<Vector2>{low,new Vector2(high.x,low.y),high,new Vector2(low.x,high.y)});
-            var overlap=Clipper.Intersect(new Paths64{footprint},roomCuts,FillRule.NonZero);
-            foreach(var path in overlap)if(Math.Abs(Clipper.Area(path))>1)return true;
-            return false;
-        }
+        internal bool IntersectsRoomCutBounds(Vector3 min,Vector3 max) =>
+            buildingPipeline&&!buildingPipeline.SupportsWallArea(this,min,max);
         public bool SupportsOpening(RuntimeNegativeSpace source,bool allowBelowWall=false)
         {
             if(!source||!source.volume)return false;
@@ -92,15 +95,16 @@ namespace CoralBayNext.Presentation
         Paths64 Subject(){var b=original.bounds;var lo=Project(b.min,axis);var hi=Project(b.max,axis);return new Paths64{Path(new List<Vector2>{lo,new Vector2(hi.x,lo.y),hi,new Vector2(lo.x,hi.y)})};}
         internal void Rebuild()
         {
-            Capture();if(cuts.Count==0&&roomCuts.Count==0){Restore();return;}
-            var clips=new Paths64();foreach(var path in cuts.Values)clips.Add(path);clips.AddRange(roomCuts);
+            if(buildingPipeline){SetBuildingPipeline(buildingPipeline,buildingPreview);return;}
+            Capture();if(cuts.Count==0){Restore();return;}
+            var clips=new Paths64();foreach(var path in cuts.Values)clips.Add(path);
             var result=Clipper.Difference(Subject(),Clipper.Union(clips,FillRule.NonZero),FillRule.NonZero);
             var b=original.bounds;var normal=axis==CutAxis.X?Vector3.right:axis==CutAxis.Y?Vector3.up:Vector3.forward;
             var mesh=Extrude(result,b.min[(int)axis],b.max[(int)axis],axis,normal,"Runtime cut: "+name);
             if(!collision)collision=gameObject.AddComponent<MeshCollider>();collision.sharedMesh=null;collision.enabled=mesh.vertexCount>0;if(mesh.vertexCount>0)collision.sharedMesh=mesh;
             originalCollider.enabled=false;GetComponent<MeshFilter>().sharedMesh=mesh;if(generated)Destroy(generated);generated=mesh;
         }
-        internal void Restore(){if(!original)return;GetComponent<MeshFilter>().sharedMesh=original;if(originalCollider)originalCollider.enabled=originalEnabled;if(collision){collision.sharedMesh=null;collision.enabled=false;}if(generated)Destroy(generated);generated=null;}
+        internal void Restore(){if(buildingPipeline){SetBuildingPipeline(buildingPipeline,buildingPreview);return;}if(!original)return;GetComponent<MeshFilter>().sharedMesh=original;if(originalCollider)originalCollider.enabled=originalEnabled;if(collision){collision.sharedMesh=null;collision.enabled=false;}if(generated)Destroy(generated);generated=null;}
         void OnDestroy(){if(proxy)Destroy(proxy.gameObject);if(generated)Destroy(generated);}
         static Vector3 Point3(Vector2 p,float d,CutAxis a)=>a==CutAxis.X?new Vector3(d,p.x,p.y):a==CutAxis.Y?new Vector3(p.x,d,p.y):new Vector3(p.x,p.y,d);
         static Vector2 Project(Vector3 p,CutAxis a)=>a==CutAxis.X?new Vector2(p.y,p.z):a==CutAxis.Y?new Vector2(p.x,p.z):new Vector2(p.x,p.y);
@@ -127,3 +131,4 @@ namespace CoralBayNext.Presentation
 
     }
 }
+

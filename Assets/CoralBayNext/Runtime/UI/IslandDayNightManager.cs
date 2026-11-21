@@ -180,6 +180,8 @@ namespace CoralBayNext.Presentation
                public float intensity;
                public Color color;
                public bool enabled;
+               public LightShadows shadows;
+               public float shadowStrength;
           }
 
           private readonly List<WaterTarget> waterTargets =
@@ -323,6 +325,8 @@ namespace CoralBayNext.Presentation
                     state.intensity = light.intensity;
                     state.color = light.color;
                     state.enabled = light.enabled;
+                    state.shadows = light.shadows;
+                    state.shadowStrength = light.shadowStrength;
                }
 
                return state;
@@ -337,6 +341,8 @@ namespace CoralBayNext.Presentation
                state.light.intensity = state.intensity;
                state.light.color = state.color;
                state.light.enabled = state.enabled;
+               state.light.shadows = state.shadows;
+               state.light.shadowStrength = state.shadowStrength;
           }
 
           // -----------------------------------------
@@ -419,6 +425,8 @@ namespace CoralBayNext.Presentation
                if (sunLight)
                {
                     sunLight.enabled = true;
+                    sunLight.shadows = LightShadows.Soft;
+                    sunLight.shadowStrength = 1f;
                     RenderSettings.sun = sunLight;
                }
                else
@@ -807,9 +815,17 @@ namespace CoralBayNext.Presentation
                equatorAmbient = Color.Lerp(equatorAmbient, twilightAmbientEquator, coolBlend);
                groundAmbient = Color.Lerp(groundAmbient, twilightAmbientGround, coolBlend);
 
-               RenderSettings.ambientSkyColor = skyAmbient * ambientScale;
-               RenderSettings.ambientEquatorColor = equatorAmbient * ambientScale;
-               RenderSettings.ambientGroundColor = groundAmbient * ambientScale;
+               // Cool daytime fill keeps shadows blue without crushing detail.
+               // Fade it in with the sun so dawn and night keep their own lighting.
+               float atelierBlend = SmoothRange(20f, 40f, elevation);
+               Color atelierAmbient = new Color(0.32f, 0.43f, 0.52f);
+               skyAmbient = Color.Lerp(skyAmbient * ambientScale, atelierAmbient, atelierBlend);
+               equatorAmbient = Color.Lerp(equatorAmbient * ambientScale, atelierAmbient, atelierBlend);
+               groundAmbient = Color.Lerp(groundAmbient * ambientScale, atelierAmbient, atelierBlend);
+
+               RenderSettings.ambientSkyColor = skyAmbient;
+               RenderSettings.ambientEquatorColor = equatorAmbient;
+               RenderSettings.ambientGroundColor = groundAmbient;
 
                RenderSettings.fogColor =
                    Color.Lerp(

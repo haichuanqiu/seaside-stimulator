@@ -16,7 +16,7 @@ namespace CoralBayNext.Presentation
         public void Synchronize(IEnumerable<GameObject> objects,Transform root)
         {
             var currentSources=new HashSet<RuntimeNegativeSpace>();var currentSurfaces=new HashSet<RuntimeCutSurface>();
-            foreach(var obj in objects)if(obj){foreach(var source in obj.GetComponentsInChildren<RuntimeNegativeSpace>(true))if(source.enabled&&source.volume)currentSources.Add(source);foreach(var surface in obj.GetComponentsInChildren<RuntimeCutSurface>(true))currentSurfaces.Add(surface);}
+            foreach(var obj in objects)if(obj){foreach(var source in obj.GetComponentsInChildren<RuntimeNegativeSpace>(true))if(source.enabled&&source.volume&&!source.floorOpening)currentSources.Add(source);foreach(var surface in obj.GetComponentsInChildren<RuntimeCutSurface>(true))currentSurfaces.Add(surface);}
             var dirty=new HashSet<RuntimeCutSurface>();
             foreach(var old in sources)if(!currentSources.Contains(old)&&old&&old.target){old.target.cuts.Remove(old);dirty.Add(old.target);old.target=null;old.initialized=false;}
             foreach(var old in surfaces)if(old&&!currentSurfaces.Contains(old)){old.cuts.Clear();old.Restore();if(old.proxy)Object.Destroy(old.proxy.gameObject);}

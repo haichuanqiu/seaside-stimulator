@@ -1,7 +1,7 @@
 {
   "houseDefinitionId": "sea-house",
   "structure": [
-    { "definitionId": "house-block-original", "position": { "x": 0, "y": 0, "z": 0 }, "yaw": 0, "scale": 1 },
+    { "definitionId": "house-block-cone", "position": { "x": 0, "y": 0, "z": 0 }, "yaw": 0, "scale": 1 },
     { "definitionId": "sea-platform", "position": { "x": 0, "y": 0, "z": 0 }, "yaw": 0, "scale": 1 }
   ],
   "parts": [

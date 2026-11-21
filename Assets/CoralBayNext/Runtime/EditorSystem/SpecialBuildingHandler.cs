@@ -62,13 +62,13 @@ namespace CoralBayNext.Presentation
         public virtual bool AcceptsChild(BuildingNode parent, BuildingNode child)=>CanAddChildren(parent);
         public virtual bool PreparePlacement(string definitionId,BuildingNode selected,ref string parentId)=>true;
         public virtual bool TryResolvePlacement(BuildingDefinition definition,string parentId,RaycastHit hit,ref Vector3 position,ref float yaw,out string reason){reason=null;return true;}
+        public virtual void ConfigurePlacedItem(BuildingDocument document,ItemNode item,BuildingItemDefinition definition) { }
         public virtual bool TryGetDragPlane(BuildingNode node,Transform target,out Plane plane){plane=default;return false;}
         public virtual bool ConstrainManipulation(BuildingNode node,Transform target)=>true;
         public virtual void Bind() { }
         public virtual void CloseEditor() { }
         public virtual void RefreshSelection(BuildingNode node) { }
         public virtual void ValidateConfiguration() { }
-        public virtual void PrepareSave(BuildingDocument document) { }
         public virtual void FindAnchor(BuildingNode node,Transform root,Vector3 position,ref float best,ref PathAnchorReference reference,ref Vector3 snapped) { }
         public virtual bool ApplyPose(BuildingDocument document,BuildingNode node,WorldPose pose)=>false;
     }

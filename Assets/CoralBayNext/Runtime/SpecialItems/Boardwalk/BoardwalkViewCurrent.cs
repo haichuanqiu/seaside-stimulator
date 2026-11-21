@@ -8,6 +8,7 @@ namespace CoralBayNext.Presentation
     [RequireComponent(typeof(MeshFilter),typeof(MeshRenderer),typeof(MeshCollider))]
     public sealed class BoardwalkViewCurrent:MonoBehaviour
     {
+        public const float DeckHeight = .27f;
         public Material[] plankShades;
         public Material ropeMaterial;
         [Min(.1f)] public float postSpacing=1.6f;
@@ -32,7 +33,7 @@ namespace CoralBayNext.Presentation
             void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int slot){int n=vertices.Count;vertices.AddRange(new[]{a,b,c,d});uv.AddRange(new[]{Vector2.zero,Vector2.up,Vector2.one,Vector2.right});tris[slot].AddRange(new[]{n,n+1,n+2,n,n+2,n+3});}
             void Box(Vector3 center,Vector3 half,int slot){var a=center-half;var b=center+half;Quad(new Vector3(a.x,b.y,a.z),new Vector3(a.x,b.y,b.z),new Vector3(b.x,b.y,b.z),new Vector3(b.x,b.y,a.z),slot);Quad(new Vector3(a.x,a.y,a.z),new Vector3(a.x,b.y,a.z),new Vector3(b.x,b.y,a.z),new Vector3(b.x,a.y,a.z),slot);Quad(new Vector3(b.x,a.y,b.z),new Vector3(b.x,b.y,b.z),new Vector3(a.x,b.y,b.z),new Vector3(a.x,a.y,b.z),slot);Quad(new Vector3(a.x,a.y,b.z),new Vector3(a.x,b.y,b.z),new Vector3(a.x,b.y,a.z),new Vector3(a.x,a.y,a.z),slot);Quad(new Vector3(b.x,a.y,a.z),new Vector3(b.x,b.y,a.z),new Vector3(b.x,b.y,b.z),new Vector3(b.x,a.y,b.z),slot);}
             var left=new List<Vector3>();var right=new List<Vector3>();
-            for(int i=0;i<samples.Count;i++){var tangent=samples[Mathf.Min(i+1,samples.Count-1)]-samples[Mathf.Max(0,i-1)];tangent.y=0;if(tangent.sqrMagnitude<.0001f)tangent=Vector3.forward;var side=Vector3.Cross(Vector3.up,tangent.normalized)*node.width*.5f;left.Add(samples[i]-side+Vector3.up*.27f);right.Add(samples[i]+side+Vector3.up*.27f);}
+            for(int i=0;i<samples.Count;i++){var tangent=samples[Mathf.Min(i+1,samples.Count-1)]-samples[Mathf.Max(0,i-1)];tangent.y=0;if(tangent.sqrMagnitude<.0001f)tangent=Vector3.forward;var side=Vector3.Cross(Vector3.up,tangent.normalized)*node.width*.5f;left.Add(samples[i]-side+Vector3.up*DeckHeight);right.Add(samples[i]+side+Vector3.up*DeckHeight);}
             for(int i=0;i<samples.Count-1;i++){var l=left[i];var r=right[i];var nl=left[i+1];var nr=right[i+1];Quad(l+Vector3.down*.012f,nl+Vector3.down*.012f,nr+Vector3.down*.012f,r+Vector3.down*.012f,0);float inset=.012f;var a=Vector3.Lerp(l,nl,i==0?0:inset);var b=Vector3.Lerp(nl,l,inset);var c=Vector3.Lerp(nr,r,inset);var d=Vector3.Lerp(r,nr,i==0?0:inset);int shade=random.Next(woodCount);Quad(a,b,c,d,shade);Quad(a+Vector3.down*.04f,a,d,d+Vector3.down*.04f,shade);Quad(b,b+Vector3.down*.04f,c+Vector3.down*.04f,c,shade);Quad(l+Vector3.down*.24f,nl+Vector3.down*.24f,nl,l,0);Quad(r,nr,nr+Vector3.down*.24f,r+Vector3.down*.24f,0);}
             if(firstTarget!=null&&firstTarget.anchor=="edge"&&samples.Count>1&&document?.Find(firstTarget.targetId) is BoardwalkNode parent)
             {

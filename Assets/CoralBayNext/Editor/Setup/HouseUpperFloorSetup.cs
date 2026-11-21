@@ -10,16 +10,6 @@ namespace CoralBayNext.Editor
         [MenuItem("Coral Bay Next/Setup/House Upper Floor")]
         public static void Install()
         {
-            const string blockPath="Assets/CoralBayNext/Prefabs/HouseBlocks/PlainHouseBlock.prefab";
-            var block=PrefabUtility.LoadPrefabContents(blockPath);
-            try
-            {
-                var view=block.GetComponent<HouseBlockView>();var ceiling=block.transform.Find("Room Ceiling");
-                if(!view||!view.flatRoof||!ceiling)throw new InvalidOperationException("Plain house ceiling is missing.");
-                var position=ceiling.localPosition;position.y=view.wallBase+view.wallHeight-Mathf.Abs(ceiling.localScale.y)*.5f;ceiling.localPosition=position;
-                PrefabUtility.SaveAsPrefabAsset(block,blockPath);
-            }
-            finally{PrefabUtility.UnloadPrefabContents(block);}
             const string editPath="Assets/CoralBayNext/Prefabs/UI/HouseBuilding/HouseEditPanel.prefab";
             var panel=PrefabUtility.LoadPrefabContents(editPath);
             try
@@ -49,7 +39,7 @@ namespace CoralBayNext.Editor
             foreach(var guid in AssetDatabase.FindAssets("t:HouseDefinition",new[]{"Assets/CoralBayNext"}))
             {
                 var definition=AssetDatabase.LoadAssetAtPath<HouseDefinition>(AssetDatabase.GUIDToAssetPath(guid));
-                if(definition&&!definition.defaultUpperFloor){definition.defaultUpperFloor=plain;EditorUtility.SetDirty(definition);}
+                if(definition&&!definition.defaultBlock){definition.defaultBlock=plain;EditorUtility.SetDirty(definition);}
             }
             AssetDatabase.SaveAssets();
         }

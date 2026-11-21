@@ -8,12 +8,20 @@ namespace CoralBayNext.Editor
     public static class IslandBuildingSetup
     {
         static Font font;
+        static GameObject AttachBuildPanel(Transform parent,string prefabName)
+        {
+            var prefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CoralBayNext/Prefabs/UI/"+prefabName+".prefab");
+            if(!prefab)throw new System.InvalidOperationException("Missing build UI prefab: "+prefabName);
+            return (GameObject)PrefabUtility.InstantiatePrefab(prefab,parent);
+        }
+
         public static void Install()
         {
             var flow=Object.FindFirstObjectByType<ArrivalFlow>();if(!flow)throw new System.InvalidOperationException("Open Arrival scene first.");
             var world=flow.islandController.world;var editor=world.buildingEditor;if(!editor)editor=world.gameObject.AddComponent<IslandBuildingEditor>();world.buildingEditor=editor;
             if(!editor.GetComponent<WaterSlidePathEditor>())editor.gameObject.AddComponent<WaterSlidePathEditor>();
             if(!editor.GetComponent<SlideBuildingHandler>())editor.gameObject.AddComponent<SlideBuildingHandler>();
+            if(!editor.GetComponent<BezierStairHandler>())editor.gameObject.AddComponent<BezierStairHandler>();
             if(!editor.GetComponent<BoardwalkBuildingHandler>())editor.gameObject.AddComponent<BoardwalkBuildingHandler>();
             if(!editor.GetComponent<HouseBuildingHandler>())editor.gameObject.AddComponent<HouseBuildingHandler>();
             const string catalogPath="Assets/CoralBayNext/Data/BuildingItemCatalog.asset";
@@ -39,25 +47,26 @@ namespace CoralBayNext.Editor
             var top=Box("Build header",panel,1040,20,540,54,new Color(.025f,.28f,.32f,.96f));
             editor.undo=Button(top,"撤销",12,7,70,40);editor.redo=Button(top,"重做",90,7,70,40);editor.save=Button(top,"保存",168,7,70,40);editor.reload=Button(top,"重载",246,7,70,40);editor.close=Button(top,"完成编辑",326,7,196,40);
             Label(panel,"建造中",94,28,240,36,18);
-            var side=Box("Build categories",panel,28,190,82,330,new Color(.025f,.28f,.32f,.96f));
-            editor.categoriesPanel=side.gameObject;
-            editor.inventoryToggle=Button(side,"＋",8,8,66,54);
-            Button(side,"房屋",8,70,66,54).interactable=false;editor.furnitureCategory=Button(side,"家具",8,132,66,54);
-            Button(side,"户外",8,194,66,54).interactable=false;Button(side,"装饰",8,256,66,54).interactable=false;
-            var inventory=Box("Item catalog",panel,122,190,260,220,new Color(.025f,.28f,.32f,.96f));editor.inventoryPanel=inventory.gameObject;
-            Label(inventory,"可放置物品",16,12,220,30,18);editor.inventoryOptionTemplate=Button(inventory,"双人床",16,52,228,55);inventory.gameObject.SetActive(false);
+            editor.categoriesPanel=AttachBuildPanel(panel,"BuildCategorySidebar");
+            var alignment=AttachBuildPanel(panel,"BuildObjectAlignment").GetComponent<Toggle>();
+            var editorSettings=new SerializedObject(editor);
+            editorSettings.FindProperty("autoAlignment").objectReferenceValue=alignment;
+            editorSettings.ApplyModifiedPropertiesWithoutUndo();
+            editor.inventoryPanel=AttachBuildPanel(panel,"BuildInventory");
+            editor.inventoryOptionTemplate=editor.inventoryPanel.GetComponentInChildren<Button>(true);
+            editor.inventoryScroll=editor.inventoryPanel.GetComponentInChildren<ScrollRect>(true);
             var actions=Box("Selection actions",panel,28,300,82,126,new Color(.025f,.28f,.32f,.96f));editor.selectionActions=actions.gameObject;
             editor.replaceToggle=Button(actions,"替换",8,6,66,52);editor.hierarchyToggle=Button(actions,"层级",8,66,66,52);actions.gameObject.SetActive(false);
-            var replace=Box("Replacement catalog",panel,122,300,260,170,new Color(.025f,.28f,.32f,.96f));editor.replacePanel=replace.gameObject;
-            Label(replace,"同类替换 · 双人床",12,8,238,32,17);editor.replacementOptionTemplate=Button(replace,"原色",12,52,110,64);editor.replacementOptionTemplate.gameObject.SetActive(false);replace.gameObject.SetActive(false);
+            editor.replacePanel=AttachBuildPanel(panel,"BuildReplacement");
+            editor.replacementOptionTemplate=editor.replacePanel.GetComponentInChildren<Button>(true);
             var hierarchy=Box("Hierarchy panel",panel,122,190,330,520,new Color(.025f,.28f,.32f,.96f));editor.hierarchyPanel=hierarchy.gameObject;
             Label(hierarchy,"场景层级",14,8,290,35,19);
             var list=Box("Hierarchy rows",hierarchy,10,52,310,450,new Color(0,0,0,0));list.GetComponent<Image>().raycastTarget=false;
             var layout=list.gameObject.AddComponent<VerticalLayoutGroup>();layout.childControlWidth=true;layout.childControlHeight=true;layout.childForceExpandWidth=true;layout.childForceExpandHeight=false;layout.spacing=4;
             var fitter=list.gameObject.AddComponent<ContentSizeFitter>();fitter.verticalFit=ContentSizeFitter.FitMode.PreferredSize;
-            editor.hierarchyContent=list;editor.rowTemplate=Button(list,"层级项目",0,0,310,38);var rowSize=editor.rowTemplate.gameObject.AddComponent<LayoutElement>();rowSize.preferredHeight=38;editor.rowTemplate.gameObject.SetActive(false);hierarchy.gameObject.SetActive(false);
+            editor.hierarchyContent=list;editor.rowTemplate=AttachBuildPanel(list,"BuildHierarchyRow").GetComponent<Button>();editor.rowTemplate.gameObject.SetActive(false);hierarchy.gameObject.SetActive(false);
             var bottom=Box("Build tools",panel,570,806,410,60,new Color(.025f,.28f,.32f,.96f));Button(bottom,"选择",8,7,120,46);editor.group=Button(bottom,"创建层级",140,7,120,46);editor.ungroup=Button(bottom,"解散层级",272,7,130,46);
-            editor.status=Label(panel,"选择左侧分类，放置双人床。",420,750,700,42,16);
+            editor.status=Label(panel,"",420,750,700,42,16);
             var ordinaryPrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CoralBayNext/Prefabs/UI/OrdinarySelectionUI.prefab");
             var ordinary=(GameObject)PrefabUtility.InstantiatePrefab(ordinaryPrefab,panel);
             editor.ordinaryProperties=ordinary.GetComponent<BuildingPropertiesUI>();editor.ordinaryProperties.Present(editor);

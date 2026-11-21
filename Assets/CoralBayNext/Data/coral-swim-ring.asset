@@ -21,6 +21,7 @@ MonoBehaviour:
   editorUIPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
   tags:
+  - water-toys-and-accessories
   - water-surface
   prefab: {fileID: 1736765208650782290, guid: fd3480c939692bc44be46232395ae7c3, type: 3}
   supportsStructuralPlacement: 0

@@ -24,7 +24,7 @@ namespace CoralBayNext.Model.Buildings
     public sealed class BoardwalkNode:SpatialNode
     {
         public string definitionId;
-        public float width=1.5f; public bool anchorsFromEnd; public float anchorPhase=.5f;
+        public float width=3f; public bool anchorsFromEnd; public float anchorPhase=.5f;
         public List<BoardwalkPointData> points=new List<BoardwalkPointData>{BoardwalkPointData.Free(Vector3.zero),BoardwalkPointData.Free(new Vector3(0,0,6))};
         public override string Type=>"boardwalk";
         public override BuildingNode Copy()=>new BoardwalkNode{id=id,parentId=parentId,name=name,definitionId=definitionId,transform=transform.Copy(),width=width,anchorsFromEnd=anchorsFromEnd,anchorPhase=anchorPhase,points=points.Select(p=>p.Copy()).ToList()};

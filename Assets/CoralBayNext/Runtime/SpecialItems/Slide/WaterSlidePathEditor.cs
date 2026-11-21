@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Globalization;
 using CoralBayNext.Model.Buildings;
@@ -85,7 +86,7 @@ namespace CoralBayNext.Presentation
             {
                 if(mouse.leftButton.isPressed&&plane.Raycast(ray,out float distance))
                 {
-                    preview=start+ray.GetPoint(distance)-hitStart;moved=(preview-start).sqrMagnitude>.0001f;
+                    preview=owner.AlignOnGround(start+ray.GetPoint(distance)-hitStart,editingId,false,Current.points.Where((_,i)=>i!=index).Select(owner.SelectedObject.TransformPoint));moved=(preview-start).sqrMagnitude>.0001f;
                     var data=(SlideNode)Current.Copy();data.points[index]=owner.SelectedObject.InverseTransformPoint(preview);var position=data.points[index];slideX.SetTextWithoutNotify(position.x.ToString("0.##",CultureInfo.InvariantCulture));slideY.SetTextWithoutNotify(position.y.ToString("0.##",CultureInfo.InvariantCulture));slideZ.SetTextWithoutNotify(position.z.ToString("0.##",CultureInfo.InvariantCulture));
                     owner.SelectedObject.GetComponentInChildren<WaterSlideView>().Sync(data,owner.GetComponent<SlideBuildingHandler>().slideDefinition);
                 }

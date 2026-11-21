@@ -281,7 +281,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u9AD8\u5EA6\uFF08\u7C73\uFF09"
+  m_Text: "\u6DF1\u5EA6\u500D\u7387"
 --- !u!1 &2183501189002346720
 GameObject:
   m_ObjectHideFlags: 0
@@ -1117,8 +1117,8 @@ MonoBehaviour:
   - {fileID: 2296823286408866364}
   - {fileID: 3330154310380333228}
   apply: {fileID: 1456588386463981669}
-  editControlPoints: {fileID: 0}
-  editControlPointsLabel: {fileID: 0}
+  deleteBlock: {fileID: 0}
+  roofMaterialOption: {fileID: 0}
 --- !u!1 &4269321140796400937
 GameObject:
   m_ObjectHideFlags: 0
@@ -1550,7 +1550,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u5BBD\u5EA6\uFF08\u7C73\uFF09"
+  m_Text: "\u7EDF\u4E00\u7F29\u653E"
 --- !u!1 &4910045142446234339
 GameObject:
   m_ObjectHideFlags: 0
@@ -2154,7 +2154,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u6DF1\u5EA6\uFF08\u7C73\uFF09"
+  m_Text: "\u5BBD\u5EA6\u500D\u7387"
 --- !u!1 &6643621675172442784
 GameObject:
   m_ObjectHideFlags: 0

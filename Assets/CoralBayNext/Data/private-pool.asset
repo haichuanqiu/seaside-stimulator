@@ -21,6 +21,7 @@ MonoBehaviour:
   editorUIPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
   tags:
+  - pools-and-facilities
   - pool
   prefab: {fileID: 3781915772678422725, guid: 1098f1e3ef3680949b0eec4ef0d6bf76, type: 3}
   supportsStructuralPlacement: 0

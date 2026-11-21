@@ -21,8 +21,12 @@ MonoBehaviour:
   editorUIPrefab: {fileID: 5667538311364146962, guid: 8f859365b68cc9e4e8176674643456f2, type: 3}
   adjustmentPanelPrefab: {fileID: 0}
   tags:
+  - stackable
   - house
   - structure
-  basePrefab: {fileID: 5794417883295311419, guid: 7c02400c99acb384daf43f0aefb79c8b, type: 3}
+  width: 9
+  depth: 7.8
+  wallHeight: 4.95
   editableEaves: 0
   defaultEave: 0
+  roofMaterials: []

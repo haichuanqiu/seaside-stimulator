@@ -7,21 +7,47 @@ namespace CoralBayNext.Presentation
     public struct HandleTransformResult { public Vector3 position, scaleFactor; }
     public sealed class SelectionTransformHandles:MonoBehaviour
     {
+        const int RotationHandle = 9;
+        const float DegreesPerPixel = .65f;
+        bool allowRotation;
+        Vector2 rotateScreen, rotationStartPointer;
+        Quaternion startRotation;
+        public bool IsRotating => active == RotationHandle;
         Camera view;Transform target;Vector2[] screen=new Vector2[9];Bounds bounds;Quaternion axes;float wallTop;bool wallVolume;bool visible;HandleScaleMode scaleMode;bool wallsOnly;Func<Renderer,bool> boundsFilter;Func<Transform,bool> transformConstraint;
         public HandleTransformResult Result {get;private set;}int active=-1;Texture2D circle;
         Plane plane;Vector3 startHit,startPosition,startScale,fixedCorner;Bounds startBounds;Quaternion startAxes;Vector2 heightStartPointer,heightScreenAxis;float heightStartPixels;
         static Vector2 Gui(Vector2 p)=>new Vector2(p.x,Screen.height-p.y);
-        public void Refresh(Camera camera,Transform selection,HandleScaleMode mode=HandleScaleMode.Uniform,bool useWallBounds=false,Func<Renderer,bool> rendererFilter=null,Func<Transform,bool> constraint=null)
+        public void Refresh(Camera camera,Transform selection,HandleScaleMode mode=HandleScaleMode.Uniform,bool useWallBounds=false,Func<Renderer,bool> rendererFilter=null,Func<Transform,bool> constraint=null,bool enableRotation=false)
         {
+            allowRotation=enableRotation;
             scaleMode=mode;wallsOnly=useWallBounds;boundsFilter=rendererFilter;transformConstraint=constraint;view=camera;target=selection;visible=view&&target&&target.gameObject.activeInHierarchy&&BoundsFor(target,out bounds,out axes);
             if(!visible)return;
             for(int i=0;i<(scaleMode==HandleScaleMode.Volume?9:5);i++){var p=view.WorldToScreenPoint(Point(i));if(p.z<=0){visible=false;return;}screen[i]=p;}
+            if (allowRotation)
+            {
+                int edge = 1;
+                for (int i = 2; i <= 4; i++)
+                    if (screen[i].x > screen[edge].x) edge = i;
+                rotateScreen = screen[edge] + Vector2.right * 32f;
+            }
         }
         bool BoundsFor(Transform root,out Bounds result,out Quaternion rotation)
         {
             rotation=Quaternion.Euler(0,root.eulerAngles.y,0);var inverse=Quaternion.Inverse(rotation);result=new Bounds();bool found=false;
             wallVolume=wallsOnly;
-            foreach(var renderer in root.GetComponentsInChildren<Renderer>(true))
+            var block=wallsOnly?root.GetComponentInChildren<HouseBlockView>(true):null;
+            if(block)
+            {
+                var blockCenter=new Vector3(0,block.wallBase+block.wallHeight*.5f,0);
+                var half=new Vector3(block.width*.5f,block.wallHeight*.5f,block.depth*.5f);
+                for(int i=0;i<8;i++)
+                {
+                    var corner=blockCenter+Vector3.Scale(half,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1));
+                    var point=inverse*block.transform.TransformPoint(corner);
+                    if(!found){result=new Bounds(point,Vector3.zero);found=true;}else result.Encapsulate(point);
+                }
+            }
+            foreach(var renderer in found?Array.Empty<Renderer>():root.GetComponentsInChildren<Renderer>(true))
             {
                 if(boundsFilter!=null&&!boundsFilter(renderer))continue;
                 if(!renderer.enabled||!renderer.gameObject.activeInHierarchy)continue;var filter=renderer.GetComponent<MeshFilter>();bool mesh=filter&&filter.sharedMesh;var box=mesh?filter.sharedMesh.bounds:renderer.bounds;
@@ -38,12 +64,29 @@ namespace CoralBayNext.Presentation
         {
             if(!visible||!view||!target)return false;int chosen=-1;float closest=24;
             for(int i=0;i<(scaleMode==HandleScaleMode.Volume?9:5);i++){var d=Vector2.Distance(pointer,screen[i]);if(d<closest){closest=d;chosen=i;}}
+            if (allowRotation && Vector2.Distance(pointer, rotateScreen) <= 16f)
+            {
+                active = RotationHandle;
+                rotationStartPointer = pointer;
+                startPosition = target.position;
+                startScale = target.localScale;
+                startRotation = target.rotation;
+                Result = new HandleTransformResult { position = startPosition, scaleFactor = Vector3.one };
+                return true;
+            }
             if(chosen<0)return false;var normal=scaleMode==HandleScaleMode.Wall?axes*Vector3.forward:chosen>=5?Vector3.ProjectOnPlane(view.transform.forward,Vector3.up).normalized:Vector3.up;if(normal.sqrMagnitude<.001f)normal=Vector3.forward;plane=new Plane(normal,Point(chosen>=5?chosen:0));var ray=view.ScreenPointToRay(pointer);if(!plane.Raycast(ray,out float distance))return false;
-            active=chosen;Result=new HandleTransformResult{position=target.position,scaleFactor=Vector3.one};startHit=ray.GetPoint(distance);startPosition=target.position;startScale=target.localScale;startBounds=bounds;startAxes=axes;if(chosen>=5){var top=view.WorldToScreenPoint(Point(chosen));var basePoint=Point(chosen);basePoint.y=bounds.center.y;var bottom=view.WorldToScreenPoint(basePoint);var projected=new Vector2(top.x-bottom.x,top.y-bottom.y);heightStartPixels=projected.magnitude;if(heightStartPixels<4){active=-1;return false;}heightScreenAxis=projected/heightStartPixels;heightStartPointer=pointer;}if(active>0&&active<5)fixedCorner=Point(((active-1)^3)+1);return true;
+            startRotation=target.rotation; active=chosen;Result=new HandleTransformResult{position=target.position,scaleFactor=Vector3.one};startHit=ray.GetPoint(distance);startPosition=target.position;startScale=target.localScale;startBounds=bounds;startAxes=axes;if(chosen>=5){var top=view.WorldToScreenPoint(Point(chosen));var basePoint=Point(chosen);basePoint.y=bounds.center.y;var bottom=view.WorldToScreenPoint(basePoint);var projected=new Vector2(top.x-bottom.x,top.y-bottom.y);heightStartPixels=projected.magnitude;if(heightStartPixels<4){active=-1;return false;}heightScreenAxis=projected/heightStartPixels;heightStartPointer=pointer;}if(active>0&&active<5)fixedCorner=Point(((active-1)^3)+1);return true;
         }
-        public bool Drag(Vector2 pointer)
+        public bool Drag(Vector2 pointer, bool snapRotation=false, Func<Vector3,Vector3> snapMove=null)
         {
-            if(active<0||!target||!view)return false;var oldPosition=target.position;var oldScale=target.localScale;var oldRotation=target.rotation;var delta=Vector3.zero;if(active<5){var ray=view.ScreenPointToRay(pointer);if(!plane.Raycast(ray,out float distance))return false;delta=ray.GetPoint(distance)-startHit;}
+            if(active<0||!target||!view)return false;
+            if (IsRotating)
+            {
+                float deltaYaw = (pointer.x - rotationStartPointer.x) * DegreesPerPixel;
+                if (snapRotation) deltaYaw = Mathf.Round(deltaYaw / 15f) * 15f;
+                target.rotation = Quaternion.AngleAxis(deltaYaw, Vector3.up) * startRotation;
+                return Quaternion.Angle(startRotation, target.rotation) > .01f;
+            }var oldPosition=target.position;var oldScale=target.localScale;var oldRotation=target.rotation;var delta=Vector3.zero;if(active<5){var ray=view.ScreenPointToRay(pointer);if(!plane.Raycast(ray,out float distance))return false;delta=ray.GetPoint(distance)-startHit;}
             if(scaleMode==HandleScaleMode.Wall&&active>0&&active<5&&transformConstraint!=null)
             {
                 var local=Quaternion.Inverse(startAxes)*delta;int corner=active-1;
@@ -73,7 +116,7 @@ namespace CoralBayNext.Presentation
                 Result=new HandleTransformResult{position=target.position,scaleFactor=new Vector3(target.localScale.x/startScale.x,target.localScale.y/startScale.y,target.localScale.z/startScale.z)};
                 return (target.position-startPosition).sqrMagnitude>.000001f||(target.localScale-startScale).sqrMagnitude>.000001f;
             }
-            if(active==0)target.position=startPosition+delta;
+            if(active==0){var position=startPosition+delta;target.position=snapMove!=null?snapMove(position):position;}
             else if(active>=5){float factor=Mathf.Clamp(1+Vector2.Dot(pointer-heightStartPointer,heightScreenAxis)/heightStartPixels,.2f,4f);target.localScale=Vector3.Scale(startScale,new Vector3(1,factor,1));}
             else{var local=Quaternion.Inverse(startAxes)*delta;int corner=active-1;float sx=(corner&1)==0?-1:1,sy=(corner&2)==0?-1:1;float rx=Mathf.Clamp(1+sx*local.x/startBounds.size.x,.2f,4f);var offset=Quaternion.Inverse(startAxes)*(startPosition-fixedCorner);if(scaleMode==HandleScaleMode.Wall){float ry=Mathf.Clamp(1+sy*local.y/startBounds.size.y,.2f,4f);var factor=new Vector3(rx,ry,1);target.position=fixedCorner+startAxes*Vector3.Scale(offset,factor);target.localScale=Vector3.Scale(startScale,factor);}else{float rz=Mathf.Clamp(1+sy*local.z/startBounds.size.z,.2f,4f);if(scaleMode!=HandleScaleMode.Uniform){target.position=fixedCorner+startAxes*Vector3.Scale(offset,new Vector3(rx,1,rz));target.localScale=Vector3.Scale(startScale,new Vector3(rx,1,rz));}else{float factor=(rx+rz)*.5f;target.position=fixedCorner+startAxes*(offset*factor);target.localScale=startScale*factor;}}}
             if(transformConstraint!=null&&!transformConstraint(target)){target.SetPositionAndRotation(oldPosition,oldRotation);target.localScale=oldScale;}
@@ -81,11 +124,11 @@ namespace CoralBayNext.Presentation
             return (target.position-startPosition).sqrMagnitude>.000001f||(target.localScale-startScale).sqrMagnitude>.000001f;
         }
         public void End(){active=-1;}
-        public void Cancel(){if(active>=0&&target){target.position=startPosition;target.localScale=startScale;}active=-1;}
+        public void Cancel(){if(active>=0&&target){target.SetPositionAndRotation(startPosition,startRotation);target.localScale=startScale;}active=-1;}
         void OnGUI()
         {
             if(Event.current.type!=EventType.Repaint||!target||!view)return;
-            Refresh(view,target,scaleMode,wallsOnly,boundsFilter,transformConstraint);
+            Refresh(view,target,scaleMode,wallsOnly,boundsFilter,transformConstraint,allowRotation);
             if(!visible)return;
             if(!circle){const int n=32;circle=new Texture2D(n,n,TextureFormat.RGBA32,false){name="Selection handle",hideFlags=HideFlags.HideAndDontSave};var px=new Color[n*n];for(int y=0;y<n;y++)for(int x=0;x<n;x++){float d=Vector2.Distance(new Vector2(x+.5f,y+.5f),Vector2.one*n*.5f);px[y*n+x]=new Color(1,1,1,Mathf.Clamp01(n*.5f-d));}circle.SetPixels(px);circle.Apply();}
             var prev=GUI.color;var matrix=GUI.matrix;GUI.color=new Color(.3f,1,.8f);int[] order={1,2,4,3};
@@ -99,7 +142,19 @@ namespace CoralBayNext.Presentation
                     foreach(var segment in new[]{new[]{low,top},new[]{top,next}}){var d=segment[1]-segment[0];GUI.matrix=matrix*Matrix4x4.TRS(new Vector3(segment[0].x,segment[0].y,0),Quaternion.Euler(0,0,Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg),Vector3.one);GUI.DrawTexture(new Rect(0,-1,d.magnitude,2),Texture2D.whiteTexture);}
                 }
             }
-            GUI.matrix=matrix;for(int i=0;i<(scaleMode==HandleScaleMode.Volume?9:5);i++){var p=Gui(screen[i]);float r=i==0?11:9;GUI.color=new Color(.04f,.09f,.1f,.95f);GUI.DrawTexture(new Rect(p.x-r-2,p.y-r-2,(r+2)*2,(r+2)*2),circle);GUI.color=i==active?Color.white:i==0?new Color(1,.75f,.2f):new Color(.3f,1,.8f);GUI.DrawTexture(new Rect(p.x-r,p.y-r,r*2,r*2),circle);}GUI.color=prev;
+            GUI.matrix=matrix;for(int i=0;i<(scaleMode==HandleScaleMode.Volume?9:5);i++){var p=Gui(screen[i]);float r=i==0?11:9;GUI.color=new Color(.04f,.09f,.1f,.95f);GUI.DrawTexture(new Rect(p.x-r-2,p.y-r-2,(r+2)*2,(r+2)*2),circle);GUI.color=i==active?Color.white:i==0?new Color(1,.75f,.2f):new Color(.3f,1,.8f);GUI.DrawTexture(new Rect(p.x-r,p.y-r,r*2,r*2),circle);}
+            if (allowRotation)
+            {
+                var p = Gui(IsRotating ? rotationStartPointer : rotateScreen);
+                GUI.color = new Color(.04f,.09f,.1f,.98f);
+                GUI.DrawTexture(new Rect(p.x-16,p.y-16,32,32),circle);
+                GUI.color = IsRotating ? Color.white : new Color(.53f,.79f,1f);
+                var style = GUI.skin.GetStyle("label");
+                GUI.Label(new Rect(p.x-8,p.y-11,24,24),"↻",style);
+                if (IsRotating)
+                    GUI.Label(new Rect(p.x+19,p.y-11,70,24),$"{target.eulerAngles.y:0}°",style);
+            }
+            GUI.color=prev;
         }
         void OnDestroy(){if(circle)Destroy(circle);}
     }

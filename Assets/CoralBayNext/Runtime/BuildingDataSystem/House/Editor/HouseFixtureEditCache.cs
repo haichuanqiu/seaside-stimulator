@@ -1,0 +1,149 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using CoralBayNext.Model.Buildings;
+using UnityEngine;
+
+namespace CoralBayNext.Presentation
+{
+    // Editor-owned snapshots are never part of the building document or save data.
+    public sealed class HouseFixtureEditCache
+    {
+        sealed class Entry
+        {
+            public ItemNode item;public BuildingNode[] children;public Vector3 center,itemOffset,oldSize;public float relativeYaw;public bool wallX;
+            public string blockId; public int floor; public bool displaced;
+        }
+        readonly Dictionary<string,Entry> entries=new Dictionary<string,Entry>();
+        public void Clear()=>entries.Clear();
+        public void Capture(IslandBuildingEditor owner,HouseBlockNode block,IEnumerable<string> ids)
+        {
+            if(block==null||!owner.TryGetNodeObject(block.id,out var blockRoot))return;
+            var definition=owner.FindDefinition(block.definitionId) as HouseBlockDefinition;if(!definition)return;
+            var view=definition;var inverse=Quaternion.Inverse(Quaternion.Euler(0,block.transform.yaw,0));
+            var oldSize=Vector3.Scale(new Vector3(view.width,view.wallHeight,view.depth),block.dimensions)*block.transform.scale;
+            foreach(var id in ids.Distinct())
+            {
+                if(entries.ContainsKey(id)||!(owner.Session.Document.Find(id) is ItemNode item)||!owner.TryGetNodeObject(id,out var root))continue;
+                var definitionItem=owner.catalog.Find(item.itemId);
+                if(!owner.Session.Document.IsInside(id,block.parentId)||!definitionItem||!(definitionItem.HasTag("wall-mounted")||definitionItem.HasTag("wall-lantern")))continue;
+                var source=root.GetComponentsInChildren<RuntimeNegativeSpace>(true).FirstOrDefault(s=>s&&s.volume);
+                if(source)
+                {
+                    if(source.Target&&!source.Target.transform.IsChildOf(blockRoot.transform))continue;
+                    if(!source.Target&&!blockRoot.GetComponentsInChildren<RuntimeCutSurface>(true).Any(w=>
+                        w.GetComponent<HouseVisualPart>() is HouseVisualPart part&&part.kind==HouseVisualPartKind.Wall&&w.SupportsOpening(source,true)))continue;
+                }
+                if(!source&&!definitionItem.HasTag("wall-lantern"))continue;
+                var center=source?source.volume.transform.TransformPoint(source.volume.center):item.transform.position;
+                var direction=inverse*(source?source.volume.transform.forward:Quaternion.Euler(0,item.transform.yaw,0)*Vector3.forward);
+                if(!source)
+                {
+                    var relative=inverse*(center-block.transform.position);
+                    bool acrossX=Mathf.Abs(direction.x)>Mathf.Abs(direction.z);
+                    float gap=acrossX?Mathf.Abs(Mathf.Abs(relative.x)-oldSize.x*.5f):Mathf.Abs(Mathf.Abs(relative.z)-oldSize.z*.5f);
+                    if(gap>.35f||relative.y<0||relative.y>oldSize.y+.3f||Mathf.Abs(acrossX?relative.z:relative.x)>(acrossX?oldSize.z:oldSize.x)*.5f)continue;
+                }
+                entries[id]=new Entry{item=(ItemNode)item.Copy(),children=owner.Session.Document.nodes.Where(n=>n.id!=id&&owner.Session.Document.IsInside(n.id,id)).Select(n=>n.Copy()).ToArray(),center=inverse*(center-block.transform.position),itemOffset=inverse*(item.transform.position-center),oldSize=oldSize,relativeYaw=Mathf.DeltaAngle(block.transform.yaw,item.transform.yaw),wallX=Mathf.Abs(direction.x)>Mathf.Abs(direction.z)};
+                entries[id].blockId=block.id;entries[id].floor=block.floorIndex;
+            }
+        }
+        public void ReplaceBlock(string previous,string replacement)
+        {
+            foreach(var entry in entries.Values)if(entry.blockId==previous)entry.blockId=replacement;
+        }
+        public void RestoreFloor(IslandBuildingEditor owner,string houseId,int floor,bool includeUpperFloors=false)
+        {
+            var blocks=owner.Session.Document.Children(houseId).OfType<HouseBlockNode>().Where(b=>b.floorIndex==floor||(includeUpperFloors&&b.floorIndex>floor)).ToArray();
+            foreach(var block in blocks)Restore(owner,block.id);
+        }
+        public void Restore(IslandBuildingEditor owner,string blockId,bool preservePosition=false)
+        {
+            if(entries.Count==0||!(owner.Session.Document.Find(blockId) is HouseBlockNode block)||!owner.TryGetNodeObject(blockId,out var blockRoot))return;
+            var definition=owner.FindDefinition(block.definitionId) as HouseBlockDefinition;if(!definition)return;
+            var house=blockRoot.GetComponentInParent<HouseView>();if(house&&house.TryGetComponent<HouseRoomConnectivity>(out var connectivity))connectivity.RefreshFixtureOccupancy();
+            var view=definition;var size=Vector3.Scale(new Vector3(view.width,view.wallHeight,view.depth),block.dimensions)*block.transform.scale;
+            var rotation=Quaternion.Euler(0,block.transform.yaw,0);var walls=blockRoot.GetComponentsInChildren<RuntimeCutSurface>(true).Where(s=>s.GetComponent<HouseVisualPart>()&&s.GetComponent<HouseVisualPart>().kind==HouseVisualPartKind.Wall).ToArray();
+            var restored=new List<(Entry entry,Vector3 position)>();
+            var rejected=new List<Entry>();
+            foreach(var pair in entries.ToArray())
+            {
+                var entry=pair.Value;if(entry.floor!=block.floorIndex||entry.blockId!=blockId)continue;
+                var current=owner.Session.Document.Find(pair.Key) as ItemNode;
+                if(current==null&&!entry.displaced)continue;
+                if(owner.Session.Document.Find(entry.item.parentId)==null)continue;
+                var itemDefinition=owner.catalog.Find(entry.item.itemId);if(!itemDefinition||!itemDefinition.prefab)continue;
+                var local=entry.center;
+                if(!preservePosition){if(entry.wallX)local.x+=Mathf.Sign(local.x)*(size.x-entry.oldSize.x)*.5f;else local.z+=Mathf.Sign(local.z)*(size.z-entry.oldSize.z)*.5f;}
+                var position=block.transform.position+rotation*(local+entry.itemOffset);
+                var preview=UnityEngine.Object.Instantiate(itemDefinition.prefab);preview.SetActive(false);
+                try
+                {
+                    preview.transform.SetPositionAndRotation(position,Quaternion.Euler(0,block.transform.yaw+entry.relativeYaw,0));preview.transform.localScale=entry.item.dimensions*entry.item.transform.scale;
+                    var sources=preview.GetComponentsInChildren<RuntimeNegativeSpace>(true).Where(s=>s&&s.volume).ToArray();
+                    bool Fits(RuntimeCutSurface wall)
+                    {
+                        if(sources.Length>0)return sources.All(s=>wall.SupportsOpening(s,true)&&!wall.IntersectsRoomCut(s));
+                        var bounds=wall.GetComponent<BoxCollider>();
+                        var min=Vector3.positiveInfinity;var max=Vector3.negativeInfinity;
+                        foreach(var renderer in preview.GetComponentsInChildren<Renderer>(true))
+                        {
+                            var box=renderer.localBounds;
+                            var matrix=wall.transform.worldToLocalMatrix*renderer.localToWorldMatrix;
+                            for(int i=0;i<8;i++)
+                            {
+                                var p=matrix.MultiplyPoint3x4(box.center+Vector3.Scale(box.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1)));
+                                min=Vector3.Min(min,p);max=Vector3.Max(max,p);
+                            }
+                        }
+                        int axis=(int)wall.axis;
+                        if(Mathf.Abs(wall.transform.InverseTransformPoint(position)[axis]-bounds.center[axis])>.35f)return false;
+                        min[axis]=max[axis]=bounds.center[axis];
+                        var low=bounds.center-bounds.size*.5f;var high=bounds.center+bounds.size*.5f;
+                        for(int i=0;i<3;i++)if(min[i]<low[i]-.01f||max[i]>high[i]+.01f||min[i]>max[i])return false;
+                        return !wall.IntersectsRoomCutBounds(min,max);
+                    }
+                    bool fits=walls.Any(Fits);
+                    if(!fits&&sources.Length>0&&!walls.Any(w=>sources.All(s=>w.SupportsOpening(s,true))))
+                    {
+                        var tangent=rotation*(entry.wallX?Vector3.forward:Vector3.right);
+                        var preferred=position;
+                        float span=entry.wallX?size.z:size.x;
+                        int steps=Mathf.Clamp(Mathf.CeilToInt(span/.05f),1,160);
+                        for(int step=1;step<=steps&&!fits;step++)
+                            foreach(int sign in new[]{-1,1})
+                            {
+                                position=preferred+tangent*(span*step/steps*sign);
+                                preview.transform.position=position;
+                                if(walls.Any(Fits)){fits=true;break;}
+                            }
+                    }
+                    if(!fits)
+                    {if(current!=null)rejected.Add(entry);continue;}
+                    restored.Add((entry,position));
+                }
+                finally{if(Application.isPlaying)UnityEngine.Object.Destroy(preview);else UnityEngine.Object.DestroyImmediate(preview);}
+            }
+            if(restored.Count==0&&rejected.Count==0)return;
+            int revision=owner.Session.Revision;
+            owner.Session.ExecuteAutomatic("更新墙上物品",doc=>
+            {
+                var removed=doc.nodes.Where(n=>rejected.Any(e=>doc.IsInside(n.id,e.item.id))).ToArray();
+                foreach(var node in removed)doc.nodes.Remove(node);
+                foreach(var result in restored)
+                {
+                    var item=doc.Find(result.entry.item.id) as ItemNode;
+                    if(item==null)
+                    {
+                        item=(ItemNode)result.entry.item.Copy();doc.nodes.Add(item);
+                        foreach(var child in result.entry.children)if(doc.Find(child.id)==null)doc.nodes.Add(child.Copy());
+                    }
+                    item.transform.position=result.position;
+                    item.transform.yaw=Mathf.Repeat(block.transform.yaw+result.entry.relativeYaw,360);
+                }
+            },revision);
+            foreach(var entry in rejected)entry.displaced=true;
+            foreach(var result in restored)result.entry.displaced=false;
+        }
+    }
+}

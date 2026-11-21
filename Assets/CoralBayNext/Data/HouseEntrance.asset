@@ -21,6 +21,7 @@ MonoBehaviour:
   editorUIPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
   tags:
+  - doors-windows-and-stairs
   - water
   - entrance
   prefab: {fileID: 5228445652394361023, guid: 6bae194826d832148a7e8401d5ca3273, type: 3}

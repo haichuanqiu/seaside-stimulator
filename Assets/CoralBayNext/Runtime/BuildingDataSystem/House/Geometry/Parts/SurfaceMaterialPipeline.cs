@@ -1,0 +1,226 @@
+using System;
+using System.Collections.Generic;
+using Clipper2Lib;
+using UnityEngine;
+
+namespace CoralBayNext.Presentation.BuildingGeometry
+{
+    // Material generators consume already-clipped part surfaces and produce
+    // presentation geometry. They never change the structural solver result.
+    internal interface ISurfaceMaterialGenerator
+    {
+        string Id { get; }
+        BuildingPartResult Generate(BuildingPartResult source,BuildingPart part,CoreOccupancyData core);
+    }
+
+    internal sealed class SurfaceMaterialPipeline
+    {
+        sealed class Entry { public BuildingPartResult Source, Result; public string Generator; }
+        readonly Dictionary<string,ISurfaceMaterialGenerator> generators=new Dictionary<string,ISurfaceMaterialGenerator>();
+        readonly Dictionary<string,Entry> cache=new Dictionary<string,Entry>();
+        public SurfaceMaterialPipeline(){Register(new ThatchSurfaceGenerator());}
+        public void Register(ISurfaceMaterialGenerator generator)
+        { if(generator==null||string.IsNullOrEmpty(generator.Id)||generators.ContainsKey(generator.Id))throw new InvalidOperationException("Invalid surface generator.");generators.Add(generator.Id,generator); }
+        public BuildingGeometryResult Apply(BuildingGeometryResult geometry,IReadOnlyDictionary<string,string> selection,IReadOnlyList<BuildingPart> partsInput,CoreOccupancyData core)
+        {
+            var parts=new List<BuildingPartResult>();var alive=new HashSet<string>();
+            foreach(var source in geometry.Parts)
+            {
+                alive.Add(source.PartId);selection.TryGetValue(source.PartId,out var id);
+                if(string.IsNullOrEmpty(id)){cache.Remove(source.PartId);parts.Add(source);continue;}
+                if(!generators.TryGetValue(id,out var generator))throw new InvalidOperationException("Unknown surface generator: "+id);
+                BuildingPart part=null;foreach(var input in partsInput)if(input.Id==source.PartId){part=input;break;}
+                if(part==null)throw new InvalidOperationException("Missing material generator geometry: "+source.PartId);
+                if(!cache.TryGetValue(source.PartId,out var entry)||!ReferenceEquals(entry.Source,source)||entry.Generator!=id)
+                    cache[source.PartId]=entry=new Entry{Source=source,Generator=id,Result=generator.Generate(source,part,core)};
+                parts.Add(entry.Result);
+            }
+            var removed=new List<string>();foreach(var key in cache.Keys)if(!alive.Contains(key))removed.Add(key);foreach(var key in removed)cache.Remove(key);
+            return new BuildingGeometryResult(geometry.Walls,geometry.FloorCeiling,parts);
+        }
+    }
+
+    internal sealed class ThatchSurfaceGenerator : ISurfaceMaterialGenerator
+    {
+        public string Id=>"thatch";
+        static float Random01(int seed)
+        { unchecked { uint h=(uint)seed;h^=h>>16;h*=0x7feb352du;h^=h>>15;h*=0x846ca68bu;h^=h>>16;return (h&0xffffffu)/16777215f; } }
+        static BuildingPartResult GenerateCone(BuildingPartResult source,BuildingPart part,CoreOccupancyData core)
+        {
+            var surfaces=new List<PlanarSurface>(source.Surfaces);
+            float wallThickness=core!=null?core.WallThickness:.1f;
+            float halfWidth=part.WallWidth*.5f+wallThickness+.35f,halfLength=part.WallLength*.5f+wallThickness+.35f;
+            float radius=Mathf.Max(Mathf.Max(part.Width,part.Length)*.6f,Mathf.Sqrt(halfWidth*halfWidth+halfLength*halfLength)/Mathf.Cos(Mathf.PI/12f));
+            var peak=part.Center+part.AxisY*part.RidgeHeight;
+            Vector3 OnCone(float around,float radial,float lift)
+            {
+                float wrapped=Mathf.Repeat(around,12f);int facet=Mathf.FloorToInt(wrapped);
+                float a=facet*Mathf.PI/6f,b=(facet+1)*Mathf.PI/6f;
+                var e0=part.AxisX*Mathf.Cos(a)+part.AxisZ*Mathf.Sin(a);
+                var e1=part.AxisX*Mathf.Cos(b)+part.AxisZ*Mathf.Sin(b);
+                return peak+(part.Center+Vector3.Lerp(e0,e1,wrapped-facet)*radius-peak)*radial+part.AxisY*lift;
+            }
+            void Triangle(Vector3 a,Vector3 b,Vector3 c,float ta,float tb,float tc,float shade)
+            {
+                var n=Vector3.Cross(b-a,c-a);if(n.sqrMagnitude<1e-10f)return;n.Normalize();
+                if(Vector3.Dot(n,part.AxisY)<0){var swap=b;b=c;c=swap;var swapT=tb;tb=tc;tc=swapT;n=-n;}
+                var ab=b-a;var ac=c-a;var cross=Vector3.Cross(ab,ac);
+                var gradient=((tb-ta)*Vector3.Cross(ac,cross)+(tc-ta)*Vector3.Cross(cross,ab))/cross.sqrMagnitude;
+                Color BladeColor(Vector3 point)=>new Color(shade,Mathf.Clamp01(ta+Vector3.Dot(point-a,gradient)),1f,1f);
+                var patch=GeometryMath.Patch(new[]{a,b,c},n,"roof:"+part.Id,"Thatch "+part.Id,part.FloorIndex+1,SurfaceKind.Roof);
+                var paths=core!=null?Clipper.Difference(patch.Region.CopyPaths(),core.Query.GetOuterPlaneSection(patch.Plane).CopyPaths(),FillRule.NonZero):patch.Region.CopyPaths();
+                surfaces.Add(new PlanarSurface(patch.Plane,new PolygonSet2D(paths),patch.MaterialId,patch.GroupId,patch.FloorIndex,patch.Kind,BladeColor));
+            }
+            const int layers=5;const float layerStep=1f/layers;
+            float thickness=Mathf.Clamp(radius*.035f,.045f,.18f);
+            for(int layer=0;layer<layers;layer++)
+            {
+                float outer=(layer+1f)/layers;bool isEave=layer==layers-1;
+                float inner=Mathf.Max(.008f,layer/(float)layers-.065f);
+                int count=Mathf.Clamp(Mathf.RoundToInt(2*Mathf.PI*radius*outer/.20f),24,160);float step=12f/count;
+                for(int j=0;j<count;j++)
+                {
+                    int seed=layer*7381+j*193+71;float r0=Random01(seed),r1=Random01(seed+17),r2=Random01(seed+43);
+                    float center=(j+.5f+(layer%2)*.5f+(r0-.5f)*.38f)*step,width=step*Mathf.Lerp(.55f,.78f,r1);
+                    float angle=center*Mathf.PI/6f,rowWave=Mathf.Sin(angle*3f+layer*2.17f)*layerStep*.12f;
+                    float start=Mathf.Max(.008f,inner+rowWave+layerStep*Mathf.Lerp(-.22f,.22f,Random01(seed+83)));
+                    float end=outer+rowWave+layerStep*Mathf.Lerp(-.38f,.48f,r2);
+                    if(isEave)end=1.015f+rowWave*.5f+layerStep*Mathf.Lerp(0f,.55f,r2);
+                    float lift=thickness*Mathf.Lerp(.30f,.85f,Random01(seed+97));
+                    float taperStart=Mathf.Lerp(.38f,.72f,Random01(seed+211));
+                    if(isEave)taperStart=Mathf.InverseLerp(start,end,Mathf.Lerp(.965f,.99f,Random01(seed+211)));
+                    float tipWidth=Mathf.Lerp(.12f,.36f,Random01(seed+233));
+                    float lean=(Random01(seed+127)-.5f)*step*.65f,curl=Random01(seed+151),bendStart=Mathf.Lerp(.40f,.72f,Random01(seed+173));
+                    float droop=isEave?radius*Mathf.Max(.001f,end-1f)*Mathf.Lerp(.75f,1.25f,Random01(seed+191)):thickness*Mathf.Lerp(.05f,.65f,Random01(seed+191));
+                    Vector3 Ribbon(float t,float side)
+                    {
+                        float radial=Mathf.Lerp(start,end,t);radial+=Mathf.Pow(t,6f)*.009f*Mathf.Sin(seed*.71f+side*2.3f);
+                        float taper=Mathf.Lerp(1f,tipWidth,Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(taperStart,1f,t)));
+                        float arch=lift*Mathf.SmoothStep(0f,1f,Mathf.Clamp01(t*2.4f));float bend=Mathf.Clamp01((t-bendStart)/(1f-bendStart));
+                        float unsupported=isEave?Mathf.Clamp01((radial-1f)/Mathf.Max(.001f,end-1f)):bend;
+                        float height=.018f+arch+lift*curl*t*.35f-droop*unsupported*unsupported;
+                        float across=center+lean*t*t+side*width*taper;
+                        height+=lift*.06f*(1f-Mathf.Abs(side))*Mathf.Sin(t*Mathf.PI);
+                        if(isEave&&radial>1f)radial-=(radial-1f)*.3f*unsupported*unsupported;
+                        return OnCone(across,radial,height);
+                    }
+                    int segments=isEave?6:3;float shade=Random01(seed+257);
+                    for(int segment=0;segment<segments;segment++)
+                    {
+                        float t0=segment/(float)segments,t1=(segment+1f)/segments;
+                        var a=Ribbon(t0,-1);var b=Ribbon(t0,1);var c=Ribbon(t1,-1);var d=Ribbon(t1,1);
+                        Triangle(a,b,c,t0,t0,t1,shade);Triangle(b,d,c,t0,t1,t1,shade);
+                    }
+                }
+            }
+            return new BuildingPartResult(source.PartId,surfaces,source.FloorIndex,new List<GeneratedSegment>(source.Segments),new List<GeneratedObject>(source.Objects));
+        }
+        static float Noise(int x,int y,int face)
+        { unchecked { uint h=(uint)(x*73856093 ^ y*19349663 ^ face*83492791);h^=h>>16;h*=0x7feb352d;h^=h>>15;return (h&0xffffff)/16777215f; } }
+        public BuildingPartResult Generate(BuildingPartResult source,BuildingPart part,CoreOccupancyData core)
+        {
+            if(part.Kind==BuildingPartKind.ConeRoof)return GenerateCone(source,part,core);
+            var output=new List<PlanarSurface>(source.Surfaces);int face=0;
+            var fringeEdges=new HashSet<string>();
+            bool OnSegment(Vector3 point,Vector3 start,Vector3 end)
+            {
+                var delta=end-start;float lengthSquared=delta.sqrMagnitude;if(lengthSquared<1e-8f)return false;
+                float t=Vector3.Dot(point-start,delta)/lengthSquared;
+                return t>=-.001f&&t<=1.001f&&(point-(start+Mathf.Clamp01(t)*delta)).sqrMagnitude<.0004f;
+            }
+            bool RoofEdge(Vector3 a,Vector3 b)
+            {
+                if(part.Kind!=BuildingPartKind.AdjustableRidgeRoof)
+                    return Mathf.Abs(a.y-part.Center.y)<.02f&&Mathf.Abs(b.y-part.Center.y)<.02f;
+                float x=part.Width*.5f,z=part.Length*.5f;
+                Vector3 P(float px,float py,float pz)=>part.Center+part.AxisX*px+part.AxisY*py+part.AxisZ*pz;
+                var leftNear=P(-x,0,-z);var rightNear=P(x,0,-z);var leftFar=P(-x,0,z);var rightFar=P(x,0,z);
+                var near=P(0,part.RidgeHeight,-z+Mathf.Min(part.RidgeBackInset,part.Length));
+                var far=P(0,part.RidgeHeight,z-Mathf.Min(part.RidgeFrontInset,part.Length));
+                foreach(var edge in new[]{new[]{leftNear,leftFar},new[]{rightNear,rightFar},new[]{leftNear,near},new[]{rightNear,near},new[]{leftFar,far},new[]{rightFar,far}})
+                    if(OnSegment(a,edge[0],edge[1])&&OnSegment(b,edge[0],edge[1]))return true;
+                return false;
+            }
+            foreach(var surface in source.Surfaces)
+            {
+                // Only exposed upper roof patches; never decorate end walls,
+                // underside faces, edge caps or balcony structures.
+                if(surface.Kind!=SurfaceKind.Roof||!surface.MaterialId.StartsWith("roof:",StringComparison.Ordinal)||surface.Plane.Normal.y<.1f||surface.Region.IsEmpty)continue;
+                var paths=surface.Region.CopyPaths();float minX=float.MaxValue,maxX=float.MinValue,minY=float.MaxValue,maxY=float.MinValue;
+                foreach(var path in paths)foreach(var point in path){var p=GeometryMath.Vector(point);minX=Mathf.Min(minX,p.x);maxX=Mathf.Max(maxX,p.x);minY=Mathf.Min(minY,p.y);maxY=Mathf.Max(maxY,p.y);}
+                // Align rows to slope; a horizontal patch uses its local frame.
+                var down=Vector3.ProjectOnPlane(Vector3.down,surface.Plane.Normal);
+                var along=down.sqrMagnitude>.0001f?new Vector2(Vector3.Dot(down.normalized,surface.Plane.AxisU),Vector3.Dot(down.normalized,surface.Plane.AxisV)):Vector2.up;
+                var across=new Vector2(along.y,-along.x);float u0=float.MaxValue,u1=float.MinValue,v0=float.MaxValue,v1=float.MinValue;
+                foreach(var path in paths)foreach(var point in path){var p=GeometryMath.Vector(point);float u=Vector2.Dot(p,across),v=Vector2.Dot(p,along);u0=Mathf.Min(u0,u);u1=Mathf.Max(u1,u);v0=Mathf.Min(v0,v);v1=Mathf.Max(v1,v);}
+                const float spacing=.19f,rowStep=.55f;
+                int columns=Mathf.Min(256,Mathf.CeilToInt((u1-u0)/spacing)+1),rows=Mathf.Min(64,Mathf.CeilToInt((v1-v0)/rowStep)+1);
+                for(int row=0;row<rows;row++)for(int col=0;col<columns;col++)
+                {
+                    float random=Noise(col,row,face),u=u0+(col+.5f+(row%2)*.5f)*spacing,v=v0+row*rowStep;
+                    float half=spacing*Mathf.Lerp(.43f,.53f,random),length=rowStep*Mathf.Lerp(1.05f,1.35f,Noise(col+11,row,face));
+                    Vector2 P(float du,float dv)=>across*(u+du)+along*(v+dv);
+                    var ribbon=new Path64{GeometryMath.Point(P(-half,0)),GeometryMath.Point(P(half,0)),GeometryMath.Point(P(half*.25f,length)),GeometryMath.Point(P(-half*.25f,length))};
+                    var clipped=Clipper.Intersect(new Paths64{ribbon},paths,FillRule.NonZero);if(clipped.Count==0)continue;
+                    var plane=new PlaneData(surface.Plane.Origin+surface.Plane.Normal*(.015f+random*.025f),surface.Plane.AxisU,surface.Plane.AxisV,surface.Plane.Normal);
+                    Color ColorAt(Vector3 world){float t=Vector2.Dot(surface.Plane.Project(world),along);return new Color(random,Mathf.Clamp01((t-v)/length),1,1);}
+                    output.Add(new PlanarSurface(plane,new PolygonSet2D(clipped),surface.MaterialId,"Thatch "+source.PartId,surface.FloorIndex,surface.Kind,ColorAt));
+                }
+                // Add curved, tapered strands at the physical eave, using the
+                // already-clipped boundary rather than roof-shape-specific boxes.
+                foreach(var loop in paths)
+                {
+                    if(Clipper.Area(loop)<=0)continue;
+                    for(int edge=0;edge<loop.Count;edge++)
+                    {
+                        var a=surface.Plane.Unproject(GeometryMath.Vector(loop[edge]));
+                        var b=surface.Plane.Unproject(GeometryMath.Vector(loop[(edge+1)%loop.Count]));
+                        if(!RoofEdge(a,b))continue;
+                        var delta=b-a;float edgeLength=delta.magnitude;if(edgeLength<.08f)continue;
+                        string A(Vector3 p)=>$"{Mathf.RoundToInt(p.x*1000)},{Mathf.RoundToInt(p.y*1000)},{Mathf.RoundToInt(p.z*1000)}";
+                        string ka=A(a),kb=A(b),edgeKey=string.CompareOrdinal(ka,kb)<0?ka+"|"+kb:kb+"|"+ka;
+                        if(!fringeEdges.Add(edgeKey))continue;
+                        var tangent=delta/edgeLength;var downhill=Vector3.Cross(tangent,surface.Plane.Normal);
+                        var outward=(a+b)*.5f-part.Center;
+                        if(Vector3.Dot(downhill,outward)<0)downhill=-downhill;
+                        downhill.Normalize();int count=Mathf.Clamp(Mathf.CeilToInt(edgeLength/.20f),1,160);
+                        for(int i=0;i<count;i++)
+                        {
+                            int seed=face*100003+edge*7381+i*193+71;
+                            float random=Random01(seed),width=edgeLength/count*Mathf.Lerp(.34f,.49f,Random01(seed+17));
+                            var origin=Vector3.Lerp(a,b,(i+.5f+(random-.5f)*.3f)/count);
+                            float length=Mathf.Lerp(.20f,.58f,Random01(seed+43));
+                            float droop=length*Mathf.Lerp(.65f,1.05f,Random01(seed+191));
+                            Vector3 Ribbon(float t,float side)
+                            {
+                                float taper=Mathf.Lerp(1f,.18f,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.72f,1,t)));
+                                float sag=droop*t*t;float lift=.025f+.035f*Mathf.Sin(t*Mathf.PI);
+                                return origin+tangent*(side*width*taper)+downhill*(length*t*.65f)+Vector3.down*sag+surface.Plane.Normal*lift;
+                            }
+                            void Triangle(Vector3 p,Vector3 q,Vector3 r,float t0,float t1,float t2)
+                            {
+                                var normal=Vector3.Cross(q-p,r-p);if(normal.sqrMagnitude<1e-10f)return;normal.Normalize();
+                                if(Vector3.Dot(normal,surface.Plane.Normal)<0){var swap=q;q=r;r=swap;var st=t1;t1=t2;t2=st;normal=-normal;}
+                                var ab=q-p;var ac=r-p;var cross=Vector3.Cross(ab,ac);
+                                var gradient=((t1-t0)*Vector3.Cross(ac,cross)+(t2-t0)*Vector3.Cross(cross,ab))/cross.sqrMagnitude;
+                                Color BladeColor(Vector3 point)=>new Color(random,Mathf.Clamp01(t0+Vector3.Dot(point-p,gradient)),1,1);
+                                var patch=GeometryMath.Patch(new[]{p,q,r},normal,surface.MaterialId,"Thatch "+source.PartId,surface.FloorIndex,surface.Kind);
+                                var region=core!=null?Clipper.Difference(patch.Region.CopyPaths(),core.Query.GetOuterPlaneSection(patch.Plane).CopyPaths(),FillRule.NonZero):patch.Region.CopyPaths();
+                                if(region.Count>0)output.Add(new PlanarSurface(patch.Plane,new PolygonSet2D(region),patch.MaterialId,patch.GroupId,patch.FloorIndex,patch.Kind,BladeColor));
+                            }
+                            const int steps=6;
+                            for(int step=0;step<steps;step++)
+                            {
+                                float t0=step/(float)steps,t1=(step+1f)/steps;
+                                var p=Ribbon(t0,-1);var q=Ribbon(t0,1);var r=Ribbon(t1,-1);var s=Ribbon(t1,1);
+                                Triangle(p,q,r,t0,t0,t1);Triangle(q,s,r,t0,t1,t1);
+                            }
+                        }
+                    }
+                }
+                face++;
+            }
+            return new BuildingPartResult(source.PartId,output,source.FloorIndex,new List<GeneratedSegment>(source.Segments),new List<GeneratedObject>(source.Objects));
+        }
+    }
+}
