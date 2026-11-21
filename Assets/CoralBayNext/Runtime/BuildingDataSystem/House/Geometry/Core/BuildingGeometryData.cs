@@ -124,7 +124,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         public CoreOccupancyData(IReadOnlyList<CoreVolume> sources,List<FloorOccupancyData> floors,float thickness)
         { SourceVolumes=sources; Floors=floors.AsReadOnly(); WallThickness=thickness; Query=new CoreOccupancyQuery(Floors); }
     }
-    internal enum SurfaceKind { ExteriorWall, InteriorWall, OpeningReveal, Floor, Ceiling, Roof, Detail }
+    internal enum SurfaceKind { ExteriorWall, InteriorWall, OpeningReveal, Floor, Ceiling, Roof, Detail, RoofDecoration }
     internal sealed class PlanarSurface
     {
         public readonly PlaneData Plane;

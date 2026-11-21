@@ -93,7 +93,7 @@ namespace CoralBayNext.Presentation
             var house=hit.collider?hit.collider.GetComponentInParent<HouseView>():null;
             var houseNode=house?house.GetComponentInParent<NodeView>():null;
             bool valid=floor!=null&&floor.index>=0&&houseNode&&houseNode.Id==floor.parentId
-                && hit.collider.gameObject.name=="Floor "+floor.index&&hit.normal.y>.8f;
+                && hit.collider.TryGetComponent<HouseVisualPart>(out var part) && part.kind == HouseVisualPartKind.Floor && part.floorIndex == floor.index && hit.normal.y > .8f;
             reason=valid?null:"请点击当前房屋楼层的地板放置物品。";
             return valid;
         }

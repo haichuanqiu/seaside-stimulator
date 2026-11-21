@@ -4,6 +4,9 @@ Shader "Hidden/CoralBayNext/SelectionOutline"
     {
         _OutlineColor ("Outline Color", Color) = (0.25, 1, 0.83, 1)
         _OutlinePixels ("Outline Width", Float) = 2
+        _Cull ("Cull", Float) = 1
+        _SrcBlend ("Source Blend", Float) = 1
+        _DstBlend ("Destination Blend", Float) = 0
     }
 
     SubShader
@@ -13,7 +16,8 @@ Shader "Hidden/CoralBayNext/SelectionOutline"
         Pass
         {
             Tags { "LightMode" = "SRPDefaultUnlit" }
-            Cull Front
+            Cull [_Cull]
+            Blend [_SrcBlend] [_DstBlend]
             ZTest LEqual
             ZWrite Off
 

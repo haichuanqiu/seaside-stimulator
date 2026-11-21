@@ -16,6 +16,10 @@ namespace CoralBayNext.Presentation
         Func<BuildingDefinition, bool> inventoryFilter;
         Action<BuildingDefinition> inventoryChoose;
         IEnumerable<BuildingDefinition> inventorySource;
+        BuildCategorySidebar categorySidebar;
+        string scopedInventoryId;
+        string inventoryCategory;
+        HashSet<string> scopedCategories;
         readonly List<string> recentItems = new List<string>();
         bool replacingFromCatalog;
         int savedState;
@@ -102,9 +106,43 @@ namespace CoralBayNext.Presentation
         void CloseInventoryPanels()
         {
             replacingFromCatalog = false;
+            scopedInventoryId = null;
             inventoryPanel.SetActive(false);
             replacePanel.SetActive(false);
             hierarchyPanel.SetActive(false);
+        }
+
+        internal void ReturnToHouseFloor(string floorId)
+        {
+            CancelDrag();
+            ClearSelectionHandles();
+            placing = false;
+            CloseInventoryPanels();
+            SelectNode(floorId);
+        }
+
+        void OpenScopedInventory(BuildingNode target)
+        {
+            if (inventoryPanel.activeSelf && scopedInventoryId == target.id)
+            {
+                CloseInventoryPanels();
+                Refresh();
+                return;
+            }
+
+            CloseInventoryPanels();
+            var floor = target as HouseFloorNode;
+            var definitions = catalog.Creatable.Where(definition => !(definition is HouseBlockDefinition) &&
+                (floor == null || (!(definition is HouseDefinition) &&
+                    (floor.index >= 0 || !(definition.HasTag("floor-space") || definition.HasTag("bezier-stairs")))))).ToArray();
+            scopedCategories = new HashSet<string>(definitions.SelectMany(definition => definition.tags));
+            inventoryCategory = categorySidebar.FirstAvailable(scopedCategories,
+                floor != null && floor.index < 0 ? "outdoor-furniture" : "indoor-furniture");
+            ShowInventoryChoices(definition => inventoryCategory == null || definition.HasTag(inventoryCategory),
+                definition => BeginPlacement(definition.id), definitions);
+            scopedInventoryId = target.id;
+            inventoryPanel.SetActive(true);
+            Refresh();
         }
 
         bool CancelBuildOperation()

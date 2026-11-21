@@ -15,12 +15,13 @@ namespace CoralBayNext.Presentation
         public int Level{get;private set;}=HouseFloorNode.OutdoorIndex;
         public bool HideObstructingWalls {get;private set;}=true;
         public bool WallsForcedVisible {get;private set;}
+        bool CutawayEnabled => HideObstructingWalls && !WallsForcedVisible;
         bool lastForcedVisible;
         Color houseNormal,floorNormal;
         void UpdateHeldItem()
         {
             var item=owner?owner.HeldItemDefinition:null;
-            if(item)WallsForcedVisible=item.HasTag("show-walls-while-placing");
+            WallsForcedVisible = item && item.HasTag("show-walls-while-placing");
         }
         HouseFloorNode[] Floors=>owner.Session==null||HouseId==null?new HouseFloorNode[0]:
             owner.Session.Document.Children(HouseId).OfType<HouseFloorNode>()
@@ -42,16 +43,26 @@ namespace CoralBayNext.Presentation
         }
         void ToggleWalls()
         {
-            if(HouseId==null||Level<0||WallsForcedVisible)return;
-            HideObstructingWalls=!HideObstructingWalls;ApplyVisibility(HouseId,Level);RefreshWallButton();
+            if (HouseId == null || Level < 0) return;
+            UpdateHeldItem();
+            string floorId = ActiveFloorId;
+            if (WallsForcedVisible && floorId == null) return;
+            HideObstructingWalls = !CutawayEnabled;
+            if (WallsForcedVisible)
+            {
+                owner.ReturnToHouseFloor(floorId);
+                return;
+            }
+            ApplyVisibility(HouseId, Level);
+            RefreshWallButton();
         }
         void RefreshWallButton()
         {
             if(!toggleObstructingWalls)return;
             bool show=HouseId!=null&&Level>=0;toggleObstructingWalls.gameObject.SetActive(show);
-            bool forced=WallsForcedVisible;toggleObstructingWalls.interactable=!forced;
+            toggleObstructingWalls.interactable = show;
             var text=toggleObstructingWalls.GetComponentInChildren<Text>();
-            if(text)text.text=forced?"墙面：显示（物品选中）":HideObstructingWalls?"遮挡墙面：隐藏":"遮挡墙面：显示";
+            if (text) text.text = CutawayEnabled ? "遮挡隐藏：开" : "遮挡隐藏：关";
         }
         public void RefreshContext()
         {
@@ -103,7 +114,7 @@ namespace CoralBayNext.Presentation
             foreach(var node in owner.Session.Document.nodes)
             {
                 if(!owner.TryGetNodeObject(node.id,out var root))continue;
-                if(node is HouseNode house){var view=root.GetComponentInChildren<HouseView>(true);if(view)view.ShowLevel(house.id==activeHouse?level:HouseFloorNode.OutdoorIndex,owner.sceneCamera,HideObstructingWalls&&!WallsForcedVisible,owner.IsEditing&&house.id==activeHouse);}
+                if(node is HouseNode house){var view=root.GetComponentInChildren<HouseView>(true);if(view)view.ShowLevel(house.id==activeHouse?level:HouseFloorNode.OutdoorIndex,owner.sceneCamera,CutawayEnabled,owner.IsEditing&&house.id==activeHouse);}
                 if(node is HouseFloorNode floor)
                     root.SetActive(floor.parentId!=activeHouse||level<0||floor.index==HouseFloorNode.OutdoorIndex||floor.index>=0&&floor.index<=level);
             }

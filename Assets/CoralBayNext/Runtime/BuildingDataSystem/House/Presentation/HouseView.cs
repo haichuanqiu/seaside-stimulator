@@ -15,7 +15,6 @@ namespace CoralBayNext.Presentation
         readonly List<RuntimeNegativeSpace> fixtureSources=new List<RuntimeNegativeSpace>();
         readonly List<Renderer> sourceRenderers=new List<Renderer>();
         readonly List<Collider> sourceColliders=new List<Collider>();
-        static readonly float[] roomSamples={-.35f,0f,.35f};
         int level=HouseFloorNode.OutdoorIndex;
         bool hideObstructingWalls=true;
         bool editingStructure;
@@ -63,43 +62,32 @@ namespace CoralBayNext.Presentation
                 }
                 if(part.gameObject.activeSelf!=visible)part.gameObject.SetActive(visible);
             }
-            RefreshFixtures(interior);
-        }
-        static bool BlocksRoomView(HouseVisualPart wall,Camera camera)
-        {
-            var room=wall.GetComponentInParent<HouseBlockView>();var box=wall.GetComponent<BoxCollider>();
-            if(!room||!box)return false;
-            var bounds=new Bounds(box.center,box.size);
-            var origin=wall.transform.InverseTransformPoint(camera.transform.position);
-            // Check several interior positions, not only the center: an offset or
-            // rotated room can be partly obscured even when its center is visible.
-            foreach(float x in roomSamples)foreach(float z in roomSamples)
-            {
-                var point=room.transform.TransformPoint(new Vector3(room.width*x,room.wallBase+room.wallHeight*.5f,room.depth*z));
-                var delta=wall.transform.InverseTransformPoint(point)-origin;float distance=delta.magnitude;
-                if(distance<.001f)continue;
-                if(bounds.IntersectRay(new Ray(origin,delta/distance),out float hit)&&hit>.001f&&hit<distance-.001f)return true;
-            }
-            return false;
+            RefreshFixtures(interior && !editingStructure);
         }
         void RefreshFixtures(bool interior)
         {
             seenRenderers.Clear();seenColliders.Clear();fixtureSources.Clear();GetComponentsInChildren(true,fixtureSources);
             foreach(var source in fixtureSources)
             {
-                if(!source||!source.volume)continue;
+                if(!source||!source.volume||source.floorOpening)continue;
                 // Horizontal cutters such as pools are not wall fixtures.
                 if(Mathf.Abs(Vector3.Dot(source.volume.transform.forward,transform.up))>.5f)continue;
                 HouseVisualPart wall=source.target?source.target.GetComponent<HouseVisualPart>():null;
-                if(!wall||!wall.transform.IsChildOf(transform))wall=FindFixtureWall(source);
-                bool show=!interior||!wall||wall.gameObject.activeSelf;
-                sourceRenderers.Clear();source.GetComponentsInChildren(true,sourceRenderers);
+                if(!wall||wall.kind!=HouseVisualPartKind.Wall||!wall.transform.IsChildOf(transform))wall=FindFixtureWall(source);
+                bool hiddenByCutaway = interior && wall &&
+                    HouseRoomConnectivity.IsExteriorCutawayFloor(wall.floorIndex, level, hideObstructingWalls) &&
+                    FacesCamera(wall, viewCamera);
+                bool show = !interior || !wall || (wall.gameObject.activeSelf && !hiddenByCutaway);
+                var item = source.GetComponentInParent<NodeView>();
+                var fixture = item && item.Definition && item.Definition.HasTag("wall-mounted")
+                    ? (Component)item : source;
+                sourceRenderers.Clear();fixture.GetComponentsInChildren(true,sourceRenderers);
                 foreach(var renderer in sourceRenderers)
                 {
                     seenRenderers.Add(renderer);if(!fixtureRenderers.ContainsKey(renderer))fixtureRenderers[renderer]=renderer.enabled;
                     renderer.enabled=fixtureRenderers[renderer]&&show;
                 }
-                sourceColliders.Clear();source.GetComponentsInChildren(true,sourceColliders);
+                sourceColliders.Clear();fixture.GetComponentsInChildren(true,sourceColliders);
                 foreach(var collider in sourceColliders)
                 {
                     if(collider.isTrigger)continue;seenColliders.Add(collider);if(!fixtureColliders.ContainsKey(collider))fixtureColliders[collider]=collider.enabled;
@@ -110,6 +98,16 @@ namespace CoralBayNext.Presentation
             foreach(var entry in fixtureColliders)if(entry.Key&&!seenColliders.Contains(entry.Key))entry.Key.enabled=entry.Value;
             removedRenderers.Clear();foreach(var entry in fixtureRenderers)if(!entry.Key||!seenRenderers.Contains(entry.Key))removedRenderers.Add(entry.Key);foreach(var item in removedRenderers)fixtureRenderers.Remove(item);
             removedColliders.Clear();foreach(var entry in fixtureColliders)if(!entry.Key||!seenColliders.Contains(entry.Key))removedColliders.Add(entry.Key);foreach(var item in removedColliders)fixtureColliders.Remove(item);
+        }
+        static bool FacesCamera(HouseVisualPart wall, Camera camera)
+        {
+            if (!camera) return false;
+            // The retained interior face is visible from the opposite side of the wall.
+            var outward = wall.transform.TransformDirection(wall.outwardNormal);
+            var towardCamera = camera.orthographic
+                ? -camera.transform.forward
+                : camera.transform.position - wall.transform.position;
+            return Vector3.Dot(outward, towardCamera) > 0f;
         }
         HouseVisualPart FindFixtureWall(RuntimeNegativeSpace source)
         {

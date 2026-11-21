@@ -23,6 +23,17 @@ namespace CoralBayNext.Presentation
         readonly Dictionary<string,string> partGenerators=new Dictionary<string,string>();
         readonly Dictionary<string,BuildingPart> previewParts=new Dictionary<string,BuildingPart>();
         readonly Dictionary<string,BuildingPartResult> previewResults=new Dictionary<string,BuildingPartResult>();
+        sealed class RoofGeometry
+        {
+            public BuildingPartResult Source;
+            public Mesh Mesh;
+        }
+        readonly Dictionary<string, RoofGeometry> roofGeometry = new Dictionary<string, RoofGeometry>();
+        readonly List<string> removedRoofs = new List<string>();
+        Matrix4x4 roofGeometryMatrix;
+        readonly HashSet<string> selectedRoofIds = new HashSet<string>();
+        Material selectedRoofMaterial;
+        Camera selectedRoofCamera;
         float previewThickness=-1;
         string interactiveConeId;
         readonly Dictionary<int,HouseBlockView> floorMaterials=new Dictionary<int,HouseBlockView>();
@@ -41,6 +52,9 @@ namespace CoralBayNext.Presentation
             interactiveConeId=active?nodeId+"/roof":null;
         }
         bool previewUpperFloor;
+        internal static bool IsExteriorCutawayFloor(int floor, int level, bool hideWalls)
+            => hideWalls && level >= 0 && floor == level;
+
         public void SetWallVisibility(int level,bool hideWalls,bool previewUpper=false)
         {visibleLevel=level;hideExterior=hideWalls;previewUpperFloor=previewUpper;assembler?.SetVisibility(editingStructure,level,hideWalls,previewUpperFloor);}
         public void SetStructureEditing(bool editing)
@@ -56,7 +70,70 @@ namespace CoralBayNext.Presentation
         CoreOccupancyData fixtureCore;
         public void RefreshFixtureOccupancy()=>Rebuild(true);
         public void RefreshNow()=>Rebuild();
-        void LateUpdate()=>Rebuild();
+        void LateUpdate()
+        {
+            Rebuild();
+            DrawSelectedRoof();
+        }
+
+        internal void QueueSelectedRoof(string blockId, Material material, Camera camera)
+        {
+            selectedRoofIds.Add(blockId + "/roof");
+            selectedRoofMaterial = material;
+            selectedRoofCamera = camera;
+        }
+
+        void DrawSelectedRoof()
+        {
+            if (editingStructure && selectedRoofMaterial && selectedRoofCamera && previewAssembler != null)
+            {
+                foreach (var id in selectedRoofIds)
+                {
+                    if (!roofGeometry.TryGetValue(id, out var roof)) continue;
+                    var matrix = previewAssembler.HideRoofForPreview(id);
+                    Graphics.DrawMesh(roof.Mesh, matrix, selectedRoofMaterial,
+                        gameObject.layer, selectedRoofCamera, 0, null, UnityEngine.Rendering.ShadowCastingMode.Off, false,
+                        null, UnityEngine.Rendering.LightProbeUsage.Off);
+                }
+            }
+            selectedRoofIds.Clear();
+        }
+
+        void CacheRoofGeometry(IReadOnlyList<BuildingPartResult> parts)
+        {
+            var matrix = transform.worldToLocalMatrix;
+            removedRoofs.Clear();
+            removedRoofs.AddRange(roofGeometry.Keys);
+            foreach (var part in parts)
+            {
+                if (roofGeometry.TryGetValue(part.PartId, out var cached) &&
+                    ReferenceEquals(cached.Source, part) && roofGeometryMatrix.Equals(matrix))
+                {
+                    removedRoofs.Remove(part.PartId);
+                    continue;
+                }
+                var surfaces = new List<PlanarSurface>();
+                foreach (var surface in part.Surfaces)
+                    if (surface.Kind == SurfaceKind.Roof && !surface.Region.IsEmpty) surfaces.Add(surface);
+                if (surfaces.Count == 0) continue;
+                var mesh = PlanarSurfaceMeshBuilder.Build(surfaces, matrix, "Roof geometry " + part.PartId);
+                if (cached != null) MeshBuilder.Release(cached.Mesh);
+                roofGeometry[part.PartId] = new RoofGeometry { Source = part, Mesh = mesh };
+                removedRoofs.Remove(part.PartId);
+            }
+            foreach (var id in removedRoofs)
+            {
+                MeshBuilder.Release(roofGeometry[id].Mesh);
+                roofGeometry.Remove(id);
+            }
+            roofGeometryMatrix = matrix;
+        }
+
+        void ReleaseRoofGeometry()
+        {
+            foreach (var roof in roofGeometry.Values) MeshBuilder.Release(roof.Mesh);
+            roofGeometry.Clear();
+        }
         void Collect()
         {
             rooms.Clear();GetComponentsInChildren(true,rooms);openings.Clear();GetComponentsInChildren(true,openings);
@@ -127,6 +204,7 @@ namespace CoralBayNext.Presentation
                 cuts.Add(new GeometryOpening{Id=source.GetInstanceID().ToString(),LocalToWorld=box.transform.localToWorldMatrix,Center=box.center,Size=box.size});
             }
             var geometry=pipeline.Update(instances,cuts,Mathf.Max(.001f,wallThickness),floorCuts);
+            CacheRoofGeometry(geometry.Parts);
             var meshes=meshBuilder.Build(surfaceMaterials.Apply(geometry,partGenerators,pipeline.Resolved.Parts,pipeline.Core),transform.worldToLocalMatrix);
             if(assembler==null)assembler=new MeshAssembler(transform);
             assembler.Apply(meshes,MaterialFor,ObjectFor);
@@ -150,9 +228,12 @@ namespace CoralBayNext.Presentation
             var removed=new List<string>();foreach(var id in previewParts.Keys)if(!alive.Contains(id))removed.Add(id);
             foreach(var id in removed){previewParts.Remove(id);previewResults.Remove(id);}
             previewThickness=thickness;
+            CacheRoofGeometry(results);
             var geometry=new BuildingGeometryResult(new WallGeometryResult(new List<PlanarSurface>(),new List<PlanarSurface>(),new List<PlanarSurface>()),new FloorCeilingResult(new List<PlanarSurface>(),new List<PlanarSurface>()),results);
             if(previewAssembler==null)previewAssembler=new MeshAssembler(transform,false);
-            previewAssembler.Apply(previewMeshBuilder.Build(previewSurfaceMaterials.Apply(geometry,partGenerators,resolved.Parts,null),transform.worldToLocalMatrix),MaterialFor,ObjectFor);
+            var decorated = previewSurfaceMaterials.Apply(geometry, partGenerators, resolved.Parts, null);
+            previewAssembler.UpdatePreviewRoofs(decorated.Parts);
+            previewAssembler.Apply(previewMeshBuilder.Build(decorated,transform.worldToLocalMatrix),MaterialFor,ObjectFor);
             if(scaledPart!=null)previewAssembler.SetConePreviewHeight(scaledPart.Id,scaledPart.Center,scaledPart.RidgeHeight/originalPart.RidgeHeight);
             previewAssembler.SetVisibility(false,-1,false);
             previewAssembler.DisableColliders();
@@ -223,6 +304,6 @@ namespace CoralBayNext.Presentation
             }
             return best;
         }
-        void OnDestroy(){assembler?.Dispose();meshBuilder.Dispose();previewAssembler?.Dispose();previewMeshBuilder.Dispose();}
+        void OnDestroy(){assembler?.Dispose();meshBuilder.Dispose();previewAssembler?.Dispose();previewMeshBuilder.Dispose();ReleaseRoofGeometry();}
     }
 }

@@ -142,11 +142,16 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 }
                 var filter=go.GetComponent<MeshFilter>();var collider=go.GetComponent<MeshCollider>();
                 if(filter.sharedMesh!=entry.Mesh)
-                {go.transform.localPosition=Vector3.zero;go.transform.localRotation=Quaternion.identity;go.transform.localScale=Vector3.one;filter.sharedMesh=entry.Mesh;collider.sharedMesh=null;if(buildColliders&&!entry.Id.StartsWith("Thatch ",StringComparison.Ordinal)&&entry.Mesh.vertexCount>0)collider.sharedMesh=entry.Mesh;}
+                {go.transform.localPosition=Vector3.zero;go.transform.localRotation=Quaternion.identity;go.transform.localScale=Vector3.one;filter.sharedMesh=entry.Mesh;collider.sharedMesh=null;if(buildColliders&&entry.Kind != SurfaceKind.RoofDecoration&&entry.Mesh.vertexCount>0)collider.sharedMesh=entry.Mesh;}
                 originalMaterials[entry.Id]=material(entry.MaterialId,entry.FloorIndex);
                 var visual=go.GetComponent<HouseVisualPart>();visual.floorIndex=entry.FloorIndex;
                 kinds[entry.Id]=entry.Kind;
-                visual.kind=entry.Kind==SurfaceKind.Ceiling||entry.Kind==SurfaceKind.Roof?HouseVisualPartKind.Roof:HouseVisualPartKind.Support;
+                visual.kind=entry.Kind switch
+                {
+                    SurfaceKind.Floor => HouseVisualPartKind.Floor,
+                    SurfaceKind.Ceiling or SurfaceKind.Roof or SurfaceKind.RoofDecoration => HouseVisualPartKind.Roof,
+                    _ => HouseVisualPartKind.Support
+                };
             }
             var removed=new List<string>();foreach(var key in objects.Keys)if(!alive.Contains(key))removed.Add(key);
             foreach(var key in removed){objects[key].SetActive(false);MeshBuilder.Release(objects[key]);objects.Remove(key);kinds.Remove(key);originalMaterials.Remove(key);}
@@ -178,7 +183,9 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             {
                 var go=pair.Value;if(!go)continue;
                 bool visible=!editing&&(level<0||go.GetComponent<HouseVisualPart>().floorIndex<=level);
-                if(level>=0&&hideExterior&&kinds[pair.Key]==SurfaceKind.ExteriorWall&&go.GetComponent<HouseVisualPart>().floorIndex==level)visible=false;
+                if (kinds[pair.Key] == SurfaceKind.ExteriorWall &&
+                    HouseRoomConnectivity.IsExteriorCutawayFloor(go.GetComponent<HouseVisualPart>().floorIndex, level, hideExterior))
+                    visible = false;
                 // Exterior cutaway keeps collision. Hidden upper storeys must not intercept picking.
                 bool ghost=previewUpperFloor&&!editing&&level>=0&&kinds[pair.Key]==SurfaceKind.Floor&&go.GetComponent<HouseVisualPart>().floorIndex==level+1;
                 if(ghost&&!upperFloorPreview)
@@ -189,8 +196,8 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 var renderer=go.GetComponent<MeshRenderer>();
                 renderer.sharedMaterial=ghost&&upperFloorPreview?upperFloorPreview:originalMaterials[pair.Key];
                 renderer.enabled=visible||(ghost&&upperFloorPreview);
-                renderer.shadowCastingMode=ghost||pair.Key.StartsWith("Thatch ",StringComparison.Ordinal)?ShadowCastingMode.Off:ShadowCastingMode.On;
-                go.GetComponent<MeshCollider>().enabled=buildColliders&&!pair.Key.StartsWith("Thatch ",StringComparison.Ordinal)&&!editing&&(level<0||go.GetComponent<HouseVisualPart>().floorIndex<=level)&&go.GetComponent<MeshFilter>().sharedMesh.vertexCount>0;
+                renderer.shadowCastingMode=ghost||kinds[pair.Key] == SurfaceKind.RoofDecoration?ShadowCastingMode.Off:ShadowCastingMode.On;
+                go.GetComponent<MeshCollider>().enabled=buildColliders&&kinds[pair.Key] != SurfaceKind.RoofDecoration&&!editing&&(level<0||go.GetComponent<HouseVisualPart>().floorIndex<=level)&&go.GetComponent<MeshFilter>().sharedMesh.vertexCount>0;
             }
             foreach(var attachment in attachments.Values)if(attachment.Instance)attachment.Instance.SetActive(!editing&&(level<0||attachment.Floor<=level));
         }
@@ -207,10 +214,58 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         {
             foreach(var go in objects.Values)if(go)go.GetComponent<MeshCollider>().enabled=false;
         }
+        readonly Dictionary<string, BuildingPartResult> roofSources = new Dictionary<string, BuildingPartResult>();
+        readonly Dictionary<string, HashSet<string>> roofGroups = new Dictionary<string, HashSet<string>>();
+
+        readonly HashSet<string> currentRoofIds = new HashSet<string>();
+        readonly List<string> expiredRoofIds = new List<string>();
+
+        public void UpdatePreviewRoofs(IReadOnlyList<BuildingPartResult> parts)
+        {
+            currentRoofIds.Clear();
+            foreach (var part in parts)
+            {
+                currentRoofIds.Add(part.PartId);
+                TrackPreviewRoof(part);
+            }
+            expiredRoofIds.Clear();
+            foreach (var id in roofGroups.Keys)
+                if (!currentRoofIds.Contains(id)) expiredRoofIds.Add(id);
+            foreach (var id in expiredRoofIds)
+            {
+                roofGroups.Remove(id);
+                roofSources.Remove(id);
+            }
+        }
+
+        void TrackPreviewRoof(BuildingPartResult part)
+        {
+            if (roofSources.TryGetValue(part.PartId, out var previous) && ReferenceEquals(previous, part)) return;
+            roofSources[part.PartId] = part;
+            if (!roofGroups.TryGetValue(part.PartId, out var groups))
+                roofGroups[part.PartId] = groups = new HashSet<string>();
+            groups.Clear();
+            foreach (var surface in part.Surfaces)
+                if (surface.Kind is SurfaceKind.Roof or SurfaceKind.RoofDecoration) groups.Add(surface.GroupId);
+        }
+
+        public Matrix4x4 HideRoofForPreview(string partId)
+        {
+            var matrix = root.localToWorldMatrix;
+            if (!roofGroups.TryGetValue(partId, out var groups)) return matrix;
+            foreach (var group in groups)
+                if (objects.TryGetValue(group, out var roof) && roof)
+                {
+                    roof.GetComponent<MeshRenderer>().enabled = false;
+                    matrix = roof.transform.localToWorldMatrix;
+                }
+            return matrix;
+        }
         public void SetConePreviewHeight(string partId,Vector3 pivotWorld,float scale)
         {
             var pivot=root.InverseTransformPoint(pivotWorld);
-            foreach(var name in new[]{"Cone roof "+partId,"Thatch "+partId})
+            if (!roofGroups.TryGetValue(partId, out var groups)) return;
+            foreach(var name in groups)
             {
                 if(!objects.TryGetValue(name,out var go)||!go)continue;
                 go.transform.localScale=new Vector3(1,scale,1);

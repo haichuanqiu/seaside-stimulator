@@ -22,24 +22,8 @@ namespace CoralBayNext.Presentation
         internal float ConeHeightMultiplier { get; private set; }=3f;
         Transform walls;
 
-        void Awake()
-        {
-            GetHorizontalSurface("Room Floor");
-            GetHorizontalSurface("Room Ceiling");
-        }
+        Transform floor, ceiling;
 
-        internal RuntimeCutSurface GetHorizontalSurface(string objectName)
-        {
-            var target = transform.Find(objectName);
-            if (!target || !target.GetComponent<BoxCollider>() ||
-                !target.GetComponent<MeshFilter>() || !target.GetComponent<MeshRenderer>()) return null;
-            if (!target.TryGetComponent<RuntimeCutSurface>(out var surface))
-            {
-                surface = target.gameObject.AddComponent<RuntimeCutSurface>();
-                surface.axis = CutAxis.Y;
-            }
-            return surface;
-        }
         public Vector3 Handle(int side,HouseBlockNode node)
         {
             if(DefinitionId=="house-block-cone")return new Vector3(0,wallBase+wallHeight+roofHeight*node.coneHeightMultiplier,0);
@@ -65,11 +49,11 @@ namespace CoralBayNext.Presentation
 
             const float slab = .12f;
             var size = new Vector3(width + wallThickness, slab, depth + wallThickness);
-            var floor = Box(transform, "Room Floor", Vector3.up * (wallBase + .1f - slab * .5f), size, wallMaterial);
-            floor.AddComponent<RuntimeCutSurface>().axis = CutAxis.Y;
-            var ceiling = Box(transform, "Room Ceiling", Vector3.up * (wallBase + wallHeight - .2f + slab * .5f), size, wallMaterial);
-            ceiling.AddComponent<RuntimeCutSurface>().axis = CutAxis.Y;
-            ceiling.AddComponent<HouseVisualPart>().kind = HouseVisualPartKind.Roof;
+            floor = Box(transform, "Room Floor", Vector3.up * (wallBase + .1f - slab * .5f), size, wallMaterial).transform;
+            floor.gameObject.AddComponent<RuntimeCutSurface>().axis = CutAxis.Y;
+            ceiling = Box(transform, "Room Ceiling", Vector3.up * (wallBase + wallHeight - .2f + slab * .5f), size, wallMaterial).transform;
+            ceiling.gameObject.AddComponent<RuntimeCutSurface>().axis = CutAxis.Y;
+            ceiling.gameObject.AddComponent<HouseVisualPart>().kind = HouseVisualPartKind.Roof;
 
         }
 
@@ -104,7 +88,6 @@ namespace CoralBayNext.Presentation
             RidgeFrontInset=node.frontEave;RidgeBackInset=node.backEave;
             EnsureWalls();
             float inverseY=1f/Mathf.Max(.0001f,Mathf.Abs(transform.lossyScale.y));
-            var floor=transform.Find("Room Floor");var ceiling=transform.Find("Room Ceiling");
             if(floor)floor.localPosition=Vector3.up*(wallBase+.1f*inverseY-floor.localScale.y*.5f);
             if(ceiling)ceiling.localPosition=Vector3.up*(wallBase+wallHeight-.2f*inverseY+ceiling.localScale.y*.5f);
         }

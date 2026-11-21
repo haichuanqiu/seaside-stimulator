@@ -67,7 +67,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 var ab=b-a;var ac=c-a;var cross=Vector3.Cross(ab,ac);
                 var gradient=((tb-ta)*Vector3.Cross(ac,cross)+(tc-ta)*Vector3.Cross(cross,ab))/cross.sqrMagnitude;
                 Color BladeColor(Vector3 point)=>new Color(shade,Mathf.Clamp01(ta+Vector3.Dot(point-a,gradient)),1f,1f);
-                var patch=GeometryMath.Patch(new[]{a,b,c},n,"roof:"+part.Id,"Thatch "+part.Id,part.FloorIndex+1,SurfaceKind.Roof);
+                var patch=GeometryMath.Patch(new[]{a,b,c},n,"roof:"+part.Id,"Thatch "+part.Id,part.FloorIndex+1,SurfaceKind.RoofDecoration);
                 var paths=core!=null?Clipper.Difference(patch.Region.CopyPaths(),core.Query.GetOuterPlaneSection(patch.Plane).CopyPaths(),FillRule.NonZero):patch.Region.CopyPaths();
                 surfaces.Add(new PlanarSurface(patch.Plane,new PolygonSet2D(paths),patch.MaterialId,patch.GroupId,patch.FloorIndex,patch.Kind,BladeColor));
             }
@@ -145,7 +145,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             {
                 // Only exposed upper roof patches; never decorate end walls,
                 // underside faces, edge caps or balcony structures.
-                if(surface.Kind!=SurfaceKind.Roof||!surface.MaterialId.StartsWith("roof:",StringComparison.Ordinal)||surface.Plane.Normal.y<.1f||surface.Region.IsEmpty)continue;
+                if(surface.Kind!=SurfaceKind.Roof||surface.MaterialId != "roof:" + part.Id||surface.Plane.Normal.y<.1f||surface.Region.IsEmpty)continue;
                 var paths=surface.Region.CopyPaths();float minX=float.MaxValue,maxX=float.MinValue,minY=float.MaxValue,maxY=float.MinValue;
                 foreach(var path in paths)foreach(var point in path){var p=GeometryMath.Vector(point);minX=Mathf.Min(minX,p.x);maxX=Mathf.Max(maxX,p.x);minY=Mathf.Min(minY,p.y);maxY=Mathf.Max(maxY,p.y);}
                 // Align rows to slope; a horizontal patch uses its local frame.
@@ -164,7 +164,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                     var clipped=Clipper.Intersect(new Paths64{ribbon},paths,FillRule.NonZero);if(clipped.Count==0)continue;
                     var plane=new PlaneData(surface.Plane.Origin+surface.Plane.Normal*(.015f+random*.025f),surface.Plane.AxisU,surface.Plane.AxisV,surface.Plane.Normal);
                     Color ColorAt(Vector3 world){float t=Vector2.Dot(surface.Plane.Project(world),along);return new Color(random,Mathf.Clamp01((t-v)/length),1,1);}
-                    output.Add(new PlanarSurface(plane,new PolygonSet2D(clipped),surface.MaterialId,"Thatch "+source.PartId,surface.FloorIndex,surface.Kind,ColorAt));
+                    output.Add(new PlanarSurface(plane,new PolygonSet2D(clipped),surface.MaterialId,"Thatch "+source.PartId,surface.FloorIndex,SurfaceKind.RoofDecoration,ColorAt));
                 }
                 // Add curved, tapered strands at the physical eave, using the
                 // already-clipped boundary rather than roof-shape-specific boxes.
@@ -204,7 +204,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                                 var ab=q-p;var ac=r-p;var cross=Vector3.Cross(ab,ac);
                                 var gradient=((t1-t0)*Vector3.Cross(ac,cross)+(t2-t0)*Vector3.Cross(cross,ab))/cross.sqrMagnitude;
                                 Color BladeColor(Vector3 point)=>new Color(random,Mathf.Clamp01(t0+Vector3.Dot(point-p,gradient)),1,1);
-                                var patch=GeometryMath.Patch(new[]{p,q,r},normal,surface.MaterialId,"Thatch "+source.PartId,surface.FloorIndex,surface.Kind);
+                                var patch=GeometryMath.Patch(new[]{p,q,r},normal,surface.MaterialId,"Thatch "+source.PartId,surface.FloorIndex,SurfaceKind.RoofDecoration);
                                 var region=core!=null?Clipper.Difference(patch.Region.CopyPaths(),core.Query.GetOuterPlaneSection(patch.Plane).CopyPaths(),FillRule.NonZero):patch.Region.CopyPaths();
                                 if(region.Count>0)output.Add(new PlanarSurface(patch.Plane,new PolygonSet2D(region),patch.MaterialId,patch.GroupId,patch.FloorIndex,patch.Kind,BladeColor));
                             }

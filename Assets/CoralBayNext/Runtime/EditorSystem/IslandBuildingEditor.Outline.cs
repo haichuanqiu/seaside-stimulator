@@ -8,6 +8,8 @@ namespace CoralBayNext.Presentation
     {
         readonly List<MeshFilter> outlinedMeshes = new List<MeshFilter>();
         Material selectionOutline;
+        Material structureHighlight;
+        Material roofGeometryHighlight;
 
         void LateUpdate()
         {
@@ -15,9 +17,9 @@ namespace CoralBayNext.Presentation
             if (GetComponent<BoardwalkBuildingHandler>() is BoardwalkBuildingHandler boardwalk && boardwalk.IsEditing && !boardwalk.boardwalkEditor.HasSelectedPath) return;
             var selection = SelectedObject;
             var house = GetComponent<HouseBuildingHandler>();
-            if (house && house.UI is HouseEditorUI houseUI && houseUI.BuildingMode)
-                selection = houseUI.StructureSelection;
-            if (!selection) return;
+            var houseEditor = house ? house.UI as HouseEditorUI : null;
+            bool highlightStructure = houseEditor && houseEditor.BuildingMode;
+            if (!highlightStructure && !selection) return;
 
             if (!selectionOutline)
             {
@@ -25,7 +27,38 @@ namespace CoralBayNext.Presentation
                 if (!shader || !shader.isSupported) return;
                 selectionOutline = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
             }
+            if (highlightStructure && !structureHighlight)
+            {
+                structureHighlight = new Material(selectionOutline) { hideFlags = HideFlags.HideAndDontSave };
+                structureHighlight.SetFloat("_Cull", (float)CullMode.Back);
+                structureHighlight.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+                structureHighlight.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                structureHighlight.SetFloat("_OutlinePixels", 0f);
+                structureHighlight.SetColor("_OutlineColor", new Color(.25f, 1f, .83f, .3f));
+                roofGeometryHighlight = new Material(structureHighlight) { hideFlags = HideFlags.HideAndDontSave };
+                roofGeometryHighlight.SetColor("_OutlineColor", new Color(.25f, 1f, .83f, 1f));
+            }
+            if (highlightStructure)
+            {
+                foreach (var structure in houseEditor.HighlightedStructures())
+                    DrawHighlightedStructure(structure);
+            }
+            else DrawSelection(selection, selectionOutline);
+        }
 
+        void DrawHighlightedStructure(Transform selection)
+        {
+            if (selection.TryGetComponent<NodeView>(out var selectedNode) &&
+                selection.GetComponentInChildren<HouseBlockView>() is HouseBlockView block)
+            {
+                var connectivity = block.GetComponentInParent<HouseRoomConnectivity>();
+                if (connectivity) connectivity.QueueSelectedRoof(selectedNode.Id, roofGeometryHighlight, sceneCamera);
+            }
+            DrawSelection(selection, structureHighlight);
+        }
+
+        void DrawSelection(Transform selection, Material material)
+        {
             selection.GetComponentsInChildren(false, outlinedMeshes);
             foreach (var filter in outlinedMeshes)
             {
@@ -33,10 +66,14 @@ namespace CoralBayNext.Presentation
                 var renderer = filter.GetComponent<MeshRenderer>();
                 if (!mesh || !renderer || !renderer.enabled || renderer.forceRenderingOff) continue;
                 for (int i = 0; i < mesh.subMeshCount; i++)
-                    Graphics.DrawMesh(mesh, renderer.localToWorldMatrix, selectionOutline,
-                        filter.gameObject.layer, sceneCamera, i, null, ShadowCastingMode.Off, false,
-                        null, LightProbeUsage.Off);
+                    DrawSelectionMesh(mesh, renderer, i, material);
             }
+        }
+
+        void DrawSelectionMesh(Mesh mesh, MeshRenderer renderer, int submesh, Material material)
+        {
+            Graphics.DrawMesh(mesh, renderer.localToWorldMatrix, material, renderer.gameObject.layer,
+                sceneCamera, submesh, null, ShadowCastingMode.Off, false, null, LightProbeUsage.Off);
         }
     }
 }

@@ -80,9 +80,9 @@ namespace CoralBayNext.Presentation
         {
             if(globalEconomy&&globalEconomy.Economy!=null)globalEconomy.Economy.Changed+=OnEconomyChanged;
             open.onClick.AddListener(()=>SetEditing(true));close.onClick.AddListener(()=>Run(FinishEditing));
-            categoriesPanel.GetComponent<BuildCategorySidebar>().Bind(ShowInventoryCategory);
+            categorySidebar = categoriesPanel.GetComponent<BuildCategorySidebar>(); categorySidebar.Bind(ShowInventoryCategory);
             BindBuildTools();
-            replaceToggle.onClick.AddListener(()=>{if(Handlers.Any(h=>h.HandleSelectionAction()))return;var selected=Session?.Document.Find(SelectedId);hierarchyPanel.SetActive(false);if(CanAddChildren(selected)){replacePanel.SetActive(false);if(!inventoryPanel.activeSelf)BuildInventoryMenu();inventoryPanel.SetActive(!inventoryPanel.activeSelf);}else if(selected is ItemNode){ShowReplacementCatalog();}});
+            replaceToggle.onClick.AddListener(()=>{if(Handlers.Any(h=>h.HandleSelectionAction()))return;var selected=Session?.Document.Find(SelectedId);hierarchyPanel.SetActive(false);if(CanAddChildren(selected)){OpenScopedInventory(selected);}else if(selected is ItemNode){ShowReplacementCatalog();}});
             hierarchyToggle.onClick.AddListener(()=>{replacePanel.SetActive(false);hierarchyPanel.SetActive(!hierarchyPanel.activeSelf);RefreshHierarchy();});
             replacementOptionTemplate.gameObject.SetActive(false);
             inventoryOptionTemplate.gameObject.SetActive(false);BuildInventoryMenu();foreach(var handler in Handlers)handler.Bind();
@@ -168,7 +168,7 @@ namespace CoralBayNext.Presentation
             return total;
         }
         public void Reload(){if(!File.Exists(Store.Path))throw new InvalidOperationException("尚无保存的布局。");negativeSpaces.Clear();var document=Store.Load();savedDocument=document.Copy();Session.Load(document);savedState=Session.StateId;SelectedId=null;status.text="已恢复布局。";}
-        void OnDestroy(){if(selectionOutline)Destroy(selectionOutline);if(globalEconomy&&globalEconomy.Economy!=null)globalEconomy.Economy.Changed-=OnEconomyChanged;}
+        void OnDestroy(){if(selectionOutline)Destroy(selectionOutline);if(structureHighlight)Destroy(structureHighlight);if(roofGeometryHighlight)Destroy(roofGeometryHighlight);if(globalEconomy&&globalEconomy.Economy!=null)globalEconomy.Economy.Changed-=OnEconomyChanged;}
         void OnEconomyChanged(){ApplyConstructionVisibility();UpdateConstructionBudget();}
         void UpdateConstructionBudget()
         {
@@ -422,6 +422,13 @@ namespace CoralBayNext.Presentation
         void ShowInventoryCategory(string tag)
         {
             if (!CanOpenInventory(Session?.Document.Find(SelectedId))) return;
+            if (inventoryPanel.activeSelf && scopedInventoryId != null && scopedInventoryId == SelectedId)
+            {
+                inventoryCategory = tag;
+                PopulateInventory();
+                categorySidebar.Present(scopedCategories, inventoryCategory);
+                return;
+            }
             placing = false;
 
             ShowInventoryChoices(definition => definition.HasTag(tag), definition => BeginPlacement(definition.id));
@@ -430,8 +437,9 @@ namespace CoralBayNext.Presentation
 
         void Refresh()
         {
+            if (scopedInventoryId != null && scopedInventoryId != SelectedId) CloseInventoryPanels();
             if(!CanOpenInventory(Session?.Document.Find(SelectedId))){inventoryPanel.SetActive(false);replacePanel.SetActive(false);}
-            if(!panel||!editing)return;var node=Session?.Document.Find(SelectedId);ordinaryProperties.gameObject.SetActive(false);ordinaryProperties.Present(this);foreach(var handler in Handlers){BuildingNode context=null;for(var ancestor=node;ancestor!=null;ancestor=Session.Document.Find(ancestor.parentId))if(handler.Supports(ancestor)){context=ancestor;break;}handler.UpdateUI(node,context);handler.RefreshContext(node,context);handler.RefreshSelection(node);}propertiesPanel.SetActive(!placing&&node!=null&&(HandlerFor(node)?.ShowProperties(node)??true)&&!Handlers.Any(h=>h.IsEditing));categoriesPanel.SetActive(!placing && node==null);selectionActions.SetActive(!placing&&node!=null&&!Handlers.Any(h=>h.IsEditing));
+            if(!panel||!editing)return;var node=Session?.Document.Find(SelectedId);ordinaryProperties.gameObject.SetActive(false);ordinaryProperties.Present(this);foreach(var handler in Handlers){BuildingNode context=null;for(var ancestor=node;ancestor!=null;ancestor=Session.Document.Find(ancestor.parentId))if(handler.Supports(ancestor)){context=ancestor;break;}handler.UpdateUI(node,context);handler.RefreshContext(node,context);handler.RefreshSelection(node);}propertiesPanel.SetActive(!placing&&node!=null&&(HandlerFor(node)?.ShowProperties(node)??true)&&!Handlers.Any(h=>h.IsEditing));bool scopedCatalogOpen = inventoryPanel.activeSelf && scopedInventoryId != null;categoriesPanel.SetActive(!placing && (node==null || scopedCatalogOpen));categorySidebar.Present(scopedCatalogOpen ? scopedCategories : null, scopedCatalogOpen ? inventoryCategory : null);selectionActions.SetActive(!placing&&node!=null&&!scopedCatalogOpen&&!Handlers.Any(h=>h.IsEditing));
             if(node==null){replacePanel.SetActive(false);hierarchyPanel.SetActive(false);}bool canAdd=CanAddChildren(node);replaceToggle.gameObject.SetActive(CanOpenInventory(node));replaceToggle.interactable=node is ItemNode||canAdd;replaceToggle.GetComponentInChildren<Text>().text=canAdd?"添加":"替换";selection.text=node==null?"未选择物品":"选中："+node.name;foreach(var handler in Handlers){for(var ancestor=Session.Document.Find(node?.parentId);ancestor!=null;ancestor=Session.Document.Find(ancestor.parentId))if(handler.Supports(ancestor)){handler.RefreshChildSelection(node,ancestor);break;}handler.RefreshActions(node);}
             if(selectionIcon){var definition=SelectedItemDefinition;selectionIcon.sprite=definition?definition.icon:HandlerFor(node)?.Icon;selectionIcon.enabled=selectionIcon.sprite;}
             RefreshToolControls(node);RefreshHierarchy();foreach(var button in new[]{apply,duplicate,delete,group})button.interactable=node!=null;ungroup.interactable=node is GroupNode;
