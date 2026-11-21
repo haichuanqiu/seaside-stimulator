@@ -9,6 +9,10 @@ namespace CoralBayNext.Presentation
         public float walkSpeed=3.2f,runSpeed=5.5f,jumpSpeed=6.3f,gravity=22f;
         public float mouseSensitivity=.12f,fieldOfView=72f,nearClip=.12f;
         public float swimSpeed=2.45f,swimVerticalSpeed=1.65f,waterLevel=0f;
+        const float SwimEntryDepth = .12f;
+        const float SwimExitHeight = .08f;
+        const float SwimSurfaceDepth = .16f;
+
         CharacterController body;Camera view;Vector3 home;float yaw,pitch=10,vertical,ignoreUntil;
         public static IslandWalkPlayer Active {get;private set;}
         WalkSlide slide;float slideT,slideSpeed,slideCooldown;
@@ -64,10 +68,22 @@ namespace CoralBayNext.Presentation
             var input=new Vector3((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),0,(k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));
             input=transform.rotation*Vector3.ClampMagnitude(input,1);
             float surface=WalkWater.PoolSurface(transform.position,out float poolSurface)?poolSurface:WalkWater.SeaHeight(transform.position,Time.time,waterLevel);
-            if(transform.position.y<surface-.12f)
+            float depth = surface - transform.position.y;
+            bool swimming = IsSwimming
+                ? depth > -SwimExitHeight && !(body.isGrounded && depth <= SwimEntryDepth)
+                : depth > SwimEntryDepth;
+            if (swimming)
             {
-                IsSwimming=true;vertical=0;swimMotion=Mathf.MoveTowards(swimMotion,input.magnitude,dt*2.6f);float rise=k.spaceKey.isPressed?swimVerticalSpeed:(k.leftCtrlKey.isPressed||k.rightCtrlKey.isPressed)?-swimVerticalSpeed:Mathf.Clamp((surface-1.3f-transform.position.y)*2.2f,-1.1f,1.1f);
-                body.Move((input*swimSpeed+Vector3.up*rise)*dt);
+                IsSwimming = true;
+                vertical = 0f;
+                swimMotion = Mathf.MoveTowards(swimMotion, input.magnitude, dt * 2.6f);
+                bool ascend = k.spaceKey.isPressed;
+                bool dive = k.leftCtrlKey.isPressed || k.rightCtrlKey.isPressed;
+                float rise = ascend ? swimVerticalSpeed : dive ? -swimVerticalSpeed
+                    : Mathf.Clamp((depth - 1.3f) * 2.2f, -1.1f, 1.1f);
+                float verticalDelta = Mathf.Min(rise * dt, depth - SwimSurfaceDepth);
+                body.Move(input * swimSpeed * dt + Vector3.up * verticalDelta);
+
             }
             else
             {

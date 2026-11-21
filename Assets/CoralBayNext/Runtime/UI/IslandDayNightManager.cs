@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace CoralBayNext.Presentation
 {
-     public sealed class IslandDayNightManager : MonoBehaviour
+     public sealed class IslandDayNightManager : MonoBehaviour, IIslandDayNightController
      {
           [Header("Time")]
           [Range(0f, 24f)]
@@ -230,6 +230,16 @@ namespace CoralBayNext.Presentation
               Shader.PropertyToID("_SunDirection");
 
           public float Hour => hour;
+          public Light Sun => sunLight;
+          public Light Moon => moonLight;
+          IslandClockPause pauseReasons;
+          public bool IsPaused => pauseReasons != 0;
+
+          public void SetPaused(bool paused, IslandClockPause reason = IslandClockPause.Manual)
+          {
+               if (paused) pauseReasons |= reason;
+               else pauseReasons &= ~reason;
+          }
 
           public Vector3 SunDirection => currentSunDirection;
           public Vector3 MoonDirection => currentMoonDirection;
@@ -349,7 +359,7 @@ namespace CoralBayNext.Presentation
           // Open island
           // -----------------------------------------
 
-          public void Open(Transform environment)
+          internal void Open(Transform environment)
           {
                Clear();
 
@@ -425,8 +435,6 @@ namespace CoralBayNext.Presentation
                if (sunLight)
                {
                     sunLight.enabled = true;
-                    sunLight.shadows = LightShadows.Soft;
-                    sunLight.shadowStrength = 1f;
                     RenderSettings.sun = sunLight;
                }
                else
@@ -487,7 +495,7 @@ namespace CoralBayNext.Presentation
                if (!active)
                     return;
 
-               if (advanceTime)
+               if (advanceTime && !IsPaused)
                {
                     hour = Mathf.Repeat(
                         hour +
@@ -1042,7 +1050,7 @@ namespace CoralBayNext.Presentation
           // Cleanup
           // -----------------------------------------
 
-          public void Clear()
+          internal void Clear()
           {
                if (!active)
                     return;

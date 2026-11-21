@@ -8,6 +8,7 @@ namespace CoralBayNext.Presentation
         [Serializable] public sealed class SectionView { public Section section; public GameObject root; }
         [SerializeField] SectionView[] sections;
         public Section Current {get;private set;}
+        public event Action<Section> SectionChanged;
         public void Configure(SectionView[] views){sections=views;}
         public void Register(Section section,GameObject root)
         {
@@ -22,6 +23,7 @@ namespace CoralBayNext.Presentation
             bool found=false;foreach(var view in sections){if(view==null||!view.root)continue;bool selected=view.section==section;view.root.SetActive(selected);found|=selected;}
             if(!found)throw new InvalidOperationException("Island UI section is missing: "+section);
             Current=section;
+            SectionChanged?.Invoke(section);
         }
     }
 }

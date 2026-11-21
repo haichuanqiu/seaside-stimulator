@@ -20,7 +20,7 @@ MonoBehaviour:
   initialIncome: 164
   initialUncollected: 2180
   initiallyOwned: 1
-  environmentPrefab: {fileID: 8038326921994492879, guid: ac0093910e0d040479aae1970b5b588e, type: 3}
+  environmentPrefab: {fileID: 4987908806567496508, guid: 946b06751a4be884d88449b24d69d041, type: 3}
   layoutSave: {fileID: 4900000, guid: 9222d7bcda4ab5544ac431d3ba0f3379, type: 3}
   viewTarget: {x: -3.66, y: 0, z: 33.62}
   viewDistance: 125
@@ -29,7 +29,6 @@ MonoBehaviour:
   terrainFeatures:
   - "\u6D77\u5C9B"
   - "\u6D45\u6D77"
-  naturePrefab: {fileID: 818531322680193362, guid: 318af290ff615184381c1df842176fc4, type: 3}
   natureSites:
   - id: school-1
     displayName: FishV2

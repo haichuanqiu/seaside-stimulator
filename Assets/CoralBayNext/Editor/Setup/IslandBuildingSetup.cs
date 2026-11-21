@@ -47,6 +47,10 @@ namespace CoralBayNext.Editor
             var top=Box("Build header",panel,1040,20,540,54,new Color(.025f,.28f,.32f,.96f));
             editor.undo=Button(top,"撤销",12,7,70,40);editor.redo=Button(top,"重做",90,7,70,40);editor.save=Button(top,"保存",168,7,70,40);editor.reload=Button(top,"重载",246,7,70,40);editor.close=Button(top,"完成编辑",326,7,196,40);
             Label(panel,"建造中",94,28,240,36,18);
+            var clock=AttachBuildPanel(panel,"IslandClock").GetComponent<IslandClockView>();
+            var clockSettings=new SerializedObject(clock);
+            clockSettings.FindProperty("island").objectReferenceValue=flow.islandController;
+            clockSettings.ApplyModifiedPropertiesWithoutUndo();
             editor.categoriesPanel=AttachBuildPanel(panel,"BuildCategorySidebar");
             var alignment=AttachBuildPanel(panel,"BuildObjectAlignment").GetComponent<Toggle>();
             var editorSettings=new SerializedObject(editor);

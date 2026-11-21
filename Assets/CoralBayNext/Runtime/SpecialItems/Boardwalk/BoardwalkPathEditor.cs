@@ -115,8 +115,31 @@ namespace CoralBayNext.Presentation
         {
             try
             {
-                string parent=editingId,id=Guid.NewGuid().ToString("N");int parentIndex=index;float yaw=Mathf.Atan2(anchor.direction.x,anchor.direction.z)*Mathf.Rad2Deg;float branchWidth=Current.width*Current.transform.scale;
-                owner.Session.Execute("创建栈道分支",doc=>doc.nodes.Add(new BoardwalkNode{id=id,parentId=Current.parentId,name="栈道分支",definitionId=Current.definitionId,width=branchWidth,transform=new NodeTransform{position=anchor.position,yaw=yaw},points=new System.Collections.Generic.List<BoardwalkPointData>{new BoardwalkPointData{target=new PathAnchorReference{targetId=parent,anchor="edge",pointId=anchor.startId,endPointId=anchor.endId,t=anchor.t,side=anchor.side}},BoardwalkPointData.Free(Vector3.forward*6)}}));
+                var source = Current;
+                string parent = editingId, id = Guid.NewGuid().ToString("N");
+                int parentIndex = index;
+                float yaw = Mathf.Atan2(anchor.direction.x, anchor.direction.z) * Mathf.Rad2Deg;
+                float parentScale = source.transform.scale;
+                const float deckDrop = .02f;
+                float verticalOffset = BoardwalkViewCurrent.DeckHeight * (parentScale - 1f) - deckDrop;
+                var position = anchor.position + Vector3.up * verticalOffset;
+                var connection = new PathAnchorReference
+                {
+                    targetId = parent, anchor = "edge", pointId = anchor.startId,
+                    endPointId = anchor.endId, t = anchor.t, side = anchor.side,
+                    offset = Vector3.up * (verticalOffset / parentScale)
+                };
+                owner.Session.Execute("创建栈道分支", doc => doc.nodes.Add(new BoardwalkNode
+                {
+                    id = id, parentId = source.parentId, name = "栈道分支",
+                    definitionId = source.definitionId, width = source.width * parentScale,
+                    transform = new NodeTransform { position = position, yaw = yaw },
+                    points = new System.Collections.Generic.List<BoardwalkPointData>
+                    {
+                        new BoardwalkPointData { target = connection },
+                        BoardwalkPointData.Free(Vector3.forward * 6)
+                    }
+                }));
                 previousPaths.Push(new PreviousPath{id=parent,pointIndex=parentIndex});
                 owner.SelectNode(id);SelectionChanged();owner.status.text="已创建分支，拖动末端调整路径；请保存。";
             }

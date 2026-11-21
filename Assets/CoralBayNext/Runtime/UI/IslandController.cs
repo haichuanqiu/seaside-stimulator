@@ -11,6 +11,7 @@ namespace CoralBayNext.Presentation
         public event System.Action IslandClosed;
         public ArrivalIslandDefinition CurrentIsland => world ? world.CurrentIsland : null;
         public IslandEnvironmentManager EnvironmentManager=>world&&world.EnvironmentTransform?world.EnvironmentTransform.GetComponent<IslandEnvironmentManager>():null;
+        public IIslandDayNightController DayNight => islandScope ? islandScope.DayNight : null;
         public string LastIslandId => PlayerPrefs.GetString(LastIslandKey, "");
         void Awake()
         {
