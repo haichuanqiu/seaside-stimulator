@@ -47,14 +47,56 @@ namespace CoralBayNext.Presentation
         }
         public static Vector3 EvaluatePoints(IReadOnlyList<Vector3> p,float t){float scaled=Mathf.Clamp01(t)*(p.Count-1);int i=Mathf.Min(p.Count-2,Mathf.FloorToInt(scaled));return Catmull(p[Mathf.Max(0,i-1)],p[i],p[i+1],p[Mathf.Min(p.Count-1,i+2)],scaled-i);}
         public Anchor At(BoardwalkNode node,int segment,float t,int side)
+            => At(node, LocalPoints(node), segment, t, side);
+
+        static Anchor At(BoardwalkNode node, IReadOnlyList<Vector3> points, int segment, float t, int side)
         {
-            float global=(segment+Mathf.Clamp01(t))/(node.points.Count-1);var tangent=Evaluate(node,Mathf.Min(1,global+.001f))-Evaluate(node,Mathf.Max(0,global-.001f));tangent.y=0;if(tangent.sqrMagnitude<.00001f)tangent=Vector3.forward;
-            var outward=Vector3.Cross(Vector3.up,tangent.normalized)*(side<0?-1:1);var rotation=Quaternion.Euler(0,node.transform.yaw,0);
-            return new Anchor{startId=node.points[segment].id,endId=node.points[segment+1].id,t=t,side=side,position=ToWorld(node,Evaluate(node,global)+outward*node.width*.5f),direction=rotation*outward};
+            float global=(segment+Mathf.Clamp01(t))/(points.Count-1);
+            var tangent=EvaluatePoints(points,Mathf.Min(1,global+.001f))-EvaluatePoints(points,Mathf.Max(0,global-.001f));
+            tangent.y=0;
+            if(tangent.sqrMagnitude<.00001f)tangent=Vector3.forward;
+            var outward=Vector3.Cross(Vector3.up,tangent.normalized)*side;
+            var rotation=Quaternion.Euler(0,node.transform.yaw,0);
+            return new Anchor{startId=node.points[segment].id,endId=node.points[segment+1].id,t=t,side=side,position=ToWorld(node,EvaluatePoints(points,global)+outward*node.width*.5f),direction=rotation*outward};
         }
-        public List<Anchor> Anchors(BoardwalkNode node)
+
+        public bool TryPickEdge(BoardwalkNode node, Camera camera, Vector2 pointer, float radius, out Anchor anchor, bool centerline = false)
         {
-            var result=new List<Anchor>();var table=new BoardwalkArcTable(LocalPoints(node));float spacing=Mathf.Max(2/node.transform.scale,node.width);for(float distance=spacing*node.anchorPhase;distance<table.Length&&result.Count<256;distance+=spacing){float t=table.Parameter(node.anchorsFromEnd?table.Length-distance:distance)*(node.points.Count-1);int segment=Mathf.Min(node.points.Count-2,Mathf.FloorToInt(t));result.Add(At(node,segment,t-segment,-1));result.Add(At(node,segment,t-segment,1));}return result;
+            anchor = default;
+            var points = LocalPoints(node);
+            var deck = Vector3.up * (BoardwalkViewCurrent.DeckHeight * node.transform.scale);
+            float best = radius * radius;
+            bool found = false;
+            const int samples = 24;
+            for (int segment = 0; segment < points.Count - 1; segment++)
+            {
+                for (int side = centerline ? 0 : -1; side <= (centerline ? 0 : 1); side += 2)
+                {
+                    var previous = camera.WorldToScreenPoint(At(node, points, segment, 0f, side).position + deck);
+                    for (int i = 1; i <= samples; i++)
+                    {
+                        var next = camera.WorldToScreenPoint(At(node, points, segment, i / (float)samples, side).position + deck);
+                        if (previous.z > 0 && next.z > 0)
+                        {
+                            Vector2 vector = next - previous;
+                            float u = Mathf.Clamp01(Vector2.Dot(pointer - (Vector2)previous, vector) /
+                                Mathf.Max(.0001f, vector.sqrMagnitude));
+                            float distance = (pointer - ((Vector2)previous + vector * u)).sqrMagnitude;
+                            if (distance < best)
+                            {
+                                best = distance;
+                                // Convert the fraction on screen back to a fraction along the world-space edge.
+                                float fraction = (u * previous.z) / Mathf.Lerp(next.z, previous.z, u);
+                                if (camera.orthographic) fraction = u;
+                                anchor = At(node, points, segment, (i - 1 + fraction) / samples, side);
+                                found = true;
+                            }
+                        }
+                        previous = next;
+                    }
+                }
+            }
+            return found;
         }
     }
 }

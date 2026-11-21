@@ -6,8 +6,11 @@ namespace CoralBayNext.Model.Buildings
 {
     public sealed class BuildingSession
     {
-        sealed class Edit{public BuildingDocument before,after;}
+        sealed class Edit{public BuildingDocument before,after;public int beforeState,afterState;}
         readonly List<Edit> history=new List<Edit>();readonly Func<string,bool> exists;int cursor;
+        public bool CanUndo => cursor > 0;
+        public bool CanRedo => cursor < history.Count;
+        public int StateId {get;private set;}
         public int Revision {get;private set;}
         public int LastEditFrame {get;private set;}=-1;
         public BuildingDocument Document{get;private set;}
@@ -29,18 +32,18 @@ namespace CoralBayNext.Model.Buildings
             var candidate=Document.Copy();change(candidate);
             foreach(var node in candidate.nodes)SpecialNodeCodecs.Find(node.Type)?.AfterDocumentEdited(node,candidate);
             candidate.Validate(exists);
-            history.RemoveRange(cursor,history.Count-cursor);history.Add(new Edit{before=Document.Copy(),after=candidate.Copy()});if(history.Count>80)history.RemoveAt(0);cursor=history.Count;Document=candidate;Revision++;LastEditFrame=Time.frameCount;Changed?.Invoke();
+            history.RemoveRange(cursor,history.Count-cursor);history.Add(new Edit{before=Document.Copy(),after=candidate.Copy(),beforeState=StateId,afterState=Revision+1});if(history.Count>80)history.RemoveAt(0);cursor=history.Count;Document=candidate;Revision++;StateId=Revision;LastEditFrame=Time.frameCount;Changed?.Invoke();
         }
         public void ExecuteAutomatic(string label,Action<BuildingDocument> change,int originatingRevision)
         {
             if(originatingRevision<0||originatingRevision!=Revision||cursor==0||cursor!=history.Count){Execute(label,change);LastEditFrame=-1;return;}
             var candidate=Document.Copy();change(candidate);
             foreach(var node in candidate.nodes)SpecialNodeCodecs.Find(node.Type)?.AfterDocumentEdited(node,candidate);
-            candidate.Validate(exists);history[cursor-1].after=candidate.Copy();Document=candidate;Revision++;LastEditFrame=-1;Changed?.Invoke();
+            candidate.Validate(exists);history[cursor-1].after=candidate.Copy();history[cursor-1].afterState=Revision+1;Document=candidate;Revision++;StateId=Revision;LastEditFrame=-1;Changed?.Invoke();
         }
-        public void Load(BuildingDocument doc){doc.Validate(exists);Document=doc.Copy();history.Clear();cursor=0;Revision++;LastEditFrame=-1;Changed?.Invoke();}
-        public void Undo(){if(cursor>0){Document=history[--cursor].before.Copy();Revision++;LastEditFrame=-1;Changed?.Invoke();}}
-        public void Redo(){if(cursor<history.Count){Document=history[cursor++].after.Copy();Revision++;LastEditFrame=-1;Changed?.Invoke();}}
+        public void Load(BuildingDocument doc){doc.Validate(exists);Document=doc.Copy();history.Clear();cursor=0;Revision++;StateId=Revision;LastEditFrame=-1;Changed?.Invoke();}
+        public void Undo(){if(cursor>0){Document=history[--cursor].before.Copy();StateId=history[cursor].beforeState;Revision++;LastEditFrame=-1;Changed?.Invoke();}}
+        public void Redo(){if(cursor<history.Count){Document=history[cursor].after.Copy();StateId=history[cursor++].afterState;Revision++;LastEditFrame=-1;Changed?.Invoke();}}
         public string Add(string itemId,string name,string parent,Vector3 position)
         {string id=Guid.NewGuid().ToString("N");Execute("添加物品",d=>{d.nodes.Add(new ItemNode{id=id,parentId=parent??"",name=name,itemId=itemId});d.SetWorld(id,new WorldPose(position,0,1));});return id;}
         public string Group(string id)

@@ -46,6 +46,8 @@ namespace CoralBayNext.Presentation
         InputField[] editFields;
         bool eaveMode,handleDragging,handleChanged,eaveDragging; int eaveSide; float eaveStart,eavePreview; Vector3 eaveHit,eaveAxis; Plane eavePlane; Transform handleTarget; Vector3 handleStartScale;
         public bool BuildingMode => houseId!=null;
+        internal Transform StructureSelection => BuildingMode && selectedStructureId != null &&
+            owner.TryGetNodeObject(selectedStructureId, out var root) ? root.transform : null;
         internal bool IsEditingStructure(string id)=>houseId==id;
         public bool HasActivePreview=>handleDragging||eaveDragging;
         public override void Bind(IslandBuildingEditor owner,SpecialBuildingHandler handler)

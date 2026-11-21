@@ -69,7 +69,13 @@ namespace CoralBayNext.Editor
             var layout=list.gameObject.AddComponent<VerticalLayoutGroup>();layout.childControlWidth=true;layout.childControlHeight=true;layout.childForceExpandWidth=true;layout.childForceExpandHeight=false;layout.spacing=4;
             var fitter=list.gameObject.AddComponent<ContentSizeFitter>();fitter.verticalFit=ContentSizeFitter.FitMode.PreferredSize;
             editor.hierarchyContent=list;editor.rowTemplate=AttachBuildPanel(list,"BuildHierarchyRow").GetComponent<Button>();editor.rowTemplate.gameObject.SetActive(false);hierarchy.gameObject.SetActive(false);
-            var bottom=Box("Build tools",panel,570,806,410,60,new Color(.025f,.28f,.32f,.96f));Button(bottom,"选择",8,7,120,46);editor.group=Button(bottom,"创建层级",140,7,120,46);editor.ungroup=Button(bottom,"解散层级",272,7,130,46);
+            var tools=AttachBuildPanel(panel,"BuildToolBar").transform;
+            foreach(var field in new[]{"selectTool","buildingTool","boardwalkTool","furnitureTool","landscapeTool","recentTool"})
+                editorSettings.FindProperty(field).objectReferenceValue=tools.Find(field).GetComponent<Button>();
+            editor.group=tools.GetChild(1).GetComponent<Button>();
+            editor.ungroup=tools.GetChild(2).GetComponent<Button>();
+            editorSettings.FindProperty("inventorySearch").objectReferenceValue=editor.inventoryPanel.transform.Find("Catalog search").GetComponent<InputField>();
+            editorSettings.ApplyModifiedPropertiesWithoutUndo();
             editor.status=Label(panel,"",420,750,700,42,16);
             var ordinaryPrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CoralBayNext/Prefabs/UI/OrdinarySelectionUI.prefab");
             var ordinary=(GameObject)PrefabUtility.InstantiatePrefab(ordinaryPrefab,panel);

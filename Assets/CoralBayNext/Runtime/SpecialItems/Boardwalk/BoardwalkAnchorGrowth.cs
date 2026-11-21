@@ -39,28 +39,23 @@ namespace CoralBayNext.Presentation
         {
             var path=(BoardwalkNode)document.Require(id);
             bool endpoint=index==0||index==path.points.Count-1;
-            var oldTable=endpoint?new BoardwalkArcTable(resolve(document).LocalPoints(path)):null;
             bool fromEnd=index==0;
             var references=new List<PathAnchorReference>();var distances=new List<float>();
+            BoardwalkArcTable oldTable = null;
             if(endpoint)
             {
-                if(path.anchorsFromEnd!=fromEnd)
-                {
-                    float spacing=Mathf.Max(2/path.transform.scale,path.width);
-                    path.anchorPhase=Mathf.Repeat(oldTable.Length-spacing*path.anchorPhase,spacing)/spacing;
-                    path.anchorsFromEnd=fromEnd;
-                }
                 foreach(var node in document.nodes)if(node is BoardwalkNode other)foreach(var point in other.points)
                 {
                     var target=point.target;if(target==null||target.targetId!=id||target.anchor!="edge")continue;
                     int segment=path.points.FindIndex(p=>p.id==target.pointId);
                     if(segment<0)continue;
+                    oldTable ??= new BoardwalkArcTable(resolve(document).LocalPoints(path));
                     float distance=oldTable.Distance((segment+target.t)/(path.points.Count-1));
                     references.Add(target);distances.Add(fromEnd?oldTable.Length-distance:distance);
                 }
             }
             path.points[index].position=position;path.points[index].target=binding?.Copy();
-            if(!endpoint)return;
+            if(references.Count==0)return;
             var table=new BoardwalkArcTable(resolve(document).LocalPoints(path));
             for(int i=0;i<references.Count;i++)
             {

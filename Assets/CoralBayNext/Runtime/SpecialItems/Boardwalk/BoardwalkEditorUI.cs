@@ -5,8 +5,11 @@ namespace CoralBayNext.Presentation
 {
     public sealed class BoardwalkEditorUI : SpecialEditorUIView
     {
-        public Button editPath,close,previous,next,insert,remove,apply,detach,returnToPrevious;
-        public InputField x,y,z,width;
+        public Button editPath,close,remove,detach;
+        public Button addPointsTool, editPointsTool, selectPathTool, deletePath;
+        public GameObject pathActions;
+        public BoardwalkWidthSlider pathWidth;
+        public Text widthValue;
         public Text pointLabel;
         public GameObject pathPanel;
         public override void Bind(IslandBuildingEditor owner,SpecialBuildingHandler handler)
@@ -14,10 +17,11 @@ namespace CoralBayNext.Presentation
             var boardwalk=(BoardwalkBuildingHandler)handler;
             boardwalk.editBoardwalk=editPath;
             var editor=boardwalk.boardwalkEditor;
-            editor.panel=pathPanel;editor.close=close;editor.previous=previous;editor.next=next;
-            editor.insert=insert;editor.remove=remove;editor.apply=apply;editor.detach=detach;
-            editor.returnToPrevious=returnToPrevious;
-            editor.x=x;editor.y=y;editor.z=z;editor.width=width;editor.pointLabel=pointLabel;
+            editor.panel=pathPanel;editor.close=close;
+            editor.remove=remove;editor.detach=detach;
+            editor.width=pathWidth;editor.widthValue=widthValue;editor.pointLabel=pointLabel;
+            editor.addPointsTool=addPointsTool;editor.editPointsTool=editPointsTool;
+            editor.selectPathTool=selectPathTool;editor.deletePath=deletePath;editor.pathActions=pathActions;
             editor.BindUI();
             editPath.onClick.AddListener(boardwalk.ResumePointEditing);
         }
