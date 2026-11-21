@@ -21,6 +21,8 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         public SurfaceMaterialPipeline(){Register(new ThatchSurfaceGenerator());}
         public void Register(ISurfaceMaterialGenerator generator)
         { if(generator==null||string.IsNullOrEmpty(generator.Id)||generators.ContainsKey(generator.Id))throw new InvalidOperationException("Invalid surface generator.");generators.Add(generator.Id,generator); }
+        public ISurfaceMaterialGenerator Resolve(string id) => string.IsNullOrEmpty(id) ? null :
+            generators.TryGetValue(id,out var generator) ? generator : throw new InvalidOperationException("Unknown surface generator: "+id);
         public BuildingGeometryResult Apply(BuildingGeometryResult geometry,IReadOnlyDictionary<string,string> selection,IReadOnlyList<BuildingPart> partsInput,CoreOccupancyData core)
         {
             var parts=new List<BuildingPartResult>();var alive=new HashSet<string>();

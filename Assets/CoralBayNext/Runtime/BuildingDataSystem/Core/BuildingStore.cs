@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 namespace CoralBayNext.Model.Buildings
@@ -10,10 +12,25 @@ namespace CoralBayNext.Model.Buildings
         public string Path {get;}
         readonly Func<string,bool> exists;
         public BuildingStore(string path,Func<string,bool> exists){Path=path;this.exists=exists;}
-        public BuildingDocument Decode(string json)
+        static BuildingDocument Parse(string json)
         {
             var root=JObject.Parse(json);if(root.Count!=3||root["version"]==null||root["documentId"]==null||root["nodes"]?.Type!=JTokenType.Array)throw new InvalidDataException("布局文件结构无效。");
-            var doc=JsonConvert.DeserializeObject<BuildingDocument>(json,new JsonSerializerSettings{MissingMemberHandling=MissingMemberHandling.Error});doc.Validate(exists);return doc;
+            return root.ToObject<BuildingDocument>(JsonSerializer.Create(new JsonSerializerSettings{MissingMemberHandling=MissingMemberHandling.Error}));
+        }
+        public BuildingDocument Decode(string json)
+        {
+            var document = Parse(json);
+            document.Validate(exists);
+            return document;
+        }
+        public async Task<BuildingDocument> LoadOrDefaultAsync(string defaultLayout, CancellationToken cancellation)
+        {
+            var document = await Task.Run(() => Parse(File.Exists(Path)
+                ? File.ReadAllText(Path, Encoding.UTF8) : defaultLayout), cancellation);
+            cancellation.ThrowIfCancellationRequested();
+            // The definition lookup uses Unity assets and must run on the caller's context.
+            document.Validate(exists);
+            return document;
         }
         public string Encode(BuildingDocument document){document.Validate(exists);return JsonConvert.SerializeObject(document,Formatting.Indented);}
         public BuildingDocument Load()=>Decode(File.ReadAllText(Path,Encoding.UTF8));

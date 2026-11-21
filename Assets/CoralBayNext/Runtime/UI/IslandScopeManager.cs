@@ -17,13 +17,10 @@ namespace CoralBayNext.Presentation
         {
             DayNight?.SetPaused(section == IslandUINavigation.Section.Build, IslandClockPause.Building);
         }
-        public void Open(ArrivalIslandDefinition island)
+        public async Awaitable OpenAsync(ArrivalIslandDefinition island, Action environmentReady)
         {
             if(!world||!buildings||!buildings.editor||!inspirations||!inspirations.panel)throw new InvalidOperationException("岛屿管理器未配置完整。");
             if(!island||!island.environmentPrefab||!island.layoutSave)throw new InvalidOperationException("岛屿环境或布局未配置。");
-            var layout=buildings.Read(island);
-            var progress=inspirations.Read(island);
-            var natureProgress=nature?IslandNatureManager.Read(island):null;
             try
             {
                 world.Open(island);
@@ -33,9 +30,13 @@ namespace CoralBayNext.Presentation
                 navigation = buildings.editor.navigation;
                 navigation.SectionChanged += OnSectionChanged;
                 OnSectionChanged(navigation.Current);
-                buildings.Load(island,world.worldRoot.transform,layout);
-                inspirations.Load(progress);
-                if(nature)nature.Load(island,world.EnvironmentTransform,natureProgress);
+                environmentReady();
+                await Awaitable.NextFrameAsync(destroyCancellationToken);
+                var layout=await buildings.ReadAsync(island);
+                await buildings.LoadAsync(island,world.worldRoot.transform,layout);
+                await Awaitable.NextFrameAsync(destroyCancellationToken);
+                inspirations.Load(inspirations.Read(island));
+                if(nature)nature.Load(island,world.EnvironmentTransform,IslandNatureManager.Read(island));
                 world.SetLoadedNodeCount(layout.nodes.Count);
             }
             catch{Clear();throw;}

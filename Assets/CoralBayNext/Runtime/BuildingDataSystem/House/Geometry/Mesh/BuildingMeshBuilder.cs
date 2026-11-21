@@ -21,14 +21,34 @@ namespace CoralBayNext.Presentation.BuildingGeometry
     internal static class PlanarSurfaceMeshBuilder
     {
         public static Mesh Build(IReadOnlyList<PlanarSurface> surfaces,Matrix4x4 worldToLocal,string name)
+            => Prepare(surfaces,worldToLocal).Upload(name);
+
+        internal sealed class Buffers
         {
-            var vertices=new List<Vector3>();var normals=new List<Vector3>();var uv=new List<Vector2>();var indices=new List<int>();
+            internal readonly List<Vector3> vertices=new(), normals=new();
+            internal readonly List<Vector2> uv=new();
+            internal readonly List<int> indices=new();
+            internal readonly List<Color> colors=new();
+            internal bool hasBladeData;
+
+            internal Mesh Upload(string name)
+            {
+                var mesh=new Mesh{name=name,indexFormat=IndexFormat.UInt32};
+                mesh.SetVertices(vertices);mesh.SetNormals(normals);mesh.SetUVs(0,uv);mesh.SetColors(colors);mesh.SetTriangles(indices,0);
+                if(hasBladeData){var bounds=mesh.bounds;bounds.Expand(.30f);mesh.bounds=bounds;}
+                return mesh;
+            }
+        }
+
+        internal static Buffers Prepare(IReadOnlyList<PlanarSurface> surfaces,Matrix4x4 worldToLocal)
+        {
+            var data=new Buffers();
+            var vertices=data.vertices;var normals=data.normals;var uv=data.uv;var indices=data.indices;
             var normalMatrix=worldToLocal.inverse.transpose;
-            var colors=new List<Color>();
-            bool hasBladeData=false;
+            var colors=data.colors;
             foreach(var surface in surfaces)
             {
-                hasBladeData|=surface.VertexColor!=null;
+                data.hasBladeData|=surface.VertexColor!=null;
                 var normal=normalMatrix.MultiplyVector(surface.Plane.Normal).normalized;
                 foreach(var triangle in GeometryMath.Triangulate(surface.Region))
                 {
@@ -46,11 +66,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                     indices.Add(first);indices.Add(first+(forward?1:2));indices.Add(first+(forward?2:1));
                 }
             }
-            var mesh=new Mesh{name=name,indexFormat=IndexFormat.UInt32};
-            mesh.SetVertices(vertices);mesh.SetNormals(normals);mesh.SetUVs(0,uv);mesh.SetColors(colors);mesh.SetTriangles(indices,0);mesh.RecalculateBounds();
-            // Shader wind is in object space and capped at .15 units per axis.
-            if(hasBladeData){var bounds=mesh.bounds;bounds.Expand(.30f);mesh.bounds=bounds;}
-            return mesh;
+            return data;
         }
     }
     // Owns Unity meshes, separately from all polygon caches and the scene assembler.
@@ -59,20 +75,24 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         sealed class Cached { public List<PlanarSurface> Surfaces; public BuildingMeshEntry Entry; public Matrix4x4 Matrix; }
         readonly Dictionary<string,Cached> cache=new Dictionary<string,Cached>();
         readonly Dictionary<BuildingPartResult,List<PlanarSurface>> segmentCache=new Dictionary<BuildingPartResult,List<PlanarSurface>>();
+        BuildingGeometryResult previous;
+        BuildingMeshResult previousMeshes;
+        Matrix4x4 previousMatrix;
         public BuildingMeshResult Build(BuildingGeometryResult geometry,Matrix4x4 worldToLocal)
         {
-            var groups=new Dictionary<string,List<PlanarSurface>>();
-            void Add(IReadOnlyList<PlanarSurface> surfaces)
-            {foreach(var surface in surfaces){if(!groups.TryGetValue(surface.GroupId,out var group))groups.Add(surface.GroupId,group=new List<PlanarSurface>());group.Add(surface);}}
-            Add(geometry.Walls.ExteriorWalls);Add(geometry.Walls.InteriorWalls);Add(geometry.Walls.OpeningReveals);
-            Add(geometry.FloorCeiling.Floors);Add(geometry.FloorCeiling.Ceilings);
-            foreach(var part in geometry.Parts)
+            // The solvers preserve reference identity for immutable, unchanged surfaces and parts.
+            if(previous!=null && previousMatrix.Equals(worldToLocal)
+                && ReferenceEquals(previous.Walls,geometry.Walls)
+                && ReferenceEquals(previous.FloorCeiling,geometry.FloorCeiling)
+                && previous.Parts.Count==geometry.Parts.Count)
             {
-                Add(part.Surfaces);
-                if(!segmentCache.TryGetValue(part,out var segments))
-                {segments=SegmentSurfaces(part);segmentCache.Add(part,segments);}
-                Add(segments);
+                bool same=true;
+                for(int i=0;i<geometry.Parts.Count;i++)
+                    if(!ReferenceEquals(previous.Parts[i],geometry.Parts[i])){same=false;break;}
+                if(same)return previousMeshes;
             }
+            previous=null;
+            var groups=GroupSurfaces(geometry,segmentCache);
             var result=new List<BuildingMeshEntry>();
             foreach(var pair in groups)
             {
@@ -94,9 +114,64 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             foreach(var part in segmentCache.Keys)
             {bool alive=false;foreach(var current in geometry.Parts)if(ReferenceEquals(current,part)){alive=true;break;}if(!alive)oldParts.Add(part);}
             foreach(var part in oldParts)segmentCache.Remove(part);
-            return new BuildingMeshResult(result,geometry.Parts);
+            previousMeshes=new BuildingMeshResult(result,geometry.Parts);
+            previous=geometry;
+            previousMatrix=worldToLocal;
+            return previousMeshes;
         }
-        static List<PlanarSurface> SegmentSurfaces(BuildingPartResult part)
+        static Dictionary<string,List<PlanarSurface>> GroupSurfaces(BuildingGeometryResult geometry,
+            Dictionary<BuildingPartResult,List<PlanarSurface>> segmentCache)
+        {
+            var groups=new Dictionary<string,List<PlanarSurface>>();
+            void Add(IReadOnlyList<PlanarSurface> surfaces)
+            {foreach(var surface in surfaces){if(!groups.TryGetValue(surface.GroupId,out var group))groups.Add(surface.GroupId,group=new List<PlanarSurface>());group.Add(surface);}}
+            Add(geometry.Walls.ExteriorWalls);Add(geometry.Walls.InteriorWalls);Add(geometry.Walls.OpeningReveals);
+            Add(geometry.FloorCeiling.Floors);Add(geometry.FloorCeiling.Ceilings);
+            foreach(var part in geometry.Parts)
+            {
+                Add(part.Surfaces);
+                if(!segmentCache.TryGetValue(part,out var segments))
+                {segments=SegmentSurfaces(part);segmentCache.Add(part,segments);}
+                Add(segments);
+            }
+            return groups;
+        }
+
+        public async Awaitable<BuildingMeshResult> BuildInitialAsync(BuildingGeometryResult geometry,Matrix4x4 matrix,
+            System.Threading.CancellationToken token)
+        {
+            var segments=new Dictionary<BuildingPartResult,List<PlanarSurface>>();
+            var prepared=await System.Threading.Tasks.Task.Run(()=>
+            {
+                var batches=new List<(string id,List<PlanarSurface> surfaces,PlanarSurfaceMeshBuilder.Buffers buffers)>();
+                foreach(var pair in GroupSurfaces(geometry,segments))
+                {
+                    token.ThrowIfCancellationRequested();
+                    batches.Add((pair.Key,pair.Value,PlanarSurfaceMeshBuilder.Prepare(pair.Value,matrix)));
+                }
+                return batches;
+            },token);
+            token.ThrowIfCancellationRequested();
+            foreach(var pair in segments)segmentCache.Add(pair.Key,pair.Value);
+            var entries=new List<BuildingMeshEntry>(prepared.Count);
+            double deadline=Time.realtimeSinceStartupAsDouble+.002;
+            foreach(var batch in prepared)
+            {
+                var first=batch.surfaces[0];
+                var entry=new BuildingMeshEntry{Id=batch.id,FloorIndex=first.FloorIndex,MaterialId=first.MaterialId,
+                    Kind=first.Kind,Mesh=batch.buffers.Upload(batch.id)};
+                cache.Add(batch.id,new Cached{Surfaces=batch.surfaces,Entry=entry,Matrix=matrix});
+                entries.Add(entry);
+                if(Time.realtimeSinceStartupAsDouble<deadline)continue;
+                await Awaitable.NextFrameAsync(token);
+                deadline=Time.realtimeSinceStartupAsDouble+.002;
+            }
+            previous=geometry;
+            previousMatrix=matrix;
+            return previousMeshes=new BuildingMeshResult(entries,geometry.Parts);
+        }
+
+        internal static List<PlanarSurface> SegmentSurfaces(BuildingPartResult part)
         {
             var result=new List<PlanarSurface>();
             for(int index=0;index<part.Segments.Count;index++)
@@ -114,7 +189,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             }
             return result;
         }
-        public void Dispose(){foreach(var value in cache.Values)Release(value.Entry.Mesh);cache.Clear();segmentCache.Clear();}
+        public void Dispose(){previous=null;previousMeshes=null;foreach(var value in cache.Values)Release(value.Entry.Mesh);cache.Clear();segmentCache.Clear();}
         internal static void Release(UnityEngine.Object value){if(!value)return;if(Application.isPlaying)UnityEngine.Object.Destroy(value);else UnityEngine.Object.DestroyImmediate(value);}
     }
     internal sealed class MeshAssembler : IDisposable
@@ -130,6 +205,17 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         public MeshAssembler(Transform root,bool buildColliders=true){this.root=root;this.buildColliders=buildColliders;}
         public void Apply(BuildingMeshResult result,Func<string,int,Material> material,Func<string,GameObject> prefab=null)
         {
+            foreach(var _ in ApplyGroups(result,material,prefab,false)) { }
+        }
+        public async Awaitable ApplyInitialAsync(BuildingMeshResult result,Func<string,int,Material> material,
+            Func<string,GameObject> prefab,System.Threading.CancellationToken token)
+        {
+            foreach(var _ in ApplyGroups(result,material,prefab,true))
+                await Awaitable.NextFrameAsync(token);
+        }
+        IEnumerable<int> ApplyGroups(BuildingMeshResult result,Func<string,int,Material> material,Func<string,GameObject> prefab,bool incremental)
+        {
+            double deadline=incremental?Time.realtimeSinceStartupAsDouble+.002:0;
             var alive=new HashSet<string>();
             foreach(var entry in result.Entries)
             {
@@ -152,6 +238,17 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                     SurfaceKind.Ceiling or SurfaceKind.Roof or SurfaceKind.RoofDecoration => HouseVisualPartKind.Roof,
                     _ => HouseVisualPartKind.Support
                 };
+                if(incremental)
+                {
+                    // The core volumes remain visible until the whole house can be revealed.
+                    go.GetComponent<MeshRenderer>().enabled=false;
+                    collider.enabled=false;
+                    if(Time.realtimeSinceStartupAsDouble>=deadline)
+                    {
+                        yield return 0;
+                        deadline=Time.realtimeSinceStartupAsDouble+.002;
+                    }
+                }
             }
             var removed=new List<string>();foreach(var key in objects.Keys)if(!alive.Contains(key))removed.Add(key);
             foreach(var key in removed){objects[key].SetActive(false);MeshBuilder.Release(objects[key]);objects.Remove(key);kinds.Remove(key);originalMaterials.Remove(key);}

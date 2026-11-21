@@ -11,6 +11,7 @@ namespace CoralBayNext.Presentation
     public sealed class HouseBuildingHandler : SpecialBuildingHandler
     {
         public HouseDefinition houseDefinition;
+        protected override bool RetainPanel => true;
         public HouseFloorNavigation houseNavigation;
         readonly HashSet<string> cutFixtures=new HashSet<string>();
         int cutOriginRevision=-1;
@@ -75,7 +76,11 @@ namespace CoralBayNext.Presentation
             if(node is HouseBlockNode)return house.id;
             return node is ItemNode item&&Owner.catalog.Find(item.itemId) is BuildingItemDefinition definition&&definition.HasTag("structure")?house.id:node.id;
         }
-        public override void RefreshContext(BuildingNode selected,BuildingNode ancestor){if(houseNavigation&&houseNavigation.bar)houseNavigation.RefreshContext();if(UI is HouseEditorUI ui)ui.RefreshBuildingMode();}
+        public override void RefreshContext(BuildingNode selected,BuildingNode ancestor)
+        {
+            if(UI is HouseEditorUI ui && ui.BuildingMode){ui.RefreshBuildingMode();return;}
+            if(houseNavigation&&houseNavigation.bar)houseNavigation.RefreshContext();
+        }
         public override bool PreparePlacement(string definitionId,BuildingNode selected,ref string parentId)
         {
             if(selected is HouseNode){Owner.status.text="请先选择房屋楼层。";return false;}

@@ -90,11 +90,55 @@ namespace CoralBayNext.Presentation
             detailPanel.SetActive(true);if(islandPreview)islandPreview.Show(islands[index].definition);Refresh();
         }
         public void CloseDetail(){detailPanel.SetActive(false);foreach(var item in islands)item.selection.SetActive(false);}
-        public void EnterIsland()
+        bool enteringIsland;
+        public async void EnterIsland()
         {
-            if(!islands[SelectedIndex].owned)return;
-            islandController.Open(islands[SelectedIndex].definition);
-            lastIsland=SelectedIndex;Page("island");
+            if (enteringIsland || !islands[SelectedIndex].owned) return;
+            enteringIsland = true;
+            int index = SelectedIndex;
+            var page = CurrentPage == "home" ? homePage : mapPage;
+            string returnPage = CurrentPage;
+            var group = page.GetComponent<CanvasGroup>();
+            bool temporaryGroup = !group;
+            if (temporaryGroup) group = page.AddComponent<CanvasGroup>();
+            bool interactive = group.interactable;
+            group.interactable = false;
+            var label = page == homePage ? homeSubtitle : detailStatus;
+            var islandControls=islandPage.GetComponent<CanvasGroup>();
+            bool temporaryControls=!islandControls;
+            if(temporaryControls)islandControls=islandPage.AddComponent<CanvasGroup>();
+            bool controlsEnabled=islandControls.interactable;
+            islandControls.interactable=false;
+            try
+            {
+                label.text = "正在加载" + islands[index].name + "…";
+                await Awaitable.NextFrameAsync(destroyCancellationToken);
+                await islandController.OpenAsync(islands[index].definition, () => Page("island"));
+                lastIsland = index;
+                enteringIsland = false;
+                Refresh();
+            }
+            catch (OperationCanceledException) when (!this || destroyCancellationToken.IsCancellationRequested) { }
+            catch (Exception error)
+            {
+                Debug.LogException(error, this);
+                Page(returnPage);
+                label.text = "加载失败，请重试";
+            }
+            finally
+            {
+                enteringIsland = false;
+                if(islandControls)
+                {
+                    islandControls.interactable=controlsEnabled;
+                    if(temporaryControls)Destroy(islandControls);
+                }
+                if (group)
+                {
+                    group.interactable = interactive;
+                    if (temporaryGroup) Destroy(group);
+                }
+            }
         }
         public void ContinueEditing(){SelectedIndex=lastIsland;EnterIsland();}
         public void CollectSelected(){Collect(new[]{SelectedIndex});}
@@ -111,16 +155,16 @@ namespace CoralBayNext.Presentation
         {
             foreach(var label in walletLabels)label.text="集团资金   "+wallet.ToString("N0");
             long total=0;foreach(var item in islands){total+=item.uncollected;item.badge.text=item.owned?(item.uncollected>0?"待收取  "+item.uncollected.ToString("N0"):"经营中"):"未解锁  ·  "+item.price.ToString("N0");}
-            homeSubtitle.text=islands[lastIsland].name+" · 方案 A";homeIncome.text=islands[lastIsland].uncollected.ToString("N0");mapIncome.text=total.ToString("N0");
+            if (!enteringIsland) homeSubtitle.text=islands[lastIsland].name+" · 方案 A";homeIncome.text=islands[lastIsland].uncollected.ToString("N0");mapIncome.text=total.ToString("N0");
             var selected=islands[SelectedIndex];detailTitle.text=selected.name;
-            detailStatus.text=selected.owned?"方案 A                                      ● 经营中":"尚未拥有";
+            if (!enteringIsland) detailStatus.text=selected.owned?"方案 A                                      ● 经营中":"尚未拥有";
             var features=selected.definition.terrainFeatures;var environment=selected.definition.environmentPrefab;var manager=environment?environment.GetComponent<IslandEnvironmentManager>():null;var profile=!manager&&environment?environment.GetComponentInChildren<IslandNatureProfile>(true):null;var sites=manager?manager.GetFishSchools():profile?profile.GetSites():Array.Empty<NatureDiscoveryPoint>();
             var terrain=features!=null&&features.Length>0?string.Join(" · ",features):"海岛 · 浅海";
             var wildlife=sites!=null&&sites.Length>0?string.Join(" · ",sites.Where(s=>s!=null).Select(s=>s.displayName).Distinct()):"暂无记录";
             detailDescription.text="地形特色     "+terrain+"\n\n海洋生态     "+wildlife+(selected.owned?"\n\n生态位置需要亲自探索":"\n\n岛屿价格     "+selected.price.ToString("N0")+"\n\n具体分布需要购买后探索");
             detailRate.text=selected.owned?"净收益                    +"+selected.income+" / 分钟":"净收益                    —";
             detailIncome.text=selected.uncollected.ToString("N0");enterButton.interactable=selected.owned;managePlans.interactable=selected.owned;detailCollect.interactable=selected.owned&&selected.uncollected>0;
-            islandTitle.text=selected.name+"   |   方案 A · 度假";islandRate.text="净收益  +"+selected.income+" / 分钟";islandIncome.text="待收取  "+selected.uncollected.ToString("N0");
+            islandTitle.text=selected.name+(enteringIsland?"   |   正在加载岛屿…":"   |   方案 A · 度假");islandRate.text="净收益  +"+selected.income+" / 分钟";islandIncome.text="待收取  "+selected.uncollected.ToString("N0");
         }
     }
 }

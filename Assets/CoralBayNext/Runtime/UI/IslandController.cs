@@ -19,13 +19,20 @@ namespace CoralBayNext.Presentation
             Instance=this;
         }
         void OnDestroy(){if(Instance==this)Instance=null;}
-        public void Open(ArrivalIslandDefinition definition)
+        public async Awaitable OpenAsync(ArrivalIslandDefinition definition, System.Action environmentReady)
         {
             if(Instance!=this)throw new System.InvalidOperationException("Island controller is not active.");
             if(!islandScope)throw new System.InvalidOperationException("岛屿作用域管理器未配置。");
             Close();
-            islandScope.Open(definition);
-            IslandOpened?.Invoke(definition,world.EnvironmentTransform);
+            try
+            {
+                await islandScope.OpenAsync(definition, () =>
+                {
+                    IslandOpened?.Invoke(definition,world.EnvironmentTransform);
+                    environmentReady();
+                });
+            }
+            catch { IslandClosed?.Invoke(); throw; }
             PlayerPrefs.SetString(LastIslandKey,definition.islandId);PlayerPrefs.Save();
         }
         public void Close(){if(world&&world.CurrentIsland){try{IslandClosed?.Invoke();}finally{islandScope.Clear();}}}

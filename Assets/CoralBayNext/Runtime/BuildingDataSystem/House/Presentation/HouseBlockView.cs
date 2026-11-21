@@ -24,6 +24,12 @@ namespace CoralBayNext.Presentation
 
         Transform floor, ceiling;
 
+        internal void ShowCoreSurfaces(HouseRoomConnectivity owner,bool visible)
+        {
+            foreach(var surface in GetComponentsInChildren<RuntimeCutSurface>(true))
+                surface.SetBuildingPipeline(owner,visible);
+        }
+
         public Vector3 Handle(int side,HouseBlockNode node)
         {
             if(DefinitionId=="house-block-cone")return new Vector3(0,wallBase+wallHeight+roofHeight*node.coneHeightMultiplier,0);

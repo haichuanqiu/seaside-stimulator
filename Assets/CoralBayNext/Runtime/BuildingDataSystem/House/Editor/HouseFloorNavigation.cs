@@ -108,16 +108,23 @@ namespace CoralBayNext.Presentation
             if(HouseId!=null&&owner.Session!=null)ApplyVisibility(null,HouseFloorNode.OutdoorIndex);
             HouseId=null;Level=HouseFloorNode.OutdoorIndex;lastForcedVisible=false;WallsForcedVisible=false;if(bar)bar.SetActive(false);
         }
+        string lastVisibleHouse;
         void ApplyVisibility(string activeHouse,int level)
         {
             if(owner.Session==null)return;
             foreach(var node in owner.Session.Document.nodes)
             {
                 if(!owner.TryGetNodeObject(node.id,out var root))continue;
-                if(node is HouseNode house){var view=root.GetComponentInChildren<HouseView>(true);if(view)view.ShowLevel(house.id==activeHouse?level:HouseFloorNode.OutdoorIndex,owner.sceneCamera,CutawayEnabled,owner.IsEditing&&house.id==activeHouse);}
+                if(node is HouseNode house && (house.id==activeHouse || house.id==lastVisibleHouse))
+                {
+                    bool current=house.id==activeHouse;
+                    var view=root.GetComponentInChildren<HouseView>(true);
+                    if(view)view.ShowLevel(current?level:HouseFloorNode.OutdoorIndex,owner.sceneCamera,CutawayEnabled,owner.IsEditing&&current);
+                }
                 if(node is HouseFloorNode floor)
                     root.SetActive(floor.parentId!=activeHouse||level<0||floor.index==HouseFloorNode.OutdoorIndex||floor.index>=0&&floor.index<=level);
             }
+            lastVisibleHouse=activeHouse;
         }
     }
 }

@@ -9,19 +9,51 @@ namespace CoralBayNext.Presentation
     {
         protected IslandBuildingEditor Owner => GetComponent<IslandBuildingEditor>();
         public SpecialEditorUIView UI {get;private set;}
-        BuildingDefinition uiDefinition;
+        SpecialEditorUIView uiPrefab;
+        SpecialEditorUIView parkedUI;
+        protected virtual bool RetainPanel => false;
+
+        SpecialEditorUIView CreatePanel(BuildingDefinition definition)
+        {
+            var panel=Instantiate(definition.editorUIPrefab,Owner.panel.transform,false);
+            panel.name=definition.id+" Editor UI";
+            panel.Bind(Owner,this);
+            if(panel.properties)panel.properties.Bind(Owner);
+            return panel;
+        }
+
+        internal void PreparePanel()
+        {
+            if(!RetainPanel || UI || parkedUI)return;
+            var definition=Owner.FindDefinition(DefinitionId);
+            if(!definition || !definition.editorUIPrefab)return;
+            uiPrefab=definition.editorUIPrefab;
+            parkedUI=CreatePanel(definition);
+            parkedUI.gameObject.SetActive(false);
+        }
         public void UpdateUI(BuildingNode selected,BuildingNode context)
         {
             var definition=context==null?null:Owner.FindDefinition(NodeDefinitionId(context));
-            if(uiDefinition!=definition)ReleaseUI();
-            if(!definition)return;
+            if(!definition)
+            {
+                if(UI && RetainPanel)
+                {
+                    CloseEditor();
+                    parkedUI=UI;
+                    UI=null;
+                    parkedUI.gameObject.SetActive(false);
+                }
+                else if(UI)ReleaseUI();
+                return;
+            }
+            if(uiPrefab!=definition.editorUIPrefab)ReleaseUI();
             if(!UI)
             {
                 if(!definition.editorUIPrefab)throw new System.InvalidOperationException("Missing Editor UI Prefab: "+definition.id);
-                UI=Instantiate(definition.editorUIPrefab,Owner.panel.transform,false);
-                UI.name=definition.id+" Editor UI";uiDefinition=definition;
-                UI.gameObject.SetActive(true);UI.Bind(Owner,this);
-                if(UI.properties)UI.properties.Bind(Owner);
+                uiPrefab=definition.editorUIPrefab;
+                UI=parkedUI?parkedUI:CreatePanel(definition);
+                parkedUI=null;
+                UI.gameObject.SetActive(true);
             }
             UI.SetSelected(Supports(selected));
             if(Supports(selected)&&UI.properties)UI.properties.Present(Owner);
@@ -29,7 +61,8 @@ namespace CoralBayNext.Presentation
         public void ReleaseUI()
         {
             if(UI){CloseEditor();UI.gameObject.SetActive(false);Destroy(UI.gameObject);}
-            UI=null;uiDefinition=null;
+            if(parkedUI)Destroy(parkedUI.gameObject);
+            UI=null;parkedUI=null;uiPrefab=null;
         }
         public abstract string DefinitionId { get; }
         // A special type may own a separate catalog without the shared editor knowing its type.
