@@ -2,16 +2,19 @@ using System;
 using UnityEngine;
 namespace CoralBayNext.Presentation
 {
-    // This component only animates its visual children while Walk In is active.
+    // Anchor the visual waterline to the waves in both camera modes.
     // The parent placement anchor is never moved or written back to the layout.
     [DefaultExecutionOrder(200)]
     public sealed class WalkFloatingProp : MonoBehaviour
     {
+        [Tooltip("Fraction of the visual height submerged at rest.")]
+        [Range(0f,1f)] public float submergedFraction = .38f;
+        float bottomOffset, visualHeight;
         Transform visual;
         Collider[] colliders;
         bool[] colliderStates;
         Vector3 offset,velocity;
-        float radius,phase;
+        float radius;
         bool floating;
         void Awake()
         {
@@ -22,15 +25,20 @@ namespace CoralBayNext.Presentation
             for(int i=0;i<colliders.Length;i++)colliderStates[i]=colliders[i].enabled;
             var renderers=visual.GetComponentsInChildren<Renderer>();var bounds=new Bounds(transform.position,Vector3.one);
             if(renderers.Length>0){bounds=renderers[0].bounds;foreach(var r in renderers)bounds.Encapsulate(r.bounds);}
+            bottomOffset = bounds.min.y - transform.position.y;
+            visualHeight = bounds.size.y;
             radius=Mathf.Sqrt(bounds.extents.x*bounds.extents.x+bounds.extents.z*bounds.extents.z);
-            phase=(Mathf.Abs(transform.position.x*1.37f+transform.position.z*.73f))%6.28f;
+
         }
         bool OnWater(out float height)
         {
             var anchor=transform.position;
             if(WalkWater.PoolSurface(anchor-Vector3.up*.05f,out height)&&Mathf.Abs(anchor.y-height)<.22f)return true;
-            height=0f;if(Mathf.Abs(anchor.y-height)>.22f)return false;
-            var hits=Physics.RaycastAll(anchor+Vector3.up*.2f,Vector3.down,.4f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                        height=WalkWater.MeanSeaLevel;
+            // Legacy ocean placements were saved against the old world-zero plane.
+            if(Mathf.Abs(anchor.y-height)>.22f && Mathf.Abs(anchor.y)>.22f)return false;
+            float top = Mathf.Max(anchor.y,height)+.2f;
+            var hits=Physics.RaycastAll(new Vector3(anchor.x,top,anchor.z),Vector3.down,top-Mathf.Min(height,anchor.y)+.2f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
             Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
             foreach(var hit in hits)
             {
@@ -43,14 +51,16 @@ namespace CoralBayNext.Presentation
         void LateUpdate()
         {
             var player=IslandWalkPlayer.Active;
-            if(!player||!OnWater(out float height)){Restore();return;}
-            if(!floating){for(int i=0;i<colliders.Length;i++)if(colliders[i])colliders[i].enabled=false;floating=true;}
-            if(player.Paused||player.MenuOpen)return;
+            if(!OnWater(out float height)){Restore();return;}
+            floating=true;
+            for(int i=0;i<colliders.Length;i++)
+                if(colliders[i]) colliders[i].enabled=!player && colliderStates[i];
+            if(player && (player.Paused||player.MenuOpen))return;
             float dt=Mathf.Min(Time.deltaTime,.05f);
             var desired=Vector3.ClampMagnitude(-offset*.45f,.38f);
-            var away=transform.position+offset-player.transform.position;away.y=0;
+            var away=player ? transform.position+offset-player.transform.position : Vector3.zero;away.y=0;
             float distance=away.magnitude,clearance=radius+.42f;
-            if(Mathf.Abs(player.transform.position.y-height)<2.3f)
+            if(player && Mathf.Abs(player.transform.position.y-height)<2.3f)
             {
                 away=distance>.0001f?away/distance:Vector3.right;
                 float influence=Mathf.Clamp01((clearance+1.2f-distance)/1.2f);desired+=away*(1.8f*influence);
@@ -61,10 +71,20 @@ namespace CoralBayNext.Presentation
             var position=transform.position+offset;
             bool inPool=WalkWater.PoolSurface(transform.position-Vector3.up*.05f,out float poolHeight);
             if(inPool){WalkWater.ClampToPool(transform.position,ref position,radius);height=poolHeight;offset=position-transform.position;offset.y=0;}
-            else height=WalkWater.SeaHeight(position,Time.time,height);
-            position.y=height+.035f+Mathf.Sin(Time.time*1.4f+phase)*.009f;
-            visual.position=position;
-            visual.rotation=transform.rotation*Quaternion.Euler(Mathf.Sin(Time.time*1.2f+phase)*.35f,0,Mathf.Cos(Time.time*1.05f+phase)*.35f);
+            Quaternion tilt = Quaternion.identity;
+            if(!inPool)
+            {
+                float probe = Mathf.Clamp(radius * .55f,.15f,1.5f);
+                float right = WalkWater.SeaHeight(position+Vector3.right*probe,Time.time,height);
+                float left = WalkWater.SeaHeight(position-Vector3.right*probe,Time.time,height);
+                float front = WalkWater.SeaHeight(position+Vector3.forward*probe,Time.time,height);
+                float back = WalkWater.SeaHeight(position-Vector3.forward*probe,Time.time,height);
+                height = (left+right+front+back)*.25f;
+                var normal = new Vector3(left-right,2f*probe,back-front).normalized;
+                tilt = Quaternion.FromToRotation(Vector3.up,normal);
+            }
+            position.y = height - bottomOffset - visualHeight * submergedFraction;
+            visual.SetPositionAndRotation(position,tilt*transform.rotation);
         }
         void Restore()
         {

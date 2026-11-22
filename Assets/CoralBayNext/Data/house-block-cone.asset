@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: house-block-cone
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseBlockDefinition
   id: house-block-cone
-  displayName: "房屋体块·十二面锥屋顶"
+  displayName: "\u623F\u5C4B\u4F53\u5757\xB7\u5341\u4E8C\u9762\u9525\u5C4B\u9876"
   constructionPrice: 50
-  icon: {fileID: 0}
+  icon: {fileID: -6052244295194788935, guid: d918ffaf56a243c44a1f803a101e0c85, type: 3}
   itemType: house-block
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 5667538311364146962, guid: 8f859365b68cc9e4e8176674643456f2, type: 3}
@@ -30,14 +30,14 @@ MonoBehaviour:
   defaultEave: 0.6
   roofMaterials:
   - id: thatch
-    displayName: 茅草
+    displayName: "\u8305\u8349"
     material: {fileID: 2100000, guid: 61312591f29743d9922949af36ed8b40, type: 2}
     generatorId: thatch
   - id: brick
-    displayName: 砖块
+    displayName: "\u7816\u5757"
     material: {fileID: 2100000, guid: d4e27d28e7464af09c4c9c1bc2ca0081, type: 2}
-    generatorId:
+    generatorId: 
   - id: tile
-    displayName: 瓦片
+    displayName: "\u74E6\u7247"
     material: {fileID: 2100000, guid: d4e27d28e7464af09c4c9c1bc2ca0082, type: 2}
-    generatorId:
+    generatorId: 

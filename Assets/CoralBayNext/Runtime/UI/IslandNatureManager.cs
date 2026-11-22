@@ -36,6 +36,7 @@ namespace CoralBayNext.Presentation
             foreach(var site in Sites)
             {
                 if(site==null||string.IsNullOrWhiteSpace(site.id)||!ids.Add(site.id)||!site.fishPrefab)throw new InvalidOperationException("自然资源发现点配置无效："+island.islandId);
+                if (site.GetComponentInChildren<FishSchoolVisual>(true)) continue;
                 int count=Mathf.Clamp(site.fishCount,1,100);
                 for(int i=0;i<count;i++)
                 {

@@ -38,6 +38,7 @@ namespace CoralBayNext.Presentation
             navigation.Show(IslandUINavigation.Section.Walk);
             player=Instantiate(playerPrefab,spawn,Quaternion.identity);player.name="Walk In Player";
             player.Initialize(sceneCamera,spawn,savedRotation.eulerAngles.y);
+            islands.world.SeaSurface?.BeginWalk(player.GetComponent<CharacterController>(), sceneCamera);
         }
         void Update(){if(pausePanel)pausePanel.SetActive(player&&player.Paused);if(player&&!islands.CurrentIsland)Exit();}
         void LateUpdate()
@@ -74,7 +75,9 @@ namespace CoralBayNext.Presentation
         }
         public void Exit()
         {
-            if(!player)return;player.gameObject.SetActive(false);Destroy(player.gameObject);player=null;
+            if(!player)return;
+            islands.world.SeaSurface?.EndWalk();
+            player.gameObject.SetActive(false);Destroy(player.gameObject);player=null;
             sceneCamera.transform.SetPositionAndRotation(savedPosition,savedRotation);sceneCamera.fieldOfView=savedFov;sceneCamera.nearClipPlane=savedNear;
             orbitCamera.enabled=orbitEnabled;Cursor.lockState=savedLock;Cursor.visible=savedCursor;
             InputSystem.settings.updateMode=savedInputMode;

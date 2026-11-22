@@ -1,0 +1,466 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace GoodWater
+{
+    /// <summary>Self-contained surface. No project settings, shared materials or global shader state are changed.</summary>
+    [ExecuteAlways, DisallowMultipleComponent, RequireComponent(typeof(MeshRenderer))]
+    public sealed class GoodWaterSurface : MonoBehaviour, CoralBayNext.Presentation.IIslandSeaSurface
+    {
+        public enum CausticView { Automatic, Overview, CloseOrFirstPerson }
+        public enum AtlasResolution
+        {
+            [InspectorName("512 × 512")] Low512 = 512,
+            [InspectorName("1024 × 1024")] Medium1024 = 1024,
+            [InspectorName("2048 × 2048")] High2048 = 2048,
+            [InspectorName("4096 × 4096")] Ultra4096 = 4096
+        }
+        public enum ClosePrecision { Fast = 1, Balanced = 2, High = 3 }
+        [Range(0, 2)] public float waveScale = 1f;
+        [Range(0, 2)] public float waveSpeed = 0.85f;
+        public bool planarReflection = true;
+        [Range(256, 2048)] public int reflectionResolution = 768;
+        [Tooltip("Water must occupy its own layer, excluded from the reflection.")]
+        public LayerMask reflectionLayers = ~(1 << 4);
+        public bool followCamera = true;
+        public Texture2D shoreElevations;
+        [Header("Shallow water caustics")]
+        public CausticView causticView = CausticView.Automatic;
+        [Tooltip("Optional camera that always computes caustics only for visible water pixels.")]
+        public Camera firstPersonCamera;
+        [Min(1)] public float closeCameraHeight = 14;
+        [Tooltip("Fast uses one-sided beam differences. Balanced and High use central differences and refine the sun-ray entry point.")]
+        public ClosePrecision closePrecision = ClosePrecision.High;
+        public AtlasResolution overviewResolution = AtlasResolution.High2048;
+        [Range(8,60)] public int overviewUpdatesPerSecond = 40;
+        // Centre, aspect correction and shoreline radius in island-local metres.
+        static readonly Vector4 Footprint = new Vector4(.1f,28.34f,1.36f,27.2f);
+        static readonly Vector4[] LagoonSwells = {
+            new Vector4(.985f,.174f,.37f,14.6f), new Vector4(.574f,.819f,.34f,9.7f),
+            new Vector4(-.259f,.966f,.43f,12.8f), new Vector4(-.839f,.545f,.33f,10.2f),
+            new Vector4(-.998f,-.070f,.46f,15.4f), new Vector4(-.695f,-.719f,.36f,9.2f),
+            new Vector4(.087f,-.996f,.41f,12.1f), new Vector4(.743f,-.669f,.33f,10.8f)
+        };
+        [Header("Shore and sand")]
+        [Range(0f, 0.8f)] public float shoreRunup = 0.35f;
+        [Tooltip("Seconds for stranded foam to break up after the sand is exposed.")]
+        [Range(0.5f, 8f)] public float strandedFoamLifetime = 3.4f;
+        [Tooltip("Seconds for saturated exposed sand to dry."), Min(1f)] public float sandDryTime = 32f;
+        [Tooltip("Seconds for a fresh surface film to drain."), Min(0.1f)] public float filmDryTime = 4.5f;
+        [Tooltip("Game seconds for a footprint to flatten, independent of the island clock."), Min(0.1f)]
+        public float footprintLifetime = 30f;
+
+        /// <summary>Deposit moisture and optional film at a world point. Radius is in metres.
+        /// Returns false until initialized or when the centre is outside the shoreline atlas.</summary>
+        public bool WriteSandWetness(Vector3 position, float radius, float wetness, float film = 0f)
+            => shoreHistory != null && shoreHistory.WriteWetness(position, radius, wetness, film);
+
+        internal bool WriteSandStep(RaycastHit hit, float radius, float depth, float wetness)
+            => shoreHistory != null && shoreHistory.WriteStep(hit, radius, depth, wetness);
+
+        Camera reflectionCamera;
+        internal RenderTexture DayNightSky { get; set; }
+        Skybox reflectionSky;
+        RenderTexture reflectionTexture;
+        MeshRenderer surface;
+        MaterialPropertyBlock block;
+        bool renderingReflection;
+        GoodWaterContacts contacts;
+        GoodWaterObstacles obstacles;
+        GoodWaterShoreHistory shoreHistory;
+        BlueBayRenderQualityManager qualityManager;
+        internal float Budget => qualityManager && qualityManager.isActiveAndEnabled ? Mathf.Clamp(qualityManager.renderBudget,.125f,1f) : 1f;
+        GoodWaterCaustics caustics;
+        bool searchedForSand;
+        internal Camera PreviewCamera { get; set; }
+        Camera walkingCamera;
+        CharacterController resortWalker;
+        readonly GoodWaterSandTracks resortTracks = new GoodWaterSandTracks();
+        Vector3 previousFoot;
+        public float MeanSeaLevel => transform.position.y;
+        public float WaveOffset(Vector3 point) => SampleHeight(point) - transform.position.y;
+
+        public void BeginWalk(CharacterController walker, Camera camera)
+        {
+            resortWalker = walker;
+            walkingCamera = camera;
+            previousFoot = walker.transform.position;
+            resortTracks.Reset();
+        }
+
+        public void EndWalk()
+        {
+            resortWalker = null;
+            walkingCamera = null;
+            shoreHistory?.ReleaseDetail();
+        }
+
+        void LateUpdate()
+        {
+            if (!Application.IsPlaying(gameObject) || PreviewCamera) return;
+            if (contacts == null) contacts = new GoodWaterContacts();
+            contacts.Tick(this);
+            if (resortWalker)
+            {
+                Vector3 foot = resortWalker.transform.position;
+                resortTracks.UpdateMoisture(SampleHeight(foot) - foot.y, Time.deltaTime);
+                resortTracks.Record(this, resortWalker, previousFoot, foot);
+                previousFoot = foot;
+            }
+        }
+        struct CameraState { public UniversalAdditionalCameraData data; public CameraOverrideOption depth, color; }
+        readonly Dictionary<Camera, CameraState> cameraStates = new Dictionary<Camera, CameraState>();
+        public float WaveTime {
+            get {
+#if UNITY_EDITOR
+                if (!Application.isPlaying)
+                    return (float)(UnityEditor.EditorApplication.timeSinceStartup * waveSpeed);
+#endif
+                return (float)(Time.timeAsDouble * waveSpeed);
+            }
+        }
+#if UNITY_EDITOR
+        double nextRepaint;
+        void PreviewWaves()
+        {
+            if (Application.isPlaying || !gameObject.scene.isLoaded || UnityEditor.EditorApplication.timeSinceStartup < nextRepaint) return;
+            nextRepaint = UnityEditor.EditorApplication.timeSinceStartup + 1.0 / 24;
+            UnityEditor.SceneView.RepaintAll();
+        }
+#endif
+
+        void OnEnable()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.update += PreviewWaves;
+#endif
+            surface = GetComponent<MeshRenderer>();
+            qualityManager = GetComponentInParent<BlueBayRenderQualityManager>();
+            block = new MaterialPropertyBlock();
+            RenderPipelineManager.beginCameraRendering += BeginCamera;
+            RenderPipelineManager.endCameraRendering += EndCamera;
+        }
+
+        void OnDisable()
+        {
+            EndWalk();
+            caustics?.Release();
+            caustics = null;
+            shoreHistory?.Release();
+            shoreHistory = null;
+            searchedForSand = false;
+            contacts = null;
+            obstacles?.Release();
+            obstacles = null;
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.update -= PreviewWaves;
+#endif
+            RenderPipelineManager.beginCameraRendering -= BeginCamera;
+            RenderPipelineManager.endCameraRendering -= EndCamera;
+            foreach (var entry in cameraStates) Restore(entry.Value);
+            cameraStates.Clear();
+            if (surface) surface.SetPropertyBlock(null);
+            if (reflectionCamera) DestroyOwned(reflectionCamera.gameObject);
+            ReleaseTexture();
+        }
+
+        static void DestroyOwned(Object value)
+        {
+            if (!value) return;
+            if (Application.isPlaying) Destroy(value); else DestroyImmediate(value);
+        }
+
+        void ReleaseTexture()
+        {
+            if (!reflectionTexture) return;
+            reflectionTexture.Release();
+            DestroyOwned(reflectionTexture);
+            reflectionTexture = null;
+        }
+
+        static void Restore(CameraState state)
+        {
+            if (!state.data) return;
+            state.data.requiresDepthOption = state.depth;
+            state.data.requiresColorOption = state.color;
+        }
+
+        void EndCamera(ScriptableRenderContext context, Camera camera)
+        {
+            if (!cameraStates.TryGetValue(camera, out var state)) return;
+            Restore(state);
+            cameraStates.Remove(camera);
+        }
+
+        void BeginCamera(ScriptableRenderContext context, Camera camera)
+        {
+            if ((PreviewCamera && camera != PreviewCamera) || renderingReflection || !surface || !surface.enabled || !surface.sharedMaterial || camera == reflectionCamera ||
+                (camera.cameraType != CameraType.Game && camera.cameraType != CameraType.SceneView) ||
+                (camera.cameraType == CameraType.Game && camera.gameObject.scene != gameObject.scene) ||
+                (camera.cullingMask & (1 << gameObject.layer)) == 0) return;
+            // Only use existing camera data; don't add components to unrelated scenes/cameras.
+            var data = camera.GetComponent<UniversalAdditionalCameraData>();
+            if (data && !cameraStates.ContainsKey(camera))
+            {
+                cameraStates.Add(camera, new CameraState { data = data, depth = data.requiresDepthOption, color = data.requiresColorOption });
+                data.requiresDepthOption = CameraOverrideOption.On;
+                data.requiresColorOption = CameraOverrideOption.On;
+            }
+            if (followCamera)
+            {
+                var p = transform.position;
+                var center = (transform.parent ? transform.parent.position : Vector3.zero) + Vector3.forward*32f;
+                var offset = camera.transform.position-center;
+                p.x = Mathf.Floor((center.x+offset.x-Mathf.Clamp(offset.x,-110f,110f))/2f)*2f;
+                p.z = Mathf.Floor((center.z+offset.z-Mathf.Clamp(offset.z,-110f,110f))/2f)*2f;
+                transform.position = p;
+            }
+            surface.GetPropertyBlock(block);
+            bool managed = qualityManager && qualityManager.isActiveAndEnabled;
+            block.SetVector("_ReflectionStyle",managed ? new Vector4(qualityManager.reflectionStylization,
+                qualityManager.reflectionThreshold,0,0) : Vector4.zero);
+            bool walkView = camera == walkingCamera || camera == firstPersonCamera;
+            block.SetFloat("_FoamRelief", managed && walkView ? qualityManager.foamRelief : 0);
+            block.SetFloat("_ScatterSamples", managed
+                ? Mathf.Clamp(Mathf.RoundToInt((walkView ? qualityManager.walkScatterSamples : qualityManager.overviewScatterSamples)*Budget), 0, 8) : 0);
+            block.SetFloat("_GWTime", WaveTime);
+            var anchor = transform.parent ? transform.parent.position : Vector3.zero;
+            block.SetVector("_BeachOrigin", new Vector4(anchor.x, anchor.z, 0, 0));
+            block.SetFloat("_Runup", shoreElevations ? shoreRunup : 0);
+            if (shoreElevations) block.SetTexture("_BeachHeight", shoreElevations);
+            block.SetFloat("_WaveScale", waveScale);
+            block.SetVector("_IslandFootprint",Footprint);
+            block.SetVectorArray("_LagoonSwells",LagoonSwells);
+            block.SetFloat("_SeaLevel", transform.position.y);
+            block.SetInt("_ContactCount", 0);
+            contacts?.Bind(block);
+            if (obstacles == null) obstacles = new GoodWaterObstacles(surface);
+            obstacles.Update(camera,surface,block,Time.realtimeSinceStartupAsDouble,Budget);
+            block.SetFloat("_HasReflection", 0);
+            var sky = camera.TryGetComponent<Skybox>(out var localSky) && localSky.enabled && localSky.material
+                ? localSky.material : RenderSettings.skybox;
+            bool panorama = camera.clearFlags == CameraClearFlags.Skybox && sky && sky.shader.name == "Skybox/Panoramic"
+                && !sky.IsKeywordEnabled("_MAPPING_6_FRAMES_LAYOUT") && sky.GetFloat("_Layout") == 0
+                && sky.GetFloat("_ImageType") == 0 && sky.GetTexture("_MainTex");
+            block.SetFloat("_HasWaterPanorama", panorama ? 1 : 0);
+            bool useDayNightSky = DayNightSky && sky == RenderSettings.skybox && camera.clearFlags == CameraClearFlags.Skybox;
+            block.SetFloat("_HasDayNightSky", useDayNightSky ? 1 : 0);
+            if (useDayNightSky) block.SetTexture("_DayNightSky", DayNightSky);
+            if (panorama)
+            {
+                float angle = sky.GetFloat("_Rotation") * Mathf.Deg2Rad;
+                var tint = sky.GetColor("_Tint");
+                bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
+                if (linear) tint = tint.linear;
+                block.SetTexture("_WaterPanorama", sky.GetTexture("_MainTex"));
+                block.SetVector("_WaterSkyTint", (Vector4)tint * (linear ? 4.5947938f : 2f) * sky.GetFloat("_Exposure"));
+                block.SetVector("_WaterSkyRotation", new Vector4(Mathf.Cos(angle), Mathf.Sin(angle), 0, 0));
+            }
+            if (shoreElevations)
+            {
+                if (!searchedForSand)
+                {
+                    shoreHistory = GoodWaterShoreHistory.Find(surface);
+                    searchedForSand = true;
+                }
+                double now = Time.timeAsDouble;
+#if UNITY_EDITOR
+                if (!Application.IsPlaying(gameObject)) now = UnityEditor.EditorApplication.timeSinceStartup;
+#endif
+                shoreHistory?.Update(surface.sharedMaterial, block, anchor, transform.position.y,
+                    now, Mathf.Max(0.5f, strandedFoamLifetime), Mathf.Max(1f, sandDryTime),
+                    Mathf.Max(0.1f, filmDryTime), Mathf.Max(0.1f, footprintLifetime));
+                if (managed && walkView && qualityManager.detailedStrandedFoam)
+                    shoreHistory?.UpdateDetail(camera, qualityManager, surface.sharedMaterial, block,
+                        anchor, transform.position.y, now, Mathf.Max(.5f, strandedFoamLifetime));
+            }
+            else if (shoreHistory != null)
+            {
+                shoreHistory.Release();
+                shoreHistory = null;
+                searchedForSand = false;
+            }
+            block.SetFloat("_HasSandElevation", shoreHistory != null && block.GetTexture("_SandElevation") ? 1 : 0);
+            block.SetFloat("_HasFocusedSun",0);
+            block.SetFloat("_CloseFocusQuality",0);
+            var sun = RenderSettings.sun;
+            Vector3 sunlight = sun ? -sun.transform.forward : Vector3.down;
+            if (Shader.GetGlobalVector("_CoralBayDaylight").y > .5f)
+                sunlight = Shader.GetGlobalVector("_CoralBaySunDirection");
+            else if (!Application.isPlaying && sky && sky.HasProperty("_SunDirection"))
+                sunlight = ((Vector3)sky.GetVector("_SunDirection")).normalized;
+            if (sunlight.y > .025f && block.GetFloat("_HasSandElevation") > 0 &&
+                surface.sharedMaterial.GetFloat("_Caustics") > 0)
+            {
+                bool close = walkView || (!managed && (causticView == CausticView.CloseOrFirstPerson ||
+                    (causticView == CausticView.Automatic && Mathf.Abs(camera.transform.position.y-transform.position.y)<closeCameraHeight)));
+                block.SetVector("_FocusSunDir",sunlight);
+                if (close)
+                {
+                    block.SetFloat("_CloseFocusQuality",Mathf.Clamp(Mathf.RoundToInt((int)(managed ? qualityManager.visibleCaustics : closePrecision)*Budget),1,3));
+                    block.SetFloat("_HasFocusedSun",1);
+                }
+                else
+                {
+                    int pass = surface.sharedMaterial.FindPass("FocusSunlight");
+                    int sourcePass = surface.sharedMaterial.FindPass("SunlightSurface");
+                    if (pass >= 0 && sourcePass >= 0)
+                    {
+                        int resolution = Mathf.Clamp((int)(managed ? qualityManager.causticAtlas : overviewResolution),512,4096);
+                        if (caustics == null || caustics.Resolution != resolution)
+                        {
+                            caustics?.Release();
+                            caustics = new GoodWaterCaustics(GetComponent<MeshFilter>().sharedMesh,resolution);
+                        }
+                        caustics.Render(surface.sharedMaterial,block,new Vector3(anchor.x,transform.position.y,anchor.z),
+                            sunlight,sourcePass,pass,Mathf.Clamp(Mathf.RoundToInt((managed ? qualityManager.causticUpdatesPerSecond : overviewUpdatesPerSecond)*Budget),1,60));
+                    }
+                }
+            }
+            if (planarReflection && camera.transform.position.y > transform.position.y + 0.05f)
+            {
+                RenderReflection(context, camera, sky, panorama || useDayNightSky);
+                block.SetTexture("_PlanarReflection", reflectionTexture);
+                block.SetFloat("_HasReflection", 1);
+            }
+            surface.SetPropertyBlock(block);
+        }
+
+        void RenderReflection(ScriptableRenderContext context, Camera source, Material sky, bool separateSky)
+        {
+            if (!reflectionCamera)
+            {
+                var go = new GameObject("GoodWater reflection (temporary)") { hideFlags = HideFlags.HideAndDontSave };
+                reflectionCamera = go.AddComponent<Camera>();
+                reflectionSky = go.AddComponent<Skybox>();
+                reflectionCamera.enabled = false;
+                go.AddComponent<UniversalAdditionalCameraData>();
+            }
+            int resolution = Mathf.RoundToInt(Mathf.Clamp(reflectionResolution,256,2048)*Mathf.Sqrt(Budget));
+            if (!reflectionTexture || reflectionTexture.width != resolution)
+            {
+                ReleaseTexture();
+                reflectionTexture = new RenderTexture(resolution, resolution, 24, RenderTextureFormat.ARGBHalf) {
+                    name = "GoodWater planar HDR", hideFlags = HideFlags.HideAndDontSave,
+                    filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, useMipMap = true, autoGenerateMips = true
+                };
+                reflectionTexture.Create();
+            }
+            reflectionCamera.CopyFrom(source);
+            reflectionCamera.enabled = false;
+            reflectionCamera.cameraType = CameraType.Reflection;
+            reflectionCamera.targetTexture = reflectionTexture;
+            reflectionCamera.rect = new Rect(0, 0, 1, 1);
+            reflectionSky.enabled = !separateSky && sky;
+            reflectionSky.material = reflectionSky.enabled ? sky : null;
+            if (separateSky)
+            {
+                reflectionCamera.clearFlags = CameraClearFlags.SolidColor;
+                reflectionCamera.backgroundColor = Color.clear;
+            }
+            reflectionCamera.cullingMask = source.cullingMask & reflectionLayers & ~(1 << gameObject.layer);
+            reflectionCamera.allowMSAA = false;
+            var rd = reflectionCamera.GetUniversalAdditionalCameraData();
+            rd.renderPostProcessing = false;
+            rd.renderShadows = false;
+            rd.requiresColorOption = CameraOverrideOption.Off;
+            rd.requiresDepthOption = CameraOverrideOption.Off;
+            var reflection = Matrix4x4.identity;
+            reflection.m11 = -1;
+            reflection.m13 = 2f * transform.position.y;
+            var position = reflection.MultiplyPoint(source.transform.position);
+            reflectionCamera.transform.SetPositionAndRotation(position,
+                Quaternion.LookRotation(reflection.MultiplyVector(source.transform.forward), -reflection.MultiplyVector(source.transform.up)));
+            // Reflect the camera basis into a proper rotation. This camera renders upright
+            // into its own target, including sky shaders that read the camera transform.
+            reflectionCamera.ResetWorldToCameraMatrix();
+            var flipY = Matrix4x4.Scale(new Vector3(1, -1, 1));
+            reflectionCamera.projectionMatrix = flipY * source.projectionMatrix * flipY;
+            var clipPosition = reflectionCamera.worldToCameraMatrix.MultiplyPoint(transform.position + Vector3.up * 0.04f);
+            var clipNormal = reflectionCamera.worldToCameraMatrix.MultiplyVector(Vector3.up).normalized;
+            reflectionCamera.projectionMatrix = reflectionCamera.CalculateObliqueMatrix(new Vector4(clipNormal.x, clipNormal.y, clipNormal.z, -Vector3.Dot(clipPosition, clipNormal)));
+            block.SetMatrix("_WaterMirrorVP", reflectionCamera.projectionMatrix * reflectionCamera.worldToCameraMatrix);
+            try
+            {
+                renderingReflection = true;
+#pragma warning disable CS0618
+                UniversalRenderPipeline.RenderSingleCamera(context, reflectionCamera);
+#pragma warning restore CS0618
+            }
+            finally { renderingReflection = false; }
+        }
+
+        /// <summary>Upper water surface at a world position, including local contact waves.</summary>
+        public float SampleHeight(Vector3 worldPosition)
+        {
+            return UndisturbedHeight(worldPosition) + (contacts?.Height(new Vector2(worldPosition.x, worldPosition.z)) ?? 0);
+        }
+
+        internal float UndisturbedHeight(Vector3 worldPosition)
+        {
+            var target = new Vector2(worldPosition.x, worldPosition.z);
+            float time = WaveTime;
+            var anchor = transform.parent ? transform.parent.position : Vector3.zero;
+            var origin = new Vector2(anchor.x,anchor.z);
+            var rest=target;
+            // Contact and swimming queries only. The renderer evaluates its waves on the GPU.
+            for (int i=0;i<2;i++)
+            {
+                SwellHeight(rest,origin,time,out var shift);
+                rest=target-shift;
+            }
+            return transform.position.y+SwellHeight(rest,origin,time,out _);
+        }
+
+        float SwellHeight(Vector2 rest,Vector2 origin,float time,out Vector2 shift)
+        {
+            var q=rest-origin-new Vector2(Footprint.x,Footprint.y);
+            q.y*=Footprint.z;
+            float shore=q.magnitude-Footprint.w;
+            float coast=Ramp(-9,-2,shore)*(1-Ramp(19,53,shore));
+            float shoal=Ramp(-1,5,shore);
+            float scale=waveScale*coast*Mathf.Lerp(.38f,1,shoal);
+            float height=waveScale*(1-coast)*QuietHeight(rest,time);
+            float lead=0, totalWeight=0;
+            shift=Vector2.zero;
+            for (int i=0;i<LagoonSwells.Length;i++)
+            {
+                var wave=LagoonSwells[i];
+                var outward=new Vector2(wave.x,wave.y);
+                var tangent=new Vector2(-wave.y,wave.x);
+                float along=Vector2.Dot(q,outward), across=Vector2.Dot(q,tangent);
+                float lane=across-6*Mathf.Sin(i*2.31f)-4*Mathf.Sin(time*.16f+i*1.73f);
+                float packet=Ramp(9,23,along)*(1-Ramp(3.5f,19,Mathf.Abs(lane)));
+                float k=2*Mathf.PI/wave.w;
+                float omega=Mathf.Sqrt(9.81f*k);
+                float skew=.30f*Mathf.Sin(i*1.79f+.8f);
+                float bend=.19f*across+i*1.47f;
+                float phase=-k*(along+skew*across+1.6f*Mathf.Sin(bend))-omega*time+i*2.19f;
+                var gradient=-(outward+tangent*(skew+.304f*Mathf.Cos(bend)));
+                gradient.y*=Footprint.z;
+                float group=.5f+.5f*Mathf.Cos(.46f*k*along+.22f*omega*time+i*2.8f+.10f*across);
+                packet*=.23f+.77f*group*group;
+                float s=Mathf.Sin(phase);
+                height+=wave.z*scale*packet*s;
+                shift+=gradient*(.52f*wave.z*scale*packet*Mathf.Cos(phase));
+                lead+=packet*(.5f+.5f*s);
+                totalWeight+=packet;
+            }
+            lead/=Mathf.Max(.35f,totalWeight);
+            if(shoreElevations)
+                height+=shoreRunup*coast*(1-shoal)*Mathf.Clamp01(totalWeight)*(1.3f*lead*lead-.3f);
+            return height;
+        }
+
+        static float Ramp(float low,float high,float value) =>
+            Mathf.SmoothStep(0,1,Mathf.InverseLerp(low,high,value));
+
+        static float QuietHeight(Vector2 p,float time)
+        {
+            return .018f*Mathf.Sin(.19f*p.x+.041f*p.y)*Mathf.Cos(.147f*p.y-.06f*p.x)*Mathf.Sin(.72f*time+.4f*Mathf.Cos(.13f*p.y))
+                +.011f*Mathf.Cos(.12f*p.x-.24f*p.y)*Mathf.Sin(.163f*p.x+.09f*p.y)*Mathf.Cos(.94f*time);
+        }
+    }
+}

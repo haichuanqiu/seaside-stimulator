@@ -2,6 +2,14 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace CoralBayNext.Presentation
 {
+    public interface IIslandSeaSurface
+    {
+        float MeanSeaLevel { get; }
+        float WaveOffset(Vector3 point);
+        void BeginWalk(CharacterController walker, Camera camera);
+        void EndWalk();
+    }
+
     // Attach to a pool water surface. Its local X/Z bounds define the swim area.
     public sealed class WalkWater : MonoBehaviour
     {
@@ -34,6 +42,15 @@ namespace CoralBayNext.Presentation
             }
             return false;
         }
+        public static float MeanSeaLevel
+        {
+            get
+            {
+                var island = IslandController.Instance;
+                return island && island.world ? island.world.SeaSurface?.MeanSeaLevel ?? 0f : 0f;
+            }
+        }
+
         public static bool TryPlacementPoint(Ray ray,float reach,out Vector3 point,out float distance)
         {
             point=Vector3.zero;distance=reach;bool found=false;
@@ -45,12 +62,14 @@ namespace CoralBayNext.Presentation
                 if(Mathf.Abs(local.x)>.5f||Mathf.Abs(local.z)>.5f)continue;
                 point=candidate;distance=d;found=true;
             }
-            var sea=new Plane(Vector3.up,Vector3.zero);
+            var sea=new Plane(Vector3.up,Vector3.up * MeanSeaLevel);
             if(sea.Raycast(ray,out float seaDistance)&&seaDistance<=distance){point=ray.GetPoint(seaDistance);distance=seaDistance;found=true;}
             return found;
         }
         public static float SeaHeight(Vector3 p,float time,float baseHeight)
         {
+            var world = IslandController.Instance ? IslandController.Instance.world : null;
+            if (world && world.SeaSurface != null) return baseHeight + world.SeaSurface.WaveOffset(p);
             var xz=new Vector2(p.x,p.z);
             return baseHeight+Wave(xz,new Vector2(1,.32f),12,.045f,1.05f,time)+Wave(xz,new Vector2(-.28f,1),7,.025f,1.55f,time)+Wave(xz,new Vector2(.72f,-.69f),3.4f,.012f,2.15f,time);
         }

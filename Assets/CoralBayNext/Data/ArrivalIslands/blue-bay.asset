@@ -20,7 +20,7 @@ MonoBehaviour:
   initialIncome: 164
   initialUncollected: 2180
   initiallyOwned: 1
-  environmentPrefab: {fileID: 4987908806567496508, guid: 946b06751a4be884d88449b24d69d041, type: 3}
+  environmentPrefab: {fileID: 4341340812202388271, guid: 15ee895748c696b4aa677682f8ba21c2, type: 3}
   layoutSave: {fileID: 4900000, guid: 9222d7bcda4ab5544ac431d3ba0f3379, type: 3}
   viewTarget: {x: -3.66, y: 0, z: 33.62}
   viewDistance: 125

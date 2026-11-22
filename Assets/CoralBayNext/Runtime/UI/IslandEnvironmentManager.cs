@@ -8,14 +8,17 @@ namespace CoralBayNext.Presentation
         [SerializeField] IslandDayNightManager dayNight;
 
         public IIslandDayNightController DayNight => dayNight;
+        public bool LightingActive { get; private set; }
         public void ActivateLighting()
         {
             if (!dayNight) throw new System.InvalidOperationException("The environment has no day/night controller.");
             dayNight.Open(transform);
+            LightingActive = true;
         }
         public void DeactivateLighting()
         {
             if (dayNight) dayNight.Clear();
+            LightingActive = false;
         }
 
         public NatureDiscoveryPoint[] GetFishSchools()=>GetComponentsInChildren<NatureDiscoveryPoint>(true).Where(site=>site&&site.enabled&&IsEnabledInEnvironment(site.transform)).ToArray();

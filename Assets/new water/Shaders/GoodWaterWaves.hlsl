@@ -1,0 +1,192 @@
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+TEXTURE2D(_PlanarReflection); SAMPLER(sampler_PlanarReflection);
+TEXTURE2D(_Spectrum); SAMPLER(sampler_Spectrum);
+float4 _Spectrum_TexelSize;
+TEXTURE2D(_BeachHeight); SAMPLER(sampler_BeachHeight);
+float4 _BeachOrigin;
+// xy points out to the sea for this stretch of beach, z = amplitude, w = wavelength.
+float4 _LagoonSwells[8];
+float4 _IslandFootprint;
+float _Runup;
+CBUFFER_START(UnityPerMaterial)
+    float4 _Absorption, _ScatterColor;
+    float _Roughness, _DetailStrength, _Refraction, _FoamStrength, _FoamWidth, _Caustics;
+    float _ReflectionSaturation, _SunStrength;
+    float _DetailFadeStart, _DetailFadeEnd, _FarRippleStrength;
+    float _BroadWaveStrength, _BroadWaveScale, _FarSkyVariation;
+CBUFFER_END
+
+int _ContactCount;
+float4 _ContactBounds;
+float4 _ContactPackets[32];
+float _ContactRadii[32];
+float4 _ContactHeadings[32];
+float _GWTime, _WaveScale, _SeaLevel, _HasReflection;
+struct Attributes { float4 positionOS:POSITION; };
+struct Varyings { float4 positionCS:SV_POSITION; float3 world:TEXCOORD0; float3 normal:TEXCOORD1; float2 rest:TEXCOORD2; float fog:TEXCOORD3; float3 coast:TEXCOORD4; float2 incoming:TEXCOORD5; };
+float Hash(float2 p) { return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453); }
+float Noise(float2 p)
+{
+    float2 i=floor(p),f=frac(p); f=f*f*(3-2*f);
+    return lerp(lerp(Hash(i),Hash(i+float2(1,0)),f.x),lerp(Hash(i+float2(0,1)),Hash(i+1),f.x),f.y);
+}
+float2 BeachUV(float2 worldXZ) { return (worldXZ-_BeachOrigin.xy+float2(64,32))/128; }
+// Low standing undulations offshore. Their nodes stay local as the surface breathes.
+float QuietHeight(float2 p, float time)
+{
+    return 0.018*sin(0.19*p.x+0.041*p.y)*cos(0.147*p.y-0.06*p.x)*sin(0.72*time+0.4*cos(0.13*p.y))
+        +0.011*cos(0.12*p.x-0.24*p.y)*sin(0.163*p.x+0.09*p.y)*cos(0.94*time);
+}
+// x = elevation, yz = gradient, w = local freshly churned water.
+float4 ContactWave(float2 p)
+{
+    float4 result=0;
+    if (_ContactCount==0 || any(p<_ContactBounds.xy) || any(p>_ContactBounds.zw)) return result;
+    [loop] for(int j=0;j<_ContactCount;j++)
+    {
+        float4 packet=_ContactPackets[j];
+        float age=packet.z, radius=_ContactRadii[j];
+        float2 delta=p-packet.xy;
+        float width=0.34+radius*0.42+age*0.12;
+        float front=radius*0.65+age*1.7;
+        float limit=front+3*width;
+        float2 heading=_ContactHeadings[j].xy;
+        float along=dot(delta,heading), rear=min(0,along);
+        float distSq=max(0,dot(delta,delta)-.44*rear*rear);
+        if(distSq>limit*limit) continue;
+        float dist=sqrt(distSq), u=(dist-front)/width;
+        if(abs(u)>3) continue;
+        float s,c; sincos(3.2*u,s,c);
+        // Moving contacts spread to the sides and trail behind the body.
+        // A vertical entry has no heading and produces a single radial disturbance.
+        float angle=along/max(.001,length(delta));
+        packet.w*=lerp(1,1-smoothstep(.30,.82,abs(angle+.37)),dot(heading,heading));
+        float envelope=packet.w*exp(-u*u-age*0.95)*saturate((3.4-age)*3);
+        // Only the broad displacement belongs on the mesh. Resolve the short ripples per pixel.
+        result.x+=0.28*packet.w*exp(-0.48*u*u-age*0.95)*saturate((3.4-age)*3)*(1-smoothstep(2,3,abs(u)));
+        result.yz+=envelope*(-2*u*c-3.2*s)*(delta-.44*rear*heading)/(max(0.001,dist)*width);
+        // Overlapping footsteps add ripples, but a crest can only carry one layer of froth.
+        float froth=packet.w*4.6*exp(-1.5*u*u-1.35*age)*smoothstep(0.35,0.94,c);
+        result.w=max(result.w,froth);
+    }
+    result.yz*=0.58/(1+0.55*length(result.yz));
+    return result;
+}
+#include "GoodWaterFoamFilm.hlsl"
+
+Varyings WaterSurfaceAt(float3 p)
+{
+    Varyings o;
+    float2 rest=p.xz;
+    float2 q=(rest-_BeachOrigin.xy-_IslandFootprint.xy)*float2(1,_IslandFootprint.z);
+    float shore=length(q)-_IslandFootprint.w;
+    float coast=smoothstep(-9,-2,shore)*(1-smoothstep(19,53,shore));
+    float wash=coast*(1-smoothstep(-1,5,shore));
+    float scale=_WaveScale*coast*lerp(0.38,1,smoothstep(-1,5,shore));
+    float2 slope=0;
+    float elevation=0;
+    float lead=0, totalWeight=0;
+    float2 incoming=0;
+    [unroll] for(int i=0;i<8;i++)
+    {
+        float4 wave=_LagoonSwells[i];
+        float2 outward=wave.xy, tangent=float2(-outward.y,outward.x);
+        float along=dot(q,outward), across=dot(q,tangent);
+        float lane=across-6*sin(i*2.31)-4*sin(_GWTime*0.16+i*1.73);
+        float packet=smoothstep(9,23,along)*(1-smoothstep(3.5,19,abs(lane)));
+        float k=TWO_PI/wave.w;
+        float omega=sqrt(9.81*k);
+        float skew=0.30*sin(i*1.79+0.8);
+        float bend=0.19*across+i*1.47;
+        float phase=-k*(along+skew*across+1.6*sin(bend))-omega*_GWTime+i*2.19;
+        float2 gradient=-(outward+tangent*(skew+0.304*cos(bend)))*float2(1,_IslandFootprint.z);
+        float group=.5+.5*cos(.46*k*along+.22*omega*_GWTime+i*2.8+.10*across);
+        packet*=.23+.77*group*group;
+        float s,c; sincos(phase,s,c);
+        float amplitude=wave.z*scale*packet;
+        p.xz+=0.52*amplitude*c*gradient;
+        elevation+=amplitude*s;
+        slope+=amplitude*k*c*gradient;
+        lead+=packet*(0.5+0.5*s);
+        totalWeight+=packet;
+        incoming+=gradient*amplitude;
+    }
+    lead/=max(0.35,totalWeight);
+    wash*=saturate(totalWeight);
+    p.y+=elevation+_Runup*wash*(1.3*lead*lead-0.3);
+    p.y+=_WaveScale*(1-coast)*QuietHeight(rest,_GWTime)+ContactWave(p.xz).x;
+    o.normal=normalize(float3(-slope.x,1,-slope.y));
+    o.coast=float3(coast,elevation,lead*saturate(totalWeight));
+    o.incoming=incoming/max(length(incoming),0.001);
+    o.world=p; o.rest=rest;
+    o.positionCS=TransformWorldToHClip(p);
+    o.fog=ComputeFogFactor(o.positionCS.z);
+    return o;
+}
+
+Varyings WaterVertex(Attributes input)
+{
+    return WaterSurfaceAt(TransformObjectToWorld(input.positionOS.xyz));
+}
+
+// Bilinear slopes have a discontinuity in curvature at every texel edge, which
+// becomes a square in focused light. Four bilinear taps reconstruct a cubic B-spline.
+float2 SmoothWaveSlope(float2 uv, float mip)
+{
+    float2 size=max(1,_Spectrum_TexelSize.zw*exp2(-mip));
+    float2 texel=uv*size-.5, base=floor(texel), f=texel-base, u=1-f;
+    float2 w0=u*u*u/6, w3=f*f*f/6;
+    float2 w1=(4-6*f*f+3*f*f*f)/6;
+    float2 g=w0+w1;
+    float2 lo=(base-.5+w1/g)/size;
+    float2 hi=(base+1.5+w3/(1-g))/size;
+    float2 a=lerp(SAMPLE_TEXTURE2D_LOD(_Spectrum,sampler_Spectrum,float2(hi.x,lo.y),mip).rg,
+                  SAMPLE_TEXTURE2D_LOD(_Spectrum,sampler_Spectrum,lo,mip).rg,g.x);
+    float2 b=lerp(SAMPLE_TEXTURE2D_LOD(_Spectrum,sampler_Spectrum,hi,mip).rg,
+                  SAMPLE_TEXTURE2D_LOD(_Spectrum,sampler_Spectrum,float2(lo.x,hi.y),mip).rg,g.x);
+    return lerp(b,a,g.y);
+}
+
+// Short travelling waves riding the swell. Both the visible surface and transmitted
+// sunlight use these slopes. Steeper packets form on the approaching face of the breaker.
+float2 ShoalRippleSlope(Varyings w, float depth)
+{
+    float2 p=w.rest + .38*w.incoming*w.coast.y;
+    float2 uv=BeachUV(p)-.5;
+    float region=1-smoothstep(.40,.50,max(abs(uv.x),abs(uv.y)));
+    if (region<=0 || depth<=.02 || depth>=6) return 0;
+    float t=_GWTime;
+    // Each band samples many wave directions and wavelengths. Ripples travel
+    // through broad, slowly drifting packets with different crest spacing.
+    float2 packetUV=p*.14 - t*float2(.027,.016);
+    float packet=FoamNoise(packetUV);
+    float crossing=FoamNoise(packetUV*1.42 + float2(11.3,-3.7));
+    float2 bend=float2(packet-.5,crossing-.5);
+    float2 longUV=(p + 1.55*bend - t*float2(.78,.29))/30.7;
+    float2 longSlope=SmoothWaveSlope(longUV,1);
+    float2x2 rotation=float2x2(.47,-.883,.883,.47);
+    float2 shortUV=(mul(rotation,p) - 1.12*bend.yx - t*float2(.53,-.26))/18.3 + .317;
+    float2 shortSlope=mul(SmoothWaveSlope(shortUV,1),rotation);
+    float2 slope=longSlope*lerp(.72,2.45,smoothstep(.23,.76,packet))
+                +shortSlope*lerp(.36,1.65,smoothstep(.34,.79,crossing));
+    float load=saturate(.45*w.coast.z+1.35*w.coast.y);
+    return slope
+         *region*lerp(.72,1.45,load)*_WaveScale*_DetailStrength/.41
+         *smoothstep(.02,.22,depth)*(1-smoothstep(3,6,depth));
+}
+
+// Return coverage and lighting variation for both the live wash and its print on the sand.
+float2 LagoonFoam(Varyings i,float depth)
+{
+    float2 beach=i.world.xz-_BeachOrigin.xy;
+    float cluster=FoamNoise(beach*0.27+float2(0.032,-0.017)*_GWTime);
+    float patch=FoamNoise(beach*0.74);
+    float grain=FoamNoise(beach*4.5+patch);
+    float strength=saturate(_WaveScale*4)*i.coast.x;
+    float loading=smoothstep(0.10,0.72,i.coast.z+0.20*(patch-0.5));
+    float2 marks=SwashMarks(beach,depth,_FoamWidth,loading,1);
+    float wash=0.72*marks.x*loading*(0.3+0.7*cluster)*(1-smoothstep(0.65*_FoamWidth,1.55*_FoamWidth,depth));
+    float cap=0.58*smoothstep(0.23,0.42,i.coast.y)*smoothstep(0.48,0.72,cluster)
+        *smoothstep(0.38,0.72,0.60*patch+0.40*grain);
+    return float2(strength*max(wash,cap),lerp(marks.y,grain,smoothstep(0.2,0.65,depth)));
+}

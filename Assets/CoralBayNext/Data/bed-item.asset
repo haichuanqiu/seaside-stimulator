@@ -15,7 +15,7 @@ MonoBehaviour:
   id: bed
   displayName: "\u53CC\u4EBA\u5E8A"
   constructionPrice: 100
-  icon: {fileID: 0}
+  icon: {fileID: 8433724253443301609, guid: d918ffaf56a243c44a1f803a101e0c85, type: 3}
   itemType: bed
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 0}

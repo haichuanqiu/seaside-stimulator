@@ -15,7 +15,7 @@ MonoBehaviour:
   id: bezier-stairs
   displayName: "\u8D1D\u585E\u5C14\u66F2\u7EBF\u697C\u68AF"
   constructionPrice: 100
-  icon: {fileID: 0}
+  icon: {fileID: -8235805693483525568, guid: d918ffaf56a243c44a1f803a101e0c85, type: 3}
   itemType: bezier-stairs
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 2355686103708673744, guid: e4334fbc01e243c7acefc53da1d1391a, type: 3}

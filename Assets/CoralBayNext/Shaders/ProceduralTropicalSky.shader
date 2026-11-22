@@ -5,6 +5,16 @@ Shader "Coral Bay Next/Procedural Tropical Sky"
     {
         _Exposure ("Exposure", Range(0, 3)) = 1
         _SunDirection ("Direction Toward Sun", Vector) = (0, 0.05, 1, 0)
+        [Header(Trade wind cumulus)]
+        [Toggle(_ISLAND_CUMULUS)] _CloudsEnabled ("Dynamic cumulus", Float) = 0
+        [NoScaleOffset] _CloudVolume ("Cloud density volume", 3D) = "" {}
+        [NoScaleOffset] _CloudSheets ("Middle banks and high wisps", 2D) = "black" {}
+        _CloudSheetAmount ("Middle and high cloud thickness", Range(0,2)) = 1
+        _CloudCoverage ("Cloud coverage", Range(0,1)) = 0.5
+        _CloudSpeed ("Cloud wind speed (m/s)", Range(0,50)) = 13
+        _CloudLifeSeconds ("Cloud growth cycle (seconds, 0 = hold)", Range(0,300)) = 120
+        _CloudWind ("Cloud wind direction (world XZ)", Vector) = (0.65,0.76,0,0)
+        [HideInInspector] _IslandCloudClock ("Island cloud clock", Vector) = (0,0,0,0)
 
         [Header(Day Sky)]
         _DaySaturation ("Day Saturation", Range(0, 2)) = 1
@@ -67,9 +77,13 @@ Shader "Coral Bay Next/Procedural Tropical Sky"
 
             #pragma vertex vert
             #pragma fragment frag
+            #pragma shader_feature_local_fragment _ISLAND_CUMULUS
             #pragma target 3.0
 
             #include "UnityCG.cginc"
+            #if defined(_ISLAND_CUMULUS)
+                #include "IslandCumulus.cginc"
+            #endif
 
             float _Exposure;
             float4 _SunDirection;
@@ -899,6 +913,9 @@ sky += sunDiscColor *
                 );
 
                 // 7. Exposure.
+                #if defined(_ISLAND_CUMULUS)
+                    sky = RenderIslandClouds(sky,V,S,M);
+                #endif
 
                 sky = max(
                     sky * _Exposure,

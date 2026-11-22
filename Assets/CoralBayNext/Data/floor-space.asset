@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: floor-space
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
   id: floor-space
-  displayName: 地板空间
+  displayName: "\u5730\u677F\u7A7A\u95F4"
   constructionPrice: 100
-  icon: {fileID: 0}
+  icon: {fileID: 526290666928151261, guid: d918ffaf56a243c44a1f803a101e0c85, type: 3}
   itemType: floor-space
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 0}
@@ -25,4 +25,3 @@ MonoBehaviour:
   - floor-space
   prefab: {fileID: 123172607947124068, guid: b654ee62ae9c4b57a4dc6e029c869a08, type: 3}
   supportsStructuralPlacement: 0
-

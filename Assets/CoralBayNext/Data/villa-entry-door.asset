@@ -15,7 +15,7 @@ MonoBehaviour:
   id: villa-entry-door
   displayName: "\u5165\u53E3\u6728\u95E8"
   constructionPrice: 100
-  icon: {fileID: 0}
+  icon: {fileID: 638733234955671115, guid: d918ffaf56a243c44a1f803a101e0c85, type: 3}
   itemType: door
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 0}

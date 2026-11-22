@@ -15,7 +15,7 @@ MonoBehaviour:
   id: house-entrance
   displayName: "\u623F\u5C4B\u5165\u53E3"
   constructionPrice: 100
-  icon: {fileID: 0}
+  icon: {fileID: -1066040656324405119, guid: d918ffaf56a243c44a1f803a101e0c85, type: 3}
   itemType: house-entrance
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 0}

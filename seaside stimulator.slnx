@@ -3,6 +3,7 @@
   <Project Path="CoralBay.Inspiration.Editor.csproj" />
   <Project Path="Assembly-CSharp-Editor.csproj" />
   <Project Path="CoralBayNext.Runtime.csproj" />
+  <Project Path="GoodWater.Runtime.csproj" />
   <Project Path="CoralBay.IslandNavigation.csproj" />
   <Project Path="CoralBay.Building.csproj" />
   <Project Path="CoralBayNext.Model.csproj" />
@@ -16,6 +17,7 @@
   <Project Path="CoralBay.IslandNavigation.Editor.csproj" />
   <Project Path="CoralBay.WalkIn.csproj" />
   <Project Path="CoralConstruction.Scene.csproj" />
+  <Project Path="GoodWater.Editor.csproj" />
   <Project Path="sc.skyboxes.demo.runtime.csproj" />
   <Project Path="CoralConstruction.AssetSync.Editor.csproj" />
 </Solution>

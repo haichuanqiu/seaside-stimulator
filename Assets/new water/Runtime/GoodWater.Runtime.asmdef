@@ -1,0 +1,6 @@
+{
+  "name": "GoodWater.Runtime",
+  "rootNamespace": "GoodWater",
+  "references": ["Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime", "Unity.InputSystem", "CoralBayNext.Runtime"],
+  "autoReferenced": false
+}

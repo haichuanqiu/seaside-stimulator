@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: palm-tree
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
   id: palm-tree
-  displayName: 椰子树
+  displayName: "\u6930\u5B50\u6811"
   constructionPrice: 100
-  icon: {fileID: 0}
+  icon: {fileID: 5553050812407740212, guid: d918ffaf56a243c44a1f803a101e0c85, type: 3}
   itemType: palm-tree
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 0}

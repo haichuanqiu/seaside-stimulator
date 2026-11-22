@@ -1,0 +1,7 @@
+{
+  "name": "GoodWater.Editor",
+  "rootNamespace": "GoodWater.Editor",
+  "references": ["GoodWater.Runtime", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}

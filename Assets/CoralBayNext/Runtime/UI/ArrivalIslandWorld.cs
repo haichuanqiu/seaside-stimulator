@@ -11,6 +11,7 @@ namespace CoralBayNext.Presentation
         public IslandBuildingEditor buildingEditor;
         GameObject environment;
         public Transform EnvironmentTransform => environment ? environment.transform : null;
+        public IIslandSeaSurface SeaSurface { get; private set; }
         public void Open(ArrivalIslandDefinition definition)
         {
             if(!definition||!definition.environmentPrefab||!definition.layoutSave)
@@ -21,6 +22,7 @@ namespace CoralBayNext.Presentation
                 worldRoot=new GameObject("Island Runtime Content");worldRoot.transform.SetParent(transform,false);
                 environment=Instantiate(definition.environmentPrefab,worldRoot.transform,false);
                 environment.name=definition.islandId+" Environment";
+                SeaSurface=environment.GetComponentInChildren<IIslandSeaSurface>();
                 CurrentIsland=definition;worldRoot.SetActive(true);
             }
             catch {Close();throw;}
@@ -29,6 +31,7 @@ namespace CoralBayNext.Presentation
         {
             if(worldRoot){worldRoot.SetActive(false);Destroy(worldRoot);worldRoot=null;}
             environment=null;
+            SeaSurface=null;
             LoadedNodeCount=0;CurrentIsland=null;
         }
         public void SetLoadedNodeCount(int count)=>LoadedNodeCount=count;

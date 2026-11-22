@@ -2,6 +2,11 @@ using UnityEngine;
 using UnityEngine.UI;
 namespace CoralBayNext.Presentation
 {
+    public interface IIslandPreviewEnvironment
+    {
+        void ConfigurePreview(Camera camera);
+    }
+
     public sealed class IslandPreviewPanel : MonoBehaviour
     {
         public RawImage image;
@@ -16,6 +21,7 @@ namespace CoralBayNext.Presentation
             {
                 if(environment){environment.SetActive(false);Destroy(environment);}
                 environment=Instantiate(island.environmentPrefab);environment.name="Island purchase preview";environment.transform.position=new Vector3(10000,0,10000);current=island;
+                environment.GetComponent<IIslandPreviewEnvironment>()?.ConfigurePreview(previewCamera);
             }
             if(!texture){texture=new RenderTexture(512,512,24){name="Island preview"};texture.Create();}else if(!texture.IsCreated())texture.Create();
             var target=environment.transform.TransformPoint(island.viewTarget);

@@ -4,6 +4,7 @@ using UnityEngine.Rendering;
 
 namespace CoralBayNext.Presentation
 {
+     [ExecuteAlways]
      public sealed class IslandDayNightManager : MonoBehaviour, IIslandDayNightController
      {
           [Header("Time")]
@@ -205,6 +206,12 @@ namespace CoralBayNext.Presentation
           private Vector4 previousMoonDirection;
 
           private Material sky;
+          // Keep the authored cloud motion at the beach's original three-minute day.
+          private const float CloudSecondsPerHour = 180f / 24f;
+          private int elapsedDays;
+          private Vector4 CloudClock(int day) => new Vector4(
+               (float)((day * 24.0 + hour - 6.0) * CloudSecondsPerHour), 1f, 0f, 0f);
+          private static readonly int CloudClockId = Shader.PropertyToID("_IslandCloudClock");
 
           private Vector3 currentSunDirection;
           private Vector3 currentMoonDirection;
@@ -497,12 +504,10 @@ namespace CoralBayNext.Presentation
 
                if (advanceTime && !IsPaused)
                {
-                    hour = Mathf.Repeat(
-                        hour +
-                        Time.deltaTime * 24f /
-                        (Mathf.Max(1f, realMinutesPerDay) * 60f),
-                        24f
-                    );
+                    float nextHour = hour + Time.deltaTime * 24f /
+                        (Mathf.Max(1f, realMinutesPerDay) * 60f);
+                    elapsedDays += Mathf.FloorToInt(nextHour / 24f);
+                    hour = Mathf.Repeat(nextHour, 24f);
                }
 
                Apply();
@@ -1030,6 +1035,9 @@ namespace CoralBayNext.Presentation
 
                Vector3 direction = currentSunDirection;
 
+               if (sky.HasProperty(CloudClockId))
+                    sky.SetVector(CloudClockId, CloudClock(elapsedDays));
+
                sky.SetVector(
                    SkySunDirection,
                    new Vector4(
@@ -1125,8 +1133,43 @@ namespace CoralBayNext.Presentation
                originalMoonState = default;
           }
 
+#if UNITY_EDITOR
+          // Preview the Inspector hour for this scene's sky without writing into its material asset.
+          private static readonly int PreviewClockId = Shader.PropertyToID("_IslandPreviewCloudClock");
+          private Vector4 previousPreviewClock;
+          private bool previewingCloudClock;
+
+          private void OnEnable()
+          {
+               RenderPipelineManager.beginContextRendering += BeginCloudPreview;
+               RenderPipelineManager.endContextRendering += EndCloudPreview;
+          }
+
+          private void BeginCloudPreview(ScriptableRenderContext context, List<Camera> cameras)
+          {
+               if (Application.isPlaying || !skyMaterial || RenderSettings.skybox != skyMaterial ||
+                   gameObject.scene != UnityEngine.SceneManagement.SceneManager.GetActiveScene()) return;
+               previousPreviewClock = Shader.GetGlobalVector(PreviewClockId);
+               Shader.SetGlobalVector(PreviewClockId, CloudClock(0));
+               previewingCloudClock = true;
+          }
+
+          private void EndCloudPreview(ScriptableRenderContext context, List<Camera> cameras)
+          {
+               if (!previewingCloudClock) return;
+               Shader.SetGlobalVector(PreviewClockId, previousPreviewClock);
+               previewingCloudClock = false;
+          }
+#endif
+
           private void OnDisable()
           {
+#if UNITY_EDITOR
+               RenderPipelineManager.beginContextRendering -= BeginCloudPreview;
+               RenderPipelineManager.endContextRendering -= EndCloudPreview;
+               if (previewingCloudClock) Shader.SetGlobalVector(PreviewClockId, previousPreviewClock);
+               previewingCloudClock = false;
+#endif
                Clear();
           }
      }
