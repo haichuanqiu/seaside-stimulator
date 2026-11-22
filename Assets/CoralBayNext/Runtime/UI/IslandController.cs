@@ -12,7 +12,7 @@ namespace CoralBayNext.Presentation
         public ArrivalIslandDefinition CurrentIsland => world ? world.CurrentIsland : null;
         public IslandEnvironmentManager EnvironmentManager=>world&&world.EnvironmentTransform?world.EnvironmentTransform.GetComponent<IslandEnvironmentManager>():null;
         public IIslandDayNightController DayNight => islandScope ? islandScope.DayNight : null;
-        public string LastIslandId => PlayerPrefs.GetString(LastIslandKey, "");
+        public string LastIslandId => PlayerPrefs.GetString(IslandSaveSlot.PreferenceKey(LastIslandKey), "");
         void Awake()
         {
             if(Instance && Instance!=this){Debug.LogError("Duplicate IslandController",this);enabled=false;return;}
@@ -33,7 +33,7 @@ namespace CoralBayNext.Presentation
                 });
             }
             catch { IslandClosed?.Invoke(); throw; }
-            PlayerPrefs.SetString(LastIslandKey,definition.islandId);PlayerPrefs.Save();
+            PlayerPrefs.SetString(IslandSaveSlot.PreferenceKey(LastIslandKey),definition.islandId);PlayerPrefs.Save();
         }
         public void Close(){if(world&&world.CurrentIsland){try{IslandClosed?.Invoke();}finally{islandScope.Clear();}}}
     }

@@ -15,7 +15,7 @@ MonoBehaviour:
   id: slide-to-sea
   title: "\u6ED1\u5411\u5927\u6D77"
   description: "\u6CBF\u6C34\u6ED1\u68AF\u6ED1\u884C\u81F3\u5C11 2 \u7C73\u5E76\u8FDB\u5165\u6D77\u4E2D\u3002"
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 4587a5bcc82443d99f0b0a981c74e5cf, type: 3}
   detection: 1
   photoCheckerPrefab: {fileID: 0}
   slidePanelPrefab: {fileID: 1754374113150039282, guid: d77d96b6f0282cf469ec0ca8c50c694f, type: 3}

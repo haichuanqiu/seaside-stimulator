@@ -18,8 +18,10 @@ namespace CoralBayNext.Presentation
         public ItemChoiceCard itemChoicePrefab;
         IEnumerable<BuildingItemCatalog> DefinitionCatalogs=>new[]{catalog}.Concat(Handlers.Select(h=>h.DefinitionCatalog)).Where(c=>c).Distinct();
         public BuildingDefinition FindDefinition(string id)=>DefinitionCatalogs.Select(c=>c.FindDefinition(id)).FirstOrDefault(d=>d);
+        public Predicate<BuildingDefinition> CatalogFilter { get; set; }
+        public bool Available(BuildingDefinition definition) => definition && (CatalogFilter?.Invoke(definition) ?? true);
         public IEnumerable<BuildingDefinition> ReplacementsFor(BuildingDefinition source)=>
-            DefinitionCatalogs.FirstOrDefault(c=>c.items.Contains(source))?.ReplacementDefinitions(source)??Enumerable.Empty<BuildingDefinition>();
+            DefinitionCatalogs.FirstOrDefault(c=>c.items.Contains(source))?.ReplacementDefinitions(source).Where(Available)??Enumerable.Empty<BuildingDefinition>();
         public ScrollRect inventoryScroll;
         public BuildingPropertiesUI ordinaryProperties;
         public void ApplySelection()=>Run(Apply);
@@ -101,7 +103,7 @@ namespace CoralBayNext.Presentation
                 int count=Handlers.Count(handler=>handler.SupportsDefinition(definitionEntry.id));
                 if(count!=1)throw new InvalidOperationException("特殊物品必须恰好由一个处理器支持："+definitionEntry.id+"（当前 " +count+" 个）。");
             }
-            foreach(var handler in Handlers)handler.ValidateConfiguration();CloseIsland();Store=new BuildingStore(Path.Combine(Application.persistentDataPath,"CoralBayNext","BuildingLayouts",definition.islandId+".json"),DefinitionExists);
+            foreach(var handler in Handlers)handler.ValidateConfiguration();CloseIsland();Store=new BuildingStore(Path.Combine(IslandSaveSlot.Root,"BuildingLayouts",definition.islandId+".json"),DefinitionExists);
             if(loadedDocument==null)throw new InvalidOperationException("岛屿布局未加载。");saveBlocked=false;
             currentIslandId=definition.islandId;savedDocument=loadedDocument.Copy();var holder=new GameObject("Placed Buildings");holder.transform.SetParent(root,false);content=holder.transform;Session=new BuildingSession(loadedDocument,DefinitionExists);savedState=Session.StateId;pendingReloadRevision=-1;
             await SynchronizeViewsAsync(true);
@@ -112,7 +114,7 @@ namespace CoralBayNext.Presentation
         public void PlaceAt(Vector3 position,float placementYaw=0f)
         {
             var definition=catalog.FindDefinition(placingId);
-            if(!definition||!definition.canCreateDirectly)throw new InvalidOperationException("Item cannot be created: "+placingId);
+            if(!Available(definition)||!definition.canCreateDirectly)throw new InvalidOperationException("Item cannot be created: "+placingId);
             position.y=Mathf.Max(0f,position.y);
             string parent=placementParent??"";
             if(definition is BuildingItemDefinition item)
@@ -141,20 +143,26 @@ namespace CoralBayNext.Presentation
         }
         public void BeginPlacement(string id)
         {
-            var definition=catalog.FindDefinition(id);if(!definition||definition is HouseBlockDefinition||!catalog.Creatable.Contains(definition)){status.text="该物品不能直接新建。";return;}var selected=Session?.Document.Find(SelectedId);placementParent=CanAddChildren(selected)?selected.id:"";
+            var definition=catalog.FindDefinition(id);if(!Available(definition)||definition is HouseBlockDefinition||!catalog.Creatable.Contains(definition)){status.text="该物品不能直接新建。";return;}var selected=Session?.Document.Find(SelectedId);placementParent=CanAddChildren(selected)?selected.id:"";
             foreach(var handler in Handlers)if(!handler.PreparePlacement(id,selected,ref placementParent))return;
             placingId=id;placing=true;CloseInventoryPanels();status.text=string.IsNullOrEmpty(placementParent)?"点击表面放置物品；Esc 取消。":"点击表面，放置到选中层级；Esc 取消。";
             Refresh();
         }
         public void CloseIsland(){negativeSpaces.Clear();foreach(var handler in Handlers)handler.ReleaseUI();ordinaryProperties.Present(this);CancelDrag();ClearSelectionHandles();ClearGroupHandle();placing=false;editing=false;if(navigation&&navigation.isActiveAndEnabled)navigation.Show(IslandUINavigation.Section.Browse);if(Session!=null)Session.Changed-=Sync;Session=null;Store=null;savedDocument=null;currentIslandId=null;Anchors=null;SelectedId=null;content=null;objects.Clear();hiddenForConstruction.Clear();}
         void ClearSelectionHandles(){if(transformHandles){transformHandles.Cancel();transformHandles.Refresh(null,null);}transformHandlesDragging=false;transformHandlesId=null;transformHandlesSnapshot=null;transformHandlesChanged=false;}
+        public void OpenInventory()
+        {
+            if (!editing) return;
+            BuildInventoryMenu();
+            inventoryPanel.SetActive(true);
+        }
         void FinishEditing(){foreach(var handler in Handlers)handler.CloseEditor();CancelDrag();ClearSelectionHandles();Save();SetEditing(false);}
         void SetEditing(bool value){if(Session==null)return;foreach(var handler in Handlers)handler.CloseEditor();CancelDrag();editing=value;budgetSessionRevision=-1;placing=false;if(!value){ClearSelectionHandles();ClearGroupHandle();SelectedId=null;}inventoryPanel.SetActive(false);propertiesPanel.SetActive(false);replacePanel.SetActive(false);hierarchyPanel.SetActive(false);navigation.Show(value?IslandUINavigation.Section.Build:IslandUINavigation.Section.Browse);ApplyConstructionVisibility();Refresh();UpdateConstructionBudget();}
         void Run(Action action){try{if(Session==null)throw new InvalidOperationException("请先进入岛屿。");action();Refresh();}catch(Exception e){Debug.LogException(e,this);status.text=e.Message;}}
         public void Save(){if(saveBlocked)throw new InvalidOperationException("原存档读取失败，禁止覆盖。");if(!globalEconomy||globalEconomy.Economy==null||savedDocument==null)throw new InvalidOperationException("经济系统未就绪，无法保存建筑。");RefreshNegativeSpaces();var snapshot=Session.Document.Copy();committingConstruction=true;try{globalEconomy.Economy.CommitLayout(currentIslandId,savedDocument,snapshot,Store,DateTime.UtcNow);savedDocument=snapshot.Copy();savedState=Session.StateId;pendingReloadRevision=-1;}finally{committingConstruction=false;}LayoutSaved?.Invoke(currentIslandId,snapshot);ApplyConstructionVisibility();budgetSessionRevision=-1;UpdateConstructionBudget();int pending=globalEconomy.Economy.PendingBuildings.Count(x=>x.islandId==currentIslandId);status.text=pending>0?"已保存，本岛有 "+pending+" 项建筑等待建造。":"已保存当前岛屿布局。";}
         public BuildingDefinition DefinitionForNode(BuildingNode node)=>node is ItemNode||node is SpatialNode?FindDefinition(NodeDefinitionId(node)):null;
         BuildingStore LayoutStore(ArrivalIslandDefinition island) => new BuildingStore(
-            Path.Combine(Application.persistentDataPath,"CoralBayNext","BuildingLayouts",island.islandId+".json"),DefinitionExists);
+            Path.Combine(IslandSaveSlot.Root,"BuildingLayouts",island.islandId+".json"),DefinitionExists);
 
         public System.Threading.Tasks.Task<BuildingDocument> ReadSavedLayoutAsync(ArrivalIslandDefinition island)
             => LayoutStore(island).LoadOrDefaultAsync(island.layoutSave.text, destroyCancellationToken);
@@ -363,7 +371,11 @@ namespace CoralBayNext.Presentation
                 {Run(()=>ContinuePlacement(waterPoint));return;}
                 if(!hasHit){status.text="请点击可放置的地面、平台或表面。";return;}
                 var position=hit.point;float placementYaw=0;
-                foreach(var handler in Handlers)if(!handler.TryResolvePlacement(definition,placementParent,hit,ref position,ref placementYaw,out var reason)){if(!string.IsNullOrEmpty(reason))status.text=reason;return;}
+                var targetParent=placementParent;
+                if(string.IsNullOrEmpty(targetParent) && definition && definition.HasTag("wall-mounted"))
+                    targetParent=HouseWallPlacement.FloorAtWall(this,hit) ?? targetParent;
+                foreach(var handler in Handlers)if(!handler.TryResolvePlacement(definition,targetParent,hit,ref position,ref placementYaw,out var reason)){if(!string.IsNullOrEmpty(reason))status.text=reason;return;}
+                placementParent=targetParent;
                 Run(()=>ContinuePlacement(position,placementYaw));return;
             }
             CloseInventoryPanels();
@@ -490,7 +502,7 @@ namespace CoralBayNext.Presentation
             if (inventorySource == null) return;
             string query = inventorySearch ? inventorySearch.text.Trim() : string.Empty;
             foreach(var option in inventoryOptions){option.SetActive(false);Destroy(option);}inventoryOptions.Clear();
-            foreach(var definition in inventorySource.Where(definition => !(definition is HouseBlockDefinition) && inventoryFilter(definition) &&
+            foreach(var definition in inventorySource.Where(definition => Available(definition) && !(definition is HouseBlockDefinition) && inventoryFilter(definition) &&
                 (definition.displayName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 || definition.id.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)))
             {
                 var card=Instantiate(itemChoicePrefab,inventoryOptionTemplate.transform.parent);

@@ -8,11 +8,11 @@ namespace CoralBayNext.Presentation
     {
         public EconomyManager Economy {get;private set;}
         float nextRefresh,nextSave;
-        public void Initialize(ArrivalIslandCatalog catalog,IslandBuildingEditor editor,long initialWallet)
+        public void Initialize(ArrivalIslandCatalog catalog,IslandBuildingEditor editor,long initialWallet,bool useInitialOwnership=true)
         {
             if(Economy!=null)return;
-            var path=Path.Combine(Application.persistentDataPath,"CoralBayNext","Economy.json");ConstructionJournal.Recover(path);
-            Economy=new EconomyManager(path,initialWallet,catalog.islands,editor,DateTime.UtcNow);
+            var path=Path.Combine(IslandSaveSlot.Root,"Economy.json");ConstructionJournal.Recover(path);
+            Economy=new EconomyManager(path,initialWallet,catalog.islands,editor,DateTime.UtcNow,useInitialOwnership);
         }
         void Update()
         {

@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "\u843D\u65E5\u5C9B"
   mapIcon: {fileID: 0}
   mapPosition: {x: 970, y: -345}
-  purchasePrice: 0
+  purchasePrice: 595000
   initialIncome: 60
   initialUncollected: 0
   initiallyOwned: 1

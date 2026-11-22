@@ -1,0 +1,7 @@
+{
+  "name":"CoralBayNext.Director.Tests",
+  "references":["CoralBayNext.Runtime","CoralBayNext.Model","CoralBayNext.Director"],
+  "includePlatforms":["Editor"],
+  "optionalUnityReferences":["TestAssemblies"],
+  "autoReferenced":false
+}

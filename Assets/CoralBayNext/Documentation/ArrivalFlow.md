@@ -1,4 +1,6 @@
-# 游戏入口流程占位版
+# Arrival 场景入口
+
+当前开篇从家长来信、买岛和水屋灵感开始。流程与内容配置见 [开篇维护说明](../Director/Opening.md)。下文记录原有独立沙盒入口的制作过程。
 
 场景：`Assets/CoralBayNext/Scenes/CoralBayNext_Arrival.unity`
 

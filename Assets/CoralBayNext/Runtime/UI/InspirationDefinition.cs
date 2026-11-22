@@ -8,6 +8,8 @@ namespace CoralBayNext.Presentation
         public string id,title;
         [TextArea] public string description;
         public Sprite icon;
+        [Min(0)] public int publicationIncome;
+        [Min(0)] public int publicationViews, publicationBookings;
         public Detection detection;
         public PhotoTaskChecker photoCheckerPrefab;
         public SlideTaskPanel slidePanelPrefab;

@@ -30,14 +30,17 @@ namespace CoralBayNext.Presentation
             savedPosition=sceneCamera.transform.position;savedRotation=sceneCamera.transform.rotation;savedFov=sceneCamera.fieldOfView;savedNear=sceneCamera.nearClipPlane;
             savedLock=Cursor.lockState;savedCursor=Cursor.visible;orbitEnabled=orbitCamera.enabled;orbitCamera.enabled=false;
             savedInputMode=InputSystem.settings.updateMode;InputSystem.settings.updateMode=InputSettings.UpdateMode.ProcessEventsInDynamicUpdate;
-            var root=islands.world.EnvironmentTransform;var spawn=root.TransformPoint(islands.CurrentIsland.viewTarget);
+            var root=islands.world.EnvironmentTransform;
+            var island=islands.CurrentIsland;
+            var spawn=root.TransformPoint(island.useWalkArrival?island.walkArrivalPoint:island.viewTarget);
+            float heading=island.useWalkArrival?root.eulerAngles.y+island.walkArrivalYaw:savedRotation.eulerAngles.y;
             Physics.SyncTransforms();
             var hits=Physics.RaycastAll(spawn+Vector3.up*200,Vector3.down,400,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
             System.Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
             foreach(var hit in hits)if(hit.transform.IsChildOf(root)&&hit.normal.y>.6f){spawn=hit.point+Vector3.up*.04f;break;}
             navigation.Show(IslandUINavigation.Section.Walk);
             player=Instantiate(playerPrefab,spawn,Quaternion.identity);player.name="Walk In Player";
-            player.Initialize(sceneCamera,spawn,savedRotation.eulerAngles.y);
+            player.Initialize(sceneCamera,spawn,heading);
             islands.world.SeaSurface?.BeginWalk(player.GetComponent<CharacterController>(), sceneCamera);
         }
         void Update(){if(pausePanel)pausePanel.SetActive(player&&player.Paused);if(player&&!islands.CurrentIsland)Exit();}
@@ -76,10 +79,10 @@ namespace CoralBayNext.Presentation
         public void Exit()
         {
             if(!player)return;
-            islands.world.SeaSurface?.EndWalk();
+            if(islands&&islands.world)islands.world.SeaSurface?.EndWalk();
             player.gameObject.SetActive(false);Destroy(player.gameObject);player=null;
-            sceneCamera.transform.SetPositionAndRotation(savedPosition,savedRotation);sceneCamera.fieldOfView=savedFov;sceneCamera.nearClipPlane=savedNear;
-            orbitCamera.enabled=orbitEnabled;Cursor.lockState=savedLock;Cursor.visible=savedCursor;
+            if(sceneCamera){sceneCamera.transform.SetPositionAndRotation(savedPosition,savedRotation);sceneCamera.fieldOfView=savedFov;sceneCamera.nearClipPlane=savedNear;}
+            if(orbitCamera)orbitCamera.enabled=orbitEnabled;Cursor.lockState=savedLock;Cursor.visible=savedCursor;
             InputSystem.settings.updateMode=savedInputMode;
             if(pausePanel)pausePanel.SetActive(false);if(navigation&&navigation.isActiveAndEnabled)navigation.Show(IslandUINavigation.Section.Browse);
         }

@@ -131,7 +131,8 @@ namespace CoralBayNext.Presentation
         HouseBlockDefinition CoreDefinition(HouseDefinition house=null)
         {
             var handler = GetComponent<HouseBlockBuildingHandler>();
-            var definition = handler ? handler.Definition(house&&house.id=="sea-house"?"house-block-cone":"house-block-plain") : null;
+            string blockId=house && house.defaultBlock ? house.defaultBlock.id : "house-block-plain";
+            var definition=handler ? handler.Definition(blockId) : null;
             if (!definition)
                 throw new InvalidOperationException("缺少核心体块的尺寸和墙材质配置。");
             return definition;
@@ -165,7 +166,7 @@ namespace CoralBayNext.Presentation
             });
             document.nodes.Add(new HouseBlockNode
             {
-                id = coreId, parentId = id, name = definition.id=="sea-house"?"茅草屋房间":"核心体块", definitionId = core.id, roofMaterialId=core.RoofMaterial(null)?.id, coreOnly = true,
+                id = coreId, parentId = id, name = core.id=="house-block-cone"?"茅草屋房间":"核心体块", definitionId = core.id, roofMaterialId=core.RoofMaterial(null)?.id, coreOnly = true,
                 transform = new NodeTransform { position = position, yaw = yaw }
             });
             if (assembly.parts.Length > 0)

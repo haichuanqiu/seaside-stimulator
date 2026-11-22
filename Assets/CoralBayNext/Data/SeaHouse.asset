@@ -27,6 +27,6 @@ MonoBehaviour:
   assembly: {fileID: 4900000, guid: 531cf685e2313bd4a9b1fe6d4b81e9aa, type: 3}
   contentPrefab: {fileID: 2145360718640381158, guid: c57e6dac52cbc80449e8de68fc940a96, type: 3}
   firstFloorElevation: 0.26
-  defaultBlock: {fileID: 11400000, guid: ac3ab56dfe2ba424782a598f5cfe15ae, type: 2}
+  defaultBlock: {fileID: 11400000, guid: 0b801e33c517482198d10386f3bf2701, type: 2}
   roofElevation: 5.21
   incomePerMinute: 100

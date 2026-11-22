@@ -14,6 +14,7 @@ namespace CoralBayNext.Presentation
         {
             public string islandId;
             public double incomePerMinute, unclaimed;
+            public long views, bookings;
         }
         [Serializable] sealed class State
         {
@@ -22,6 +23,8 @@ namespace CoralBayNext.Presentation
             public string settledAtUtc;
             public List<IslandAccount> islands=new List<IslandAccount>();
             public List<ConstructionEntry> construction=new List<ConstructionEntry>();
+            public List<string> purchases=new List<string>();
+            public List<string> receipts=new List<string>();
             public bool constructionPaused;
         }
         readonly string path;
@@ -41,9 +44,11 @@ namespace CoralBayNext.Presentation
                     throw new InvalidDataException("经济存档无效，未覆盖原文件。");
                 var ids=new HashSet<string>();
                 foreach(var account in state.islands)
-                    if(account==null||string.IsNullOrEmpty(account.islandId)||!ids.Add(account.islandId)||!Valid(account.incomePerMinute)||!Valid(account.unclaimed))
+                    if(account==null||string.IsNullOrEmpty(account.islandId)||!ids.Add(account.islandId)||!Valid(account.incomePerMinute)||!Valid(account.unclaimed)||account.views<0||account.bookings<0)
                         throw new InvalidDataException("岛屿经济数据无效，未覆盖原文件。");
                 if(state.construction==null)state.construction=new List<ConstructionEntry>();
+                state.purchases ??= new List<string>();
+                state.receipts ??= new List<string>();
                 NormalizeParts();
                 settledAt=settledAt.ToUniversalTime();
             }
@@ -64,6 +69,17 @@ namespace CoralBayNext.Presentation
         public void Restore(string json){state=JsonUtility.FromJson<State>(json);NormalizeParts();pendingIds=null;settledAt=DateTime.Parse(state.settledAtUtc,null,System.Globalization.DateTimeStyles.RoundtripKind).ToUniversalTime();}
         public IEnumerable<ConstructionEntry> Entries=>state.construction;
         public void AddMoney(long amount){if(amount<=0)throw new ArgumentOutOfRangeException(nameof(amount));state.wallet=checked(state.wallet+amount);}
+        public IEnumerable<string> Purchased => state.purchases;
+        public bool HasReceipt(string key) => state.receipts.Contains(key);
+        public void RecordPublication(string islandId,string key,long amount,int views,int bookings)
+        {
+            AddMoney(amount);
+            var account=Account(islandId);
+            account.views=checked(account.views+views);
+            account.bookings=checked(account.bookings+bookings);
+            state.receipts.Add(key);
+        }
+        public void Purchase(string id,int price) { state.wallet=checked(state.wallet-price);state.purchases.Add(id); }
         public bool IsPending(string islandId,string nodeId)
         {
             if(pendingIds==null){pendingIds=new HashSet<string>();foreach(var entry in state.construction)if(entry.pending)foreach(var part in entry.parts)pendingIds.Add(entry.islandId+"/"+part.nodeId);}
@@ -150,7 +166,7 @@ namespace CoralBayNext.Presentation
         public IslandEconomySnapshot GetIsland(string islandId)
         {
             var account=state.islands.Find(item=>item.islandId==islandId);
-            return account==null?new IslandEconomySnapshot(islandId,0,0):new IslandEconomySnapshot(account.islandId,account.incomePerMinute,account.unclaimed);
+            return account==null?new IslandEconomySnapshot(islandId,0,0):new IslandEconomySnapshot(account.islandId,account.incomePerMinute,account.unclaimed,account.views,account.bookings);
         }
         public void Settle(DateTime now)
         {

@@ -156,7 +156,7 @@ namespace CoralBayNext.Presentation
             if(owner.Session?.Document.Find(completedHouse) is HouseNode)owner.SelectNode(completedHouse);else owner.RefreshSelection();
         }
         BuildingDefinition Definition(BuildingNode node)=>owner.FindDefinition(node is ItemNode item?item.itemId:node is HouseBlockNode block?block.definitionId:null);
-        System.Collections.Generic.IEnumerable<HouseBlockDefinition> AvailableBlocks()=>owner.GetComponent<HouseBlockBuildingHandler>().catalog.Creatable.OfType<HouseBlockDefinition>();
+        System.Collections.Generic.IEnumerable<HouseBlockDefinition> AvailableBlocks()=>owner.GetComponent<HouseBlockBuildingHandler>().catalog.Creatable.Where(owner.Available).OfType<HouseBlockDefinition>();
         void Row(string label,Action action,bool selected=false, bool replacement=false, bool addition=false)
         {
             var row=Instantiate(addition?additionRowTemplate:replacement?replacementRowTemplate:structureRowTemplate,addition?additionContent:replacement?replacementContent:structureContent,false);row.text=label;row.gameObject.SetActive(true);

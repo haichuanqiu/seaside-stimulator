@@ -1,0 +1,6 @@
+{
+  "name":"CoralBayNext.Director",
+  "rootNamespace":"CoralBayNext.Director",
+  "references":["CoralBayNext.Runtime","Unity.InputSystem","Unity.ugui"],
+  "autoReferenced":false
+}

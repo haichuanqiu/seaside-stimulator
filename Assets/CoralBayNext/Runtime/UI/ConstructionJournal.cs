@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Text;
 using CoralBayNext.Model.Buildings;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
@@ -17,7 +16,7 @@ namespace CoralBayNext.Presentation
             if(File.Exists(journal))throw new InvalidOperationException("存在尚未恢复的建筑交易。");
             Directory.CreateDirectory(Path.GetDirectoryName(economyPath));
             var json=JsonUtility.ToJson(new Record{islandId=islandId,layoutJson=layout,economyJson=economy});
-            WriteAtomic(journal,json);Recover(economyPath);
+            IslandSaveSlot.WriteAtomic(journal,json);Recover(economyPath);
         }
         public static void Recover(string economyPath)
         {
@@ -30,16 +29,10 @@ namespace CoralBayNext.Presentation
             var economy=JObject.Parse(record.economyJson);
             var timeType=economy["settledAtUtc"]?.Type;
             if((int?)economy["version"]!=1||economy["wallet"]?.Type!=JTokenType.Integer||(long)economy["wallet"]<0||economy["islands"]?.Type!=JTokenType.Array||economy["construction"]?.Type!=JTokenType.Array||(timeType!=JTokenType.String&&timeType!=JTokenType.Date))throw new InvalidDataException("建筑交易中的经济数据无效，禁止覆盖存档。");
-            WriteAtomic(layoutPath,record.layoutJson);
-            WriteAtomic(economyPath,record.economyJson);
+            IslandSaveSlot.WriteAtomic(layoutPath,record.layoutJson);
+            IslandSaveSlot.WriteAtomic(economyPath,record.economyJson);
             File.Delete(journal);
         }
         public static bool HasPending(string economyPath)=>File.Exists(JournalPath(economyPath));
-        static void WriteAtomic(string path,string text)
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(path));var temp=path+".tmp";
-            try{using(var stream=new FileStream(temp,FileMode.Create,FileAccess.Write,FileShare.None)){var bytes=Encoding.UTF8.GetBytes(text);stream.Write(bytes,0,bytes.Length);stream.Flush(true);}if(File.Exists(path))File.Replace(temp,path,path+".bak");else File.Move(temp,path);}
-            finally{if(File.Exists(temp))File.Delete(temp);}
-        }
     }
 }

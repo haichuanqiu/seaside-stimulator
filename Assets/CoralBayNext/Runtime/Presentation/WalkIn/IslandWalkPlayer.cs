@@ -44,21 +44,39 @@ namespace CoralBayNext.Presentation
             else movingVessel=null;
             if(movingVessel){vesselPosition=movingVessel.position;vesselRotation=movingVessel.rotation;}
         }
-        public void SetMenuOpen(bool value){MenuOpen=value;Cursor.lockState=value?CursorLockMode.None:CursorLockMode.Locked;Cursor.visible=value;}
+        int suppressPauseFrame=-1;
+        bool pauseShortcutBlocked;
+        public void SetPauseShortcutBlocked(bool blocked)
+        {
+            pauseShortcutBlocked=blocked;
+            if(!blocked)suppressPauseFrame=Time.frameCount;
+        }
+        public void SetMenuOpen(bool value)
+        {
+            if(MenuOpen&&!value)suppressPauseFrame=Time.frameCount;
+            MenuOpen=value;
+            RefreshCursor();
+        }
+        void RefreshCursor()
+        {
+            bool free=MenuOpen||Paused;
+            Cursor.lockState=free?CursorLockMode.None:CursorLockMode.Locked;
+            Cursor.visible=free;
+        }
         public void Initialize(Camera camera,Vector3 spawn,float heading)
         {
             Active=this;body=GetComponent<CharacterController>();body.enabled=false;transform.position=home=spawn;
             yaw=heading;view=camera;view.fieldOfView=fieldOfView;view.nearClipPlane=nearClip;body.enabled=true;
             ignoreUntil=Time.unscaledTime+.25f;SetPaused(false);Follow();
         }
-        public void SetPaused(bool value){Paused=value;Cursor.lockState=value?CursorLockMode.None:CursorLockMode.Locked;Cursor.visible=value;}
+        public void SetPaused(bool value){Paused=value;RefreshCursor();}
         void OnApplicationFocus(bool focused){if(!focused&&view)SetPaused(true);}
         void Update()
         {
             if(!view)return;CarryWithVessel();var k=Keyboard.current;var m=Mouse.current;if(k==null||m==null)return;
             if(k.tabKey.wasPressedThisFrame){MapToggleRequested?.Invoke();return;}
             if(MenuOpen)return;
-            if(k.escapeKey.wasPressedThisFrame){SetPaused(!Paused);return;}
+            if(k.escapeKey.wasPressedThisFrame){if(!pauseShortcutBlocked&&suppressPauseFrame!=Time.frameCount)SetPaused(!Paused);return;}
             if(Paused||Time.unscaledTime<ignoreUntil)return;
             var delta=m.delta.ReadValue();yaw+=delta.x*mouseSensitivity;pitch=Mathf.Clamp(pitch-delta.y*mouseSensitivity,-85,85);
             transform.rotation=Quaternion.Euler(0,yaw,0);

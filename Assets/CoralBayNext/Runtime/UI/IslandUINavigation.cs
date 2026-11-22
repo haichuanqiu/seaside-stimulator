@@ -17,6 +17,7 @@ namespace CoralBayNext.Presentation
             Array.Resize(ref sections,sections.Length+1);sections[sections.Length-1]=new SectionView{section=section,root=root};
         }
         void OnEnable(){Show(Section.Browse);}
+        public GameObject RootFor(Section section) => Array.Find(sections, v => v != null && v.section == section)?.root;
         public void Show(Section section)
         {
             if(sections==null)throw new InvalidOperationException("Island UI sections are not configured.");

@@ -68,8 +68,10 @@ namespace CoralBayNext.Presentation
             if(!mapCamera)return;mapCamera.transform.SetPositionAndRotation(mapCenter+Vector3.up*180,Quaternion.Euler(90,0,0));
             mapCamera.orthographic=true;mapCamera.orthographicSize=maxHalfSize;mapCamera.nearClipPlane=.1f;mapCamera.farClipPlane=400;
         }
+        public Func<bool> CanOpen { get; set; }
         public void Open()
         {
+            if(CanOpen!=null && !CanOpen())return;
             if(!islands||!islands.CurrentIsland||!nature||nature.CurrentProgress==null||!navigation)return;
             EnsureMap();ResetCamera();previousSection=navigation.Current;
             var player=IslandWalkPlayer.Active;wasMenuOpen=player&&player.MenuOpen;if(player)player.SetMenuOpen(true);
@@ -117,7 +119,7 @@ namespace CoralBayNext.Presentation
             if(notification){bool show=nature&&nature.LastDiscovery!=null&&Time.unscaledTime<nature.LastDiscoveryUntil;notification.gameObject.SetActive(show);if(show)notification.text="发现  "+nature.LastDiscovery;}
             bool modal=panel&&panel.activeSelf;
             if(modal&&Keyboard.current?.escapeKey.wasPressedThisFrame==true){Close();modal=false;}
-            bool showMini=!modal&&tracked&&tracked.IsSwimming&&navigation&&navigation.Current==IslandUINavigation.Section.Walk&&islands&&islands.CurrentIsland;
+            bool showMini=!modal&&(CanOpen?.Invoke()??true)&&tracked&&tracked.IsSwimming&&navigation&&navigation.Current==IslandUINavigation.Section.Walk&&islands&&islands.CurrentIsland;
             if(showMini){EnsureMap();if(miniMap&&!miniMap.activeSelf)miniMap.SetActive(true);}
             else if(miniMap&&miniMap.activeSelf)miniMap.SetActive(false);
             if(mapCamera)mapCamera.enabled=modal||showMini;

@@ -132,7 +132,7 @@ namespace CoralBayNext.Presentation
 
             CloseInventoryPanels();
             var floor = target as HouseFloorNode;
-            var definitions = catalog.Creatable.Where(definition => !(definition is HouseBlockDefinition) &&
+            var definitions = catalog.Creatable.Where(definition => Available(definition) && !(definition is HouseBlockDefinition) &&
                 (floor == null || (!(definition is HouseDefinition) &&
                     (floor.index >= 0 || !(definition.HasTag("floor-space") || definition.HasTag("bezier-stairs")))))).ToArray();
             scopedCategories = new HashSet<string>(definitions.SelectMany(definition => definition.tags));

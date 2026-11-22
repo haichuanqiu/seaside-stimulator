@@ -13,8 +13,10 @@ namespace CoralBayNext.Presentation
         public string IslandId {get;}
         public double IncomePerMinute {get;}
         public double Unclaimed {get;}
-        public IslandEconomySnapshot(string islandId,double incomePerMinute,double unclaimed)
-        {IslandId=islandId;IncomePerMinute=incomePerMinute;Unclaimed=unclaimed;}
+        public long Views {get;}
+        public long Bookings {get;}
+        public IslandEconomySnapshot(string islandId,double incomePerMinute,double unclaimed,long views=0,long bookings=0)
+        {IslandId=islandId;IncomePerMinute=incomePerMinute;Unclaimed=unclaimed;Views=views;Bookings=bookings;}
     }
     public readonly struct ConstructionBudgetPreview
     {
@@ -42,11 +44,11 @@ namespace CoralBayNext.Presentation
         public ConstructionEntry[] PendingBuildings=>economy.Entries.Where(x=>x.pending).Select(x=>x.Copy()).ToArray();
         public bool IsPending(string islandId,string nodeId)=>economy.IsPending(islandId,nodeId);
 
-        public EconomyManager(string path,long initialWallet,IEnumerable<ArrivalIslandDefinition> islands,IslandBuildingEditor editor,DateTime now)
+        public EconomyManager(string path,long initialWallet,IEnumerable<ArrivalIslandDefinition> islands,IslandBuildingEditor editor,DateTime now,bool useInitialOwnership=true)
         {
             if(!editor)throw new ArgumentNullException(nameof(editor));
-            buildings=editor;economyPath=path;var definitions=islands.ToArray();this.islands=definitions.ToDictionary(i=>i.islandId);owned=new HashSet<string>(definitions.Where(i=>i.initiallyOwned).Select(i=>i.islandId));
-            economy=new IslandEconomy(path,initialWallet,now);economy.Settle(now);
+            buildings=editor;economyPath=path;var definitions=islands.ToArray();this.islands=definitions.ToDictionary(i=>i.islandId);owned=new HashSet<string>(definitions.Where(i=>useInitialOwnership && i.initiallyOwned).Select(i=>i.islandId));
+            economy=new IslandEconomy(path,initialWallet,now);owned.UnionWith(economy.Purchased);economy.Settle(now);
             foreach(var island in definitions)
             {
                 if(!owned.Contains(island.islandId)){economy.SetRate(island.islandId,0,now);continue;}
@@ -55,6 +57,48 @@ namespace CoralBayNext.Presentation
             }
             economy.Save();buildings.LayoutSaved+=OnLayoutSaved;
         }
+        public bool Owns(string islandId) => owned.Contains(islandId);
+        public bool HasReceipt(string key) => economy.HasReceipt(key);
+
+        public bool TryPurchase(string islandId, DateTime now)
+        {
+            EnsureAvailable();
+            if (!islands.TryGetValue(islandId, out var island) || Owns(islandId) ||
+                island.purchasePrice < 0 || Wallet < island.purchasePrice) return false;
+            var before = economy.Capture();
+            try
+            {
+                var layout = buildings.ReadSavedLayout(island);
+                economy.Settle(now);
+                economy.Purchase(islandId, island.purchasePrice);
+                economy.SetRate(islandId, Income(islandId, layout), now);
+                economy.Save();
+            }
+            catch { economy.Restore(before); throw; }
+            owned.Add(islandId);
+            NotifyChanged();
+            return true;
+        }
+
+        public bool PublishOnce(string islandId, string receipt, long amount, int views, int bookings, DateTime now)
+        {
+            EnsureAvailable();
+            if (!Owns(islandId) || views<0 || bookings<0) throw new ArgumentException("无效的岛屿宣传记录");
+            if (string.IsNullOrWhiteSpace(receipt)) throw new ArgumentException(nameof(receipt));
+            if (economy.HasReceipt(receipt)) return false;
+            var before = economy.Capture();
+            try
+            {
+                economy.Settle(now);
+                economy.RecordPublication(islandId, receipt, amount, views, bookings);
+                if (economy.ProcessQueue()) RefreshRates(now);
+                economy.Save();
+            }
+            catch { economy.Restore(before); throw; }
+            NotifyChanged();
+            return true;
+        }
+
         void OnLayoutSaved(string islandId,BuildingDocument document)
         {
             if(!owned.Contains(islandId))return;

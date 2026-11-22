@@ -16,7 +16,9 @@ MonoBehaviour:
   displayName: "\u84DD\u6E7E\u5C9B"
   mapIcon: {fileID: 0}
   mapPosition: {x: 600, y: -190}
-  purchasePrice: 0
+  chartRadius: 47
+  chartNote: "更宽的沙洲向泻湖伸展开，水屋之外，还有空间规划整片度假村。"
+  purchasePrice: 505000
   initialIncome: 164
   initialUncollected: 2180
   initiallyOwned: 1

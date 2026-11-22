@@ -16,12 +16,18 @@ namespace CoralBayNext.Presentation
         public string displayName;
         public Sprite mapIcon;
         public Vector2 mapPosition;
+        [Min(5)] public float chartRadius=35;
+        [TextArea] public string chartNote="沿海岸勘察，在喜欢的地方搭起下一间水屋。";
         public int purchasePrice, initialIncome, initialUncollected;
         public bool initiallyOwned;
         public GameObject environmentPrefab;
         public TextAsset layoutSave;
         public Vector3 viewTarget=new Vector3(-3.66f,0,33.62f);
         public float viewDistance=125,viewYaw=-35,viewPitch=40;
+        [Tooltip("Spawn on the ground below this island-local position when entering Walk In.")]
+        public bool useWalkArrival;
+        public Vector3 walkArrivalPoint;
+        public float walkArrivalYaw;
         public string[] terrainFeatures=Array.Empty<string>();
         [HideInInspector]
         public NatureDiscoverySite[] natureSites=Array.Empty<NatureDiscoverySite>();

@@ -9,6 +9,7 @@
   <Project Path="CoralBayNext.Model.csproj" />
   <Project Path="CoralConstruction.Core.csproj" />
   <Project Path="CoralBayNext.Editor.csproj" />
+  <Project Path="CoralBayNext.Director.Tests.csproj" />
   <Project Path="Clipper2.csproj" />
   <Project Path="CoralItemWorkshop.Editor.csproj" />
   <Project Path="CoralConstruction.Core.Tests.csproj" />
@@ -20,4 +21,5 @@
   <Project Path="GoodWater.Editor.csproj" />
   <Project Path="sc.skyboxes.demo.runtime.csproj" />
   <Project Path="CoralConstruction.AssetSync.Editor.csproj" />
+  <Project Path="CoralBayNext.Director.csproj" />
 </Solution>

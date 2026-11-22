@@ -36,11 +36,18 @@ namespace CoralBayNext.Presentation
         int lastIsland=1;
         Font displayFont;
         public EconomyManager Economy=>globalEconomy?globalEconomy.Economy:null;
+        public static event Action<ArrivalFlow> Configuring;
+        public event Action<bool> EntryFinished;
+        public bool UseInitialOwnership { get; set; } = true;
+        public bool IsEntering => enteringIsland;
+
         void Awake()
         {
+            IslandSaveSlot.Select("");
+            Configuring?.Invoke(this);
             InitializeIslands();
             InitializeEconomy();
-            displayFont=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei UI","Microsoft YaHei","Arial"},20);
+            displayFont=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Arial"},20);
             foreach(var label in GetComponentsInChildren<Text>(true))label.font=displayFont;
             ShowHome();
         }
@@ -63,8 +70,10 @@ namespace CoralBayNext.Presentation
             try
             {
                 if(!globalEconomy)throw new InvalidOperationException("全局经济管理器未配置。");
-                globalEconomy.Initialize(catalog,islandWorld.buildingEditor,wallet);
+                globalEconomy.Initialize(catalog,islandWorld.buildingEditor,wallet,UseInitialOwnership);
                 Economy.Changed+=OnEconomyChanged;SyncEconomy();
+                int previous=Array.FindIndex(islands,i=>i.owned && i.definition.islandId==islandController.LastIslandId);
+                if(previous>=0)SelectedIndex=lastIsland=previous;
             }
             catch(Exception error){Debug.LogError("经济数据加载失败，未覆盖原存档："+error.Message);}
         }
@@ -72,7 +81,7 @@ namespace CoralBayNext.Presentation
         void SyncEconomy()
         {
             if(Economy==null)return;wallet=(int)Math.Min(int.MaxValue,Economy.Wallet);
-            foreach(var island in islands){var account=Economy.GetIsland(island.definition.islandId);island.income=(int)Math.Min(int.MaxValue,Math.Floor(account.IncomePerMinute));island.uncollected=(int)Math.Min(int.MaxValue,Math.Floor(account.Unclaimed));}
+            foreach(var island in islands){var account=Economy.GetIsland(island.definition.islandId);island.owned=Economy.Owns(island.definition.islandId);island.income=(int)Math.Min(int.MaxValue,Math.Floor(account.IncomePerMinute));island.uncollected=(int)Math.Min(int.MaxValue,Math.Floor(account.Unclaimed));}
         }
         void OnDestroy(){if(Economy!=null)Economy.Changed-=OnEconomyChanged;if(displayFont)Destroy(displayFont);}
         void Page(string page)
@@ -90,14 +99,28 @@ namespace CoralBayNext.Presentation
             detailPanel.SetActive(true);if(islandPreview)islandPreview.Show(islands[index].definition);Refresh();
         }
         public void CloseDetail(){detailPanel.SetActive(false);foreach(var item in islands)item.selection.SetActive(false);}
+        public void TravelTo(int index)
+        {
+            if (enteringIsland || index < 0 || index >= islands.Length) return;
+            SelectedIndex = index;
+            EnterIsland();
+        }
+
         bool enteringIsland;
         public async void EnterIsland()
         {
-            if (enteringIsland || !islands[SelectedIndex].owned) return;
+            if (enteringIsland || Economy == null) return;
+            try
+            {
+                if (!islands[SelectedIndex].owned && !Economy.TryPurchase(islands[SelectedIndex].definition.islandId, DateTime.UtcNow))
+                { EntryFinished?.Invoke(false); return; }
+            }
+            catch (Exception error) { Debug.LogException(error,this);EntryFinished?.Invoke(false);return; }
             enteringIsland = true;
             int index = SelectedIndex;
             var page = CurrentPage == "home" ? homePage : mapPage;
-            string returnPage = CurrentPage;
+            string returnPage = CurrentPage == "island" ? "map" : CurrentPage;
+            bool success = false;
             var group = page.GetComponent<CanvasGroup>();
             bool temporaryGroup = !group;
             if (temporaryGroup) group = page.AddComponent<CanvasGroup>();
@@ -115,6 +138,7 @@ namespace CoralBayNext.Presentation
                 await Awaitable.NextFrameAsync(destroyCancellationToken);
                 await islandController.OpenAsync(islands[index].definition, () => Page("island"));
                 lastIsland = index;
+                success = true;
                 enteringIsland = false;
                 Refresh();
             }
@@ -138,6 +162,7 @@ namespace CoralBayNext.Presentation
                     group.interactable = interactive;
                     if (temporaryGroup) Destroy(group);
                 }
+                if(this) EntryFinished?.Invoke(success);
             }
         }
         public void ContinueEditing(){SelectedIndex=lastIsland;EnterIsland();}
@@ -163,7 +188,7 @@ namespace CoralBayNext.Presentation
             var wildlife=sites!=null&&sites.Length>0?string.Join(" · ",sites.Where(s=>s!=null).Select(s=>s.displayName).Distinct()):"暂无记录";
             detailDescription.text="地形特色     "+terrain+"\n\n海洋生态     "+wildlife+(selected.owned?"\n\n生态位置需要亲自探索":"\n\n岛屿价格     "+selected.price.ToString("N0")+"\n\n具体分布需要购买后探索");
             detailRate.text=selected.owned?"净收益                    +"+selected.income+" / 分钟":"净收益                    —";
-            detailIncome.text=selected.uncollected.ToString("N0");enterButton.interactable=selected.owned;managePlans.interactable=selected.owned;detailCollect.interactable=selected.owned&&selected.uncollected>0;
+            detailIncome.text=selected.uncollected.ToString("N0");enterButton.interactable=Economy!=null && (selected.owned||Economy.Wallet>=selected.price);enterButton.GetComponentInChildren<Text>(true).text=selected.owned?"进入岛屿":"购买并登岛";managePlans.interactable=selected.owned;detailCollect.interactable=selected.owned&&selected.uncollected>0;
             islandTitle.text=selected.name+(enteringIsland?"   |   正在加载岛屿…":"   |   方案 A · 度假");islandRate.text="净收益  +"+selected.income+" / 分钟";islandIncome.text="待收取  "+selected.uncollected.ToString("N0");
         }
     }
