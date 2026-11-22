@@ -28,13 +28,74 @@ namespace CoralBayNext.Presentation
             var samples=new List<Vector3>();const int probeCount=256;var probe=new Vector3[probeCount+1];var distances=new float[probeCount+1];
             probe[0]=PathAnchorResolver.EvaluatePoints(points,0);for(int i=1;i<=probeCount;i++){probe[i]=PathAnchorResolver.EvaluatePoints(points,i/(float)probeCount);distances[i]=distances[i-1]+Vector3.Distance(probe[i-1],probe[i]);}
             float length=Mathf.Max(.01f,distances[probeCount]);float TAt(float distance){int low=0,high=probeCount;while(low+1<high){int m=(low+high)/2;if(distances[m]<distance)low=m;else high=m;}return (low+Mathf.InverseLerp(distances[low],distances[high],distance))/probeCount;}
-            int sampleCount=Mathf.Clamp(Mathf.CeilToInt(length/.32f),2,1400);for(int i=0;i<=sampleCount;i++)samples.Add(PathAnchorResolver.EvaluatePoints(points,TAt(length*i/sampleCount)));
-            var shades=plankShades;int woodCount=shades.Length;var vertices=new List<Vector3>();var uv=new List<Vector2>();var tris=new List<int>[woodCount+1];for(int k=0;k<tris.Length;k++)tris[k]=new List<int>();var random=new System.Random(104);
-            void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int slot){int n=vertices.Count;vertices.AddRange(new[]{a,b,c,d});uv.AddRange(new[]{Vector2.zero,Vector2.up,Vector2.one,Vector2.right});tris[slot].AddRange(new[]{n,n+1,n+2,n,n+2,n+3});}
+            int seed = 104;
+            foreach (char character in node.id ?? string.Empty) seed = unchecked(seed * 31 + character);
+            var random = new System.Random(seed);
+            float Pick(float min, float max) => Mathf.Lerp(min, max, (float)random.NextDouble());
+            int sampleCount = Mathf.Clamp(Mathf.CeilToInt(length / .27f), 2, 1400);
+            for (int i = 0; i <= sampleCount; i++)
+            {
+                float station = i == 0 || i == sampleCount ? i : i + Pick(-.11f, .11f);
+                samples.Add(PathAnchorResolver.EvaluatePoints(points, TAt(length * station / sampleCount)));
+            }
+            var shades=plankShades;int woodCount=shades.Length;var vertices=new List<Vector3>();var uv=new List<Vector3>();var tris=new List<int>[woodCount+1];for(int k=0;k<tris.Length;k++)tris[k]=new List<int>();
+            void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int slot, float grainSeed = 0)
+            {
+                int n = vertices.Count;
+                vertices.AddRange(new[]{a,b,c,d});
+                float span = grainSeed > 0 ? Vector3.Distance(a,d) : 1;
+                float breadth = grainSeed > 0 ? Vector3.Distance(a,b) : 1;
+                uv.AddRange(new[]{new Vector3(0,0,grainSeed), new Vector3(0,breadth,grainSeed),
+                    new Vector3(span,breadth,grainSeed), new Vector3(span,0,grainSeed)});
+                tris[slot].AddRange(new[]{n,n+1,n+2,n,n+2,n+3});
+            }
             void Box(Vector3 center,Vector3 half,int slot){var a=center-half;var b=center+half;Quad(new Vector3(a.x,b.y,a.z),new Vector3(a.x,b.y,b.z),new Vector3(b.x,b.y,b.z),new Vector3(b.x,b.y,a.z),slot);Quad(new Vector3(a.x,a.y,a.z),new Vector3(a.x,b.y,a.z),new Vector3(b.x,b.y,a.z),new Vector3(b.x,a.y,a.z),slot);Quad(new Vector3(b.x,a.y,b.z),new Vector3(b.x,b.y,b.z),new Vector3(a.x,b.y,b.z),new Vector3(a.x,a.y,b.z),slot);Quad(new Vector3(a.x,a.y,b.z),new Vector3(a.x,b.y,b.z),new Vector3(a.x,b.y,a.z),new Vector3(a.x,a.y,a.z),slot);Quad(new Vector3(b.x,a.y,a.z),new Vector3(b.x,b.y,a.z),new Vector3(b.x,b.y,b.z),new Vector3(b.x,a.y,b.z),slot);}
             var left=new List<Vector3>();var right=new List<Vector3>();
             for(int i=0;i<samples.Count;i++){var tangent=samples[Mathf.Min(i+1,samples.Count-1)]-samples[Mathf.Max(0,i-1)];tangent.y=0;if(tangent.sqrMagnitude<.0001f)tangent=Vector3.forward;var side=Vector3.Cross(Vector3.up,tangent.normalized)*node.width*.5f;left.Add(samples[i]-side+Vector3.up*DeckHeight);right.Add(samples[i]+side+Vector3.up*DeckHeight);}
-            for(int i=0;i<samples.Count-1;i++){var l=left[i];var r=right[i];var nl=left[i+1];var nr=right[i+1];Quad(l+Vector3.down*.012f,nl+Vector3.down*.012f,nr+Vector3.down*.012f,r+Vector3.down*.012f,0);float inset=.012f;var a=Vector3.Lerp(l,nl,i==0?0:inset);var b=Vector3.Lerp(nl,l,inset);var c=Vector3.Lerp(nr,r,inset);var d=Vector3.Lerp(r,nr,i==0?0:inset);int shade=random.Next(woodCount);Quad(a,b,c,d,shade);Quad(a+Vector3.down*.04f,a,d,d+Vector3.down*.04f,shade);Quad(b,b+Vector3.down*.04f,c+Vector3.down*.04f,c,shade);Quad(l+Vector3.down*.24f,nl+Vector3.down*.24f,nl,l,0);Quad(r,nr,nr+Vector3.down*.24f,r+Vector3.down*.24f,0);}
+            // Neighbours share a skewed cut line, so their corners cannot cross on bends.
+            var cutLeft = left.ToArray();
+            var cutRight = right.ToArray();
+            float skew = 0;
+            for (int i = 1; i < sampleCount; i++)
+            {
+                skew = Mathf.Lerp(skew, Pick(-.32f,.32f), .72f);
+                int step = skew >= 0 ? 1 : -1;
+                cutLeft[i] = Vector3.Lerp(left[i], left[i+step], Mathf.Abs(skew));
+                cutRight[i] = Vector3.Lerp(right[i], right[i-step], Mathf.Abs(skew));
+            }
+            for (int i = 0; i < sampleCount; i++)
+            {
+                var l = left[i]; var r = right[i]; var nl = left[i+1]; var nr = right[i+1];
+                var side = (r-l).normalized;
+                var nextSide = (nr-nl).normalized;
+                float lateral = Pick(-.048f,.048f);
+                float leftLip = Pick(.030f,.067f) - lateral;
+                float rightLip = Pick(.030f,.067f) + lateral;
+                var leftStart = cutLeft[i] - side*leftLip;
+                var leftEnd = cutLeft[i+1] - nextSide*leftLip;
+                var rightStart = cutRight[i] + side*rightLip;
+                var rightEnd = cutRight[i+1] + nextSide*rightLip;
+                // A metric inset keeps even the narrower ends of fan-shaped boards readable.
+                float halfGap = Pick(.010f,.014f);
+                float leftInset = Mathf.Min(halfGap, Vector3.Distance(leftStart,leftEnd)*.16f);
+                float rightInset = Mathf.Min(halfGap, Vector3.Distance(rightStart,rightEnd)*.16f);
+                var a = Vector3.MoveTowards(leftStart,leftEnd,i == 0 ? 0 : leftInset);
+                var b = Vector3.MoveTowards(leftEnd,leftStart,i == sampleCount-1 ? 0 : leftInset);
+                var c = Vector3.MoveTowards(rightEnd,rightStart,i == sampleCount-1 ? 0 : rightInset);
+                var d = Vector3.MoveTowards(rightStart,rightEnd,i == 0 ? 0 : rightInset);
+                int shade = random.Next(woodCount);
+                var drop = Vector3.down*.045f;
+                Quad(a,b,c,d,shade,Pick(1,512));
+                Quad(a+drop,a,d,d+drop,shade);
+                Quad(b,b+drop,c+drop,c,shade);
+                Quad(a+drop,b+drop,b,a,shade);
+                Quad(d,c,c+drop,d+drop,shade);
+                // A shallow timber backing keeps narrow, distant joints from flashing black.
+                var recess = Vector3.down*.009f;
+                Quad(cutLeft[i]+recess,cutLeft[i+1]+recess,cutRight[i+1]+recess,cutRight[i]+recess,shade);
+                Quad(l+Vector3.down*.24f,nl+Vector3.down*.24f,nl+drop,l+drop,0);
+                Quad(r+drop,nr+drop,nr+Vector3.down*.24f,r+Vector3.down*.24f,0);
+            }
             if(firstTarget!=null&&firstTarget.anchor=="edge"&&samples.Count>1&&document?.Find(firstTarget.targetId) is BoardwalkNode parent)
             {
                 int segment=parent.points.FindIndex(p=>p.id==firstTarget.pointId);var direction=samples[1]-samples[0];direction.y=0;
@@ -61,10 +122,33 @@ namespace CoralBayNext.Presentation
                 var tangent=PathAnchorResolver.EvaluatePoints(points,Mathf.Min(1,t+.001f))-PathAnchorResolver.EvaluatePoints(points,Mathf.Max(0,t-.001f));tangent.y=0;if(tangent.sqrMagnitude<.000001f)tangent=Vector3.forward;
                 return center+Vector3.Cross(Vector3.up,tangent.normalized)*(node.width*.5f*side)+Vector3.up*.27f;
             }
-            void Rope(Vector3 a,Vector3 b)
+            void Rope(Vector3 a, Vector3 b)
             {
-                var h=Vector3.Cross(Vector3.up,b-a).normalized;if(h.sqrMagnitude<.001f)return;
-                for(int ring=0;ring<6;ring++){float t0=ring/6f,t1=(ring+1)/6f;var c0=Vector3.Lerp(a,b,t0)+Vector3.up*(.69f-.64f*t0*(1-t0));var c1=Vector3.Lerp(a,b,t1)+Vector3.up*(.69f-.64f*t1*(1-t1));for(int j=0;j<6;j++){float u=j*Mathf.PI/3,v=(j+1)*Mathf.PI/3;var r0=(h*Mathf.Cos(u)+Vector3.up*Mathf.Sin(u))*.025f;var r1=(h*Mathf.Cos(v)+Vector3.up*Mathf.Sin(v))*.025f;Quad(c0+r0,c1+r0,c1+r1,c0+r1,woodCount);}}
+                const int sides = 12, segments = 8;
+                const float radius = .025f;
+                var span = b - a;
+                var side = Vector3.Cross(Vector3.up, span).normalized;
+                if (side.sqrMagnitude < .001f) return;
+                int first = vertices.Count;
+                var indices = tris[woodCount];
+                for (int ring = 0; ring <= segments; ring++)
+                {
+                    float t = ring / (float)segments;
+                    var center = Vector3.Lerp(a, b, t) + Vector3.up * (.69f - .64f*t*(1-t));
+                    var tangent = span + Vector3.up * (.64f*(2*t-1));
+                    var up = Vector3.Cross(tangent, side).normalized;
+                    for (int j = 0; j < sides; j++)
+                    {
+                        float angle = j * (2*Mathf.PI/sides);
+                        vertices.Add(center + radius*(side*Mathf.Cos(angle) + up*Mathf.Sin(angle)));
+                        uv.Add(new Vector3(t, j/(float)sides, 0));
+                        if (ring == 0) continue;
+                        int prev = first + (ring-1)*sides + j;
+                        int next = first + (ring-1)*sides + (j+1)%sides;
+                        indices.Add(prev); indices.Add(next); indices.Add(prev+sides);
+                        indices.Add(next); indices.Add(next+sides); indices.Add(prev+sides);
+                    }
+                }
             }
             var junctionCorners=new List<Vector3>();
             if(firstTarget!=null&&firstTarget.anchor=="edge"&&document?.Find(firstTarget.targetId) is BoardwalkNode main)

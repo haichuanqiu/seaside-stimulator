@@ -44,34 +44,72 @@ Shader "Resort/Stylized Timber"
                 float4 positionCS : SV_POSITION;
                 float3 positionWS : TEXCOORD0;
                 float2 plank : TEXCOORD1;
-                half3 normalOS : TEXCOORD2;
+                float3 boardUV : TEXCOORD2;
                 half3 normalWS : TEXCOORD3;
                 half fog : TEXCOORD4;
-                float deckX : TEXCOORD5;
+                float2 deckXZ : TEXCOORD5;
             };
 
-            Varyings Vert(float4 positionOS : POSITION, float3 normalOS : NORMAL, float2 plank : TEXCOORD3)
+            Varyings Vert(float4 positionOS : POSITION, float3 normalOS : NORMAL, float2 plank : TEXCOORD3, float3 boardUV : TEXCOORD0)
             {
-                Varyings o;
+                Varyings o = (Varyings)0;
                 o.positionWS = TransformObjectToWorld(positionOS.xyz);
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.normalWS = TransformObjectToWorldNormal(normalOS);
                 o.plank = plank;
-                o.deckX = positionOS.x * length(TransformObjectToWorldDir(float3(1,0,0), false));
+                o.boardUV = boardUV;
+                o.deckXZ = positionOS.xz * float2(length(TransformObjectToWorldDir(float3(1,0,0), false)),
+                    length(TransformObjectToWorldDir(float3(0,0,1), false)));
                 o.fog = ComputeFogFactor(o.positionCS.z);
                 return o;
             }
 
+            float TimberHash(float2 p)
+            {
+                float3 h = frac(p.xyx * float3(.1031,.1030,.0973));
+                h += dot(h, h.yzx + 33.33);
+                return frac((h.x + h.y) * h.z);
+            }
+
+            float TimberGrain(float2 metres, float seed, float acrossPixel)
+            {
+                float along = metres.x + seed;
+                float crossGrain = metres.y + .006*sin(along*3.1) + .009*sin(along*1.7 + metres.y*9);
+                float bands = crossGrain*132 + seed;
+                float fine = sin(bands*2.71 + .8*sin(bands*.67));
+                return .045*sin(bands)*saturate(1-acrossPixel*40)
+                    + .023*fine*saturate(1-acrossPixel*100);
+            }
+
             half4 Frag(Varyings i) : SV_Target
             {
-                float deckPhase = frac(i.deckX / 0.45);
-                float edge = lerp(min(i.plank.x, 1.0 - i.plank.x),
-                    min(deckPhase, 1.0 - deckPhase), _DeckSeams);
-                float aa = max(0.001, _DeckSeams > 0.5 ? fwidth(i.deckX / 0.45) : fwidth(i.plank.x));
-                half core = 1.0 - smoothstep(0.006, 0.006 + aa, edge);
-                half contact = 1.0 - smoothstep(0.008, 0.027, edge);
-                half mask = max(i.plank.y, _DeckSeams * step(0.8, normalize(i.normalWS).y));
-                half seam = mask * (0.44h * core + 0.17h * contact) * saturate(0.025 / aa);
+                float edge = min(i.plank.x, 1.0 - i.plank.x);
+                float aa = max(.001, fwidth(i.plank.x));
+                half seam = i.plank.y * (1-smoothstep(.006,.023+aa,edge)) * .58 * saturate(.025/aa);
+                float timber = 1;
+                float2 footprint = max(fwidth(i.deckXZ), .0001);
+                float boardPixel = fwidth(i.boardUV.y);
+                if (_DeckSeams > .5 && normalize(i.normalWS).y > .8)
+                {
+                    float rowPhase = i.deckXZ.x / .245;
+                    float row = floor(rowPhase);
+                    float along = i.deckXZ.y + 3.2*TimberHash(float2(row,13));
+                    float bay = floor(along / 2.8);
+                    float joint = (bay + .12 + .76*TimberHash(float2(row,bay))) * 2.8;
+                    float piece = bay + step(joint,along);
+                    float seed = TimberHash(float2(row,piece));
+                    float fromSide = min(frac(rowPhase), 1-frac(rowPhase)) * .245;
+                    float fromEnd = abs(along-joint);
+                    float2 distanceToSeam = float2(fromSide,fromEnd);
+                    float2 seamMask = (1-smoothstep(.001,.004 + footprint*.5,distanceToSeam))
+                        * saturate(.008/footprint);
+                    seam = .50*max(seamMask.x,seamMask.y);
+                    timber += (seed-.5)*.20 + TimberGrain(float2(along,i.deckXZ.x),seed*90,footprint.x);
+                }
+                else if (i.boardUV.z >= 1)
+                {
+                    timber += TimberGrain(i.boardUV.xy,i.boardUV.z,boardPixel);
+                }
                 InputData input = (InputData)0;
                 input.positionWS = i.positionWS;
                 input.normalWS = normalize(i.normalWS);
@@ -85,7 +123,7 @@ Shader "Resort/Stylized Timber"
                 input.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
                 input.shadowMask = half4(1,1,1,1);
                 SurfaceData surface = (SurfaceData)0;
-                surface.albedo = _BaseColor.rgb * (1.0h - seam);
+                surface.albedo = _BaseColor.rgb * timber * (1.0h - seam);
                 surface.smoothness = _Smoothness;
                 surface.occlusion = 1;
                 surface.alpha = 1;
