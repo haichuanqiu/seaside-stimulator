@@ -13,7 +13,8 @@ namespace CoralBayNext.Presentation
 
         void LateUpdate()
         {
-            if (!editing || !sceneCamera) return;
+            UpdatePlacementPreview();
+            if (!editing || !sceneCamera || (dragging && dragPreviewStarted)) return;
             if (GetComponent<BoardwalkBuildingHandler>() is BoardwalkBuildingHandler boardwalk && boardwalk.IsEditing && !boardwalk.boardwalkEditor.HasSelectedPath) return;
             var selection = SelectedObject;
             var house = GetComponent<HouseBuildingHandler>();
@@ -36,6 +37,13 @@ namespace CoralBayNext.Presentation
                 structureHighlight.SetFloat("_OutlinePixels", 0f);
                 structureHighlight.SetColor("_OutlineColor", new Color(.25f, 1f, .83f, .3f));
                 roofGeometryHighlight = new Material(structureHighlight) { hideFlags = HideFlags.HideAndDontSave };
+                // This proxy replaces the original roof renderer. Its nearest surface must
+                // occlude both transparent water and highlights submitted later in the frame.
+                roofGeometryHighlight.SetFloat("_ZWrite", 1);
+                roofGeometryHighlight.SetFloat("_FaceShading", 1);
+                roofGeometryHighlight.SetFloat("_SrcBlend", (float)BlendMode.One);
+                roofGeometryHighlight.SetFloat("_DstBlend", (float)BlendMode.Zero);
+                roofGeometryHighlight.renderQueue = (int)RenderQueue.Geometry;
                 roofGeometryHighlight.SetColor("_OutlineColor", new Color(.25f, 1f, .83f, 1f));
             }
             if (highlightStructure)

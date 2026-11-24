@@ -9,7 +9,6 @@ namespace CoralBayNext.Presentation
     {
         public InputField[] fields;
         public Text[] labels;
-        public Button apply;
         public Button deleteBlock;
         public Button roofMaterialOption;
 
@@ -43,7 +42,17 @@ namespace CoralBayNext.Presentation
 
         public virtual void Bind(HouseEditorUI editor)
         {
-            apply.onClick.AddListener(editor.ApplySelectedAdjustment);
+            foreach (var field in fields)
+            {
+                bool changed = false;
+                field.onValueChanged.AddListener(_ => changed = true);
+                field.onEndEdit.AddListener(_ =>
+                {
+                    bool commit = changed && !field.wasCanceled && isActiveAndEnabled;
+                    changed = false;
+                    if (commit) editor.CommitAdjustment(this);
+                });
+            }
             if (deleteBlock) deleteBlock.onClick.AddListener(editor.DeleteSelectedBlock);
         }
 

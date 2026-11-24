@@ -19,7 +19,7 @@ namespace CoralBayNext.Presentation
         public bool IsSwimming {get;private set;}
         public bool IsInSea => IsSwimming&&!WalkWater.PoolSurface(transform.position,out _);
         public event System.Action SlideStarted;
-        public event System.Action<float> SlideEnded;
+        public event System.Action<WalkSlide,float> SlideEnded;
         public event System.Action<float> SlideProgress;
         public event System.Action MapToggleRequested;
         float rideDistance;
@@ -46,6 +46,7 @@ namespace CoralBayNext.Presentation
         }
         int suppressPauseFrame=-1;
         bool pauseShortcutBlocked;
+        public bool PauseShortcutBlocked => pauseShortcutBlocked;
         public void SetPauseShortcutBlocked(bool blocked)
         {
             pauseShortcutBlocked=blocked;
@@ -107,7 +108,8 @@ namespace CoralBayNext.Presentation
             {
                 if(IsSwimming){IsSwimming=false;vertical=-2;}swimMotion=Mathf.MoveTowards(swimMotion,0,dt*4);
                 if(body.isGrounded){vertical=-2;if(k.spaceKey.wasPressedThisFrame)vertical=jumpSpeed;}
-                vertical-=gravity*dt;body.Move((input*(k.leftShiftKey.isPressed?runSpeed:walkSpeed)+Vector3.up*vertical)*dt);
+                bool sprint = k.leftShiftKey.isPressed && !WalkBackpack.HoldingSlotKey(k);
+                vertical-=gravity*dt;body.Move((input*(sprint?runSpeed:walkSpeed)+Vector3.up*vertical)*dt);
             }
             if(transform.position.y<home.y-100){body.enabled=false;transform.position=home;body.enabled=true;vertical=0;}
         }
@@ -116,7 +118,11 @@ namespace CoralBayNext.Presentation
         {
             var tangent=slide.Tangent(slideT);slideSpeed=Mathf.Min(slide.maxSpeed,slideSpeed+Mathf.Max(1,9.81f*-tangent.normalized.y)*dt);
             slideT=Mathf.Min(1,slideT+slideSpeed*dt/Mathf.Max(.1f,tangent.magnitude));var previous=transform.position;transform.position=slide.Point(slideT);rideDistance+=Vector3.Distance(previous,transform.position);SlideProgress?.Invoke(rideDistance);
-            if(slideT<1)return;var direction=slide.Tangent(1);direction.y=0;transform.position+=direction.normalized*.65f;slide=null;body.enabled=true;vertical=-2;slideCooldown=Time.time+1.5f;SlideEnded?.Invoke(rideDistance);
+            if(slideT<1)return;
+            var finished=slide;
+            var direction=slide.Tangent(1);direction.y=0;transform.position+=direction.normalized*.65f;
+            slide=null;body.enabled=true;vertical=-2;slideCooldown=Time.time+1.5f;
+            SlideEnded?.Invoke(finished,rideDistance);
         }
         void OnDisable(){if(Active==this)Active=null;}
         void Follow()

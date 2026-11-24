@@ -119,6 +119,106 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!64 &184164938 stripped
+MeshCollider:
+  m_CorrespondingSourceObject: {fileID: 5040084155371048881, guid: ddbe83625381d064ebf59adc532f2ded, type: 3}
+  m_PrefabInstance: {fileID: 1433859094}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &295302097
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 295302098}
+  - component: {fileID: 295302100}
+  - component: {fileID: 295302099}
+  m_Layer: 0
+  m_Name: Island Meadow
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &295302098
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 295302097}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1521136205}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &295302099
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 295302097}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 4d98e795b235d4e4fa0fbbbb3784d5f4, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &295302100
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 295302097}
+  m_Mesh: {fileID: 4300000, guid: 8fe49a70ac3178c4badaf45587d9624d, type: 2}
+--- !u!1 &863326732 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4292143466582931216, guid: ddbe83625381d064ebf59adc532f2ded, type: 3}
+  m_PrefabInstance: {fileID: 1433859094}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &890304575
 GameObject:
   m_ObjectHideFlags: 0
@@ -258,6 +358,7 @@ GameObject:
   - component: {fileID: 938932468}
   - component: {fileID: 938932467}
   - component: {fileID: 938932466}
+  - component: {fileID: 938932470}
   m_Layer: 0
   m_Name: GoodWater Preview Camera
   m_TagString: MainCamera
@@ -383,6 +484,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &938932470
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 938932465}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 50f43c9b7457c7a408baa36f1da08ad2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GoodWater.Runtime::GoodWater.MeadowBrushPlayer
+  canvas: {fileID: 1521136209}
+  radius: 1.4
+  feather: 0.72
 --- !u!1001 &1075954080
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -435,6 +551,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Beach Player
       objectReference: {fileID: 0}
+    - target: {fileID: 2917495521216739425, guid: d2a98b1314ec3e241b06fdfd8c999e18, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -448,6 +568,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 281815769220624542, guid: ddbe83625381d064ebf59adc532f2ded, type: 3}
+      propertyPath: strandedFoamLifetime
+      value: 1.7
+      objectReference: {fileID: 0}
     - target: {fileID: 281815769220624542, guid: ddbe83625381d064ebf59adc532f2ded, type: 3}
       propertyPath: reflectionLayers.m_Bits
       value: 295
@@ -492,6 +616,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4192271815879166371, guid: ddbe83625381d064ebf59adc532f2ded, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 66a77c05d76f83b4fb066e7633290384, type: 2}
     - target: {fileID: 6043839861861527480, guid: ddbe83625381d064ebf59adc532f2ded, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -500,6 +628,10 @@ PrefabInstance:
       propertyPath: m_LocalPosition.z
       value: 32
       objectReference: {fileID: 0}
+    - target: {fileID: 6722411460212917683, guid: ddbe83625381d064ebf59adc532f2ded, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 0617bf85a3d1f4e4fa91886135763f7f, type: 2}
     - target: {fileID: 8038326921994492879, guid: ddbe83625381d064ebf59adc532f2ded, type: 3}
       propertyPath: m_Name
       value: IslandEnvironment goodwater
@@ -510,14 +642,85 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 6442676444933739892, guid: ddbe83625381d064ebf59adc532f2ded, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 295302098}
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 4292143466582931216, guid: ddbe83625381d064ebf59adc532f2ded, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1521136209}
+    - targetCorrespondingSourceObject: {fileID: 8449579542871520715, guid: ddbe83625381d064ebf59adc532f2ded, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2127303152}
   m_SourcePrefab: {fileID: 100100000, guid: ddbe83625381d064ebf59adc532f2ded, type: 3}
 --- !u!108 &1433859095 stripped
 Light:
   m_CorrespondingSourceObject: {fileID: 8161636446479794465, guid: ddbe83625381d064ebf59adc532f2ded, type: 3}
   m_PrefabInstance: {fileID: 1433859094}
   m_PrefabAsset: {fileID: 0}
+--- !u!4 &1521136205 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6442676444933739892, guid: ddbe83625381d064ebf59adc532f2ded, type: 3}
+  m_PrefabInstance: {fileID: 1433859094}
+  m_PrefabAsset: {fileID: 0}
+--- !u!64 &1521136206 stripped
+MeshCollider:
+  m_CorrespondingSourceObject: {fileID: 7345897983759864647, guid: ddbe83625381d064ebf59adc532f2ded, type: 3}
+  m_PrefabInstance: {fileID: 1433859094}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &1521136207 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 6722411460212917683, guid: ddbe83625381d064ebf59adc532f2ded, type: 3}
+  m_PrefabInstance: {fileID: 1433859094}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1521136209
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 863326732}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aec979ca634072349886d7a50d0ef621, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GoodWater.Runtime::GoodWater.IslandMeadowCanvas
+  beach: {fileID: 184164938}
+  garden: {fileID: 1521136206}
+  turf: {fileID: 1521136207}
+  blades: {fileID: 295302099}
+  strokes: 
+--- !u!1 &2127303147 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8449579542871520715, guid: ddbe83625381d064ebf59adc532f2ded, type: 3}
+  m_PrefabInstance: {fileID: 1433859094}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2127303152
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2127303147}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31ae8652feaf5fe41b6276a38343377e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GoodWater.Runtime::GoodWater.BlueBayRenderQualityManager
+  renderBudget: 0.5
+  reflectionStylization: 0.8
+  reflectionThreshold: 0.23
+  causticAtlas: 1024
+  causticUpdatesPerSecond: 18
+  overviewScatterSamples: 1
+  visibleCaustics: 3
+  walkScatterSamples: 4
+  foamRelief: 1
+  detailedStrandedFoam: 1
+  foamResolution: 1024
+  foamCoverageMetres: 16
+  foamUpdatesPerSecond: 30
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

@@ -30,7 +30,7 @@ namespace CoralBayNext.Presentation
             radius=Mathf.Sqrt(bounds.extents.x*bounds.extents.x+bounds.extents.z*bounds.extents.z);
 
         }
-        bool OnWater(out float height)
+        internal bool OnWater(out float height)
         {
             var anchor=transform.position;
             if(WalkWater.PoolSurface(anchor-Vector3.up*.05f,out height)&&Mathf.Abs(anchor.y-height)<.22f)return true;

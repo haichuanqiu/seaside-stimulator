@@ -21,6 +21,7 @@ namespace CoralBayNext.Presentation
         public int purchasePrice, initialIncome, initialUncollected;
         public bool initiallyOwned;
         public GameObject environmentPrefab;
+        public InspirationDefinition[] inspirations = Array.Empty<InspirationDefinition>();
         public TextAsset layoutSave;
         public Vector3 viewTarget=new Vector3(-3.66f,0,33.62f);
         public float viewDistance=125,viewYaw=-35,viewPitch=40;

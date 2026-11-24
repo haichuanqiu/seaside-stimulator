@@ -48,6 +48,19 @@ namespace CoralBayNext.Presentation
                 entries[id].blockId=block.id;entries[id].floor=block.floorIndex;
             }
         }
+        public void Reframe(string blockId, int degrees)
+        {
+            var inverseTurn = Quaternion.Euler(0, -degrees, 0);
+            foreach (var entry in entries.Values)
+            {
+                if (entry.blockId != blockId) continue;
+                entry.center = inverseTurn * entry.center;
+                entry.itemOffset = inverseTurn * entry.itemOffset;
+                entry.relativeYaw -= degrees;
+                entry.oldSize = new Vector3(entry.oldSize.z, entry.oldSize.y, entry.oldSize.x);
+                entry.wallX = !entry.wallX;
+            }
+        }
         public void ReplaceBlock(string previous,string replacement)
         {
             foreach(var entry in entries.Values)if(entry.blockId==previous)entry.blockId=replacement;

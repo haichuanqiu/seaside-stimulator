@@ -6,7 +6,8 @@ namespace CoralBayNext.Presentation
     public enum IslandClockPause
     {
         Manual = 1,
-        Building = 2
+        Building = 2,
+        Photography = 4
     }
 
     public interface IIslandDayNightController

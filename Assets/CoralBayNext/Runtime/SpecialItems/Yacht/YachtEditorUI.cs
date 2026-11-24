@@ -4,7 +4,7 @@ namespace CoralBayNext.Presentation
 {
     public sealed class YachtEditorUI : SpecialEditorUIView
     {
-        public Button editPath,close,previous,next,apply,insert,remove;
+        public Button editPath,close,previous,next,insert,remove;
         public InputField x,z,speed;
         public Text pointLabel;
         public GameObject pathPanel;

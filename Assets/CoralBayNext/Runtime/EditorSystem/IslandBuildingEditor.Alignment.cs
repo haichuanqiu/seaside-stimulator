@@ -12,6 +12,9 @@ namespace CoralBayNext.Presentation
         const float MaximumCorrection = .75f;
         readonly List<(Vector3 start, Vector3 end)> alignmentGuides = new List<(Vector3, Vector3)>(2);
         float guideExpires;
+        bool snapDragReady;
+        Bounds dragFootprint;
+        readonly List<Bounds> dragSnapTargets = new();
 
         public bool AutoAlignmentEnabled => autoAlignment && autoAlignment.isOn;
 
@@ -25,7 +28,13 @@ namespace CoralBayNext.Presentation
             var moving = document.Find(movingId);
             if (IsWallMounted(moving)) return position;
             var movingBounds = new Bounds(position, Vector3.zero);
-            if (useFootprint && objects.TryGetValue(movingId, out var movingRoot) && TryFootprint(movingRoot, out var footprint))
+            bool cache = dragging && movingId == dragId;
+            if (cache && snapDragReady)
+            {
+                movingBounds = dragFootprint;
+                movingBounds.center += position;
+            }
+            else if (useFootprint && objects.TryGetValue(movingId, out var movingRoot) && TryFootprint(movingRoot, out var footprint))
             {
                 movingBounds = footprint;
                 movingBounds.center += position - movingRoot.transform.position;
@@ -64,18 +73,35 @@ namespace CoralBayNext.Presentation
             if (otherPoints != null)
                 foreach (var point in otherPoints) Consider(new Bounds(point, Vector3.zero));
 
-            foreach (var node in document.nodes)
+            if (cache && snapDragReady)
             {
-                if (!(node is SpatialNode spatial) || node.id == movingId ||
-                    document.IsInside(node.id, movingId) || document.IsInside(movingId, node.id)) continue;
-                if (moving is HouseBlockNode block && (!(node is HouseBlockNode other) ||
-                    other.parentId != block.parentId || other.floorIndex != block.floorIndex)) continue;
-                if (moving is HouseNode && !(node is HouseNode)) continue;
-                if (!(moving is HouseBlockNode) && !(moving is HouseNode) && node.parentId != moving?.parentId) continue;
-                var delta = spatial.transform.position - position;
-                if (Mathf.Abs(delta.x) > reach + 25f || Mathf.Abs(delta.z) > reach + 25f) continue;
-                if (objects.TryGetValue(node.id, out var root) && TryFootprint(root, out var bounds))
-                    Consider(bounds);
+                foreach (var target in dragSnapTargets) Consider(target);
+            }
+            else
+            {
+                if (cache) dragSnapTargets.Clear();
+                foreach (var node in document.nodes)
+                {
+                    if (!(node is SpatialNode spatial) || node.id == movingId ||
+                        document.IsInside(node.id, movingId) || document.IsInside(movingId, node.id)) continue;
+                    if (moving is HouseBlockNode block && (!(node is HouseBlockNode other) ||
+                        other.parentId != block.parentId || other.floorIndex != block.floorIndex)) continue;
+                    if (moving is HouseNode && !(node is HouseNode)) continue;
+                    if (!(moving is HouseBlockNode) && !(moving is HouseNode) && node.parentId != moving?.parentId) continue;
+                    var delta = spatial.transform.position - position;
+                    if (!cache && (Mathf.Abs(delta.x) > reach + 25f || Mathf.Abs(delta.z) > reach + 25f)) continue;
+                    if (objects.TryGetValue(node.id, out var root) && TryFootprint(root, out var bounds))
+                    {
+                        if (cache) dragSnapTargets.Add(bounds);
+                        Consider(bounds);
+                    }
+                }
+                if (cache)
+                {
+                    dragFootprint = movingBounds;
+                    dragFootprint.center -= position;
+                    snapDragReady = true;
+                }
             }
 
             var correction = constrained ? direction * (allowX ? offsetX / direction.x : offsetZ / direction.z) : new Vector3(offsetX, 0f, offsetZ);

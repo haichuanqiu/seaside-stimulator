@@ -85,7 +85,11 @@ namespace GoodWater.Editor
             var previous = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
             UnityEngine.SceneManagement.SceneManager.SetActiveScene(scene);
-            PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath), scene);
+            var previewIsland = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath), scene);
+            var previewWater = previewIsland.GetComponentInChildren<GoodWaterSurface>();
+            previewWater.gameObject.AddComponent<BlueBayRenderQualityManager>().renderBudget = .5f;
+            previewWater.strandedFoamLifetime = 1.7f;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(previewWater);
             RenderSettings.skybox = sky;
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.45f, 0.62f, 0.75f);

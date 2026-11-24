@@ -107,7 +107,7 @@ namespace CoralBayNext.Presentation
             {
                 foreach(var change in changes)
                 {
-                    if(change.remove)owner.Session.Delete(change.id);
+                    if(change.remove)owner.RemoveNode(change.id);
                     else{var pose=owner.Session.Document.World(change.id);owner.Session.SetPose(change.id,new WorldPose(change.position,change.yaw,pose.Scale));}
                 }
                 owner.Session.Execute("调整体块",doc=>

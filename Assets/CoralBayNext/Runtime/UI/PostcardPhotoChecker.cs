@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace CoralBayNext.Presentation
 {
-    public enum PostcardSubject { Cottage, Parasol, Window }
+    public enum PostcardSubject { Cottage, Parasol, Window, ShoreAndWater = 4, BranchHouses = 5 }
     public sealed class PostcardPhotoChecker : PhotoTaskChecker
     {
         public PostcardSubject subject;

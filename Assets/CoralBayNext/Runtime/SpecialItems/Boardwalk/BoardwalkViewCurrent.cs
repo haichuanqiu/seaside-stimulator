@@ -192,7 +192,66 @@ namespace CoralBayNext.Presentation
             }
             if(mesh)Destroy(mesh);mesh=new Mesh{name="Boardwalk geometry"};mesh.SetVertices(vertices);mesh.SetUVs(0,uv);mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;mesh.subMeshCount=tris.Length;for(int k=0;k<tris.Length;k++)mesh.SetTriangles(tris[k],k);mesh.RecalculateNormals();mesh.RecalculateBounds();GetComponent<MeshFilter>().sharedMesh=mesh;var materials=new Material[woodCount+1];for(int k=0;k<woodCount;k++)materials[k]=shades[k];materials[woodCount]=ropeMaterial;GetComponent<MeshRenderer>().sharedMaterials=materials;var hit=GetComponent<MeshCollider>();hit.sharedMesh=null;hit.sharedMesh=mesh;
         }
-        void OnDestroy(){if(mesh)Destroy(mesh);}
+        // The full deck includes individual planks, posts, ropes and a cooked collider.
+        // While a connected house moves, only the deck footprint needs to follow the socket.
+        Mesh movePreview;
+        Vector3[] moveVertices, moveNormals;
+        Vector2[] moveUv;
+        MeshFilter moveFilter;
+        public void PreviewMove(BoardwalkNode path, PathAnchorResolver anchors)
+        {
+            var points = anchors.LocalPoints(path);
+            int steps = Mathf.Clamp((points.Count - 1) * 12, 12, 192);
+            if (!movePreview || moveVertices.Length != 2 * (steps + 1))
+            {
+                if (movePreview) Destroy(movePreview);
+                movePreview = new Mesh { name = "Boardwalk drag preview" };
+                movePreview.MarkDynamic();
+                moveVertices = new Vector3[2 * (steps + 1)];
+                moveNormals = new Vector3[moveVertices.Length];
+                moveUv = new Vector2[moveVertices.Length];
+                var indices = new int[steps * 6];
+                for (int i = 0; i <= steps; i++)
+                {
+                    int v = i * 2;
+                    moveNormals[v] = moveNormals[v + 1] = Vector3.up;
+                    if (i == steps) break;
+                    int t = i * 6;
+                    indices[t] = v; indices[t+1] = v+2; indices[t+2] = v+1;
+                    indices[t+3] = v+1; indices[t+4] = v+2; indices[t+5] = v+3;
+                }
+                movePreview.vertices = moveVertices;
+                movePreview.normals = moveNormals;
+                movePreview.subMeshCount = plankShades.Length + 1;
+                movePreview.SetTriangles(indices, 0);
+                moveFilter = GetComponent<MeshFilter>();
+            }
+            float length = 0;
+            var previous = points[0];
+            for (int i = 0; i <= steps; i++)
+            {
+                float t = (float)i / steps;
+                var p = PathAnchorResolver.EvaluatePoints(points, t);
+                var next = PathAnchorResolver.EvaluatePoints(points, Mathf.Min(1, t + 1f/steps));
+                var side = Vector3.Cross(Vector3.up, next - previous).normalized * (.5f * path.width);
+                length += Vector3.Distance(p, previous);
+                int v = i * 2;
+                moveVertices[v] = p + Vector3.up * DeckHeight - side;
+                moveVertices[v+1] = p + Vector3.up * DeckHeight + side;
+                moveUv[v] = new Vector2(0, length);
+                moveUv[v+1] = new Vector2(path.width, length);
+                previous = p;
+            }
+            movePreview.vertices = moveVertices;
+            movePreview.uv = moveUv;
+            movePreview.RecalculateBounds();
+            if (moveFilter.sharedMesh != movePreview) moveFilter.sharedMesh = movePreview;
+        }
+        public void EndMovePreview()
+        {
+            if (moveFilter && moveFilter.sharedMesh == movePreview) moveFilter.sharedMesh = mesh;
+        }
+        void OnDestroy(){if(mesh)Destroy(mesh);if(movePreview)Destroy(movePreview);}
     }
     // Derived presentation data: distances are local arc lengths, never layout nodes.
     internal static class BoardwalkRailingLayout

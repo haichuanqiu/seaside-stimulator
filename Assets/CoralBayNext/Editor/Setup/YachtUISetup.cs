@@ -39,7 +39,7 @@ namespace CoralBayNext.Editor
                 common.x=Input(properties,"Position X",16,124,112,34,"0");common.y=Input(properties,"Position Y",144,124,112,34,"0");common.z=Input(properties,"Position Z",272,124,112,34,"0");
                 Label(properties,"旋转 Y",16,168,175,24,16);Label(properties,"统一缩放",206,168,175,24,16);
                 common.yaw=Input(properties,"Rotation",16,194,175,34,"0");common.scale=Input(properties,"Scale",206,194,178,34,"1");
-                common.apply=Button(properties,"Apply transform","应用变换",16,244,170,38);common.duplicate=Button(properties,"Duplicate","复制",198,244,87,38);common.delete=Button(properties,"Delete","删除",297,244,87,38);
+                common.duplicate=Button(properties,"Duplicate","复制",198,244,87,38);common.delete=Button(properties,"Delete","删除",297,244,87,38);
                 ui.editPath=Button(properties,"Enter route editor","进入航线编辑",16,315,368,44);
                 var pathPanel=Panel("Route editor",full,1160,145,400,470);ui.pathPanel=pathPanel.gameObject;
                 Label(pathPanel,"帆船航线",16,15,260,34,21);ui.close=Button(pathPanel,"Close route editor","完成",296,14,88,36);
@@ -48,11 +48,11 @@ namespace CoralBayNext.Editor
                 Label(pathPanel,"相对码头 X / Z（米）",16,150,368,26,16);
                 ui.x=Input(pathPanel,"Waypoint X",16,179,175,36,"0");ui.z=Input(pathPanel,"Waypoint Z",208,179,176,36,"0");
                 Label(pathPanel,"航速（米 / 秒）",16,226,368,26,16);ui.speed=Input(pathPanel,"Sailing speed",16,255,368,36,"3");
-                ui.apply=Button(pathPanel,"Apply waypoint","应用航点与航速",16,308,368,40);
+                
                 ui.insert=Button(pathPanel,"Add waypoint","添加航点",16,360,176,40);ui.remove=Button(pathPanel,"Remove waypoint","删除航点",208,360,176,40);
                 Label(pathPanel,"可直接在场景中拖动航点。",16,419,368,27,14);pathPanel.gameObject.SetActive(false);
-                Navigate(new Selectable[]{common.nameField,common.x,common.y,common.z,common.yaw,common.scale,common.apply,common.duplicate,common.delete,ui.editPath});
-                Navigate(new Selectable[]{ui.close,ui.previous,ui.next,ui.x,ui.z,ui.speed,ui.apply,ui.insert,ui.remove});
+                Navigate(new Selectable[]{common.nameField,common.x,common.y,common.z,common.yaw,common.scale,common.duplicate,common.delete,ui.editPath});
+                Navigate(new Selectable[]{ui.close,ui.previous,ui.next,ui.x,ui.z,ui.speed,ui.insert,ui.remove});
                 return PrefabUtility.SaveAsPrefabAsset(root,path).GetComponent<YachtEditorUI>();
             }
             finally{Object.DestroyImmediate(root);}

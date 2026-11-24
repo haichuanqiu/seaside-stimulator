@@ -5,17 +5,23 @@ using UnityEngine;
 
 namespace CoralBayNext.Presentation
 {
-    // The book and the shutter ask the same question. A null camera checks preparation only.
     public static class PostcardConditions
     {
         public static PostcardResult Inspect(PostcardSubject subject, IslandController island, Camera camera)
         {
+            if (!camera) throw new System.ArgumentNullException(nameof(camera));
             var editor = island ? island.world.buildingEditor : null;
             bool ready = false, framed = false, overwater = false;
             if (editor && editor.Session != null && !editor.IsEditing)
             {
                 switch (subject)
                 {
+                    case PostcardSubject.ShoreAndWater:
+                        (ready,framed)=WaterPropPair(editor, island.world.EnvironmentTransform, camera);
+                        break;
+                    case PostcardSubject.BranchHouses:
+                        (ready,framed)=BranchHouses(editor,island.world.EnvironmentTransform,camera);
+                        break;
                     case PostcardSubject.Cottage:
                         var paths = ShorePaths(editor, island.world.EnvironmentTransform);
                         foreach (var house in editor.Session.Document.nodes.OfType<HouseNode>())
@@ -27,24 +33,24 @@ namespace CoralBayNext.Presentation
                             {
                                 if (!TouchesEntrance(editor, path, entrances)) continue;
                                 ready = true;
-                                if (camera && Visible(camera, root.transform.position + Vector3.up * 2, root.transform) &&
+                                if (Visible(camera, root.transform.position + Vector3.up * 2, root.transform) &&
                                     PathInFrame(camera, editor, path)) framed = true;
                             }
                         }
                         break;
                     case PostcardSubject.Parasol:
+                        var clock = island.DayNight;
+                        framed = clock?.Sun && clock.Hour >= 16.5f && clock.Hour <= 18.15f &&
+                            clock.Sun.transform.forward.y < 0 && SunInFrame(camera, -clock.Sun.transform.forward);
+                        var viewPlanes = GeometryUtility.CalculateFrustumPlanes(camera);
                         foreach (var item in editor.Session.Document.nodes.OfType<ItemNode>())
                         {
                             if (item.itemId != "sun-umbrella" || !Live(editor, item, out var root)) continue;
-                            var pos = root.transform.position;
-                            if (!LandHeight(pos, island.world.EnvironmentTransform, out var sand) ||
-                                !sand.collider.name.StartsWith("Beach", System.StringComparison.OrdinalIgnoreCase) ||
-                                sand.point.y < WalkWater.MeanSeaLevel - .12f || Mathf.Abs(sand.point.y - pos.y) > .45f) continue;
+                            if (!root.GetComponentsInChildren<MeshRenderer>().Any(mesh =>
+                                mesh.enabled && GeometryUtility.TestPlanesAABB(viewPlanes, mesh.bounds))) continue;
+                            if (!OnExposedBeach(root.transform, island.world.EnvironmentTransform, .5f, 1f)) continue;
                             ready = true;
-                            var clock = island.DayNight;
-                            if (camera && clock?.Sun && clock.Hour >= 16.5f && clock.Hour <= 18.15f &&
-                                Visible(camera, pos + Vector3.up * 1.6f, root.transform) &&
-                                SunInFrame(camera, -clock.Sun.transform.forward)) framed = true;
+                            break;
                         }
                         break;
                     case PostcardSubject.Window:
@@ -56,7 +62,7 @@ namespace CoralBayNext.Presentation
                             var aperture = root.GetComponentInChildren<RuntimeNegativeSpace>();
                             if (!block || !aperture || !aperture.volume) continue;
                             ready = true;
-                            if (camera && IslandWalkPlayer.Active && InsideRoom(camera.transform.position, block) &&
+                            if (IslandWalkPlayer.Active && InsideRoom(camera.transform.position, block) &&
                                 SeaThroughWindow(camera, aperture.volume, root.transform)) framed = true;
                         }
                         break;
@@ -64,14 +70,92 @@ namespace CoralBayNext.Presentation
             }
             return subject switch
             {
+                PostcardSubject.ShoreAndWater => new PostcardResult(ready,"拍到放在沙滩上的水上物品",framed,"拍到漂在水面上的水上物品"),
+                PostcardSubject.BranchHouses => new PostcardResult(ready,"同一条栈道网络至少有两条分支",framed,"拍到这组栈道连通的三间水屋"),
                 PostcardSubject.Cottage => new PostcardResult(ready, "岸边的栈道通到入口", framed, "小屋和栈道同框", (overwater ? "✓  " : "○  ") + "在海面建起一间小屋"),
-                PostcardSubject.Parasol => new PostcardResult(ready, "沙滩上立着一把遮阳伞", framed, "让伞和落日同时入镜"),
+                PostcardSubject.Parasol => new PostcardResult(ready, "拍到沙滩上的遮阳伞", framed, "落日入镜"),
                 _ => new PostcardResult(ready, "小屋的墙上装好了窗户", framed, "站在房间里，透过窗户拍到海面")
             };
         }
 
+        public static (bool beach, bool water) WaterPropPair(IslandBuildingEditor editor, Transform environment, Camera camera = null)
+        {
+            bool beach = false, water = false;
+            foreach (var item in editor.Session.Document.nodes.OfType<ItemNode>())
+            {
+                var definition = editor.FindDefinition(item.itemId);
+                if (!definition || !definition.HasTag("water-toys-and-accessories") ||
+                    !editor.TryGetNodeObject(item.id, out var root)) continue;
+                if (camera && (!root.activeInHierarchy ||
+                    !Visible(camera, root.transform.position + Vector3.up * .25f, root.transform))) continue;
+                if (OnExposedBeach(root.transform, environment)) beach = true;
+                else if (root.GetComponentInChildren<WalkFloatingProp>(true) is WalkFloatingProp prop &&
+                    prop.OnWater(out _)) water = true;
+                if (beach && water) break;
+            }
+            return (beach, water);
+        }
+
+        static (bool branches, bool photo) BranchHouses(IslandBuildingEditor editor, Transform environment, Camera camera)
+        {
+            var paths=ShorePaths(editor,environment).ToDictionary(p=>p.id);
+            var remaining=new HashSet<string>(paths.Keys);
+            var houses=editor.Session.Document.nodes.OfType<HouseNode>()
+                .Where(h=>Live(editor,h,out _)).ToArray();
+            bool hasBranches=false;
+            while (remaining.Count>0)
+            {
+                var component=new HashSet<string>{remaining.First()};
+                bool changed;
+                do
+                {
+                    changed=false;
+                    foreach(var path in paths.Values)
+                    foreach(var point in path.points)
+                    {
+                        string target=point.target?.targetId;
+                        if(target==null || !paths.ContainsKey(target)) continue;
+                        if(component.Contains(path.id)) changed|=component.Add(target);
+                        if(component.Contains(target)) changed|=component.Add(path.id);
+                    }
+                } while(changed);
+                remaining.ExceptWith(component);
+                int branches=component.Count(id=>paths[id].points.Any(p=>p.target?.anchor=="edge" &&
+                    component.Contains(p.target.targetId)));
+                if(branches<2)continue;
+                hasBranches=true;
+                int visible=0;
+                foreach(var house in houses)
+                {
+                    editor.TryGetNodeObject(house.id,out var root);
+                    if (!Visible(camera,root.transform.position+Vector3.up*2,root.transform)) continue;
+                    var sockets=root.GetComponentsInChildren<IslandAnchorSocket>();
+                    if(component.Any(id=>TouchesEntrance(editor,paths[id],sockets)) && ++visible>=3) return (true,true);
+                }
+            }
+            return (hasBranches,false);
+        }
+
         static bool Live(IslandBuildingEditor editor, BuildingNode node, out GameObject root) =>
             editor.TryGetNodeObject(node.id, out root) && root.activeInHierarchy;
+
+        static bool OnExposedBeach(Transform item, Transform environment, float aboveFoot = .1f, float belowFoot = .1f)
+        {
+            Vector3 foot = item.position;
+            RaycastHit support = default;
+            float nearest = float.PositiveInfinity;
+            foreach (var hit in Physics.RaycastAll(foot + Vector3.up * aboveFoot, Vector3.down,
+                         aboveFoot + belowFoot, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.transform.IsChildOf(item) || hit.distance >= nearest) continue;
+                support = hit;
+                nearest = hit.distance;
+            }
+            // Identify the first supporting surface, including constructed decks above the sand.
+            return support.collider && support.transform.IsChildOf(environment) && support.normal.y >= .45f &&
+                support.point.y >= WalkWater.MeanSeaLevel &&
+                support.collider.name.StartsWith("Beach", System.StringComparison.OrdinalIgnoreCase);
+        }
 
         static bool LandHeight(Vector3 point, Transform environment, out RaycastHit ground)
         {

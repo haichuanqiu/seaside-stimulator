@@ -22,7 +22,9 @@ namespace CoralBayNext.Presentation
             owner=GetComponent<IslandBuildingEditor>();ui=view;ui.pathPanel.SetActive(false);
             ui.editPath.onClick.AddListener(Begin);ui.close.onClick.AddListener(()=>{End();owner.RefreshSelection();});
             ui.previous.onClick.AddListener(()=>{index=Mathf.Max(0,index-1);Refresh();});ui.next.onClick.AddListener(()=>{if(Current!=null)index=Mathf.Min(Current.points.Count-1,index+1);Refresh();});
-            ui.apply.onClick.AddListener(()=>Run(Apply));ui.insert.onClick.AddListener(()=>Run(Insert));ui.remove.onClick.AddListener(()=>Run(Remove));
+            foreach (var field in new[]{ui.x,ui.z,ui.speed})
+                FieldCommit.Bind(field, () => IsEditing ? editingId + "/" + index : null, _ => Run(() => Apply(field)));
+            ui.insert.onClick.AddListener(()=>Run(Insert));ui.remove.onClick.AddListener(()=>Run(Remove));
         }
         void Begin()
         {
@@ -43,7 +45,21 @@ namespace CoralBayNext.Presentation
         public void SelectionChanged(){if(editingId!=null&&editingId!=owner.SelectedId)End();}
         void Run(Action action){try{if(Current==null)return;action();Refresh();owner.status.text="航线已更新，请保存布局。";}catch(Exception e){owner.status.text=e.Message;}}
         float Number(InputField f)=>float.Parse(f.text,CultureInfo.InvariantCulture);
-        void Apply(){var p=new Vector3(Number(ui.x),0,Number(ui.z));float s=Number(ui.speed);owner.Session.Execute("编辑帆船航线",d=>{var n=(YachtNode)d.Require(editingId);if(index>0)n.points[index]=p;n.speed=s;});}
+        void Apply(InputField field)
+        {
+            float value = Number(field);
+            owner.Session.Execute("编辑航点", doc =>
+            {
+                var route = (YachtNode)doc.Require(editingId);
+                if (field == ui.speed) route.speed = value;
+                else if (index > 0)
+                {
+                    var point = route.points[index];
+                    if (field == ui.x) point.x = value; else point.z = value;
+                    route.points[index] = point;
+                }
+            });
+        }
         void Insert(){var berthLocal=owner.SelectedObject.InverseTransformPoint(Point(0));berthLocal.y=0;owner.Session.Execute("添加航点",d=>{var n=(YachtNode)d.Require(editingId);if(n.points.Count>=100)throw new InvalidOperationException("最多 100 个航点。");var a=index==0?berthLocal:n.points[index];var b=index+1<n.points.Count?n.points[index+1]:a+Vector3.forward*10;n.points.Insert(index+1,(a+b)*.5f);});index++;}
         void Remove(){if(index==0)throw new InvalidOperationException("不能删除码头起点。");owner.Session.Execute("删除航点",d=>{var n=(YachtNode)d.Require(editingId);if(n.points.Count<=2)throw new InvalidOperationException("至少保留两个航点。");n.points.RemoveAt(index);});index=Mathf.Min(index,Current.points.Count-1);}
         void Refresh(){if(!IsEditing)return;index=Mathf.Clamp(index,0,Current.points.Count-1);var p=index==0?owner.SelectedObject.InverseTransformPoint(Point(0)):Current.points[index];ui.pointLabel.text=index==0?"码头起点":"航点 "+(index+1)+" / "+Current.points.Count;ui.x.SetTextWithoutNotify(p.x.ToString("0.##",CultureInfo.InvariantCulture));ui.z.SetTextWithoutNotify(p.z.ToString("0.##",CultureInfo.InvariantCulture));ui.speed.SetTextWithoutNotify(Current.speed.ToString("0.##",CultureInfo.InvariantCulture));ui.x.interactable=ui.z.interactable=index>0;}

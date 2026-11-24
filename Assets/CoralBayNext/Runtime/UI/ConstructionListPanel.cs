@@ -10,7 +10,7 @@ namespace CoralBayNext.Presentation
         public GlobalEconomyManager globalEconomy;
         public IslandBuildingEditor buildings;
         public ArrivalIslandCatalog islands;
-        public Button open,close,pause;
+        public Button close,pause;
         public Text pauseLabel;
         public GameObject panel,empty;
         public Text count;
@@ -20,7 +20,7 @@ namespace CoralBayNext.Presentation
         string lastSignature;
         void Start()
         {
-            open.onClick.AddListener(Toggle);close.onClick.AddListener(Close);rowTemplate.gameObject.SetActive(false);
+            close.onClick.AddListener(Close);rowTemplate.gameObject.SetActive(false);
             economy=globalEconomy?globalEconomy.Economy:null;if(economy!=null)economy.Changed+=OnChanged;
             if(pause)pause.onClick.AddListener(TogglePause);UpdatePause();
             panel.SetActive(false);
@@ -28,7 +28,7 @@ namespace CoralBayNext.Presentation
         void OnEnable(){if(panel)panel.SetActive(false);}
         void OnDisable(){if(panel)panel.SetActive(false);}
         void OnDestroy(){if(economy!=null)economy.Changed-=OnChanged;}
-        void Toggle(){if(panel.activeSelf)Close();else{panel.SetActive(true);lastSignature=null;Refresh();}}
+        public void Toggle(){if(panel.activeSelf)Close();else{panel.SetActive(true);lastSignature=null;Refresh();}}
         void Close()=>panel.SetActive(false);
         void OnChanged(){UpdatePause();if(panel&&panel.activeSelf)Refresh();}
         void TogglePause(){if(economy==null)return;try{economy.SetConstructionPaused(!economy.ConstructionPaused,DateTime.UtcNow);}catch(Exception error){Debug.LogError("切换待建暂停状态失败："+error.Message);}}

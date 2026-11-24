@@ -40,10 +40,21 @@ namespace GoodWater
                     break;
                 }
 
+            if (water) water.firstPersonCamera = view;
             overviewPosition = view.transform.position;
             overviewRotation = view.transform.rotation;
             yaw = transform.eulerAngles.y;
             FollowPlayer();
+        }
+
+        void OnEnable()
+        {
+            if (water && view && !overview) water.firstPersonCamera = view;
+        }
+
+        void OnDisable()
+        {
+            if (water && water.firstPersonCamera == view) water.firstPersonCamera = null;
         }
 
         void Update()
@@ -52,6 +63,7 @@ namespace GoodWater
             if (keys != null && keys.tabKey.wasPressedThisFrame)
             {
                 overview = !overview;
+                if (water) water.firstPersonCamera = overview ? null : view;
                 if (overview)
                     view.transform.SetPositionAndRotation(overviewPosition, overviewRotation);
             }

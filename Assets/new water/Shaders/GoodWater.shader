@@ -293,7 +293,7 @@ Shader "GoodWater/Physical Lagoon"
                 float4 disturbance=ContactWave(i.world.xz);
                 float3 interaction=ObjectInteraction(i,disturbance.w);
                 float3 macro=normalize(i.normal);
-                float shelfDepth=max(0,i.world.y-_SeaLevel-SAMPLE_TEXTURE2D_LOD(_BeachHeight,sampler_BeachHeight,BeachUV(i.world.xz),0).r);
+                float shelfDepth=max(0,i.world.y-_SeaLevel-SAMPLE_TEXTURE2D_LOD(_BeachHeight,sampler_BeachHeight,(AuthoredShoreXZ(i.world.xz)+float2(64,32))/128,0).r);
                 float foamDepth=shelfDepth;
                 float2 beachUV=BeachUV(i.world.xz);
                 if (_HasSandElevation>0 && all(beachUV>0) && all(beachUV<1))

@@ -8,19 +8,23 @@ namespace CoralBayNext.Presentation
     public sealed class InspirationBookView : MonoBehaviour
     {
         [SerializeField] Color selectedColor=new Color32(26,91,90,255), normalColor=new Color32(230,205,163,255), selectedInk=new Color32(249,235,205,255), normalInk=new Color32(26,91,90,255);
-        IslandController island;
         Func<InspirationDefinition,bool> completed;
         List<InspirationDefinition> entries;
         readonly List<Button> rows=new List<Button>();
-        [SerializeField] Text title,body,requirements,reward,caption;
+        [SerializeField] Text title,body,reward,caption;
         [SerializeField] Button shutter;
+        [SerializeField] Image illustration;
+        Func<InspirationDefinition,bool> canPhotograph;
         InspirationDefinition selected;
+        public string SelectedId => selected?.id;
+        public Button PhotoButton => shutter;
+        public Button CloseButton => closeButton;
         [SerializeField] Button closeButton, tile;
-        public void Bind(IslandController controller, Action close, Action<InspirationDefinition> photograph,
-            Func<InspirationDefinition,bool> isComplete)
+        public void Bind(Action close, Action<InspirationDefinition> photograph,
+            Func<InspirationDefinition,bool> isComplete, Func<InspirationDefinition,bool> allowPhoto=null)
         {
-            island=controller;
             completed=isComplete;
+            canPhotograph=allowPhoto;
             closeButton.onClick.AddListener(()=>close());
             shutter.onClick.AddListener(()=>photograph(selected));
         }
@@ -43,7 +47,17 @@ namespace CoralBayNext.Presentation
                 row.GetComponent<InspirationTile>().Show(entry,completed(entry));
             }
             for(int i=entries.Count;i<rows.Count;i++) rows[i].gameObject.SetActive(false);
-            if(entries.Count>0)Select(entries.Find(e=>!completed(e))??entries[0]);
+            shutter.gameObject.SetActive(entries.Count>0);
+            if(entries.Count==0)
+            {
+                selected=null;
+                title.text="这座岛暂时没有灵感";
+                body.text=reward.text=caption.text=string.Empty;
+                if(illustration){illustration.sprite=null;illustration.gameObject.SetActive(false);}
+                return;
+            }
+            Select(selected && entries.Contains(selected) && !completed(selected)
+                ? selected : entries.Find(e=>!completed(e))??entries[0]);
         }
         void Select(InspirationDefinition entry)
         {
@@ -54,18 +68,13 @@ namespace CoralBayNext.Presentation
                 rows[i].image.color=current?selectedColor:normalColor;
                 rows[i].GetComponent<InspirationTile>().Tint(current?selectedInk:normalInk);
             }
+            if(illustration){illustration.sprite=entry.illustration;illustration.gameObject.SetActive(entry.illustration);}
             title.text=entry.title;body.text=entry.description;
-            bool prepared=true;
-            if(entry.photoCheckerPrefab is PostcardPhotoChecker postcard)
-            {
-                var result=PostcardConditions.Inspect(postcard.subject,island,null);
-                prepared=result.Prepared;requirements.text="拍摄要求\n"+result.SiteLine+"\n"+result.FrameLine;
-            }
-            else requirements.text="拍摄要求\n"+entry.description;
             bool done=completed(entry);
             reward.text=done?"已收录":entry.publicationIncome>0?"发表收入   +"+entry.publicationIncome.ToString("N0"):"";
-            shutter.interactable=prepared;
-            caption.text=prepared?(done?"再次拍摄":"前往拍摄"):"等待布置完成";
+            shutter.interactable=canPhotograph?.Invoke(entry)??true;
+            bool recording=entry.detection==InspirationDefinition.Detection.SlideToSea;
+            caption.text=!shutter.interactable?"完成建造并保存后拍摄":recording?(done?"再次录像":"前往录像"):(done?"再次拍摄":"前往拍摄");
         }
     }
 }

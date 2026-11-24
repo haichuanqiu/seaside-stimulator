@@ -59,10 +59,10 @@ namespace CoralBayNext.Presentation
         void RefreshWallButton()
         {
             if(!toggleObstructingWalls)return;
-            bool show=HouseId!=null&&Level>=0;toggleObstructingWalls.gameObject.SetActive(show);
+            bool show=HouseId!=null&&Level>=0;
             toggleObstructingWalls.interactable = show;
             var text=toggleObstructingWalls.GetComponentInChildren<Text>();
-            if (text) text.text = CutawayEnabled ? "遮挡隐藏：开" : "遮挡隐藏：关";
+            if (text) text.text = !show ? "墙体全显" : CutawayEnabled ? "遮挡隐藏：开" : "遮挡隐藏：关";
         }
         public void RefreshContext()
         {
@@ -95,8 +95,8 @@ namespace CoralBayNext.Presentation
         }
         static void SetSelected(Button button,bool selected,Color normal)
         {
-            var colors=button.colors;var color=selected?new Color(.32f,.82f,.77f,normal.a):normal;
-            colors.normalColor=color;colors.selectedColor=color;colors.highlightedColor=Color.Lerp(color,Color.white,.12f);colors.pressedColor=Color.Lerp(color,Color.black,.12f);button.colors=colors;
+            var colors=button.colors;var color=selected?button.colors.pressedColor:normal;
+            colors.normalColor=color;colors.selectedColor=color;colors.highlightedColor=Color.Lerp(color,Color.white,.12f);button.colors=colors;
         }
         public void Switch(int level)
         {

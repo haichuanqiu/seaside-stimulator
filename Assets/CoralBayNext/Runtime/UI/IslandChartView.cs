@@ -15,7 +15,7 @@ namespace CoralBayNext.Presentation
         ArrivalFlow flow;
         [SerializeField] RectTransform paper, viewport;
         [SerializeField] Text wallet, nameLabel, description, price, actionLabel, heading;
-        [SerializeField] Button travel, close, localTab;
+        [SerializeField] Button travel, close;
         GameObject chartTable;
         Camera chartCamera;
         IslandChartGraphic chart;
@@ -30,7 +30,7 @@ namespace CoralBayNext.Presentation
         bool dragged, busy;
         [SerializeField] Button foldButton;
         [SerializeField] Text labelTemplate;
-        public void Bind(ArrivalFlow owner, Action<int> travelTo, Action dismiss, Action localMap,
+        public void Bind(ArrivalFlow owner, Action<int> travelTo, Action dismiss,
             Func<ArrivalFlow.Island,bool> canUnlock)
         {
             flow=owner;
@@ -38,7 +38,6 @@ namespace CoralBayNext.Presentation
             unlocked=canUnlock;
             close.onClick.AddListener(()=>dismiss());
             foldButton.onClick.AddListener(()=>Select(-1));
-            localTab.onClick.AddListener(()=>localMap());
             travel.onClick.AddListener(()=>{if(!busy&&selected>=0)visit(selected);});
             chartTable=Instantiate(tablePrefab);
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(chartTable,gameObject.scene);
@@ -54,12 +53,12 @@ namespace CoralBayNext.Presentation
             }
             chartTable.SetActive(false);
         }
-        public void Open(bool canReturn)
+        public void Open(bool showBack)
         {
-            localTab.gameObject.SetActive(canReturn);close.gameObject.SetActive(canReturn);zoom=3.55f;pan=Vector2.zero;busy=false;
+            close.gameObject.SetActive(showBack);zoom=3.55f;pan=Vector2.zero;busy=false;
             gameObject.SetActive(true);Select(-1);UpdateCamera();
         }
-        public void SetBusy() {busy=true;travel.interactable=false;heading.text="海船正在靠岸…";close.interactable=false;localTab.interactable=false;}
+        public void SetBusy() {busy=true;travel.interactable=false;heading.text="海船正在靠岸…";close.interactable=false;}
         public void ShowError(string reason){busy=false;heading.text=reason;close.interactable=true;Refresh();}
         public void Hide()=>gameObject.SetActive(false);
         void OnEnable(){if(chartTable)chartTable.SetActive(true);if(flow?.Economy!=null)flow.Economy.Changed+=Refresh;}
@@ -101,7 +100,7 @@ namespace CoralBayNext.Presentation
         void Select(int index)
         {
             selected=index;chart.selected=index;chart.Refresh();paper.gameObject.SetActive(index>=0);
-            close.interactable=true;if(localTab)localTab.interactable=true;heading.text=close.gameObject.activeSelf?"全部岛屿":"群岛海图";Refresh();
+            close.interactable=true;heading.text="群岛海图";Refresh();
         }
         void Refresh()
         {

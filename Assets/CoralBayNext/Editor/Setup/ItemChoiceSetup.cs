@@ -41,6 +41,7 @@ namespace CoralBayNext.Editor
             var textObject=new GameObject("Name",typeof(RectTransform),typeof(CanvasRenderer),typeof(Text));textObject.transform.SetParent(root.transform,false);
             var label=textObject.GetComponent<Text>();label.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");label.fontSize=14;label.color=Color.white;label.alignment=TextAnchor.MiddleCenter;label.horizontalOverflow=HorizontalWrapMode.Wrap;label.verticalOverflow=VerticalWrapMode.Truncate;label.raycastTarget=false;
             var labelRect=(RectTransform)label.transform;labelRect.anchorMin=Vector2.zero;labelRect.anchorMax=new Vector2(1,.28f);labelRect.offsetMin=new Vector2(3,1);labelRect.offsetMax=new Vector2(-3,-1);
+            root.AddComponent<CatalogCardDrag>().enabled=false;
             var view=root.GetComponent<ItemChoiceCard>();view.button=button;view.icon=icon;view.label=label;root.SetActive(false);
             var saved=PrefabUtility.SaveAsPrefabAsset(root,CardPath).GetComponent<ItemChoiceCard>();UnityEngine.Object.DestroyImmediate(root);return saved;
         }

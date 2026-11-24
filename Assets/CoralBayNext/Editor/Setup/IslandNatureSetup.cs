@@ -29,8 +29,6 @@ namespace CoralBayNext.Editor
             var browse=flow.islandPage.transform.Find("Browse section");var walk=flow.islandPage.transform.Find("Walk In UI");if(!browse||!walk)throw new InvalidOperationException("缺少岛屿浏览或 Walk In 界面。");
             var oldBrowse=browse.Find("Island Map Button");if(oldBrowse)Object.DestroyImmediate(oldBrowse.gameObject);
             var oldWalk=walk.Find("Island Map Button");if(oldWalk)Object.DestroyImmediate(oldWalk.gameObject);
-            var browseOpen=Button(browse,"Island Map Button",1500,335,78,75,"地图",18,Card);UnityEventTools.AddPersistentListener(browseOpen.onClick,map.Open);
-            var walkOpen=Button(walk,"Island Map Button",0,0,140,56,"地图  [Tab]",18,Card);var wr=(RectTransform)walkOpen.transform;wr.anchorMin=wr.anchorMax=wr.pivot=new Vector2(1,0);wr.anchoredPosition=new Vector2(-100,116);UnityEventTools.AddPersistentListener(walkOpen.onClick,map.Open);
             var oldMini=walk.Find("Swimming Minimap");if(oldMini)Object.DestroyImmediate(oldMini.gameObject);
             var mini=Box("Swimming Minimap",walk,0,0,260,260,Dark,false);mini.anchorMin=mini.anchorMax=mini.pivot=new Vector2(1,1);mini.anchoredPosition=new Vector2(-24,-24);map.miniMap=mini.gameObject;
             var miniTexture=Rect("Map image",mini,8,8,244,244);var miniRaw=miniTexture.gameObject.AddComponent<RawImage>();miniRaw.raycastTarget=false;miniTexture.gameObject.AddComponent<RectMask2D>();map.miniImage=miniRaw;
@@ -39,7 +37,7 @@ namespace CoralBayNext.Editor
             var miniPlayer=Label(miniLayer,"▲",0,0,24,24,21,new Color(1,.85f,.32f));miniPlayer.alignment=TextAnchor.MiddleCenter;var mpr=miniPlayer.rectTransform;mpr.anchorMin=mpr.anchorMax=mpr.pivot=new Vector2(.5f,.5f);mpr.anchoredPosition=Vector2.zero;map.miniPlayerMarker=mpr;mini.gameObject.SetActive(false);
             var shade=Box("Map panel",root,0,0,1600,900,new Color(.01f,.10f,.13f,.83f),true);map.panel=shade.gameObject;
             var body=Box("Map body",shade,95,45,1410,810,Dark,true);
-            Label(body,"岛屿地图",30,14,500,48,28,White);var close=Button(body,"Close",1342,14,42,42,"×",28,Card);UnityEventTools.AddPersistentListener(close.onClick,map.Close);
+            map.islandName=Label(body,"岛名",30,14,500,48,28,White);var close=Button(body,"Close",1342,14,42,42,"×",28,Card);UnityEventTools.AddPersistentListener(close.onClick,map.Close);
             var mapRect=Rect("Map",body,25,70,720,720);var raw=mapRect.gameObject.AddComponent<RawImage>();raw.color=Color.white;raw.raycastTarget=true;map.mapImage=raw;mapRect.gameObject.AddComponent<RectMask2D>();mapRect.gameObject.AddComponent<IslandMapInput>().map=map;
             var markerLayer=Rect("Markers",mapRect,0,0,720,720);markerLayer.anchorMin=Vector2.zero;markerLayer.anchorMax=Vector2.one;markerLayer.offsetMin=Vector2.zero;markerLayer.offsetMax=Vector2.zero;map.markerLayer=markerLayer;
             map.siteMarkers=new Button[32];map.siteRanges=new MapRangeCircle[32];for(int i=0;i<map.siteMarkers.Length;i++){var marker=Button(markerLayer,"Site "+(i+1),0,0,38,38,"?",22,Card);var mr=(RectTransform)marker.transform;mr.anchorMin=mr.anchorMax=mr.pivot=new Vector2(.5f,.5f);mr.anchoredPosition=Vector2.zero;map.siteMarkers[i]=marker;map.siteRanges[i]=AddRange(marker.transform,2.5f);marker.gameObject.SetActive(false);}
@@ -47,19 +45,15 @@ namespace CoralBayNext.Editor
             close.navigation=new Navigation{mode=Navigation.Mode.Explicit,selectOnLeft=map.siteMarkers[0]};
             var player=Label(markerLayer,"▲",0,0,32,32,26,new Color(1,.85f,.32f));player.alignment=TextAnchor.MiddleCenter;var pr=player.rectTransform;pr.anchorMin=pr.anchorMax=pr.pivot=new Vector2(.5f,.5f);pr.anchoredPosition=Vector2.zero;map.playerMarker=pr;player.gameObject.SetActive(false);
             var info=Box("Island information",body,775,70,605,720,Card,false);
-            map.islandName=Label(info,"岛屿",26,20,550,50,27,White);
+            Label(info,"岛屿概况",26,20,550,50,27,White);
             map.terrain=Label(info,"地形特色",26,105,550,80,20,White);
             map.known=Label(info,"已知海洋生态",26,210,550,85,20,White);
             map.progress=Label(info,"自然资源发现  0 / 0",26,325,550,42,20,new Color(.65f,.92f,.82f));
             map.selected=Label(info,"点击标记查看信息",26,400,550,90,20,White);
             Label(info,"拖动地图 · 滚轮缩放\n潜入海中并观察鱼群，确认发现点",26,605,550,75,17,new Color(.72f,.89f,.86f));
             var notice=Label(root,"",550,95,500,50,22,White);notice.alignment=TextAnchor.MiddleCenter;map.notification=notice;notice.gameObject.SetActive(false);shade.gameObject.SetActive(false);map.navigation.Register(IslandUINavigation.Section.Map,shade.gameObject);EditorUtility.SetDirty(map.navigation);
-            var detail=flow.detailPanel.transform;var oldPreview=detail.Find("Island Preview");if(oldPreview)Object.DestroyImmediate(oldPreview.gameObject);
-            var previewRect=Rect("Island Preview",detail,245,154,125,125);var previewImage=previewRect.gameObject.AddComponent<RawImage>();previewImage.raycastTarget=false;
-            var preview=GetOrAdd<IslandPreviewPanel>(flow.detailPanel);var previewCamera=GetOrAdd<Camera>(Child(islandManagers.transform,"Island Preview Camera"));previewCamera.enabled=false;previewCamera.clearFlags=CameraClearFlags.SolidColor;previewCamera.backgroundColor=new Color(.03f,.32f,.42f);preview.image=previewImage;preview.previewCamera=previewCamera;flow.islandPreview=preview;
-            var description=flow.detailDescription.rectTransform;description.sizeDelta=new Vector2(205,description.sizeDelta.y);flow.detailDescription.fontSize=15;
             ConfigureSites(flow.catalog);
-            EditorUtility.SetDirty(nature);EditorUtility.SetDirty(flow.islandController.islandScope);EditorUtility.SetDirty(flow);EditorUtility.SetDirty(map);EditorUtility.SetDirty(preview);EditorSceneManager.MarkSceneDirty(flow.gameObject.scene);EditorSceneManager.SaveScene(flow.gameObject.scene);AssetDatabase.SaveAssets();
+            EditorUtility.SetDirty(nature);EditorUtility.SetDirty(flow.islandController.islandScope);EditorUtility.SetDirty(flow);EditorUtility.SetDirty(map);EditorSceneManager.MarkSceneDirty(flow.gameObject.scene);EditorSceneManager.SaveScene(flow.gameObject.scene);AssetDatabase.SaveAssets();
         }
         static int EnsureFishLayer()
         {

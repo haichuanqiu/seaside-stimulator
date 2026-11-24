@@ -7,12 +7,14 @@ namespace CoralBayNext.Presentation
         public enum Detection { PhotoSubjects, SlideToSea }
         public string id,title;
         [TextArea] public string description;
-        public Sprite icon;
+        public Sprite icon, illustration;
         [Min(0)] public int publicationIncome;
         [Min(0)] public int publicationViews, publicationBookings;
         public Detection detection;
+        public bool enterWalkForCapture;
         public PhotoTaskChecker photoCheckerPrefab;
         public SlideTaskPanel slidePanelPrefab;
+        public bool coachSlideLength;
         public float requiredSlideDistance=2,landingWindow=3,landingRadius=5;
     }
 }

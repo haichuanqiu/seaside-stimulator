@@ -13,7 +13,7 @@ namespace CoralBayNext.Presentation
         public IslandWalkPlayer playerPrefab;
         public Camera sceneCamera;
         public IslandOrbitCamera orbitCamera;
-        public Button enter,exit,resume;
+        public Button exit,resume;
         public GameObject pausePanel;
         IslandWalkPlayer player;Vector3 savedPosition;Quaternion savedRotation;float savedFov,savedNear;
         bool orbitEnabled;CursorLockMode savedLock;bool savedCursor;
@@ -22,8 +22,9 @@ namespace CoralBayNext.Presentation
         float originalShadowDistance;
         int originalShadowResolution, originalShadowCascades;
         bool shadowProfileApplied, shadowProfileWalk;
+        public WalkBackpack Backpack { get; private set; }
         public bool IsWalking=>player;
-        void Start(){enter.onClick.AddListener(Enter);exit.onClick.AddListener(Exit);resume.onClick.AddListener(()=>{if(player)player.SetPaused(false);});islands.IslandClosed+=Exit;}
+        void Start(){exit.onClick.AddListener(Exit);resume.onClick.AddListener(()=>{if(player)player.SetPaused(false);});islands.IslandClosed+=Exit;}
         public void Enter()
         {
             if(player||!islands.CurrentIsland)return;
@@ -41,6 +42,8 @@ namespace CoralBayNext.Presentation
             navigation.Show(IslandUINavigation.Section.Walk);
             player=Instantiate(playerPrefab,spawn,Quaternion.identity);player.name="Walk In Player";
             player.Initialize(sceneCamera,spawn,heading);
+            Backpack=player.GetComponentInChildren<WalkBackpack>(true);
+            if(Backpack) Backpack.Bind(islands);
             islands.world.SeaSurface?.BeginWalk(player.GetComponent<CharacterController>(), sceneCamera);
         }
         void Update(){if(pausePanel)pausePanel.SetActive(player&&player.Paused);if(player&&!islands.CurrentIsland)Exit();}

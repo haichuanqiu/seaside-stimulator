@@ -80,9 +80,9 @@ namespace CoralBayNext.Director.Tests
             var catalog=AssetDatabase.LoadAssetAtPath<ArrivalIslandCatalog>(DirectoryPath+"IslandCatalog.asset");
             var first=catalog.islands.Single(i=>i.purchasePrice<=500000);
             Assert.That(first.islandId,Is.EqualTo("postmark"));
-            var pages=Resources.LoadAll<InspirationDefinition>("IslandPostcards");
+            var pages=new[]{"first-cottage","parasol-sunset","sea-window"}.Select(id=>AssetDatabase.LoadAssetAtPath<InspirationDefinition>("Assets/CoralBayNext/Data/Inspiration/"+id+".asset")).ToArray();
             Assert.That(pages.Length,Is.EqualTo(3));
-            Assert.That(pages.All(p=>p.photoCheckerPrefab is PostcardPhotoChecker),Is.True);
+            Assert.That(pages.All(p=>p && p.photoCheckerPrefab is PostcardPhotoChecker),Is.True);
             int balance=500000-first.purchasePrice+pages.Sum(p=>p.publicationIncome)-2000;
             Assert.That(catalog.islands.Any(i=>i!=first&&i.purchasePrice<=balance),Is.True);
         }

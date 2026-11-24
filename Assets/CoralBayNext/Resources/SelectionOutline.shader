@@ -5,6 +5,8 @@ Shader "Hidden/CoralBayNext/SelectionOutline"
         _OutlineColor ("Outline Color", Color) = (0.25, 1, 0.83, 1)
         _OutlinePixels ("Outline Width", Float) = 2
         _Cull ("Cull", Float) = 1
+        [Toggle] _ZWrite ("Write Depth", Float) = 0
+        _FaceShading ("Preview face shading", Range(0,1)) = 0
         _SrcBlend ("Source Blend", Float) = 1
         _DstBlend ("Destination Blend", Float) = 0
     }
@@ -19,7 +21,7 @@ Shader "Hidden/CoralBayNext/SelectionOutline"
             Cull [_Cull]
             Blend [_SrcBlend] [_DstBlend]
             ZTest LEqual
-            ZWrite Off
+            ZWrite [_ZWrite]
 
             HLSLPROGRAM
             #pragma vertex Vert
@@ -29,6 +31,7 @@ Shader "Hidden/CoralBayNext/SelectionOutline"
             CBUFFER_START(UnityPerMaterial)
                 half4 _OutlineColor;
                 float _OutlinePixels;
+                half _FaceShading;
             CBUFFER_END
 
             struct Attributes
@@ -37,7 +40,13 @@ Shader "Hidden/CoralBayNext/SelectionOutline"
                 float3 normal : NORMAL;
             };
 
-            float4 Vert(Attributes input) : SV_POSITION
+            struct Varyings
+            {
+                float4 position : SV_POSITION;
+                half shade : TEXCOORD0;
+            };
+
+            Varyings Vert(Attributes input)
             {
                 float3 world = TransformObjectToWorld(input.position);
                 float4 clip = TransformWorldToHClip(world);
@@ -47,10 +56,14 @@ Shader "Hidden/CoralBayNext/SelectionOutline"
                 float lengthSquared = dot(offset, offset);
                 if (lengthSquared > 1e-8)
                     clip.xy += offset * rsqrt(lengthSquared) * (2 * _OutlinePixels * clip.w / _ScaledScreenParams.xy);
-                return clip;
+                Varyings result;
+                result.position = clip;
+                half light = saturate(dot(normal, normalize(float3(-0.4, 0.8, 0.5))));
+                result.shade = lerp(1.0h, 0.65h + 0.35h * light, _FaceShading);
+                return result;
             }
 
-            half4 Frag() : SV_Target { return _OutlineColor; }
+            half4 Frag(Varyings input) : SV_Target { return half4(_OutlineColor.rgb * input.shade, _OutlineColor.a); }
             ENDHLSL
         }
     }

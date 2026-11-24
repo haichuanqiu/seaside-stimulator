@@ -92,6 +92,7 @@ GameObject:
   - component: {fileID: 4588400820939833788}
   - component: {fileID: 3020279426243564301}
   - component: {fileID: 496015957596579235}
+  - component: {fileID: 6232241090145819166}
   m_Layer: 0
   m_Name: ItemChoiceCard
   m_TagString: Untagged
@@ -217,6 +218,18 @@ MonoBehaviour:
   button: {fileID: 3020279426243564301}
   icon: {fileID: 7510446168292373306}
   label: {fileID: 2404601970505602596}
+--- !u!114 &6232241090145819166
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3992598182950146471}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 92c42792feda94d45b557b6338f4030d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.CatalogCardDrag
 --- !u!1 &6047063052997835205
 GameObject:
   m_ObjectHideFlags: 0

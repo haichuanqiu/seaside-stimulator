@@ -40,12 +40,12 @@ namespace CoralBayNext.Editor
                 EditorUtility.SetDirty(itemCatalog);
             }
             editor.catalog=itemCatalog;editor.sceneCamera=Camera.main;
-            var page=flow.islandPage.transform;var browse=page.Find("Browse section");editor.open=(browse?browse:page).Find("Bottom tools - intentionally unbound/Tool 建造").GetComponent<Button>();
+            var page=flow.islandPage.transform;var browse=page.Find("Browse section");
             var existing=page.Find("Build section")??page.Find("Building editor panel");if(existing)Object.DestroyImmediate(existing.gameObject);
             font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var panel=Box("Build section",page,0,0,1600,900,Color.clear);panel.GetComponent<Image>().raycastTarget=false;editor.panel=panel.gameObject;
             var top=Box("Build header",panel,1040,20,540,54,new Color(.025f,.28f,.32f,.96f));
-            editor.undo=Button(top,"撤销",12,7,70,40);editor.redo=Button(top,"重做",90,7,70,40);editor.save=Button(top,"保存",168,7,70,40);editor.reload=Button(top,"重载",246,7,70,40);editor.close=Button(top,"完成编辑",326,7,196,40);
+            editor.undo=Button(top,"撤销\nCtrl+Z",12,7,70,40);editor.redo=Button(top,"重做\nCtrl+Y",90,7,70,40);editor.save=Button(top,"保存",168,7,70,40);editor.reload=Button(top,"重载",246,7,70,40);editor.close=Button(top,"完成编辑",326,7,196,40);
             Label(panel,"建造中",94,28,240,36,18);
             var clock=AttachBuildPanel(panel,"IslandClock").GetComponent<IslandClockView>();
             var clockSettings=new SerializedObject(clock);
@@ -72,8 +72,8 @@ namespace CoralBayNext.Editor
             var tools=AttachBuildPanel(panel,"BuildToolBar").transform;
             foreach(var field in new[]{"selectTool","buildingTool","boardwalkTool","furnitureTool","landscapeTool","recentTool"})
                 editorSettings.FindProperty(field).objectReferenceValue=tools.Find(field).GetComponent<Button>();
-            editor.group=tools.GetChild(1).GetComponent<Button>();
-            editor.ungroup=tools.GetChild(2).GetComponent<Button>();
+            editor.group=tools.Find("创建层级").GetComponent<Button>();
+            editor.ungroup=tools.Find("解散层级").GetComponent<Button>();
             editorSettings.FindProperty("inventorySearch").objectReferenceValue=editor.inventoryPanel.transform.Find("Catalog search").GetComponent<InputField>();
             editorSettings.ApplyModifiedPropertiesWithoutUndo();
             editor.status=Label(panel,"",420,750,700,42,16);

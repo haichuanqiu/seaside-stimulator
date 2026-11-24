@@ -11,12 +11,59 @@ namespace CoralBayNext.Presentation
 {
     public sealed class HouseEditorUI : SpecialEditorUIView
     {
+        [Header("Selection colors")]
+        [SerializeField] Color ink = new Color32(38,65,62,255), paper = new Color32(250,243,222,255);
+        [SerializeField] Color selectedFill = new Color32(244,204,134,255), idleFill = new Color32(36,85,81,255);
         public GameObject floorBar;
+        [SerializeField] GameObject floorActions;
+        [SerializeField] Button houseHierarchy, floorHierarchy, furnishFloor;
+        internal void ShowFloorActions(bool selected) => floorActions.SetActive(selected && !BuildingMode);
         public Text houseLabel,currentFloorLabel;
         public Button selectHouse,nextFloor;
         public Button toggleObstructingWalls;
         public Button enterBuildingMode,exitBuildingMode,addStructure,adjustTab,replaceTab,selectStructure;
         public Button stackFloor;
+        [SerializeField] Button turnOrientation;
+        // The fixture cache lives only for this edit session. Follow the same undo edges as
+        // the geometry so a later resize still restores fixtures against their original wall.
+        readonly Dictionary<(int before, int after), (string block, int degrees)> orientationEdits = new();
+        int previousFixtureState;
+        void ObserveFixtureState()
+        {
+            int state = owner.Session.StateId;
+            if (orientationEdits.TryGetValue((previousFixtureState, state), out var turn))
+                fixtureCache.Reframe(turn.block, turn.degrees);
+            previousFixtureState = state;
+        }
+        void TurnOrientation()
+        {
+            if (!BuildingMode || activeTab != ActionTab.Edit ||
+                owner.Session.Document.Find(selectedStructureId) is not HouseBlockNode block) return;
+            var definition = owner.FindDefinition(block.definitionId) as HouseBlockDefinition;
+            if (!definition) return;
+            var size = block.dimensions;
+            float x = definition.depth * size.z / definition.width;
+            float z = definition.width * size.x / definition.depth;
+            if (x < .1f || x > 10 || z < .1f || z > 10)
+            {
+                owner.status.text = "转向后尺寸超出体块范围。";
+                return;
+            }
+            int before = owner.Session.StateId;
+            owner.Session.Execute("转向 90°", doc =>
+            {
+                var next = (HouseBlockNode)doc.Require(block.id);
+                next.dimensions = new Vector3(x, size.y, z);
+                next.transform.yaw = Mathf.Repeat(block.transform.yaw + 90f, 360f);
+            });
+            int after = owner.Session.StateId;
+            orientationEdits[(before, after)] = (block.id, 90);
+            orientationEdits[(after, before)] = (block.id, -90);
+            fixtureCache.Reframe(block.id, 90);
+            houseHandler.RefreshFloorCuts(houseId, block.floorIndex);
+            owner.status.text = "已转向 90°，占地保持原样。";
+            RefreshBuildingMode();
+        }
         [SerializeField] Toggle gridSnap;
         [SerializeField] Button highlightModeButton;
         [SerializeField, Min(.01f)] float gridStep = .5f;
@@ -94,12 +141,16 @@ namespace CoralBayNext.Presentation
             navigation.selectHouse=selectHouse;navigation.nextFloor=nextFloor;navigation.toggleObstructingWalls=toggleObstructingWalls;navigation.BindUI();
             structurePanel.SetActive(false);structureRowTemplate.gameObject.SetActive(false);replacementPanel.SetActive(false);replacementRowTemplate.gameObject.SetActive(false);additionPanel.SetActive(false);additionRowTemplate.gameObject.SetActive(false);
             enterBuildingMode.onClick.AddListener(BeginBuildingMode);
+            houseHierarchy.onClick.AddListener(owner.hierarchyToggle.onClick.Invoke);
+            floorHierarchy.onClick.AddListener(owner.hierarchyToggle.onClick.Invoke);
+            furnishFloor.onClick.AddListener(owner.replaceToggle.onClick.Invoke);
             exitBuildingMode.onClick.AddListener(EndBuildingModeAndSelectFirstFloor);
             adjustTab.onClick.AddListener(()=>{activeTab=ActionTab.Edit;RefreshBuildingMode();});replaceTab.onClick.AddListener(()=>{activeTab=ActionTab.Replace;RefreshBuildingMode();});
             generalAdjustment.Bind(this);
             if (highlightModeButton) highlightModeButton.onClick.AddListener(CycleHighlight);
             houseTools.SetActive(false);selectStructure.onClick.AddListener(()=>{pendingDefinition=null;eaveMode=false;activeTab=ActionTab.Edit;RefreshBuildingMode();});
             addStructure.onClick.AddListener(()=>{pendingDefinition=DefaultBlock()?.id;eaveMode=false;activeTab=ActionTab.Add;owner.status.text="选择体块类型，然后点击平台或现有体块顶部放置。Esc 返回选择。";RefreshBuildingMode();});
+            turnOrientation.onClick.AddListener(TurnOrientation);
             if(stackFloor){stackFloor.onClick.AddListener(AddUpperFloor);stackFloor.gameObject.SetActive(false);}
         }
         public override void SetSelected(bool selected)
@@ -111,6 +162,8 @@ namespace CoralBayNext.Presentation
         {
             if(BuildingMode || !(owner.Session?.Document.Find(owner.SelectedId) is HouseNode house))return;
             var document = owner.Session.Document;
+            previousFixtureState = owner.Session.StateId;
+            owner.Session.Changed += ObserveFixtureState;
             fixtureCache.Clear();
             activeTab = ActionTab.Edit;
             var core = document.Children(house.id).OfType<HouseBlockNode>().FirstOrDefault(block => block.coreOnly);
@@ -161,9 +214,10 @@ namespace CoralBayNext.Presentation
         {
             var row=Instantiate(addition?additionRowTemplate:replacement?replacementRowTemplate:structureRowTemplate,addition?additionContent:replacement?replacementContent:structureContent,false);row.text=label;row.gameObject.SetActive(true);
             var button=row.GetComponent<Button>();button.interactable=action!=null;if(action!=null)button.onClick.AddListener(()=>action());
-            row.color=selected?new Color(.72f,1,.96f):Color.white;
+            row.color=ink;
+            row.fontStyle = selected || action == null ? FontStyle.Bold : FontStyle.Normal;
             var background = row.GetComponentInChildren<Image>(true);
-            if (background) background.color = selected ? new Color(.10f,.70f,.66f,.32f) : new Color(.05f,.35f,.39f,.20f);
+            if (background) background.enabled = selected;
         }
         public void RefreshBuildingMode(){if(BuildingMode)refreshRequested=true;}
         void Choice(BuildingDefinition definition,Action action,bool selected=false)
@@ -205,6 +259,9 @@ namespace CoralBayNext.Presentation
             replaceTab.gameObject.SetActive(selected is HouseBlockNode||!coreOnly);
             var stackBlock=selected as HouseBlockNode;
             var stackDefinition=stackBlock!=null?owner.FindDefinition(stackBlock.definitionId) as HouseBlockDefinition:null;
+            turnOrientation.gameObject.SetActive(activeTab == ActionTab.Edit && stackDefinition);
+            if (stackDefinition)
+                turnOrientation.GetComponentInChildren<Text>(true).text = stackDefinition.id == "house-block-ridge" ? "屋脊转向 90°" : "体块转向 90°";
             if(stackFloor)stackFloor.gameObject.SetActive(activeTab==ActionTab.Edit&&stackDefinition&&stackDefinition.SupportsUpperFloor&&DefaultBlock());
             replacementPanel.SetActive(selected!=null&&activeTab!=ActionTab.Add);additionPanel.SetActive(activeTab==ActionTab.Add);
             foreach(Transform child in replacementContent)if(child!=replacementRowTemplate.transform){child.gameObject.SetActive(false);Destroy(child.gameObject);}
@@ -227,10 +284,10 @@ namespace CoralBayNext.Presentation
 
             adjustTab.interactable=selected is SpatialNode;replaceTab.interactable=true;
             var adjustSelected=activeTab==ActionTab.Edit;var replaceSelected=activeTab==ActionTab.Replace;
-            adjustTab.image.color=adjustSelected?new Color(.51f,.94f,.91f):new Color(.16f,.40f,.43f);
-            replaceTab.image.color=replaceSelected?new Color(.51f,.94f,.91f):new Color(.16f,.40f,.43f);
-            adjustTab.GetComponentInChildren<Text>().color=adjustSelected?new Color(.02f,.20f,.23f):Color.white;
-            replaceTab.GetComponentInChildren<Text>().color=replaceSelected?new Color(.02f,.20f,.23f):Color.white;
+            adjustTab.image.color=adjustSelected?selectedFill:idleFill;
+            replaceTab.image.color=replaceSelected?selectedFill:idleFill;
+            adjustTab.GetComponentInChildren<Text>().color=adjustSelected?ink:paper;
+            replaceTab.GetComponentInChildren<Text>().color=replaceSelected?ink:paper;
             addStructure.interactable=true;
             var blockEdit=selected as HouseBlockNode;
             var selectedDefinition=Definition(selected);
@@ -280,7 +337,7 @@ namespace CoralBayNext.Presentation
             if(!BuildingMode||!(owner.Session?.Document.Find(selectedStructureId) is HouseBlockNode block))return;
             try
             {
-                int floor=block.floorIndex;owner.Session.Delete(block.id);
+                int floor=block.floorIndex;owner.RemoveNode(block.id);
                 cacheBlockId=null;selectedStructureId=null;eaveMode=false;pendingDefinition=null;activeTab=ActionTab.Edit;
                 fixtureCache.RestoreFloor(owner,houseId,floor);houseHandler.RefreshFloorCuts(houseId,floor);owner.status.text="已删除体块，请保存布局。";RefreshBuildingMode();
             }
@@ -358,8 +415,9 @@ namespace CoralBayNext.Presentation
         public bool EditingEaves => eaveMode;
         static bool HasShapeHandles(HouseBlockNode node)=>node!=null&&(node.definitionId=="house-block-balcony"||node.definitionId=="house-block-ridge"||node.definitionId=="house-block-cone");
         public void ToggleEaveControlPoints(){eaveMode=!eaveMode;owner.status.text=eaveMode?"拖动控制点调整形状；Esc 返回体块调整。":"已返回体块调整。";RefreshBuildingMode();}
-        public void ApplySelectedAdjustment()
+        internal void CommitAdjustment(HouseAdjustmentPanel panel)
         {
+            if (!BuildingMode || activeTab != ActionTab.Edit || panel.fields != editFields) return;
             var selected=owner.Session?.Document.Find(selectedStructureId);
             if(selected is HouseBlockNode)ApplyBlockEdit(selected.id);
             else if(selected is ItemNode)ApplyPlatformEdit(selected.id);
@@ -388,7 +446,7 @@ namespace CoralBayNext.Presentation
                 houseHandler.RefreshFloorCuts(houseId,((HouseBlockNode)owner.Session.Document.Find(id)).floorIndex);owner.status.text="已更新体块，请保存布局。";RefreshBuildingMode();
             }
             catch(Exception e){owner.status.text=e.Message;}
-        }        public void EndBuildingMode(){entrySteps?.Dispose();entrySteps=null;fixtureCache.Clear();cacheBlockId=null;if(BuildingMode&&owner){if(structureViewActive&&owner.TryGetNodeObject(houseId,out var houseRoot)){var view=houseRoot.GetComponentInChildren<HouseView>(true);if(view)view.SetStructureEditing(false);}if(owner.hierarchyToggle)owner.hierarchyToggle.gameObject.SetActive(hierarchyWasVisible);if(owner.group)owner.group.transform.parent.gameObject.SetActive(defaultToolsWereVisible);}if(owner&&owner.transformHandles){owner.transformHandles.Cancel();owner.transformHandles.Refresh(null,null);}handleDragging=false;eaveDragging=false;eaveMode=false;refreshRequested=false;structureViewActive=false;houseId=null;selectedStructureId=null;pendingDefinition=null;ReleaseCustomAdjustment();if(structurePanel)structurePanel.SetActive(false);if(replacementPanel)replacementPanel.SetActive(false);if(additionPanel)additionPanel.SetActive(false);if(houseTools)houseTools.SetActive(false);}
+        }        public void EndBuildingMode(){if(BuildingMode && owner && owner.Session!=null)owner.Session.Changed-=ObserveFixtureState;orientationEdits.Clear();entrySteps?.Dispose();entrySteps=null;fixtureCache.Clear();cacheBlockId=null;if(BuildingMode&&owner){if(structureViewActive&&owner.TryGetNodeObject(houseId,out var houseRoot)){var view=houseRoot.GetComponentInChildren<HouseView>(true);if(view)view.SetStructureEditing(false);}if(owner.hierarchyToggle)owner.hierarchyToggle.gameObject.SetActive(hierarchyWasVisible);if(owner.group)owner.group.transform.parent.gameObject.SetActive(defaultToolsWereVisible);}if(owner&&owner.transformHandles){owner.transformHandles.Cancel();owner.transformHandles.Refresh(null,null);}handleDragging=false;eaveDragging=false;eaveMode=false;refreshRequested=false;structureViewActive=false;houseId=null;selectedStructureId=null;pendingDefinition=null;ReleaseCustomAdjustment();if(structurePanel)structurePanel.SetActive(false);if(replacementPanel)replacementPanel.SetActive(false);if(additionPanel)additionPanel.SetActive(false);if(houseTools)houseTools.SetActive(false);}
         void Update()
         {
             if(!BuildingMode)return;
@@ -413,11 +471,7 @@ namespace CoralBayNext.Presentation
                 else EndBuildingModeAndSelectFirstFloor();
                 return;
             }
-            if(typing)
-            {
-                if((keyboard?.enterKey.wasPressedThisFrame??false)||(keyboard?.numpadEnterKey.wasPressedThisFrame??false)){ApplySelectedAdjustment();UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);}
-                return;
-            }
+            if(typing)return;
             if(keyboard!=null&&!handleDragging&&!eaveDragging)
             {
                 bool control=keyboard.leftCtrlKey.isPressed||keyboard.rightCtrlKey.isPressed;

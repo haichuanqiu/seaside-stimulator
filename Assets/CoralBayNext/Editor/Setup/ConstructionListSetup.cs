@@ -21,8 +21,6 @@ namespace CoralBayNext.Editor
             font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var root=Box("Construction List",browse,0,0,1600,900,Color.clear,false);var manager=root.gameObject.AddComponent<ConstructionListPanel>();
             manager.globalEconomy=flow.globalEconomy;manager.buildings=editor;manager.islands=flow.catalog;
-            manager.open=Button(root,"Open",1500,145,78,90,"清单\n待建",19,Card);
-            var test=Button(root,"Test Add 1000",1500,245,78,75,"+1000\n测试",16,Card);test.gameObject.AddComponent<ConstructionTestMoneyButton>().globalEconomy=flow.globalEconomy;
             var body=Box("Panel",root,895,108,590,590,Panel,true);manager.panel=body.gameObject;
             Label(body,"待建清单",28,18,360,42,27,White);manager.close=Button(body,"Close",526,12,48,48,"×",30,Color.clear);
             manager.pause=Button(body,"Pause Construction",385,16,120,43,"暂停建造",17,Card);manager.pauseLabel=manager.pause.GetComponentInChildren<Text>();

@@ -35,6 +35,17 @@ namespace GoodWater
         public ClosePrecision closePrecision = ClosePrecision.High;
         public AtlasResolution overviewResolution = AtlasResolution.High2048;
         [Range(8,60)] public int overviewUpdatesPerSecond = 40;
+        [Tooltip("Optional terrain transform for islands that resize or offset the original lagoon in X/Z.")]
+        public Transform shorelineTerrain;
+
+        Vector4 ShoreMapping(Vector3 anchor)
+        {
+            if (!shorelineTerrain) return new Vector4(0,0,1,1);
+            Vector3 origin = shorelineTerrain.position - anchor;
+            Vector3 scale = shorelineTerrain.lossyScale;
+            return new Vector4(origin.x,origin.z,1f/Mathf.Max(.001f,scale.x),1f/Mathf.Max(.001f,scale.z));
+        }
+
         // Centre, aspect correction and shoreline radius in island-local metres.
         static readonly Vector4 Footprint = new Vector4(.1f,28.34f,1.36f,27.2f);
         static readonly Vector4[] LagoonSwells = {
@@ -232,6 +243,7 @@ namespace GoodWater
             if (shoreElevations) block.SetTexture("_BeachHeight", shoreElevations);
             block.SetFloat("_WaveScale", waveScale);
             block.SetVector("_IslandFootprint",Footprint);
+            block.SetVector("_ShoreMapping",ShoreMapping(anchor));
             block.SetVectorArray("_LagoonSwells",LagoonSwells);
             block.SetFloat("_SeaLevel", transform.position.y);
             block.SetInt("_ContactCount", 0);
@@ -404,19 +416,21 @@ namespace GoodWater
             float time = WaveTime;
             var anchor = transform.parent ? transform.parent.position : Vector3.zero;
             var origin = new Vector2(anchor.x,anchor.z);
+            var mapping=ShoreMapping(anchor);
             var rest=target;
             // Contact and swimming queries only. The renderer evaluates its waves on the GPU.
             for (int i=0;i<2;i++)
             {
-                SwellHeight(rest,origin,time,out var shift);
+                SwellHeight(rest,origin,mapping,time,out var shift);
                 rest=target-shift;
             }
-            return transform.position.y+SwellHeight(rest,origin,time,out _);
+            return transform.position.y+SwellHeight(rest,origin,mapping,time,out _);
         }
 
-        float SwellHeight(Vector2 rest,Vector2 origin,float time,out Vector2 shift)
+        float SwellHeight(Vector2 rest,Vector2 origin,Vector4 mapping,float time,out Vector2 shift)
         {
-            var q=rest-origin-new Vector2(Footprint.x,Footprint.y);
+            var local=rest-origin-new Vector2(mapping.x,mapping.y);
+            var q=new Vector2(local.x*mapping.z-Footprint.x,local.y*mapping.w-Footprint.y);
             q.y*=Footprint.z;
             float shore=q.magnitude-Footprint.w;
             float coast=Ramp(-9,-2,shore)*(1-Ramp(19,53,shore));

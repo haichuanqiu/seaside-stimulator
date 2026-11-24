@@ -76,6 +76,12 @@ namespace CoralBayNext.Presentation
             if(node is HouseBlockNode)return house.id;
             return node is ItemNode item&&Owner.catalog.Find(item.itemId) is BuildingItemDefinition definition&&definition.HasTag("structure")?house.id:node.id;
         }
+        public override void RefreshActions(BuildingNode node)
+        {
+            if (!(UI is HouseEditorUI ui)) return;
+            ui.ShowFloorActions(node is HouseFloorNode);
+            if (node is HouseNode || node is HouseFloorNode) Owner.selectionActions.SetActive(false);
+        }
         public override void RefreshContext(BuildingNode selected,BuildingNode ancestor)
         {
             if(UI is HouseEditorUI ui && ui.BuildingMode){ui.RefreshBuildingMode();return;}

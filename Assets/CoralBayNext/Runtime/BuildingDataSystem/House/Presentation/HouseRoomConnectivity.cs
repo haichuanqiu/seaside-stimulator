@@ -228,8 +228,17 @@ namespace CoralBayNext.Presentation
             assembler.SetVisibility(false,visibleLevel,hideExterior,previewUpperFloor);
         }
 
+        // During a whole-house move, the assembled local geometry travels with the root.
+        bool movingRoot, pendingRigidRebuild;
+        internal bool RigidMovePreview
+        {
+            get => movingRoot;
+            set { movingRoot = value; pendingRigidRebuild = true; }
+        }
         void Rebuild(bool fixtureCheck=false)
         {
+            if (RigidMovePreview) return;
+            pendingRigidRebuild = false;
             var instances=CaptureInstances(editingStructure);
             if(editingStructure)
             {
@@ -331,6 +340,7 @@ namespace CoralBayNext.Presentation
         // Placement uses the cached final boundaries, never the overlap between raw block boxes.
         internal bool SupportsWallArea(RuntimeCutSurface surface,Vector3 localMin,Vector3 localMax)
         {
+            if (movingRoot || pendingRigidRebuild) return true;
             var core=editingStructure?fixtureCore:pipeline.Core;
             if(core==null)return true;
             var part=surface.GetComponent<HouseVisualPart>();if(!part||part.kind!=HouseVisualPartKind.Wall)return true;

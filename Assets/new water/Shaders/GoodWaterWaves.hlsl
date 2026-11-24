@@ -7,6 +7,11 @@ float4 _BeachOrigin;
 // xy points out to the sea for this stretch of beach, z = amplitude, w = wavelength.
 float4 _LagoonSwells[8];
 float4 _IslandFootprint;
+float4 _ShoreMapping;
+float2 AuthoredShoreXZ(float2 worldXZ)
+{
+    return (worldXZ-_BeachOrigin.xy-_ShoreMapping.xy)*_ShoreMapping.zw;
+}
 float _Runup;
 CBUFFER_START(UnityPerMaterial)
     float4 _Absorption, _ScatterColor;
@@ -78,7 +83,7 @@ Varyings WaterSurfaceAt(float3 p)
 {
     Varyings o;
     float2 rest=p.xz;
-    float2 q=(rest-_BeachOrigin.xy-_IslandFootprint.xy)*float2(1,_IslandFootprint.z);
+    float2 q=(AuthoredShoreXZ(rest)-_IslandFootprint.xy)*float2(1,_IslandFootprint.z);
     float shore=length(q)-_IslandFootprint.w;
     float coast=smoothstep(-9,-2,shore)*(1-smoothstep(19,53,shore));
     float wash=coast*(1-smoothstep(-1,5,shore));
@@ -106,7 +111,7 @@ Varyings WaterSurfaceAt(float3 p)
         float amplitude=wave.z*scale*packet;
         p.xz+=0.52*amplitude*c*gradient;
         elevation+=amplitude*s;
-        slope+=amplitude*k*c*gradient;
+        slope+=amplitude*k*c*gradient*_ShoreMapping.zw;
         lead+=packet*(0.5+0.5*s);
         totalWeight+=packet;
         incoming+=gradient*amplitude;

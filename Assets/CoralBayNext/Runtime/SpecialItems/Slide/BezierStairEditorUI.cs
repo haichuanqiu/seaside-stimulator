@@ -11,7 +11,7 @@ namespace CoralBayNext.Presentation
 {
     public sealed class BezierStairEditorUI : SpecialEditorUIView
     {
-        public Button editPath, close, previous, next, apply, insert, remove;
+        public Button editPath, close, previous, next, insert, remove;
         public InputField x, y, z, width;
         public Text pointLabel;
         public GameObject pathPanel;
@@ -38,14 +38,22 @@ namespace CoralBayNext.Presentation
             close.onClick.AddListener(() => SetEditing(false));
             previous.onClick.AddListener(() => Select(index - 1));
             next.onClick.AddListener(() => Select(index + 1));
-            apply.onClick.AddListener(() =>
+            foreach (var field in new[]{x,y,z,width})
+                FieldCommit.Bind(field, () => Editing ? editingId + "/" + index : null, _ =>
             {
-                if (float.TryParse(x.text, NumberStyles.Float, CultureInfo.InvariantCulture, out float px) &&
-                    float.TryParse(y.text, NumberStyles.Float, CultureInfo.InvariantCulture, out float py) &&
-                    float.TryParse(z.text, NumberStyles.Float, CultureInfo.InvariantCulture, out float pz) &&
-                    float.TryParse(width.text, NumberStyles.Float, CultureInfo.InvariantCulture, out float w))
-                    Commit(new Vector3(px, py, pz), w);
-                else owner.status.text = "请输入有效的坐标和宽度。";
+                if (!float.TryParse(field.text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || !float.IsFinite(value))
+                {
+                    Select(index);
+                    owner.status.text = "请输入有效的坐标或宽度。";
+                    return;
+                }
+                var point = Current.points[index];
+                float w = Current.width;
+                if (field == x) point.x = value;
+                else if (field == y) point.y = value;
+                else if (field == z) point.z = value;
+                else w = value;
+                Commit(point,w);
             });
         }
 

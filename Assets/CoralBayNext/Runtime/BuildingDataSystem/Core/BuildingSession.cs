@@ -41,7 +41,13 @@ namespace CoralBayNext.Model.Buildings
             foreach(var node in candidate.nodes)SpecialNodeCodecs.Find(node.Type)?.AfterDocumentEdited(node,candidate);
             candidate.Validate(exists);history[cursor-1].after=candidate.Copy();history[cursor-1].afterState=Revision+1;Document=candidate;Revision++;StateId=Revision;LastEditFrame=-1;Changed?.Invoke();
         }
-        public void Load(BuildingDocument doc){doc.Validate(exists);Document=doc.Copy();history.Clear();cursor=0;Revision++;StateId=Revision;LastEditFrame=-1;Changed?.Invoke();}
+        public void ClearHistory()
+        {
+            history.Clear();
+            cursor=0;
+            LastEditFrame=-1;
+        }
+        public void Load(BuildingDocument doc){doc.Validate(exists);Document=doc.Copy();ClearHistory();Revision++;StateId=Revision;Changed?.Invoke();}
         public void Undo(){if(cursor>0){Document=history[--cursor].before.Copy();StateId=history[cursor].beforeState;Revision++;LastEditFrame=-1;Changed?.Invoke();}}
         public void Redo(){if(cursor<history.Count){Document=history[cursor].after.Copy();StateId=history[cursor++].afterState;Revision++;LastEditFrame=-1;Changed?.Invoke();}}
         public string Add(string itemId,string name,string parent,Vector3 position)

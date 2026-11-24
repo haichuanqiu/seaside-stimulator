@@ -8,17 +8,44 @@ namespace CoralBayNext.Presentation
     [RequireComponent(typeof(MeshFilter),typeof(MeshRenderer),typeof(MeshCollider))]
     public sealed class WaterSlideView:MonoBehaviour
     {
+        [SerializeField, Range(30f, 49f)] float stairAngle = 48f;
         public Material surfaceMaterial,sideMaterial,stepMaterial; Mesh mesh, collisionMesh;string last;
+        static int SegmentSamples(Vector3 start, Vector3 end) =>
+            Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(start,end)/.2f),8,128);
+
+        static Vector3 Sample(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float t)
+        {
+            float t2=t*t,t3=t2*t;
+            return (2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3)*.5f;
+        }
+
+        (Vector3 top, Vector3 foot, Vector3 forward, float height, float run) StairGeometry(Vector3 entry, Vector3 next)
+        {
+            var top = entry + Vector3.up*.27f;
+            var forward = Vector3.ProjectOnPlane(next-entry,Vector3.up).normalized;
+            if (forward.sqrMagnitude < .001f) forward = Vector3.forward;
+            float height = Mathf.Max(.4f,top.y);
+            float run = height / Mathf.Tan(stairAngle * Mathf.Deg2Rad);
+            return (top,top-forward*run-Vector3.up*height,forward,height,run);
+        }
+
+        internal Vector3 NewSlideStairFoot()
+        {
+            var points = new SlideNode().points;
+            var next = Sample(points[0],points[0],points[1],points[2],1f/SegmentSamples(points[0],points[1]));
+            return transform.localRotation * Vector3.Scale(transform.localScale, StairGeometry(points[0],next).foot) + transform.localPosition;
+        }
         public void Sync(SlideNode node,WaterSlideDefinition definition)
         {
             var signature=new StringBuilder(node.width.ToString("R",CultureInfo.InvariantCulture));
+            signature.Append('|').Append(stairAngle.ToString("R",CultureInfo.InvariantCulture));
             foreach(var point in node.points)signature.Append('|').Append(point.x.ToString("R",CultureInfo.InvariantCulture)).Append(',').Append(point.y.ToString("R",CultureInfo.InvariantCulture)).Append(',').Append(point.z.ToString("R",CultureInfo.InvariantCulture));
             string key=signature.ToString();if(key==last)return;last=key;
             var samples=new List<Vector3>();var p=node.points;
             for(int i=0;i<p.Count-1;i++)
             {
-                var a=p[Mathf.Max(0,i-1)];var b=p[i];var c=p[i+1];var d=p[Mathf.Min(p.Count-1,i+2)];int count=Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(b,c)/.2f),8,128);
-                for(int j=i==0?0:1;j<=count;j++){float t=j/(float)count,t2=t*t,t3=t2*t;samples.Add((2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3)*.5f);}
+                var a=p[Mathf.Max(0,i-1)];var b=p[i];var c=p[i+1];var d=p[Mathf.Min(p.Count-1,i+2)];int count=SegmentSamples(b,c);
+                for(int j=i==0?0:1;j<=count;j++) samples.Add(Sample(a,b,c,d,j/(float)count));
             }
             var walkSlide=GetComponent<WalkSlide>();if(!walkSlide)walkSlide=gameObject.AddComponent<WalkSlide>();walkSlide.SetPath(samples);
             var vertices=new List<Vector3>();var uv=new List<Vector2>();var triangles=new[]{new List<int>(),new List<int>(),new List<int>()};
@@ -101,14 +128,10 @@ namespace CoralBayNext.Presentation
             }
             Cap(0,true);
             Cap(samples.Count-1,false);
-            var top = samples[0] + Vector3.up*.27f;
-            var forward = Vector3.ProjectOnPlane(samples[1]-samples[0],Vector3.up).normalized;
-            if (forward.sqrMagnitude < .001f) forward = Vector3.forward;
+            var (top, foot, forward, height, run) = StairGeometry(samples[0],samples[1]);
             var stepSide = Vector3.Cross(Vector3.up,forward)*halfWidth;
-            float height = Mathf.Max(.4f,top.y);
             int steps = Mathf.Clamp(Mathf.CeilToInt(height/.16f),2,256);
-            float tread = Mathf.Max(.34f,2.2f*height/steps);
-            var foot = top-forward*(steps*tread)-Vector3.up*height;
+            float tread = run / steps;
             int shellVertexCount = vertices.Count;
             for (int i=0; i<steps; i++)
             {

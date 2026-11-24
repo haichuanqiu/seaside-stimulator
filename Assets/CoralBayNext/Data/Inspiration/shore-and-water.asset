@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 03612bfda0d1006438eb629b0a2231f3, type: 3}
+  m_Name: shore-and-water
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.InspirationDefinition
+  id: shore-and-water
+  title: "\u5CB8\u4E0A\u4E0E\u6C34\u4E0A"
+  description: "一只泳圈搁在沙滩上，另一只漂在海面。要是把这两件玩水的东西一起拍下来，就有一张夏日明信片了。"
+  icon: {fileID: 21300000, guid: 4baf590464014acbbdef1e578411923f, type: 3}
+  publicationIncome: 30000
+  publicationViews: 0
+  publicationBookings: 0
+  detection: 0
+  enterWalkForCapture: 0
+  photoCheckerPrefab: {fileID: 6931528284385925276, guid: 55ebb9c6c915e3144a74bb5056f8adae, type: 3}
+  slidePanelPrefab: {fileID: 0}
+  requiredSlideDistance: 2
+  landingWindow: 3
+  landingRadius: 5

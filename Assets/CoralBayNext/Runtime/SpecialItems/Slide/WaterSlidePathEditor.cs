@@ -16,7 +16,7 @@ namespace CoralBayNext.Presentation
         [System.NonSerialized] public Button slideClose;
         [System.NonSerialized] public Button slidePrevious;
         [System.NonSerialized] public Button slideNext;
-        [System.NonSerialized] public Button slideApply;
+
         [System.NonSerialized] public Button slideInsert;
         [System.NonSerialized] public Button slideRemove;
         [System.NonSerialized] public InputField slideX;
@@ -43,7 +43,8 @@ namespace CoralBayNext.Presentation
             slideClose.onClick.AddListener(()=>{ End(); owner.RefreshSelection(); });
             slidePrevious.onClick.AddListener(()=>{ index=Mathf.Max(0,index-1); Refresh(); });
             slideNext.onClick.AddListener(()=>{ if(Current!=null) index=Mathf.Min(Current.points.Count-1,index+1); Refresh(); });
-            slideApply.onClick.AddListener(()=>Run(Apply));
+            foreach (var field in new[]{slideX,slideY,slideZ,slideWidth})
+                FieldCommit.Bind(field, () => IsEditing ? editingId + "/" + index : null, _ => Run(() => Apply(field)));
             slideInsert.onClick.AddListener(()=>Run(()=>index=SlidePathOperations.Insert(owner.Session,editingId,index)));
             slideRemove.onClick.AddListener(()=>Run(()=>index=SlidePathOperations.Remove(owner.Session,editingId,index)));
         }
@@ -65,12 +66,32 @@ namespace CoralBayNext.Presentation
             catch(Exception e) { Restore(); owner.status.text=e.Message; }
         }
         static float Read(InputField field)=>float.Parse(field.text,CultureInfo.InvariantCulture);
-        void Apply()=>SlidePathOperations.Apply(owner.Session,editingId,index,new Vector3(Read(slideX),Read(slideY),Read(slideZ)),Read(slideWidth));
+        void Apply(InputField field)
+        {
+            var p = Current.points[index];
+            float width = Current.width;
+            float value = Read(field);
+            if (field == slideX) p.x = value;
+            else if (field == slideY) p.y = value;
+            else if (field == slideZ) p.z = value;
+            else width = value;
+            SlidePathOperations.Apply(owner.Session,editingId,index,p,width);
+        }
+        void RefreshLength()
+        {
+            var ride=owner.SelectedObject ? owner.SelectedObject.GetComponentInChildren<WalkSlide>() : null;
+            slidePointLabel.text=$"节点 {index+1}/{Current.points.Count}   ·   {((ride ? ride.PathLength : 0)):0.0} 米";
+        }
+
         void Refresh()
         {
             if(!IsEditing)return;
             index=Mathf.Clamp(index,0,Current.points.Count-1);var p=Current.points[index];
-            slidePointLabel.text=$"节点 {index+1} / {Current.points.Count}";
+            slidePrevious.interactable = index > 0;
+            slideNext.interactable = index + 1 < Current.points.Count;
+            slideRemove.interactable = Current.points.Count > 2;
+            slideInsert.interactable = Current.points.Count < 24;
+            RefreshLength();
             slideX.SetTextWithoutNotify(p.x.ToString("0.##",CultureInfo.InvariantCulture));
             slideY.SetTextWithoutNotify(p.y.ToString("0.##",CultureInfo.InvariantCulture));
             slideZ.SetTextWithoutNotify(p.z.ToString("0.##",CultureInfo.InvariantCulture));
@@ -89,6 +110,7 @@ namespace CoralBayNext.Presentation
                     preview=owner.AlignOnGround(start+ray.GetPoint(distance)-hitStart,editingId,false,Current.points.Where((_,i)=>i!=index).Select(owner.SelectedObject.TransformPoint));moved=(preview-start).sqrMagnitude>.0001f;
                     var data=(SlideNode)Current.Copy();data.points[index]=owner.SelectedObject.InverseTransformPoint(preview);var position=data.points[index];slideX.SetTextWithoutNotify(position.x.ToString("0.##",CultureInfo.InvariantCulture));slideY.SetTextWithoutNotify(position.y.ToString("0.##",CultureInfo.InvariantCulture));slideZ.SetTextWithoutNotify(position.z.ToString("0.##",CultureInfo.InvariantCulture));
                     owner.SelectedObject.GetComponentInChildren<WaterSlideView>().Sync(data,owner.GetComponent<SlideBuildingHandler>().slideDefinition);
+                    RefreshLength();
                 }
                 if(mouse.leftButton.wasReleasedThisFrame){dragging=false;if(moved)Run(()=>SlidePathOperations.MovePoint(owner.Session,editingId,index,owner.SelectedObject.InverseTransformPoint(preview)));else {Restore();Refresh();}}
                 return;
