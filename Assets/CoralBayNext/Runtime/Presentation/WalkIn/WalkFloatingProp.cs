@@ -5,7 +5,7 @@ namespace CoralBayNext.Presentation
     // Anchor the visual waterline to the waves in both camera modes.
     // The parent placement anchor is never moved or written back to the layout.
     [DefaultExecutionOrder(200)]
-    public sealed class WalkFloatingProp : MonoBehaviour
+    public sealed class WalkFloatingProp : MonoBehaviour, IIslandInteraction
     {
         [Tooltip("Fraction of the visual height submerged at rest.")]
         [Range(0f,1f)] public float submergedFraction = .38f;
@@ -58,14 +58,7 @@ namespace CoralBayNext.Presentation
             if(player && (player.Paused||player.MenuOpen))return;
             float dt=Mathf.Min(Time.deltaTime,.05f);
             var desired=Vector3.ClampMagnitude(-offset*.45f,.38f);
-            var away=player ? transform.position+offset-player.transform.position : Vector3.zero;away.y=0;
-            float distance=away.magnitude,clearance=radius+.42f;
-            if(player && Mathf.Abs(player.transform.position.y-height)<2.3f)
-            {
-                away=distance>.0001f?away/distance:Vector3.right;
-                float influence=Mathf.Clamp01((clearance+1.2f-distance)/1.2f);desired+=away*(1.8f*influence);
-                if(distance<clearance+.35f){float inward=Vector3.Dot(desired,away);if(inward<0)desired-=away*inward;}
-            }
+            desired=AvoidPlayer(desired,transform.position+offset,radius,height,player);
             desired=Vector3.ClampMagnitude(desired,.8f);velocity=Vector3.MoveTowards(velocity,desired,1.4f*dt);
             offset+=velocity*dt;offset.y=0;
             var position=transform.position+offset;
@@ -86,6 +79,23 @@ namespace CoralBayNext.Presentation
             position.y = height - bottomOffset - visualHeight * submergedFraction;
             visual.SetPositionAndRotation(position,tilt*transform.rotation);
         }
+        internal static Vector3 AvoidPlayer(Vector3 desired, Vector3 position, float radius, float waterHeight, IslandWalkPlayer player)
+        {
+            if (!player || Mathf.Abs(player.transform.position.y-waterHeight)>=2.3f) return desired;
+            var away=position-player.transform.position;
+            away.y=0;
+            float distance=away.magnitude, clearance=radius+.42f;
+            away=distance>.0001f ? away/distance : Vector3.right;
+            float influence=Mathf.Clamp01((clearance+1.2f-distance)/1.2f);
+            desired+=away*(1.8f*influence);
+            if(distance<clearance+.35f)
+            {
+                float inward=Vector3.Dot(desired,away);
+                if(inward<0)desired-=away*inward;
+            }
+            return desired;
+        }
+
         void Restore()
         {
             if(!floating)return;floating=false;offset=velocity=Vector3.zero;
@@ -93,5 +103,6 @@ namespace CoralBayNext.Presentation
             for(int i=0;i<colliders.Length;i++)if(colliders[i])colliders[i].enabled=colliderStates[i];
         }
         void OnDisable()=>Restore();
+        void IIslandInteraction.ResetInteraction(InteractionReset reason)=>Restore();
     }
 }

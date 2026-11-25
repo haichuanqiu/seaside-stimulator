@@ -7,7 +7,9 @@ float4 _BeachOrigin;
 // xy points out to the sea for this stretch of beach, z = amplitude, w = wavelength.
 float4 _LagoonSwells[8];
 float4 _IslandFootprint;
-float4 _ShoreMapping;
+float4 _ShoreMapping, _ShoreRegion;
+float _TerrainDrivenShore;
+float2 SandHistoryUV(float2 p) { return (p-_ShoreRegion.xy)*_ShoreRegion.zw+float2(.5,.25); }
 float2 AuthoredShoreXZ(float2 worldXZ)
 {
     return (worldXZ-_BeachOrigin.xy-_ShoreMapping.xy)*_ShoreMapping.zw;
@@ -15,6 +17,9 @@ float2 AuthoredShoreXZ(float2 worldXZ)
 float _Runup;
 CBUFFER_START(UnityPerMaterial)
     float4 _Absorption, _ScatterColor;
+    float4 _DiveDaylightColor;
+    float _DiveVisibilityScale;
+    float _ClarityDistanceScale;
     float _Roughness, _DetailStrength, _Refraction, _FoamStrength, _FoamWidth, _Caustics;
     float _ReflectionSaturation, _SunStrength;
     float _DetailFadeStart, _DetailFadeEnd, _FarRippleStrength;
@@ -81,8 +86,23 @@ float4 ContactWave(float2 p)
 
 Varyings WaterSurfaceAt(float3 p)
 {
-    Varyings o;
+    Varyings o = (Varyings)0;
     float2 rest=p.xz;
+    if (_TerrainDrivenShore > .5)
+    {
+        float2 local=rest-_BeachOrigin.xy;
+        float h=SAMPLE_TEXTURE2D_LOD(_BeachHeight,sampler_BeachHeight,(AuthoredShoreXZ(rest)+float2(64,32))/128,0).r;
+        float coast=smoothstep(-4,-.6,h)*(1-smoothstep(.6,2,h));
+        float phase=h*2.3+.052*local.x+.023*local.y-1.48*_GWTime+.65*sin(.071*local.y);
+        float crest=sin(phase);
+        float height=_WaveScale*lerp(QuietHeight(rest,_GWTime),(.22+_Runup*.48)*crest+.065*sin(2*phase-.6),coast);
+        p.y+=height+ContactWave(rest).x;
+        o.normal=normalize(float3(-.052,0,-.023)*coast*_WaveScale*(.22+_Runup*.48)*cos(phase)+float3(0,1,0));
+        o.coast=float3(coast,height,coast*(.5+.5*crest));
+        o.incoming=float2(0,0);
+        o.world=p; o.rest=rest; o.positionCS=TransformWorldToHClip(p); o.fog=ComputeFogFactor(o.positionCS.z);
+        return o;
+    }
     float2 q=(AuthoredShoreXZ(rest)-_IslandFootprint.xy)*float2(1,_IslandFootprint.z);
     float shore=length(q)-_IslandFootprint.w;
     float coast=smoothstep(-9,-2,shore)*(1-smoothstep(19,53,shore));
@@ -157,7 +177,7 @@ float2 SmoothWaveSlope(float2 uv, float mip)
 float2 ShoalRippleSlope(Varyings w, float depth)
 {
     float2 p=w.rest + .38*w.incoming*w.coast.y;
-    float2 uv=BeachUV(p)-.5;
+    float2 uv=SandHistoryUV(p)-.5;
     float region=1-smoothstep(.40,.50,max(abs(uv.x),abs(uv.y)));
     if (region<=0 || depth<=.02 || depth>=6) return 0;
     float t=_GWTime;

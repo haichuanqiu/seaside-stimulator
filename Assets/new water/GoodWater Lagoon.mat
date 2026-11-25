@@ -33,6 +33,8 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _ClarityDistanceScale: 3.5
+    - _DiveVisibilityScale: 2.4
     - _BroadWaveScale: 0.009
     - _BroadWaveStrength: 0.014
     - _Caustics: 1.25
@@ -50,5 +52,6 @@ Material:
     m_Colors:
     - _Absorption: {r: 0.48, g: 0.105, b: 0.115, a: 0}
     - _ScatterColor: {r: 0.12, g: 0.40, b: 0.53, a: 1}
+    - _DiveDaylightColor: {r: 0.19, g: 0.57, b: 0.83, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

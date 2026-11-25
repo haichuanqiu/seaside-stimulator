@@ -16,10 +16,53 @@ float MeadowFlow(float2 p)
 TEXTURE2D(_PaintGroups);
 SAMPLER(sampler_PaintGroups);
 
+// Broad, world-anchored colour masses shared by adjoining patches.
+float MeadowViewSpan(float3 world)
+{
+    return unity_OrthoParams.w>.5 ? unity_OrthoParams.y :
+        2*abs(TransformWorldToView(world).z)/max(.1,abs(UNITY_MATRIX_P._m11));
+}
+
+float MeadowCorner(float2 p)
+{
+    float3 h=frac(p.xyx*float3(.1031,.1030,.0973));
+    h+=dot(h,h.yzx+33.33);
+    return frac((h.x+h.y)*h.z);
+}
+float MeadowWash(float2 worldXZ)
+{
+    float2 p=worldXZ*.049;
+    p+=float2(sin(p.y*.71),cos(p.x*.63))*.76;
+    float2 cell=floor(p), f=frac(p);
+    f=f*f*(3-2*f);
+    return lerp(lerp(MeadowCorner(cell),MeadowCorner(cell+float2(1,0)),f.x),
+                lerp(MeadowCorner(cell+float2(0,1)),MeadowCorner(cell+1),f.x),f.y);
+}
+
 // The red field sets the large value shapes. The green field reserves
 // broken paint for their margins and the bases of rocks.
-half3 MeadowPigment(half3 cool,half3 warm,float3 paint,float tip,float mark,float mask,float2 worldXZ,float tuftHue)
+half3 MeadowPigment(half3 cool,half3 warm,float3 paint,float tip,float mark,float mask,float3 world,float tuftHue,half3 pigmentMap)
 {
+    float2 worldXZ=world.xz;
+#if defined(_MEADOW_AERIAL)
+    // Longtail's continuous turf reads as one pigment under the palms.
+    // Density supplies the sand-to-meadow transition; only the blades carry tuft hue.
+    float inner=smoothstep(.10,.88,mask);
+    float wash=MeadowWash(worldXZ);
+    half3 field=lerp(warm,cool,.06+.86*inner);
+    field*=lerp(.97,1.03,wash);
+    // Longtail stores sun exposure and smaller brush marks alongside planting
+    // density. Blue is zero on painted maps and one on legacy white masks.
+    half exposure=pigmentMap.r;
+    half densityShade=smoothstep(.09,.72,mask);
+    half3 leaf=lerp(warm,cool,.27+.26*densityShade+.14*(1-exposure));
+    half3 temperature=lerp(half3(.84,.97,1.12),half3(1.16,1.04,.84),exposure);
+    half value=.93+.14*pigmentMap.g;
+    field=lerp(leaf*temperature*value,field,pigmentMap.b);
+    float nearWeight=1-smoothstep(12,65,MeadowViewSpan(world));
+    float accent=(tuftHue-.5)*nearWeight;
+    return field*(1+accent*half3(.25,.06,-.19))*lerp(.99,1.065,tip*nearWeight);
+#else
     float density=smoothstep(.04,1,mask);
     half3 rim=warm*half3(1.20,1.05,.92);
     half3 core=lerp(cool,warm,.18+.10*tip);
@@ -27,8 +70,9 @@ half3 MeadowPigment(half3 cool,half3 warm,float3 paint,float tip,float mark,floa
     // Stable warm and cool green variations keep the painted value hierarchy.
     float patch=MeadowLushness(worldXZ*1.65+float2(8.7,-4.1));
     float hue=smoothstep(.22,.78,.55*patch+.20*paint.r+.25*tuftHue+.05*(mark-.5));
-    return base*lerp(half3(.77,.97,1.27),half3(1.32,1.07,.73),hue)
-        *lerp(.96,1.05,tip);
+    half3 closeTint=base*lerp(half3(.77,.97,1.27),half3(1.32,1.07,.73),hue)*lerp(.96,1.05,tip);
+    return closeTint;
+#endif
 }
 
 float2 MeadowMaskUV(float2 uv,float3 paint)

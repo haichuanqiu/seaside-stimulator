@@ -184,7 +184,7 @@ namespace CoralBayNext.Presentation
         {
             if(!ready)
             {
-                if(showingAtlas && !launching && Keyboard.current?.escapeKey.wasPressedThisFrame==true)CloseAtlas();
+                if(showingAtlas && !launching && Keyboard.current?.escapeKey.wasPressedThisFrame==true && !atlas.ClosePreview())CloseAtlas();
                 return;
             }
             if(view==null)return;
@@ -213,7 +213,7 @@ namespace CoralBayNext.Presentation
             }
             if(showingAtlas||view.Reporting)
             {
-                if(keys.escapeKey.wasPressedThisFrame){if(showingAtlas)CloseAtlas();else CloseReport();}
+                if(keys.escapeKey.wasPressedThisFrame){if(showingAtlas){if(!atlas.ClosePreview())CloseAtlas();}else CloseReport();}
                 else if(showingAtlas && keys[ArrivalStationery.MapKey].wasPressedThisFrame)SwitchToLocalMap();
                 return;
             }

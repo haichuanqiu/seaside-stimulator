@@ -15,17 +15,30 @@ MonoBehaviour:
   islandId: crescent
   displayName: "\u6708\u7259\u5C9B"
   mapIcon: {fileID: 0}
+  chartPreview: {fileID: 2800000, guid: 8a19257cb5bfdf4498688b1554692f00, type: 3}
   mapPosition: {x: 330, y: -680}
+  chartRadius: 35
+  chartNote: "\u6CBF\u6D77\u5CB8\u52D8\u5BDF\uFF0C\u5728\u559C\u6B22\u7684\u5730\u65B9\u642D\u8D77\u4E0B\u4E00\u95F4\u6C34\u5C4B\u3002"
   purchasePrice: 650000
   initialIncome: 0
   initialUncollected: 0
   initiallyOwned: 0
   environmentPrefab: {fileID: 5887611488788290580, guid: 64754a9a9e848bb489ae0916d5cf2ca2, type: 3}
+  environmentSettings:
+    windDirection: {x: 0.92, y: 0.392}
+    windStrength: 1
+    windSpeed: 1
+    waveHeight: 1
+    waveSpeed: 1
+  inspirations: []
   layoutSave: {fileID: 4900000, guid: 7cb2d5def68a1e74f9576cc58ac0bda3, type: 3}
-  viewTarget: {x: -3.66, y: 0, z: 33.62}
-  viewDistance: 125
-  viewYaw: -35
-  viewPitch: 40
+  viewTarget: {x: -30, y: 0, z: -6}
+  viewDistance: 380
+  viewYaw: 0
+  viewPitch: 52
+  useWalkArrival: 1
+  walkArrivalPoint: {x: -159, y: 4.22, z: 16}
+  walkArrivalYaw: 113
   terrainFeatures:
   - "\u6D77\u5C9B"
   - "\u6D45\u6D77"
@@ -48,4 +61,4 @@ MonoBehaviour:
     position: {x: 18.34, y: -2, z: -8.380001}
     fishScale: 1.5
     discoveryDistance: 11
-  mapHalfSize: 95
+  mapHalfSize: 245

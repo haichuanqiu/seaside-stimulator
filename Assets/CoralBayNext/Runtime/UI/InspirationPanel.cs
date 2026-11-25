@@ -45,6 +45,7 @@ namespace CoralBayNext.Presentation
         public void BeginTask(InspirationDefinition task, WalkBackpack backpack)
         {
             if (!backpack || !task || progress==null || Busy) return;
+            TrackWalker(IslandWalkPlayer.Active);
             if (active == task)
             {
                 hands = backpack;
@@ -105,7 +106,8 @@ namespace CoralBayNext.Presentation
         void Complete(){if(!active||progress==null)return;string id=active.id;bool already=progress.completed.Contains(id);if(!already)progress.completed.Add(id);try{Directory.CreateDirectory(Path.GetDirectoryName(SavePath));IslandSaveSlot.WriteAtomic(SavePath,JsonUtility.ToJson(progress,true));message="任务已完成："+active.title;active=null;photoMode=waiting=recording=false;ClearChecker();ClearSlidePanel();if(photoUI)photoUI.SetActive(false);}catch(Exception e){if(!already)progress.completed.Remove(id);message="保存失败，请重试";Debug.LogError(e);}}
         void Update()
         {
-            var player=IslandWalkPlayer.Active;if(player!=tracked){Unbind();tracked=player;if(tracked){tracked.SetPauseShortcutBlocked(Busy);tracked.SlideStarted+=RideStarted;tracked.SlideProgress+=RideProgress;tracked.SlideEnded+=RideEnded;}}
+            var player=IslandWalkPlayer.Active;
+            TrackWalker(player);
             if (active && !hands && player)
             {
                 hands = player.GetComponentInChildren<WalkBackpack>(true);
@@ -173,7 +175,31 @@ namespace CoralBayNext.Presentation
             if(active&&recording){if(reviewTexture)Destroy(reviewTexture);reviewTexture=CapturePhotograph();}
             if(active){photoUI.SetActive(true);hands.SetCaptureHidden(false);}capturing=false;
         }
-        void Unbind(){if(tracked){tracked.SetPauseShortcutBlocked(false);tracked.SlideStarted-=RideStarted;tracked.SlideProgress-=RideProgress;tracked.SlideEnded-=RideEnded;}tracked=null;}
+        void TrackWalker(IslandWalkPlayer player)
+        {
+            if (player==tracked) return;
+            Unbind();
+            tracked=player;
+            if (!tracked) return;
+            tracked.SetPauseShortcutBlocked(Busy);
+            tracked.SlideStarted+=RideStarted;
+            tracked.SlideProgress+=RideProgress;
+            tracked.SlideEnded+=RideEnded;
+            tracked.WalkEnded+=EndWalkCapture;
+        }
+
+        void EndWalkCapture()
+        {
+            if (hands)
+            {
+                StopAllCoroutines();
+                SetCameraDrawn(false);
+                CloseReview();
+                ReleaseHands();
+            }
+            Unbind();
+        }
+        void Unbind(){if(tracked){tracked.SetPauseShortcutBlocked(false);tracked.SlideStarted-=RideStarted;tracked.SlideProgress-=RideProgress;tracked.SlideEnded-=RideEnded;tracked.WalkEnded-=EndWalkCapture;}tracked=null;}
         string ShortRideHint() => $"这趟只滑了 {rideDistance:0.0} 米，还没过瘾。去建造里选中滑梯，打开「编辑滑道」，把末端往海上拉。下次试试滑满 {active.requiredSlideDistance:0.#} 米再入海。";
         void RideStarted()
         {

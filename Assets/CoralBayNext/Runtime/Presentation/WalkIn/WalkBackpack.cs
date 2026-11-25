@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace CoralBayNext.Presentation
 {
-    public sealed class WalkBackpack : MonoBehaviour
+    public sealed partial class WalkBackpack : MonoBehaviour
     {
         [System.Serializable] struct Slot
         {
@@ -24,7 +24,7 @@ namespace CoralBayNext.Presentation
         }
         [SerializeField] GameObject hotbar;
         [SerializeField] QuickSlot[] quickSlots;
-        [SerializeField, Range(0,4)] int selectedSlot = 1;
+        int selectedSlot = -1;
         static readonly Key[] numberKeys = {Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5};
         public static bool HoldingSlotKey(Keyboard keys)
         {
@@ -35,6 +35,7 @@ namespace CoralBayNext.Presentation
         IslandWalkPlayer player;
         IslandController island;
         WalkHeldItem equipped, rightItem;
+        HeldEmptyHand emptyRight;
         int rightSlot = -1;
         int CameraSlot => quickSlots.Length - 1;
         [SerializeField] Button cameraButton;
@@ -77,6 +78,7 @@ namespace CoralBayNext.Presentation
                 taskCamera.Bind(owner, task, checker);
                 assignment = owner;
                 cameraButton.gameObject.SetActive(true);
+                if (selectedSlot == CameraSlot) SelectSlot(-1);
                 if (rightSlot == CameraSlot) SetRight(-1);
             }
             if (draw) SetRight(CameraSlot);
@@ -107,6 +109,7 @@ namespace CoralBayNext.Presentation
         public void SetCaptureHidden(bool hidden)
         {
             hidingHands = hidden;
+            if (aim && hidden) aim.gameObject.SetActive(false);
             if (equipped) equipped.gameObject.SetActive(Available);
             if (rightItem) rightItem.gameObject.SetActive(HandsAvailable && (unlocked || CameraInHand));
             hotbar.SetActive(HandsAvailable && (unlocked || taskCamera));
@@ -145,51 +148,50 @@ namespace CoralBayNext.Presentation
         void Awake()
         {
             player = GetComponentInParent<IslandWalkPlayer>();
-            emptyHand.onClick.AddListener(() => SelectFromBag(null));
-            foreach (var slot in slots)
-            {
-                var item = slot.item;
-                slot.button.onClick.AddListener(() => SelectFromBag(item));
-            }
             cameraButton.onClick.AddListener(() => { Close(); SetRight(CameraSlot); });
             SelectSlot(selectedSlot);
         }
-        public void Bind(IslandController owner) => island = owner;
-
-        void SelectFromBag(WalkHeldItem item)
+        public void Bind(IslandController owner)
         {
-            int index = System.Array.FindIndex(quickSlots, slot => slot.item == item);
-            if (index < 0)
-            {
-                index = selectedSlot >= 0 && selectedSlot != CameraSlot ? selectedSlot : 0;
-                quickSlots[index].item = item;
-            }
-            SelectSlot(index);
-            Close();
+            island = owner;
+            builder = owner.world.buildingEditor;
+            walkCamera = player.ViewCamera;
+            RestoreBelt();
+            BuildBag();
+            emptyRight = NewSlotItem<HeldEmptyHand>("Empty right hand");
+            emptyRight.Bind(this);
+            RefreshSlots();
         }
 
         void SelectSlot(int index)
         {
             if (equipped) equipped.gameObject.SetActive(false);
             selectedSlot = index;
-            equipped = quickSlots[index].item;
+            equipped = ItemAt(index);
             if (equipped && equipped == rightItem) SetRight(-1);
             PositionInHand(equipped, true);
             RefreshSlots();
         }
 
+        string slotHint;
         void RefreshSlots()
         {
-            handHint.text = !unlocked ? "5 拿起 / 收起任务相机" : taskCamera ? "1–5 右手    Shift+1–4 左手    5 拿起 / 收起相机" : "1–5 右手    Shift+1–5 左手";
+            slotHint = !unlocked ? "5 拿起 / 收起任务相机" : taskCamera ? "1–5 右手    Shift+1–4 左手    5 拿起 / 收起相机" : "1–5 右手    Shift+1–5 左手";
+            handHint.text = slotHint;
             for (int i = 0; i < quickSlots.Length; i++)
             {
                 var slot = quickSlots[i];
                 var entry = System.Array.Find(slots, candidate => candidate.item == slot.item);
+                var build = slot.item as HeldBuildingPreset;
+                var ball = slot.item as HeldBeachBall;
                 bool cameraSlot = taskCamera && i == CameraSlot;
-                slot.icon.sprite = cameraSlot ? rightCamera.GetComponent<Image>().sprite : entry.icon;
+                slot.icon.sprite = cameraSlot ? rightCamera.GetComponent<Image>().sprite : ball && ball.Entity ? ball.Entity.icon : build ? build.Definition.icon : entry.icon;
                 slot.icon.enabled = slot.icon.sprite && (unlocked || cameraSlot);
-                slot.selection.GetComponent<Image>().color = i == rightSlot ? new Color32(236, 188, 107, 255) : new Color32(99, 200, 184, 255);
-                slot.selection.SetActive((equipped && !cameraSlot && i == selectedSlot) || (rightItem && i == rightSlot));
+                bool left = unlocked && !cameraSlot && i == selectedSlot;
+                bool right = (unlocked || cameraSlot) && i == rightSlot;
+                slot.selection.GetComponent<Image>().color = right ? new Color32(236,188,107,255) : new Color32(99,200,184,255);
+                slot.selection.SetActive(left || right);
+                if (hotbarHands != null) hotbarHands[i].text = HandLabel(left, right);
             }
         }
         void Close()
@@ -204,6 +206,7 @@ namespace CoralBayNext.Presentation
             if (Open) Close();
             else if (Available)
             {
+                OpenBagGrid();
                 panel.SetActive(true);
                 hotbar.SetActive(false);
                 if (rightItem) rightItem.gameObject.SetActive(false);
@@ -212,6 +215,18 @@ namespace CoralBayNext.Presentation
                 player.SetMenuOpen(true);
             }
         }
+        Camera walkCamera;
+        internal IWalkConstruction Builder => builder;
+        internal Ray Aim => walkCamera.ViewportPointToRay(new Vector3(.5f,.5f,0));
+        internal IslandWalkPlayer Walker => player;
+        internal void ShowHandHint(string text) => handHint.text = text;
+
+        internal void ShowPickupHint(string text)
+        {
+            ShowHandHint(text);
+            if (aim) aim.gameObject.SetActive(true);
+        }
+
         void OnDisable()
         {
             if (player && Open) Close();
@@ -227,9 +242,13 @@ namespace CoralBayNext.Presentation
             if (Open)
             {
                 if (player.Paused || (keys != null && keys.escapeKey.wasPressedThisFrame)) Close();
+                else if (keys != null)
+                    for (int i = 0; i < numberKeys.Length; i++)
+                        if (keys[numberKeys[i]].wasPressedThisFrame) { AssignBagSlot(i, keys.shiftKey.isPressed); numberHeld[i] = true; break; }
                 return;
             }
             bool available = Available;
+            handHint.text = player.HammockHint ?? slotHint;
             hotbar.SetActive(HandsAvailable && (unlocked || taskCamera));
             bool control = keys != null && (keys.leftCtrlKey.isPressed || keys.rightCtrlKey.isPressed);
             bool left = keys != null && (keys.leftShiftKey.isPressed || keys.rightShiftKey.isPressed);
@@ -237,27 +256,38 @@ namespace CoralBayNext.Presentation
             {
                 var key = keys?[numberKeys[i]];
                 bool pressed = key != null && key.isPressed;
-                if (HandsAvailable && !control && !numberHeld[i] && (pressed || (key?.wasPressedThisFrame ?? false)))
+                if (HandsAvailable && !control && ((key?.wasPressedThisFrame ?? false) || (pressed && !numberHeld[i])))
                 {
-                    if (left && unlocked && !(taskCamera && i == CameraSlot)) SelectSlot(i);
+                    if (left && unlocked && !(taskCamera && i == CameraSlot)) ToggleSlot(i, true);
                     else if (!left && (unlocked || (taskCamera && i == CameraSlot)))
-                        SetRight(CameraInHand && i == CameraSlot ? -1 : i);
+                        ToggleSlot(i, false);
                 }
                 numberHeld[i] = pressed;
             }
-            var input = HandInput.Read(ref previousDown);
-            shortcut.SetActive(available && !equipped && !rightItem);
-            if (equipped)
-            {
-                equipped.gameObject.SetActive(available);
-                if (available) input.actions &= ~equipped.UseFrame(island, input);
-            }
             bool rightAvailable = HandsAvailable && (unlocked || CameraInHand);
-            if (rightItem)
+            if (aim) aim.gameObject.SetActive(available && ((equipped && equipped.ShowsAim) || (rightItem && rightItem.ShowsAim)));
+            shortcut.SetActive(available && !equipped && !rightItem);
+            var input = HandInput.Read(ref previousDown);
+            var rightHand = rightItem ? rightItem : emptyRight;
+            var claimed = Dispatch(rightHand, rightAvailable, input, HandAction.None);
+            Dispatch(equipped, available, input, claimed);
+        }
+
+        HandAction Dispatch(WalkHeldItem item, bool available, HandInput input, HandAction claimed)
+        {
+            if (!item) return HandAction.None;
+            item.gameObject.SetActive(available);
+            if (!available) return HandAction.None;
+            var allowed = item.Actions & ~claimed;
+            if (allowed == HandAction.None)
             {
-                rightItem.gameObject.SetActive(rightAvailable);
-                if (rightAvailable) rightItem.UseFrame(island, input);
+                item.InterruptUse();
+                return HandAction.None;
             }
+            input.actions &= allowed;
+            if ((allowed & HandAction.Primary) == 0) input.primaryPressed = false;
+            if ((allowed & HandAction.Scroll) == 0) input.scroll = 0;
+            return item.UseFrame(island, input) & allowed;
         }
     }
 }

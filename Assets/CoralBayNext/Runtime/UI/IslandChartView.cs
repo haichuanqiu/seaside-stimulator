@@ -16,6 +16,10 @@ namespace CoralBayNext.Presentation
         [SerializeField] RectTransform paper, viewport;
         [SerializeField] Text wallet, nameLabel, description, price, actionLabel, heading;
         [SerializeField] Button travel, close;
+        [SerializeField] Button preview, backFromPreview;
+        [SerializeField] GameObject previewPanel;
+        [SerializeField] RawImage previewPhoto;
+        [SerializeField] Text previewTitle;
         GameObject chartTable;
         Camera chartCamera;
         IslandChartGraphic chart;
@@ -38,6 +42,8 @@ namespace CoralBayNext.Presentation
             unlocked=canUnlock;
             close.onClick.AddListener(()=>dismiss());
             foldButton.onClick.AddListener(()=>Select(-1));
+            preview.onClick.AddListener(OpenPreview);
+            backFromPreview.onClick.AddListener(()=>ClosePreview());
             travel.onClick.AddListener(()=>{if(!busy&&selected>=0)visit(selected);});
             chartTable=Instantiate(tablePrefab);
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(chartTable,gameObject.scene);
@@ -99,6 +105,7 @@ namespace CoralBayNext.Presentation
         }
         void Select(int index)
         {
+            ClosePreview();
             selected=index;chart.selected=index;chart.Refresh();paper.gameObject.SetActive(index>=0);
             close.interactable=true;heading.text="群岛海图";Refresh();
         }
@@ -119,6 +126,7 @@ namespace CoralBayNext.Presentation
             }
             if(selected<0)return;
             var item=flow.islands[selected];
+            preview.interactable=!busy && item.definition.chartPreview;
             var account=flow.Economy.GetIsland(item.definition.islandId);
             nameLabel.text=item.name;description.text=string.Join("  ·  ",item.definition.terrainFeatures)+"\n\n"+item.definition.chartNote;
             price.text=item.owned?"已拥有    ·    累计预订 "+account.Bookings.ToString("N0"):item.price.ToString("N0")+"  贝币";
@@ -126,6 +134,24 @@ namespace CoralBayNext.Presentation
             actionLabel.text=selectedAccess switch {Access.Owned=>"前往岛屿",Access.ForSale=>"购买并登岛",Access.TooExpensive=>"资金不足",_=>"尚未开放"};
             travel.interactable=!busy&&CanTravel(selectedAccess);
         }
+        void OpenPreview()
+        {
+            if (busy || selected < 0) return;
+            var island=flow.islands[selected];
+            if (!island.definition.chartPreview) return;
+            previewTitle.text=island.name;
+            previewPhoto.texture=island.definition.chartPreview;
+            previewPanel.SetActive(true);
+        }
+
+        public bool ClosePreview()
+        {
+            if (!previewPanel.activeSelf) return false;
+            previewPanel.SetActive(false);
+            previewPhoto.texture=null;
+            return true;
+        }
+
         Access AccessFor(ArrivalFlow.Island item)
         {
             if(!item.owned && (flow.Economy==null || flow.Economy.Wallet<item.price))return Access.TooExpensive;

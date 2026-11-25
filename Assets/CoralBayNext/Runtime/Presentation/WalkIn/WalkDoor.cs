@@ -1,7 +1,7 @@
 using UnityEngine;
 namespace CoralBayNext.Presentation
 {
-    public sealed class WalkDoor : MonoBehaviour
+    public sealed class WalkDoor : MonoBehaviour, IIslandInteraction
     {
         public enum Motion { Hinged, Sliding }
         public Motion motion;
@@ -19,6 +19,14 @@ namespace CoralBayNext.Presentation
                 if(motion==Motion.Hinged)panels[i].localRotation=rotations[i]*Quaternion.Euler(0,side*openAngle*progress,0);
                 else {var position=positions[i];position.x=Mathf.Lerp(position.x,(i<panels.Length/2?-1:1)*slideLimit,progress);panels[i].localPosition=position;}
             }
+        }
+
+        public void ResetInteraction(InteractionReset reason)
+        {
+            open=false; progress=0; side=1;
+            if (positions==null) return;
+            for(int i=0;i<panels.Length;i++)
+                if(panels[i]) panels[i].SetLocalPositionAndRotation(positions[i],rotations[i]);
         }
     }
 }

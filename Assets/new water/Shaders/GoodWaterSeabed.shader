@@ -37,6 +37,7 @@ Shader "GoodWater/Sandy Seabed"
     #include "GoodWaterFoamFilm.hlsl"
 
     TEXTURE2D(_ShoreHistory); SAMPLER(sampler_ShoreHistory);
+    TEXTURE2D(_LocalMoisture);
     TEXTURE2D(_LocalFoam); SAMPLER(sampler_LocalFoam);
     TEXTURE2D(_PriorIslandFoam);
     TEXTURE2D(_PriorDetailFoam);
@@ -73,7 +74,12 @@ Shader "GoodWater/Sandy Seabed"
         half _EnvironmentReflections;
     CBUFFER_END
 
-    float SandHash(float2 p) { return frac(sin(dot(p,float2(127.1,311.7))) * 43758.5453); }
+    float SandHash(float2 p)
+    {
+        float3 h = frac(p.xyx*float3(.1031,.1030,.0973));
+        h += dot(h,h.yzx+33.33);
+        return frac((h.x+h.y)*h.z);
+    }
     // Four bilinear reads reconstruct a cubic B-spline over 4x4 history texels.
     // Only the display is filtered; wet stamps and drying keep their original history.
     float2 SandMoistureAt(float2 uv,float3 world)
@@ -102,7 +108,33 @@ Shader "GoodWater/Sandy Seabed"
         return lerp(n,0.5,smoothstep(0.2,1,footprint));
     }
 
-    float4 _WetStamp;
+    TEXTURE2D(_TrackTiles);
+    TEXTURE2D(_TrackMoisture);
+    float4 _TrackGrid, _TrackLayout;
+    float2 _TrackInvDryTime;
+    float4 _WetStamp, _TrackClip;
+    float3 _TrackHeading;
+    float SoleRadiusSq(float2 brush)
+    {
+        float along = dot(brush,_TrackHeading.xy);
+        float across = dot(brush,float2(_TrackHeading.y,-_TrackHeading.x))*_TrackHeading.z;
+        float arch = 1-smoothstep(.04,.52,abs(along+.13));
+        float width = lerp(.34,.49,smoothstep(-.55,.38,along))-.10*arch;
+        across = (across-.07*arch)/width;
+        return across*across + along*along;
+    }
+    float SoleHeight(float2 brush)
+    {
+        float bowl = saturate(1-SoleRadiusSq(brush));
+        return bowl*bowl;
+    }
+    float4 _MoistureStep;
+    float2 AdvanceMoisture(float2 old, float depth)
+    {
+        float contact = smoothstep(0,.022,depth);
+        float2 drained = max(0,old-_MoistureStep.xy*(1-contact));
+        return lerp(drained,1,contact*_MoistureStep.zw);
+    }
     struct StampPoint { float4 clip : SV_POSITION; float2 brush : TEXCOORD0; };
     StampPoint StampVert(uint id : SV_VertexID)
     {
@@ -110,7 +142,7 @@ Shader "GoodWater/Sandy Seabed"
             float2(-1,-1),float2(1,1),float2(-1,1)};
         StampPoint o;
         o.brush = corners[id];
-        float2 xy = 2*(_WetStamp.xy + o.brush*_WetStamp.z)-1;
+        float2 xy = 2*(_WetStamp.xy + o.brush*_WetStamp.zw)-1;
         #if UNITY_UV_STARTS_AT_TOP
             xy.y = -xy.y;
         #endif
@@ -118,31 +150,54 @@ Shader "GoodWater/Sandy Seabed"
         return o;
     }
 
+    StampPoint TrackVert(uint id : SV_VertexID)
+    {
+        StampPoint o = StampVert(id);
+        float2 uv = clamp(_WetStamp.xy + o.brush*_WetStamp.zw, _TrackClip.xy, _TrackClip.zw);
+        o.brush = (uv-_WetStamp.xy)/_WetStamp.zw;
+        o.clip.xy = uv*2-1;
+        #if UNITY_UV_STARTS_AT_TOP
+            o.clip.y = -o.clip.y;
+        #endif
+        return o;
+    }
+
+    // Fade each texel before filtering so an empty neighbour cannot age a new stamp.
+    void SampleTrack(float2 worldXZ, out float2 slope, out float compaction, out float2 moisture)
+    {
+        slope = 0;
+        compaction = 0;
+        moisture = 0;
+        if (_HasStepNormals < .5) return;
+        float2 grid = (worldXZ-_TrackGrid.xy)*_TrackGrid.z;
+        int2 tile = int2(floor(grid));
+        if (any(tile<0) || any(tile>=int2(_TrackLayout.xy))) return;
+        int slot = (int)round(LOAD_TEXTURE2D(_TrackTiles,tile).r*255)-1;
+        if (slot<0) return;
+        uint across = (uint)_TrackLayout.z;
+        int2 origin = int2((uint)slot%across,(uint)slot/across)*(int)_TrackLayout.w;
+        float2 pixel = frac(grid)*_TrackGrid.w+.5;
+        int2 cell = origin+int2(floor(pixel));
+        float2 f = frac(pixel);
+        [unroll] for (int y=0;y<2;y++)
+        [unroll] for (int x=0;x<2;x++)
+        {
+            int2 at = cell+int2(x,y);
+            float w = (x ? f.x : 1-f.x)*(y ? f.y : 1-f.y);
+            float4 stamp = LOAD_TEXTURE2D(_StepNormals,at);
+            float imprint = w*(1-smoothstep(0,_FootprintLifetime,max(0,_FootprintTime-stamp.b)));
+            slope += imprint*stamp.rg;
+            compaction += imprint*stamp.a;
+            float2 expiry = LOAD_TEXTURE2D(_TrackMoisture,at).rg;
+            moisture += w*saturate((expiry-_FootprintTime)*_TrackInvDryTime);
+        }
+    }
+
     // Tangent X points along island X, bitangent towards +Z on the beach.
-    half3 SandSurfaceNormal(half3 n, float2 worldXZ)
+    half3 SandSurfaceNormal(half3 n, float2 worldXZ, float2 slope)
     {
         bool authored = all(_FootprintRegion.zw > 0);
         if (_FootprintStrength <= 0 || (!authored && _HasStepNormals < 0.5)) return n;
-        half2 slope = 0;
-        if (_HasStepNormals > 0.5)
-        {
-            float2 uv = (worldXZ - _ShoreRegion.xy + float2(64,32)) / 128;
-            if (all(uv >= 0) && all(uv <= 1))
-            {
-                float2 pixel=uv*2048-.5;
-                int2 cell=int2(floor(pixel));
-                float2 blend=frac(pixel);
-                // Fade each texel before filtering so empty or older neighbours
-                // never change a new footprint's timestamp.
-                [unroll] for (int y=0;y<2;y++)
-                [unroll] for (int x=0;x<2;x++)
-                {
-                    float3 stamp=LOAD_TEXTURE2D(_StepNormals,clamp(cell+int2(x,y),0,2047)).rgb;
-                    float life=1-smoothstep(0,_FootprintLifetime,max(0,_FootprintTime-stamp.b));
-                    slope+=stamp.rg*life*(x ? blend.x : 1-blend.x)*(y ? blend.y : 1-blend.y);
-                }
-            }
-        }
         if (authored)
         {
             float2 uv = (worldXZ - _FootprintRegion.xy) / _FootprintRegion.zw + 0.5;
@@ -330,6 +385,13 @@ Shader "GoodWater/Sandy Seabed"
                 // Keep the painted vertex variation while remapping the baked blue and pale colours to sand.
                 float2 sandUV=input.positionWS.xz;
                 float variation=0.95+0.1*SandNoise(sandUV*0.67);
+                float pixelWidth=max(length(ddx(sandUV)),length(ddy(sandUV)));
+                if (pixelWidth < .075)
+                {
+                    variation += .072*(SandNoise(sandUV*14)-.5);
+                    float2 grainUV = float2(dot(sandUV,float2(.80,.60)),dot(sandUV,float2(-.60,.80)));
+                    variation += .115*(SandNoise(grainUV*78)-.5);
+                }
                 half3 sand=lerp(_SandColor.rgb, _BeachColor.rgb, smoothstep(-0.18,0.06,input.positionWS.y-_SeaLevel));
                 float paintedTone = dot(input.color.rgb, half3(0.2126, 0.7152, 0.0722));
                 float sandTone = lerp(0.84, 1.04, saturate(paintedTone));
@@ -341,8 +403,13 @@ Shader "GoodWater/Sandy Seabed"
 
                 SurfaceData surfaceData = (SurfaceData)0;
 
-                float2 shoreUV = (sandUV - _ShoreRegion.xy + float2(64,32)) / 128;
+                float2 shoreUV = (sandUV - _ShoreRegion.xy)*_ShoreRegion.zw + float2(.5,.25);
                 float film = 0, foamCover = 0;
+                float2 stepSlope, stepWet;
+                float compacted;
+                SampleTrack(sandUV,stepSlope,compacted,stepWet);
+                float2 moisture = 0;
+                float exposed = 1;
                 half3 froth = 0;
                 if (_HasSandHistory > 0 && all(shoreUV > 0) && all(shoreUV < 1))
                 {
@@ -350,6 +417,7 @@ Shader "GoodWater/Sandy Seabed"
                     // Smooth the history before thresholding the foam silhouette.
                     if (_IslandFoamBlend < 1)
                         strand = lerp(SAMPLE_TEXTURE2D_LOD(_PriorIslandFoam,sampler_ShoreHistory,shoreUV,0),strand,_IslandFoamBlend);
+                    moisture = SandMoistureAt(shoreUV,input.positionWS);
                     if (_LocalFoamWindow.z>0)
                     {
                         float2 localUV=(sandUV-_LocalFoamWindow.xy)*_LocalFoamWindow.z;
@@ -362,12 +430,10 @@ Shader "GoodWater/Sandy Seabed"
                             if (_PriorDetailWindow.z>0 && all(priorUV>0) && all(priorUV<1))
                                 detail = lerp(SAMPLE_TEXTURE2D_LOD(_PriorDetailFoam,sampler_LocalFoam,priorUV,0),detail,_DetailFoamBlend);
                             strand = lerp(strand,detail,blend);
+                            moisture = lerp(moisture,SAMPLE_TEXTURE2D_LOD(_LocalMoisture,sampler_LocalFoam,localUV,0).rg,blend);
                         }
                     }
-                    float2 moisture = SandMoistureAt(shoreUV,input.positionWS);
-                    float exposed = 1 - smoothstep(0.02,0.25,strand.b);
-                    albedo *= lerp(1, _WetSandTint.rgb, moisture.r * exposed);
-                    film = moisture.g * exposed;
+                    exposed = 1 - smoothstep(0.02,0.25,strand.b);
                     if (_StrandStrength > 0 && strand.g > 0 && strand.r > 0.02)
                     {
                         float grain=FoamNoise((sandUV-_ShoreRegion.xy)*8.2);
@@ -391,11 +457,15 @@ Shader "GoodWater/Sandy Seabed"
                     foamCover=SandcastleFoam(sandUV-_ShoreRegion.xy,foamCover);
                     froth=SandcastleFoamColor;
                 }
+                moisture = max(moisture,stepWet)*exposed;
+                film = moisture.g*(1-foamCover);
+                // Packed sand has less diffuse fill inside the hollow even under an overcast sky.
+                albedo *= (1-.20*compacted)*lerp(1,_WetSandTint.rgb,moisture.r);
                 surfaceData.albedo = lerp(albedo,froth,foamCover);
                 surfaceData.alpha = 1;
                 surfaceData.metallic = saturate(_Metallic);
                 surfaceData.specular = half3(0.04, 0.04, 0.04);
-                surfaceData.smoothness = saturate(_Smoothness);
+                surfaceData.smoothness = lerp(saturate(_Smoothness),.93,film);
                 surfaceData.normalTS = half3(0, 0, 1);
                 surfaceData.occlusion = 1;
                 surfaceData.emission = half3(0, 0, 0);
@@ -416,7 +486,7 @@ Shader "GoodWater/Sandy Seabed"
                 inputData.normalWS = normalize(lerp(inputData.normalWS,half3(0,1,0),
                     0.9*smoothstep(0,0.65,_SeaLevel-input.positionWS.y)));
 
-                inputData.normalWS = SandSurfaceNormal(inputData.normalWS, sandUV);
+                inputData.normalWS = SandSurfaceNormal(inputData.normalWS, sandUV,stepSlope);
 
                 inputData.viewDirectionWS =
                     GetWorldSpaceNormalizeViewDir(input.positionWS);
@@ -461,7 +531,7 @@ Shader "GoodWater/Sandy Seabed"
                 {
                     half3 n = inputData.normalWS;
                     float grazing = 1 - saturate(dot(n, inputData.viewDirectionWS));
-                    float weight = film * (1-foamCover) * _FilmReflection * (0.02 + 0.98*pow(grazing,5));
+                    float weight = film * _FilmReflection * (0.035 + 0.965*pow(grazing,5));
                     float3 ray = reflect(-inputData.viewDirectionWS,n);
                     ray.y = abs(ray.y);
                     result.rgb = lerp(result.rgb,FilmSky(ray,film),weight);
@@ -493,7 +563,7 @@ Shader "GoodWater/Sandy Seabed"
             {
                 GroundPoint o;
                 float3 p = TransformObjectToWorld(positionOS.xyz);
-                float2 uv = (p.xz - _ShoreRegion.xy + float2(64,32)) / 128;
+                float2 uv = (p.xz - _ShoreRegion.xy)*_ShoreRegion.zw + float2(.5,.25);
                   if (_LocalFoamWindow.z>0) uv=(p.xz-_LocalFoamWindow.xy)*_LocalFoamWindow.z;
                 float2 clipXY = uv*2-1;
                 #if UNITY_UV_STARTS_AT_TOP
@@ -517,7 +587,6 @@ Shader "GoodWater/Sandy Seabed"
             #pragma vertex MoistureVert
             #pragma fragment MoistureFrag
             TEXTURE2D(_PreviousMoisture);
-            float4 _MoistureStep;
             float4 MoistureVert(uint id : SV_VertexID) : SV_POSITION
             {
                 return GetFullScreenTriangleVertexPosition(id);
@@ -527,9 +596,35 @@ Shader "GoodWater/Sandy Seabed"
                 int2 texel = int2(pixel.xy);
                 float depth = LOAD_TEXTURE2D(_ShoreHistory,texel).b;
                 float2 old = LOAD_TEXTURE2D(_PreviousMoisture,texel).rg;
-                float contact = smoothstep(0,0.022,depth);
-                float2 drained = max(0,old - _MoistureStep.xy*(1-contact));
-                return lerp(drained,1,contact*_MoistureStep.zw);
+                return AdvanceMoisture(old,depth);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "LocalSandMoisture"
+            Tags { "LightMode"="GoodWaterLocalSandMoisture" }
+            Cull Off ZWrite Off ZTest Always
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex WetVert
+            #pragma fragment WetFrag
+            TEXTURE2D(_PreviousMoisture);
+            float4 _MoistureWindow, _OldMoistureWindow;
+            float _LocalWetPixel;
+            float4 WetVert(uint id : SV_VertexID) : SV_POSITION { return GetFullScreenTriangleVertexPosition(id); }
+            float2 WetFrag(float4 pixel : SV_POSITION) : SV_Target
+            {
+                float2 uv = pixel.xy*_LocalWetPixel;
+                float2 world = _MoistureWindow.xy + uv/_MoistureWindow.z;
+                float2 priorUV = (world-_OldMoistureWindow.xy)*_OldMoistureWindow.z;
+                float2 islandUV = (world-_ShoreRegion.xy)*_ShoreRegion.zw+float2(.5,.25);
+                float2 old = _OldMoistureWindow.z>0 && all(priorUV>=0) && all(priorUV<=1)
+                    ? SAMPLE_TEXTURE2D_LOD(_PreviousMoisture,sampler_SandMoisture,priorUV,0).rg
+                    : SAMPLE_TEXTURE2D_LOD(_SandMoisture,sampler_SandMoisture,islandUV,0).rg;
+                float depth = SAMPLE_TEXTURE2D_LOD(_ShoreHistory,sampler_ShoreHistory,uv,0).b;
+                return AdvanceMoisture(old,depth);
             }
             ENDHLSL
         }
@@ -560,17 +655,51 @@ Shader "GoodWater/Sandy Seabed"
             Cull Off ZWrite Off ZTest Always
             HLSLPROGRAM
             #pragma target 3.5
-            #pragma vertex StampVert
+            #pragma vertex TrackVert
             #pragma fragment ImprintFrag
             float _StepDepthRatio;
             float4 ImprintFrag(StampPoint i) : SV_Target
             {
-                float bowl = 1 - dot(i.brush,i.brush);
-                clip(bowl);
-                // h = -depth*(1-r*r)^2. The upward normal slopes towards the centre.
-                float2 slope = clamp(-4*_StepDepthRatio*bowl*i.brush,-1,1);
-                return float4(slope,_FootprintTime,1);
+                clip(1-SoleRadiusSq(i.brush));
+                float2 dx=float2(.015,0), dz=dx.yx;
+                float2 slope = float2(SoleHeight(i.brush+dx)-SoleHeight(i.brush-dx),
+                                      SoleHeight(i.brush+dz)-SoleHeight(i.brush-dz));
+                slope = clamp(slope*(_StepDepthRatio/.03),-1,1);
+                return float4(slope,_FootprintTime,SoleHeight(i.brush)*saturate(_StepDepthRatio*5));
             }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "TrackMoisture"
+            Tags { "LightMode"="GoodWaterTrackMoisture" }
+            Cull Off ZWrite Off ZTest Always
+            Blend One One
+            BlendOp Max
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex TrackVert
+            #pragma fragment WetFoot
+            float2 _TrackWetDuration;
+            float2 WetFoot(StampPoint i) : SV_Target
+            {
+                float r = sqrt(SoleRadiusSq(i.brush));
+                clip(1-r);
+                return _FootprintTime + _TrackWetDuration*(1-smoothstep(.45,1,r));
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "ClearTrackTile"
+            Tags { "LightMode"="GoodWaterClearTrackTile" }
+            Cull Off ZWrite Off ZTest Always
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex TrackVert
+            #pragma fragment EmptyTile
+            float4 EmptyTile(StampPoint i) : SV_Target { return 0; }
             ENDHLSL
         }
 
@@ -784,7 +913,10 @@ Shader "GoodWater/Sandy Seabed"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
 
-                float3 normalWS = SandSurfaceNormal(normalize(input.normalWS), input.worldXZ);
+                float2 slope, moisture;
+                float compacted;
+                SampleTrack(input.worldXZ,slope,compacted,moisture);
+                float3 normalWS = SandSurfaceNormal(normalize(input.normalWS), input.worldXZ,slope);
 
                 return half4(normalWS * 0.5 + 0.5, 0);
             }

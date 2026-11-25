@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 namespace CoralBayNext.Presentation
 {
@@ -16,12 +17,25 @@ namespace CoralBayNext.Presentation
         public void Synchronize(IEnumerable<GameObject> objects,Transform root)
         {
             var currentSources=new HashSet<RuntimeNegativeSpace>();var currentSurfaces=new HashSet<RuntimeCutSurface>();
-            foreach(var obj in objects)if(obj){foreach(var source in obj.GetComponentsInChildren<RuntimeNegativeSpace>(true))if(source.enabled&&source.volume&&!source.floorOpening)currentSources.Add(source);foreach(var surface in obj.GetComponentsInChildren<RuntimeCutSurface>(true))currentSurfaces.Add(surface);}
+            var deckOpenings = new HashSet<RuntimeNegativeSpace>();
+            foreach (var obj in objects)
+            {
+                if (!obj) continue;
+                foreach (var source in obj.GetComponentsInChildren<RuntimeNegativeSpace>(true))
+                {
+                    if (!source.enabled || !source.volume) continue;
+                    if (!source.floorOpening) currentSources.Add(source);
+                    else if (source.cutSupportingDeck && source.isActiveAndEnabled) deckOpenings.Add(source);
+                }
+                currentSurfaces.UnionWith(obj.GetComponentsInChildren<RuntimeCutSurface>(true));
+            }
             var dirty=new HashSet<RuntimeCutSurface>();
             foreach(var old in sources)if(!currentSources.Contains(old)&&old&&old.target){old.target.cuts.Remove(old);dirty.Add(old.target);old.target=null;old.initialized=false;}
             foreach(var old in surfaces)if(old&&!currentSurfaces.Contains(old)){old.cuts.Clear();old.Restore();if(old.proxy)Object.Destroy(old.proxy.gameObject);}
             var lookup=new Dictionary<Collider,RuntimeCutSurface>();
             foreach(var surface in currentSurfaces){surface.UpdateProxy(root);lookup[surface.proxy]=surface;}
+            foreach (var surface in currentSurfaces)
+                if (surface.acceptsFloorInsets && SyncDeckOpenings(surface, deckOpenings)) dirty.Add(surface);
             Physics.SyncTransforms();
             foreach(var source in currentSources)
             {
@@ -42,6 +56,29 @@ namespace CoralBayNext.Presentation
             }
             foreach(var target in dirty)if(target&&currentSurfaces.Contains(target))target.Rebuild();
             sources.Clear();sources.UnionWith(currentSources);surfaces.Clear();surfaces.UnionWith(currentSurfaces);
+        }
+
+        static bool SyncDeckOpenings(RuntimeCutSurface deck, HashSet<RuntimeNegativeSpace> openings)
+        {
+            bool changed = false;
+            var house = deck.GetComponentInParent<HouseView>();
+            foreach (var previous in deck.cuts.Keys.ToArray())
+                if (!previous || (previous.floorOpening && !openings.Contains(previous)))
+                    changed |= deck.cuts.Remove(previous);
+
+            foreach (var opening in openings)
+            {
+                var contour = house && opening.GetComponentInParent<HouseView>() == house
+                    ? deck.ProjectSource(opening) : null;
+                if (contour == null)
+                    changed |= deck.cuts.Remove(opening);
+                else if (!deck.cuts.TryGetValue(opening, out var old) || !old.SequenceEqual(contour))
+                {
+                    deck.cuts[opening] = contour;
+                    changed = true;
+                }
+            }
+            return changed;
         }
     }
 }

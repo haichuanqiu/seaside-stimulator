@@ -16,18 +16,14 @@ namespace CoralBayNext.Presentation
             UpdatePlacementPreview();
             if (!editing || !sceneCamera || (dragging && dragPreviewStarted)) return;
             if (GetComponent<BoardwalkBuildingHandler>() is BoardwalkBuildingHandler boardwalk && boardwalk.IsEditing && !boardwalk.boardwalkEditor.HasSelectedPath) return;
+            if (IsChair(Session?.Document.Find(SelectedId)) || IsHammock(Session?.Document.Find(SelectedId))) return;
             var selection = SelectedObject;
             var house = GetComponent<HouseBuildingHandler>();
             var houseEditor = house ? house.UI as HouseEditorUI : null;
             bool highlightStructure = houseEditor && houseEditor.BuildingMode;
             if (!highlightStructure && !selection) return;
 
-            if (!selectionOutline)
-            {
-                var shader = Resources.Load<Shader>("SelectionOutline");
-                if (!shader || !shader.isSupported) return;
-                selectionOutline = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
-            }
+            if (!EnsureSelectionOutline()) return;
             if (highlightStructure && !structureHighlight)
             {
                 structureHighlight = new Material(selectionOutline) { hideFlags = HideFlags.HideAndDontSave };
@@ -52,6 +48,21 @@ namespace CoralBayNext.Presentation
                     DrawHighlightedStructure(structure);
             }
             else DrawSelection(selection, selectionOutline);
+        }
+
+        bool EnsureSelectionOutline()
+        {
+            if (selectionOutline) return true;
+            var shader = Resources.Load<Shader>("SelectionOutline");
+            if (!shader || !shader.isSupported) return false;
+            selectionOutline = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+            return true;
+        }
+
+        void IWalkConstruction.HighlightDemolition(string id)
+        {
+            if (TryGetNodeObject(id,out var target) && EnsureSelectionOutline())
+                DrawSelection(target.transform, selectionOutline);
         }
 
         void DrawHighlightedStructure(Transform selection)

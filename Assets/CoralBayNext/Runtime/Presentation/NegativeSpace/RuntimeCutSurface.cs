@@ -9,6 +9,7 @@ namespace CoralBayNext.Presentation
     public sealed class RuntimeCutSurface : MonoBehaviour
     {
         public CutAxis axis=CutAxis.Z;
+        public bool acceptsFloorInsets;
         HouseRoomConnectivity buildingPipeline;
         bool buildingPreview;
         internal void SetBuildingPipeline(HouseRoomConnectivity owner,bool preview)

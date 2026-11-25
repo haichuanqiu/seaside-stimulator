@@ -6,6 +6,8 @@ namespace CoralBayNext.Presentation
     {
         public BoxCollider volume;
         public bool floorOpening;
+        [Tooltip("Continue this floor opening through intersecting decks of the same house.")]
+        public bool cutSupportingDeck;
         internal RuntimeCutSurface target;
         public RuntimeCutSurface Target => target;
         internal Matrix4x4 previousMatrix;

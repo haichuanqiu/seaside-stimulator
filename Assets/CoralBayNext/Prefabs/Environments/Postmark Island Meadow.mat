@@ -13,6 +13,7 @@ Material:
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
   - MEADOW_SURFACE_FIT
+  - _MEADOW_AERIAL
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
@@ -24,12 +25,17 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _DensityMap:
+        m_Texture: {fileID: 2800000, guid: 8f667e9c1814bcb4b9ffd5e2b4b535cb, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _MeadowSurfaceY:
         m_Texture: {fileID: 2800000, guid: f237f3e8d48f99b408154c7faa15a57a, type: 2}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AerialMeadow: 1
     - _GrowthMaskScale: 0.46
     m_Colors: []
   m_BuildTextureStacks: []

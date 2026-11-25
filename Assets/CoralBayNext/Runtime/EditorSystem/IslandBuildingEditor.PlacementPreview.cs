@@ -13,6 +13,7 @@ namespace CoralBayNext.Presentation
         {
             public Mesh mesh;
             public Matrix4x4 localMatrix;
+            public bool fitPost;
             public Material[] materials;
         }
 
@@ -26,6 +27,13 @@ namespace CoralBayNext.Presentation
 
         void UpdatePlacementPreview()
         {
+            if (placing && editing && BuildingLayoutCommands.SuspendedItem(placingId) && sceneCamera && Mouse.current != null)
+            {
+                if (placingId == "hanging-chair") PreviewChair(Mouse.current.position.ReadValue());
+                else DrawHammockPlacement(Mouse.current.position.ReadValue());
+                return;
+            }
+            if (!movingChairAnchor && !movingBed) ClearHammockTool();
             if (!placing || !editing || !sceneCamera || Mouse.current == null)
             {
                 if (previewSource) ClearPlacementPreview();
@@ -68,7 +76,7 @@ namespace CoralBayNext.Presentation
                         var renderer = filter.GetComponent<MeshRenderer>();
                         if (!renderer || !renderer.enabled || !filter.sharedMesh) continue;
                         previewParts.Add(new PreviewPart { mesh = filter.sharedMesh, materials = renderer.sharedMaterials,
-                            localMatrix = filter.transform.localToWorldMatrix });
+                            fitPost = GroundedPosts.IsPost(definition.id, filter.transform), localMatrix = filter.transform.localToWorldMatrix });
                     }
                 }
                 finally
@@ -81,6 +89,12 @@ namespace CoralBayNext.Presentation
             foreach (var part in previewParts)
             {
                 var matrix = pose * part.localMatrix;
+                if (part.fitPost)
+                {
+                    float ratio = GroundedPosts.Fit(matrix, part.mesh.bounds, definition.id == "wood-pole", null);
+                    matrix *= Matrix4x4.TRS(Vector3.up * (part.mesh.bounds.max.y * (1f-ratio)),
+                        Quaternion.identity, new Vector3(1, ratio, 1));
+                }
                 for (int i = 0; part.mesh && i < Mathf.Min(part.materials.Length, part.mesh.subMeshCount); i++)
                     if (part.materials[i])
                         Graphics.RenderMesh(new RenderParams(part.materials[i]) { camera = sceneCamera, receiveShadows = true, matProps = valid ? null : invalidTint }, part.mesh, i, matrix);

@@ -1,5 +1,6 @@
 #ifndef ISLAND_CUMULUS_INCLUDED
 #define ISLAND_CUMULUS_INCLUDED
+#include "IslandWind.hlsl"
 
 sampler3D _CloudVolume;
 sampler2D _CloudSheets;
@@ -112,10 +113,11 @@ float3 RenderIslandClouds(float3 sky, float3 view, float3 sun, float3 moon)
     if (view.y <= 0 || _CloudCoverage <= 0) return sky;
     float nearT = CloudDeckDistance(view.y,0.45);
     float farT = min(40.0,CloudDeckDistance(view.y,5.6));
-    float2 wind = _CloudWind.xy / max(length(_CloudWind.xy),0.001);
+    float4 islandWind = CoralWind(_CloudWind.xy / max(length(_CloudWind.xy),0.001));
+    float2 wind = islandWind.xy;
     float4 clock = _IslandCloudClock.y > 0 ? _IslandCloudClock : _IslandPreviewCloudClock;
     float seconds = clock.y > 0 ? clock.x : _Time.y;
-    float travel = seconds * _CloudSpeed * 0.001;
+    float travel = seconds * _CloudSpeed * islandWind.w * islandWind.z * 0.001;
     float phase = _CloudLifeSeconds > 0 ? seconds * (6.2831853/max(1,_CloudLifeSeconds)) : 0;
     float2 offset = wind * travel;
     float day = smoothstep(-0.14,0.16,sun.y);

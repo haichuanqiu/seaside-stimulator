@@ -28,6 +28,7 @@ Shader "CoralBayNext/ThatchRoof"
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+    #include "IslandWind.hlsl"
 
     CBUFFER_START(UnityPerMaterial)
         half4 _BaseColor;
@@ -80,8 +81,9 @@ Shader "CoralBayNext/ThatchRoof"
         float tip = saturate(v.color.g);
         float freeTip = smoothstep(0.45, 1.0, tip);
         float weight = freeTip * freeTip * saturate(v.color.b);
-        float time = _Time.y * _WindSpeed;
-        float3 directionWS = float3(_WindDirection.x, 0, _WindDirection.z);
+        float4 wind = CoralWind(_WindDirection.xz);
+        float time = _Time.y * _WindSpeed * wind.w;
+        float3 directionWS = float3(wind.x, 0, wind.y);
         directionWS = dot(directionWS, directionWS) > 1e-6
             ? normalize(directionWS) : float3(1, 0, 0);
         float3 restWS = TransformObjectToWorld(v.positionOS.xyz);
@@ -92,7 +94,7 @@ Shader "CoralBayNext/ThatchRoof"
         float flutter = 0.035 * sin(time * 11.0 - alongWind * 2.0
                                    + v.color.r * 6.283185) * freeTip;
         float response = lerp(0.85, 1.0, v.color.r);
-        float strength = clamp(_WindStrength, 0.0, 0.15) * weight
+        float strength = clamp(_WindStrength * wind.z, 0.0, 0.15) * weight
                        * response * saturate(gust + flutter);
         // Normalize in object space to retain the existing .15-unit bounds limit.
         float3 directionOS = normalize(mul((float3x3)GetWorldToObjectMatrix(), directionWS));

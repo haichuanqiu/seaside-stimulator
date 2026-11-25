@@ -13,6 +13,13 @@ namespace CoralBayNext.Presentation
         IslandUINavigation navigation;
         public IIslandDayNightController DayNight => environmentLighting?.DayNight;
 
+        float arrivalHour;
+        void OnLayoutRestored()
+        {
+            world.ResetInteractions(InteractionReset.LayoutRestored);
+            DayNight?.SetHour(arrivalHour);
+        }
+
         void OnSectionChanged(IslandUINavigation.Section section)
         {
             DayNight?.SetPaused(section == IslandUINavigation.Section.Build, IslandClockPause.Building);
@@ -27,7 +34,9 @@ namespace CoralBayNext.Presentation
                 environmentLighting = world.EnvironmentTransform.GetComponent<IIslandDayNightEnvironment>();
                 if (environmentLighting == null) throw new InvalidOperationException("The island environment has no lighting provider.");
                 environmentLighting.ActivateLighting();
+                arrivalHour = DayNight?.Hour ?? 0;
                 navigation = buildings.editor.navigation;
+                buildings.editor.LayoutRestored += OnLayoutRestored;
                 navigation.SectionChanged += OnSectionChanged;
                 OnSectionChanged(navigation.Current);
                 environmentReady();
@@ -44,6 +53,7 @@ namespace CoralBayNext.Presentation
         public void Clear()
         {
             if (navigation) navigation.SectionChanged -= OnSectionChanged;
+            if (buildings && buildings.editor && world) buildings.editor.LayoutRestored -= OnLayoutRestored;
             navigation = null;
             try
             {

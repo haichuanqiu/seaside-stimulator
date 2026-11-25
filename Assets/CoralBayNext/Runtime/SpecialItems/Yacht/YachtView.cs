@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CoralBayNext.Presentation
 {
     [DefaultExecutionOrder(-100)]
-    public sealed class YachtView : MonoBehaviour
+    public sealed class YachtView : MonoBehaviour, IIslandInteraction
     {
         public Transform marina,vessel;
         public IslandBuildingEditor editor;
@@ -20,6 +20,14 @@ namespace CoralBayNext.Presentation
             else if(!initialized){PlaceAtBerth();initialized=true;}
         }
         bool initialized;
+        public void ResetInteraction(InteractionReset reason)
+        {
+            sailing=false;
+            helmArmed=true;
+            helmTime=0;
+            leg=1;
+            if (route.Count>0) PlaceAtBerth();
+        }
         Vector3 BerthPosition=>berth?berth.position:transform.TransformPoint(route[0]);
         Vector3 Target(int index)=>index==0?BerthPosition:transform.TransformPoint(route[index]);
         void PlaceAtBerth(){if(vessel){vessel.position=BerthPosition;vessel.rotation=Quaternion.Euler(0,transform.eulerAngles.y,0);}}

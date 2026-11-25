@@ -3,7 +3,12 @@ Shader "GoodWater/Physical Lagoon"
     Properties
     {
         _Absorption("RGB absorption per metre", Vector) = (0.48,0.105,0.115,0)
+        _ClarityDistanceScale("Water clarity (distance multiplier)", Range(1,8)) = 3.5
         _ScatterColor("Deep water scattering", Color) = (0.12,0.40,0.53,1)
+        [Header(Underwater View)]
+        _DiveDaylightColor("Sunlit lagoon scattering", Color) = (0.19,0.57,0.83,1)
+        _DiveVisibilityScale("Underwater visibility multiplier", Range(1,5)) = 2.4
+        [Header(Surface)]
         _Roughness("Surface roughness", Range(0.02,0.5)) = 0.26
         _DetailStrength("Wind ripple strength", Range(0,2)) = 0.41
         _Refraction("Refraction distortion", Range(0,0.1)) = 0.018
@@ -145,7 +150,7 @@ Shader "GoodWater/Physical Lagoon"
                 lakeSheen=offshore*lake.x;
                 return normalize(float3(-slope.x,1,-slope.y));
             }
-            float3 LagoonReflection(float3 world,float3 view,float3 ray,float roughness)
+            float3 LagoonSky(float3 ray,float roughness)
             {
                 float3 sky;
                 if(_HasWaterPanorama>0.5)
@@ -162,6 +167,11 @@ Shader "GoodWater/Physical Lagoon"
                 else if (_HasDayNightSky > 0.5)
                     sky=SAMPLE_TEXTURECUBE_LOD(_DayNightSky,sampler_DayNightSky,ray,roughness*5).rgb;
                 else sky=GlossyEnvironmentReflection(ray,roughness,1);
+                return sky;
+            }
+            float3 LagoonReflection(float3 world,float3 view,float3 ray,float roughness)
+            {
+                float3 sky=LagoonSky(ray,roughness);
                 if(_HasReflection<0.5) return sky;
                 float3 plane=float3(world.x,_SeaLevel,world.z);
                 float3 flatRay=reflect(-view,float3(0,1,0));
@@ -197,97 +207,86 @@ Shader "GoodWater/Physical Lagoon"
                 float incidence=saturate(dot(tilted,light));
                 return 2.0*energy*lobe*sqrt(incidence)*smoothstep(-0.015,0.08,light.y);
             }
-            TEXTURE2D(_FocusedSun); SAMPLER(sampler_FocusedSun);
-            float _HasFocusedSun, _CloseFocusQuality, _FocusResolution;
+            #include "GoodWaterFocusedSun.hlsl"
+            #include "GoodWaterDiveOptics.hlsl"
             float _ScatterSamples;
-            float3 _FocusSunDir;
+            // A short screen-space trace gives the underside a reflection of nearby
+            // submerged objects. Off-screen rays see the same water as the horizon.
+            float3 DiveReflection(float3 origin, float3 ray, float3 waterLight)
+            {
+                float3 start = origin + ray * .05;
+                float3 result = waterLight;
+                [loop] for (int stepIndex=1; stepIndex<=6; stepIndex++)
+                {
+                    float reach = .55 * stepIndex * stepIndex;
+                    float3 probe = start + ray * reach;
+                    float4 screen = ComputeScreenPos(TransformWorldToHClip(probe));
+                    float2 uv = screen.xy / max(.001,screen.w);
+                    if (screen.w <= _ProjectionParams.y || any(uv <= 0) || any(uv >= 1)) break;
+                    float2 depthUV = ClampAndScaleUVForBilinear(UnityStereoTransformScreenSpaceTex(uv),_CameraDepthTexture_TexelSize.xy);
+                    float raw = SAMPLE_TEXTURE2D_X_LOD(_CameraDepthTexture,sampler_PointClamp,depthUV,0).r;
+                    if (raw == UNITY_RAW_FAR_CLIP_VALUE) continue;
+                    float3 hit = WorldAt(uv,raw);
+                    if (hit.y >= origin.y || dot(hit-start,ray) < 0) continue;
+                    float error = length(cross(hit-start,ray));
+                    float weight = (1-smoothstep(.15,.25+.06*reach,error)) * saturate(20*min(min(uv.x,1-uv.x),min(uv.y,1-uv.y)));
+                    if (weight > .01)
+                    {
+                        float2 colorUV = ClampAndScaleUVForBilinear(UnityStereoTransformScreenSpaceTex(uv),_CameraOpaqueTexture_TexelSize.xy);
+                        float3 scene = SAMPLE_TEXTURE2D_X_LOD(_CameraOpaqueTexture,sampler_CameraOpaqueTexture,colorUV,0).rgb;
+                        result = lerp(waterLight,DiveTransmit(scene,waterLight,length(hit-start)),weight);
+                        break;
+                    }
+                }
+                return result;
+            }
+            half4 WaterUnderside(Varyings i, float2 uv, float3 view)
+            {
+                float variance, sheen, tone;
+                float3 ripple = RippleNormal(i.rest, i.coast.x, variance, sheen, tone);
+                float2 shoreUV = (AuthoredShoreXZ(i.world.xz) + float2(64,32)) / 128;
+                float shelfDepth = i.world.y - _SeaLevel - SAMPLE_TEXTURE2D_LOD(_BeachHeight,sampler_BeachHeight,shoreUV,0).r;
+                float2 chop = ShoalRippleSlope(i, shelfDepth);
+                float3 n = -normalize(i.normal + float3(ripple.x, 0, ripple.z) + float3(-chop.x,0,-chop.y));
+                float3 ray = -view;
+                float cosine = saturate(dot(n, view));
+                float sin2Air = 1.333 * 1.333 * (1 - cosine * cosine);
+                float3 airRay = refract(ray, n, 1.333);
+                float3 sky = LagoonSky(normalize(airRay + float3(0,.001,0)), .06);
+                // Include visible architecture in the window. A depth hit must lie in air.
+                float2 shifted = uv + mul((float3x3)UNITY_MATRIX_V, n - float3(0,-1,0)).xy * _Refraction;
+                float2 sampleUV = saturate(shifted);
+                float raw = SampleSceneDepth(sampleUV);
+                float3 above = WorldAt(sampleUV, raw);
+                if (raw != UNITY_RAW_FAR_CLIP_VALUE && above.y > i.world.y + .03)
+                    sky = SampleSceneColor(sampleUV);
+                else if (raw == UNITY_RAW_FAR_CLIP_VALUE && max(_HasWaterPanorama,_HasDayNightSky) < .5)
+                    sky = SampleSceneColor(sampleUV);
+                Light sun = GetMainLight();
+                float depth = max(0, _DiveCameraLevel - _WorldSpaceCameraPos.y);
+                float3 waterLight = DiveWaterLight(ray, depth, sun);
+                float3 bounce = reflect(ray,n);
+                float transmission = (1 - smoothstep(.92, 1, sin2Air)) * .98;
+                float3 reflected = DiveWaterLight(bounce, 1, sun);
+                if (transmission < .95)
+                    reflected = DiveReflection(i.world, bounce, reflected);
+                float3 exitLight = lerp(reflected, sky, transmission);
+                float path = distance(i.world, _WorldSpaceCameraPos);
+                return half4(DiveTransmit(exitLight, waterLight, path) + DiveLightShafts(_WorldSpaceCameraPos,ray,path,sun), 1);
+            }
 
-            // Receiver-driven light paths: invoked only by shallow water fragments that
-            // survive the camera depth test. No camera-sized or island-sized light pass.
-            float2 BeamOffset(Varyings surface, float2 offset, float depth, float2 baseSlope)
-            {
-                surface.rest+=offset;
-                float2 slope=baseSlope+ShoalRippleSlope(surface,depth)+ContactWave(surface.world.xz+offset).yz;
-                float3 normal=normalize(float3(-slope.x,1,-slope.y));
-                float3 ray=refract(-_FocusSunDir,normal,.75);
-                return ray.xz * (max(0,depth+dot(baseSlope,offset))/max(.25,-ray.y));
-            }
-            float VisibleSunFlux(float3 bottom,float depth,float footprint)
-            {
-                float3 flatRay=refract(-_FocusSunDir,float3(0,1,0),.75);
-                float2 entry=bottom.xz-flatRay.xz*(depth/max(.25,-flatRay.y));
-                Varyings surface=WaterSurfaceAt(float3(entry.x,_SeaLevel,entry.y));
-                depth=clamp(surface.world.y-bottom.y,0,6);
-                float4 contact=ContactWave(surface.world.xz);
-                float3 interaction=ObjectInteraction(surface,contact.w);
-                float2 drift=float2(sin(_GWTime*.17),cos(_GWTime*.13));
-                float2 spectrum=SmoothWaveSlope(surface.rest/32+drift*.013,1);
-                float2 baseSlope=-surface.normal.xz/max(.25,surface.normal.y)+interaction.yz
-                                +spectrum*_DetailStrength*lerp(.36,1,surface.coast.x);
-                float2 target=bottom.xz-surface.world.xz;
-                float2 offset=0;
-                // Refine the entry point locally without re-evaluating the long swells.
-                [loop] for (int j=1;j<(int)_CloseFocusQuality;j++)
-                    offset+=.7*clamp(target-offset-BeamOffset(surface,offset,depth,baseSlope),-.45,.45);
-                float h=clamp(.035+footprint*.6,.035,.18);
-                float2 ex=float2(h,0), ez=ex.yx;
-                float2 right=BeamOffset(surface,offset+ex,depth,baseSlope);
-                float2 up=BeamOffset(surface,offset+ez,depth,baseSlope);
-                float2 dx,dz;
-                if (_CloseFocusQuality>=2)
-                {
-                    dx=(right-BeamOffset(surface,offset-ex,depth,baseSlope))/(2*h);
-                    dz=(up-BeamOffset(surface,offset-ez,depth,baseSlope))/(2*h);
-                }
-                else
-                {
-                    float2 center=BeamOffset(surface,offset,depth,baseSlope);
-                    dx=(right-center)/h;
-                    dz=(up-center)/h;
-                }
-                float area=(1+dx.x)*(1+dz.y)-dx.y*dz.x;
-                // Fold width can drop below one screen pixel, especially towards the
-                // horizon. Broaden that peak in proportion to its projected footprint.
-                float blur=.22+min(1.5,.55*fwidth(area)+footprint);
-                float flux=sqrt(1+blur*blur)*rsqrt(area*area+blur*blur);
-                float foam=0;
-                if(depth<1.55*_FoamWidth || surface.coast.y>.23) foam=LagoonFoam(surface,depth).x;
-                return flux*lerp(1,.12,smoothstep(.035,.43,_FoamStrength*max(foam,interaction.x)));
-            }
-            float3 SeabedCaustics(float3 bottom, float depth, float missedFloor, Light sun)
-            {
-                float2 uv = BeachUV(bottom.xz);
-                float2 border = min(uv,1-uv);
-                float direct = smoothstep(.025,.43,_FocusSunDir.y);
-                float footprint=max(length(ddx(bottom.xz)),length(ddy(bottom.xz)));
-                if (_HasFocusedSun < .5 || direct == 0 || depth<=.035 || depth>=5.8 ||
-                    missedFloor>=1 || min(border.x,border.y)<=0) return 0;
-                float flux;
-                [branch] if (_CloseFocusQuality>0)
-                    flux=VisibleSunFlux(bottom,depth,footprint);
-                else
-                {
-                    float texels=footprint*_FocusResolution/128;
-                    float lod=max(.85,log2(max(1,texels)));
-                    flux=SAMPLE_TEXTURE2D_LOD(_FocusedSun,sampler_FocusedSun,uv,lod).r;
-                }
-                float excess=max(0,flux-1);
-                float contrast=.17*clamp(flux-1,-.6,0)+1.35*excess*excess/(.48+excess*(1+.87*excess));
-                float envelope = smoothstep(.035,.32,depth)*(1-smoothstep(2.2,5.8,depth))*(1-missedFloor)
-                               * smoothstep(0,.035,min(border.x,border.y));
-                float shadow = MainLightRealtimeShadow(TransformWorldToShadowCoord(bottom));
-                return _Caustics*contrast*envelope*direct*shadow*sun.color;
-            }
             half4 Frag(Varyings i):SV_Target
             {
                 float2 uv=GetNormalizedScreenSpaceUV(i.positionCS);
+                float3 view=GetWorldSpaceNormalizeViewDir(i.world);
+                if (dot(view, i.normal) < 0)
+                    return WaterUnderside(i, uv, view);
                 float raw=SampleSceneDepth(uv);
                 float3 bottom=WorldAt(uv,raw);
                 float shallowOptics = smoothstep(0.01, 0.22, max(0, i.world.y - bottom.y));
                 float waterEye=-TransformWorldToView(i.world).z;
                 float depthEye=-TransformWorldToView(bottom).z;
                 float thickness=max(0,depthEye-waterEye);
-                float3 view=GetWorldSpaceNormalizeViewDir(i.world);
                 float slopeVariance,lakeSheen,broadTone;
                 float3 ripple=RippleNormal(i.rest,i.coast.x,slopeVariance,lakeSheen,broadTone);
                 float4 disturbance=ContactWave(i.world.xz);
@@ -295,7 +294,7 @@ Shader "GoodWater/Physical Lagoon"
                 float3 macro=normalize(i.normal);
                 float shelfDepth=max(0,i.world.y-_SeaLevel-SAMPLE_TEXTURE2D_LOD(_BeachHeight,sampler_BeachHeight,(AuthoredShoreXZ(i.world.xz)+float2(64,32))/128,0).r);
                 float foamDepth=shelfDepth;
-                float2 beachUV=BeachUV(i.world.xz);
+                float2 beachUV=SandHistoryUV(i.world.xz);
                 if (_HasSandElevation>0 && all(beachUV>0) && all(beachUV<1))
                 {
                     float ground=SAMPLE_TEXTURE2D_LOD(_SandElevation,sampler_SandElevation,beachUV,0).r;
@@ -314,24 +313,32 @@ Shader "GoodWater/Physical Lagoon"
                 float2 offset=mul((float3x3)UNITY_MATRIX_V,n-float3(0,1,0)).xy
                     *_Refraction*saturate(thickness*.3)*blend/max(1,waterEye*.015);
                 float2 refractUV=saturate(uv+offset);
-                float3 candidate=WorldAt(refractUV,SampleSceneDepth(refractUV));
+                float candidateRaw=SampleSceneDepth(refractUV);
+                float3 candidate=WorldAt(refractUV,candidateRaw);
                 // Reject a displaced lookup that crosses a silhouette (e.g. deck to seabed).
                 float candidateEye=-TransformWorldToView(candidate).z;
                 float tolerance=.12+.18*thickness;
                 if (candidateEye<=waterEye || candidate.y>i.world.y+.025 || abs(candidateEye-depthEye)>tolerance)
                     refractUV=uv;
                 else
+                {
                     bottom=candidate;
+                    raw=candidateRaw;
+                }
                 // Measure the actual world-space path. Eye-Z divided by a reversed camera axis
                 // previously exaggerated absorption, hiding the seabed even in shallow water.
                 float travel=min(200,distance(bottom,i.world));
-                float missedFloor=i.coast.x*max(smoothstep(10,28,travel),
+                // A distant coral or seabed sample is still a real receiver. Substitute the
+                // shore estimate only for clear depth or geometry above the waterline.
+                float skyDepth=raw==UNITY_RAW_FAR_CLIP_VALUE ? 1.0 : 0.0;
+                float missedFloor=i.coast.x*max(skyDepth,
                     smoothstep(0.03,0.35,bottom.y-i.world.y));
                 float3 through=refract(-view,n,0.75);
                 travel=lerp(travel,shelfDepth/max(0.24,-through.y),missedFloor);
                 shallowOptics=lerp(shallowOptics,smoothstep(0.015,0.24,shelfDepth),missedFloor);
                 float bottomDepth=max(0,i.world.y-bottom.y);
-                float3 transmission=exp(-_Absorption.rgb*travel);
+                float3 extinction=_Absorption.rgb/max(1.0,_ClarityDistanceScale);
+                float3 transmission=exp(-extinction*travel);
                 Light sun=GetMainLight(TransformWorldToShadowCoord(i.world));
                 float daylight=saturate(sun.direction.y*3+0.15);
                 // The main directional light becomes the moon at night. Use solar time for caustics and foam.
@@ -349,7 +356,7 @@ Shader "GoodWater/Physical Lagoon"
                     [loop] for (int s=0;s<count;s++)
                     {
                         float d=(s+.5)*path/count;
-                        float weight=exp(-max(.01,_Absorption.g)*d);
+                        float weight=exp(-extinction.g*d);
                         litSum+=weight*MainLightRealtimeShadow(TransformWorldToShadowCoord(i.world+pathDir*d));
                         weightSum+=weight;
                     }
@@ -418,6 +425,83 @@ Shader "GoodWater/Physical Lagoon"
         }
         Pass
         {
+            Name "WaterColumn"
+            Tags { "LightMode"="GoodWaterDive" }
+            Cull Off ZTest Always ZWrite Off
+            Blend One SrcAlpha, Zero One
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex DiveVertex
+            #pragma fragment DiveFragment
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #include "GoodWaterWaves.hlsl"
+            #include "GoodWaterInteraction.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
+            #include "GoodWaterFocusedSun.hlsl"
+            float4 _CoralBayDaylight, _CoralBaySunDirection;
+            #include "GoodWaterDiveOptics.hlsl"
+
+            float4 DiveVertex(uint vertex : SV_VertexID) : SV_POSITION
+            {
+                return GetFullScreenTriangleVertexPosition(vertex);
+            }
+
+            half4 DiveFragment(float4 position : SV_POSITION) : SV_Target
+            {
+                float2 uv = GetNormalizedScreenSpaceUV(position);
+                float raw = SampleSceneDepth(uv);
+                float depth = raw;
+                #if !UNITY_REVERSED_Z
+                    depth = lerp(UNITY_NEAR_CLIP_VALUE, 1, raw);
+                #endif
+                float3 receiver = ComputeWorldSpacePosition(uv, depth, UNITY_MATRIX_I_VP);
+                float3 eye = _WorldSpaceCameraPos;
+                float3 ray = normalize(receiver - eye);
+                float immersion = _DiveCameraLevel - eye.y;
+                float nearDistance = _ProjectionParams.y / max(.01, -mul((float3x3)UNITY_MATRIX_V,ray).z);
+                float wet = smoothstep(-.018,.018,immersion - ray.y * nearDistance);
+                clip(wet - .001);
+                float distanceInWater = distance(receiver,eye);
+                if (ray.y > .0001) distanceInWater = min(distanceInWater, max(0,immersion) / ray.y);
+                Light sun = GetMainLight();
+                float3 waterLight = DiveWaterLight(ray, max(0,immersion), sun);
+                float3 scene = SampleSceneColor(uv);
+                float3 lighting = 1;
+                if (raw != UNITY_RAW_FAR_CLIP_VALUE && receiver.y < _SeaLevel)
+                {
+                    float below = _SeaLevel - receiver.y;
+                    float daylight = DiveDaylight(sun);
+                    float3 incident = exp(-float3(.095,.031,.017) * below / _DiveVisibilityScale);
+                    lighting = .35 + (.65 + .20 * daylight) * incident;
+                    if (distanceInWater < 40)
+                    {
+                        lighting *= max(.25, 1 + SeabedCaustics(receiver, below, 0, sun));
+                        float3 directSun = _CoralBayDaylight.y > .5 ? _CoralBaySunDirection.xyz : sun.direction;
+                        float fallback = 1 - _HasFocusedSun * (1-smoothstep(2.2,5.8,below));
+                        if (daylight>.02 && below<19 && fallback>.01)
+                        {
+                            float shade = MainLightRealtimeShadow(TransformWorldToShadowCoord(receiver));
+                            float dapple = DiveDapple(receiver,below,distanceInWater,directSun);
+                            lighting *= 1 + dapple * float3(.78,.64,.41) * daylight * shade
+                                * smoothstep(.02,.38,directSun.y) * fallback * _Caustics;
+                        }
+                    }
+                }
+                float3 transmission = DiveTransmit(1,0,distanceInWater);
+                float3 retained = lerp(1,transmission * lighting,wet);
+                // Preserve fine silhouettes in the full-resolution target even when the
+                // pipeline downsamples its opaque texture for refraction.
+                float detail = saturate(min(retained.r,min(retained.g,retained.b)));
+                float3 shafts = DiveLightShafts(eye,ray,distanceInWater,sun);
+                return half4((waterLight * (1-transmission) + shafts) * wet + scene * (retained-detail),detail);
+            }
+            ENDHLSL
+        }
+        Pass
+        {
             Name "ShoreHistory"
             Tags { "LightMode"="GoodWaterShoreHistory" }
             Cull Off ZWrite Off ZTest Always
@@ -435,7 +519,7 @@ Shader "GoodWater/Physical Lagoon"
             Varyings ShoreVertex(Attributes input)
             {
                 Varyings o = WaterVertex(input);
-                float2 uv = _HistoryWindow.z>0 ? (o.world.xz-_HistoryWindow.xy)*_HistoryWindow.z : BeachUV(o.world.xz);
+                float2 uv = _HistoryWindow.z>0 ? (o.world.xz-_HistoryWindow.xy)*_HistoryWindow.z : SandHistoryUV(o.world.xz);
                 float2 clipXY = uv * 2 - 1;
                 #if UNITY_UV_STARTS_AT_TOP
                     clipXY.y = -clipXY.y;
@@ -446,7 +530,7 @@ Shader "GoodWater/Physical Lagoon"
 
             float4 UpdateHistory(Varyings i) : SV_Target
             {
-                float2 uv = BeachUV(i.world.xz);
+                float2 uv = SandHistoryUV(i.world.xz);
                 float2 previousUV=uv;
                 bool seed=false;
                 if (_HistoryWindow.z>0)
@@ -609,7 +693,7 @@ Shader "GoodWater/Physical Lagoon"
             }
             float4 SourceOptics(Varyings w):SV_Target
             {
-                float ground=SAMPLE_TEXTURE2D_LOD(_SandElevation,sampler_SandElevation,BeachUV(w.world.xz),0).r;
+                float ground=SAMPLE_TEXTURE2D_LOD(_SandElevation,sampler_SandElevation,SandHistoryUV(w.world.xz),0).r;
                 float depth=w.world.y-ground;
                 if(depth<=0 || depth>7) return float4(0,0,w.world.y,0);
                 float4 contact=ContactWave(w.world.xz);
@@ -650,7 +734,7 @@ Shader "GoodWater/Physical Lagoon"
             Beam ProjectSunlight(Attributes v)
             {
                 float3 source=TransformObjectToWorld(v.positionOS.xyz);
-                float2 uv=BeachUV(source.xz);
+                float2 uv=SandHistoryUV(source.xz);
                 float2 entryUV=(source.xz-_BeamRegion.xy)*_BeamRegion.z;
                 float4 optics=SAMPLE_TEXTURE2D_LOD(_SunlightSurface,sampler_SunlightSurface,entryUV,0);
                 source.y=optics.z;
@@ -660,7 +744,7 @@ Shader "GoodWater/Physical Lagoon"
                 float ground=SAMPLE_TEXTURE2D_LOD(_SandElevation,sampler_SandElevation,uv,0).r;
                 float3 hit=source;
                 hit.xz+=drift*clamp(source.y-ground,0,6);
-                ground=SAMPLE_TEXTURE2D_LOD(_SandElevation,sampler_SandElevation,BeachUV(hit.xz),0).r;
+                ground=SAMPLE_TEXTURE2D_LOD(_SandElevation,sampler_SandElevation,SandHistoryUV(hit.xz),0).r;
                 hit.xz=source.xz+drift*clamp(source.y-ground,0,6);
                 float2 xy=2*(hit.xz-_BeamRegion.xy)*_BeamRegion.z-1;
                 #if UNITY_UV_STARTS_AT_TOP

@@ -26,6 +26,8 @@ namespace CoralBayNext.Presentation
             Evaluate(Camera.main);
         }
 
+        public override HandAction Actions => HandAction.Cancel | HandAction.Shutter;
+
         public override HandAction UseFrame(IslandController island, HandInput input)
         {
             if (!panel || !assignment) return HandAction.None;

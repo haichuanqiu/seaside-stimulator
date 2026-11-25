@@ -74,6 +74,10 @@ namespace CoralBayNext.Presentation
             return id;
         }
         public override void CreateView(BuildingNode node, GameObject root) => Instantiate(boardwalkDefinition.basePrefab,root.transform,false);
-        public override void SyncView(BuildingNode node, GameObject root, BuildingDocument document, PathAnchorResolver anchors) => root.GetComponentInChildren<BoardwalkViewCurrent>().Sync((BoardwalkNode)node, boardwalkDefinition, document, anchors);
+        public override void SyncView(BuildingNode node, GameObject root, BuildingDocument document, PathAnchorResolver anchors)
+        {
+            var environment = IslandController.Instance?.world?.EnvironmentTransform;
+            root.GetComponentInChildren<BoardwalkViewCurrent>().Sync((BoardwalkNode)node, boardwalkDefinition, document, anchors, environment);
+        }
     }
 }

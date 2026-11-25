@@ -15,17 +15,30 @@ MonoBehaviour:
   islandId: sea-breeze
   displayName: "\u6D77\u98CE\u5C9B"
   mapIcon: {fileID: 0}
+  chartPreview: {fileID: 2800000, guid: 41115aba21ad24e41989a81d69b76d43, type: 3}
   mapPosition: {x: 620, y: -500}
+  chartRadius: 35
+  chartNote: "\u6CBF\u6D77\u5CB8\u52D8\u5BDF\uFF0C\u5728\u559C\u6B22\u7684\u5730\u65B9\u642D\u8D77\u4E0B\u4E00\u95F4\u6C34\u5C4B\u3002"
   purchasePrice: 560000
   initialIncome: 0
   initialUncollected: 0
   initiallyOwned: 0
   environmentPrefab: {fileID: 4256920991595608076, guid: e5d5ed9398a807047b3c2887fed7f6e3, type: 3}
+  environmentSettings:
+    windDirection: {x: 0.92, y: 0.392}
+    windStrength: 1
+    windSpeed: 1
+    waveHeight: 1
+    waveSpeed: 1
+  inspirations: []
   layoutSave: {fileID: 4900000, guid: d1228baa2056b9640baeb93c0c8ef82a, type: 3}
   viewTarget: {x: -3.66, y: 0, z: 33.62}
   viewDistance: 125
   viewYaw: -35
   viewPitch: 40
+  useWalkArrival: 0
+  walkArrivalPoint: {x: 0, y: 0, z: 0}
+  walkArrivalYaw: 0
   terrainFeatures:
   - "\u6D77\u5C9B"
   - "\u6D45\u6D77"

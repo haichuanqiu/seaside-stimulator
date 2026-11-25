@@ -169,6 +169,8 @@ namespace CoralBayNext.Presentation
 
         void OnGUI()
         {
+            DrawChairHandles();
+            DrawHammockHandles();
             if (!editing || !AutoAlignmentEnabled || !sceneCamera || Time.unscaledTime > guideExpires ||
                 Event.current.type != EventType.Repaint) return;
             var color = GUI.color;

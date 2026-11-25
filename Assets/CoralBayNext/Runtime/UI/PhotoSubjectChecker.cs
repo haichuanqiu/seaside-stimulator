@@ -23,13 +23,13 @@ namespace CoralBayNext.Presentation
                 System.Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
                 foreach(var hit in hits)
                 {
-                    if(hit.collider.isTrigger&&!hit.collider.GetComponent<PhotoOccluder>())continue;
+                    if(!PhotoSight.Participates(hit.collider))continue;
                     for(var current=hit.collider.transform;current;current=current.parent)
                     {
                         var node=current.GetComponent<NodeView>();
                         if(node&&node.Definition)found.Add(node);
                     }
-                    break;
+                    if (PhotoSight.IsOpaque(hit.collider)) break;
                 }
             }
             int count=0;bool excluded=false;foreach(var node in found){if(Matches(node.Definition,requiredSubject))count++;if(excludeSubject&&Matches(node.Definition,excludedSubject))excluded=true;}

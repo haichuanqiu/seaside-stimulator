@@ -223,7 +223,10 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 if(!objects.TryGetValue(entry.Id,out var go)||!go)
                 {
                     go=new GameObject(entry.Id);go.transform.SetParent(root,false);
-                    go.AddComponent<MeshFilter>();go.AddComponent<MeshRenderer>();go.AddComponent<MeshCollider>();
+                    go.AddComponent<MeshFilter>();go.AddComponent<MeshRenderer>();
+                    var surface = go.AddComponent<MeshCollider>();
+                    if (buildColliders && entry.Kind != SurfaceKind.RoofDecoration)
+                        MountableSurface.RegisterGenerated(surface);
                     go.AddComponent<HouseVisualPart>();objects[entry.Id]=go;
                 }
                 var filter=go.GetComponent<MeshFilter>();var collider=go.GetComponent<MeshCollider>();
@@ -235,7 +238,8 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 visual.kind=entry.Kind switch
                 {
                     SurfaceKind.Floor => HouseVisualPartKind.Floor,
-                    SurfaceKind.Ceiling or SurfaceKind.Roof or SurfaceKind.RoofDecoration => HouseVisualPartKind.Roof,
+                    SurfaceKind.Ceiling => HouseVisualPartKind.Ceiling,
+                    SurfaceKind.Roof or SurfaceKind.RoofDecoration => HouseVisualPartKind.Roof,
                     _ => HouseVisualPartKind.Support
                 };
                 if(incremental)
@@ -293,6 +297,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 var renderer=go.GetComponent<MeshRenderer>();
                 renderer.sharedMaterial=ghost&&upperFloorPreview?upperFloorPreview:originalMaterials[pair.Key];
                 renderer.enabled=visible||(ghost&&upperFloorPreview);
+                if (go.TryGetComponent<MountableSurface>(out var mount)) mount.enabled = visible;
                 renderer.shadowCastingMode=ghost||kinds[pair.Key] == SurfaceKind.RoofDecoration?ShadowCastingMode.Off:ShadowCastingMode.On;
                 go.GetComponent<MeshCollider>().enabled=buildColliders&&kinds[pair.Key] != SurfaceKind.RoofDecoration&&!editing&&(level<0||go.GetComponent<HouseVisualPart>().floorIndex<=level)&&go.GetComponent<MeshFilter>().sharedMesh.vertexCount>0;
             }

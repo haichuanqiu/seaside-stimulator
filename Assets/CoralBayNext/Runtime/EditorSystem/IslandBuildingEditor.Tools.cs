@@ -208,6 +208,8 @@ namespace CoralBayNext.Presentation
 
         bool CancelBuildOperation()
         {
+            if (movingBed) { CancelHammockAnchor(); return true; }
+            if (movingChairAnchor) { CancelChairAnchor(); return true; }
             if (pendingReloadRevision >= 0 && Time.unscaledTime <= reloadConfirmationUntil)
             {
                 pendingReloadRevision = -1;

@@ -17,7 +17,7 @@ namespace CoralBayNext.Presentation
                 switch (subject)
                 {
                     case PostcardSubject.ShoreAndWater:
-                        (ready,framed)=WaterPropPair(editor, island.world.EnvironmentTransform, camera);
+                        (ready,framed)=WaterPropPair(editor, camera);
                         break;
                     case PostcardSubject.BranchHouses:
                         (ready,framed)=BranchHouses(editor,island.world.EnvironmentTransform,camera);
@@ -48,7 +48,7 @@ namespace CoralBayNext.Presentation
                             if (item.itemId != "sun-umbrella" || !Live(editor, item, out var root)) continue;
                             if (!root.GetComponentsInChildren<MeshRenderer>().Any(mesh =>
                                 mesh.enabled && GeometryUtility.TestPlanesAABB(viewPlanes, mesh.bounds))) continue;
-                            if (!OnExposedBeach(root.transform, island.world.EnvironmentTransform, .5f, 1f)) continue;
+                            if (!OnExposedBeach(root.transform, .5f, 1f)) continue;
                             ready = true;
                             break;
                         }
@@ -63,7 +63,7 @@ namespace CoralBayNext.Presentation
                             if (!block || !aperture || !aperture.volume) continue;
                             ready = true;
                             if (IslandWalkPlayer.Active && InsideRoom(camera.transform.position, block) &&
-                                SeaThroughWindow(camera, aperture.volume, root.transform)) framed = true;
+                                SeaThroughWindow(camera, aperture.volume)) framed = true;
                         }
                         break;
                 }
@@ -78,7 +78,7 @@ namespace CoralBayNext.Presentation
             };
         }
 
-        public static (bool beach, bool water) WaterPropPair(IslandBuildingEditor editor, Transform environment, Camera camera = null)
+        public static (bool beach, bool water) WaterPropPair(IslandBuildingEditor editor, Camera camera = null)
         {
             bool beach = false, water = false;
             foreach (var item in editor.Session.Document.nodes.OfType<ItemNode>())
@@ -88,7 +88,7 @@ namespace CoralBayNext.Presentation
                     !editor.TryGetNodeObject(item.id, out var root)) continue;
                 if (camera && (!root.activeInHierarchy ||
                     !Visible(camera, root.transform.position + Vector3.up * .25f, root.transform))) continue;
-                if (OnExposedBeach(root.transform, environment)) beach = true;
+                if (OnExposedBeach(root.transform)) beach = true;
                 else if (root.GetComponentInChildren<WalkFloatingProp>(true) is WalkFloatingProp prop &&
                     prop.OnWater(out _)) water = true;
                 if (beach && water) break;
@@ -139,7 +139,7 @@ namespace CoralBayNext.Presentation
         static bool Live(IslandBuildingEditor editor, BuildingNode node, out GameObject root) =>
             editor.TryGetNodeObject(node.id, out root) && root.activeInHierarchy;
 
-        static bool OnExposedBeach(Transform item, Transform environment, float aboveFoot = .1f, float belowFoot = .1f)
+        static bool OnExposedBeach(Transform item, float aboveFoot = .1f, float belowFoot = .1f)
         {
             Vector3 foot = item.position;
             RaycastHit support = default;
@@ -147,14 +147,14 @@ namespace CoralBayNext.Presentation
             foreach (var hit in Physics.RaycastAll(foot + Vector3.up * aboveFoot, Vector3.down,
                          aboveFoot + belowFoot, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             {
-                if (hit.transform.IsChildOf(item) || hit.distance >= nearest) continue;
+                if (hit.collider.transform.IsChildOf(item) || hit.distance >= nearest) continue;
                 support = hit;
                 nearest = hit.distance;
             }
             // Identify the first supporting surface, including constructed decks above the sand.
-            return support.collider && support.transform.IsChildOf(environment) && support.normal.y >= .45f &&
+            return support.collider && support.normal.y >= .45f &&
                 support.point.y >= WalkWater.MeanSeaLevel &&
-                support.collider.name.StartsWith("Beach", System.StringComparison.OrdinalIgnoreCase);
+                support.collider.GetComponentInParent<ITaggedSource>()?.HasTag("beach") == true;
         }
 
         static bool LandHeight(Vector3 point, Transform environment, out RaycastHit ground)
@@ -258,8 +258,8 @@ namespace CoralBayNext.Presentation
         static bool ClearSight(Vector3 from, Vector3 to, Transform allowed)
         {
             var direction = to - from;
-            foreach (var hit in Physics.RaycastAll(from, direction.normalized, direction.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                if ((!allowed || !hit.transform.IsChildOf(allowed)) && !hit.collider.GetComponentInParent<IslandWalkPlayer>()) return false;
+            foreach (var hit in Physics.RaycastAll(from, direction.normalized, direction.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
+                if ((!allowed || !hit.collider.transform.IsChildOf(allowed)) && PhotoSight.Blocks(hit.collider)) return false;
             return true;
         }
 
@@ -276,7 +276,7 @@ namespace CoralBayNext.Presentation
                 p.y > block.wallBase && p.y < block.wallBase + block.wallHeight;
         }
 
-        static bool SeaThroughWindow(Camera camera, BoxCollider aperture, Transform window)
+        static bool SeaThroughWindow(Camera camera, BoxCollider aperture)
         {
             var origin = camera.transform.position;
             var plane = new Plane(Vector3.up, Vector3.up * WalkWater.MeanSeaLevel);
@@ -288,7 +288,7 @@ namespace CoralBayNext.Presentation
                     if (!InFrame(camera, point)) continue;
                     var ray = new Ray(origin, (point - origin).normalized);
                     if (plane.Raycast(ray, out float distance) && distance > Vector3.Distance(origin, point) &&
-                        distance < camera.farClipPlane && ClearSight(origin, ray.GetPoint(distance) - ray.direction * .04f, window)) return true;
+                        distance < camera.farClipPlane && ClearSight(origin, ray.GetPoint(distance), null)) return true;
                 }
             return false;
         }

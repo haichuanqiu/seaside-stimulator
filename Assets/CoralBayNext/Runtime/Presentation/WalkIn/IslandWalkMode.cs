@@ -82,7 +82,10 @@ namespace CoralBayNext.Presentation
         public void Exit()
         {
             if(!player)return;
-            if(islands&&islands.world)islands.world.SeaSurface?.EndWalk();
+            player.EndInteractions();
+            if(islands&&islands.world)
+                islands.world.ResetInteractions(InteractionReset.WalkEnded);
+            Backpack=null;
             player.gameObject.SetActive(false);Destroy(player.gameObject);player=null;
             if(sceneCamera){sceneCamera.transform.SetPositionAndRotation(savedPosition,savedRotation);sceneCamera.fieldOfView=savedFov;sceneCamera.nearClipPlane=savedNear;}
             if(orbitCamera)orbitCamera.enabled=orbitEnabled;Cursor.lockState=savedLock;Cursor.visible=savedCursor;

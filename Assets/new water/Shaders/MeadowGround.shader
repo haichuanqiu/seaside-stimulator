@@ -4,6 +4,9 @@ Shader "GoodWater/Meadow Ground"
     {
         [NoScaleOffset] _FiberMap("Undercoat strokes",2D)="gray"{}
         [HideInInspector] _BrushMap("Brush strokes",2D)="black"{}
+        [Toggle(_MEADOW_AERIAL)] _AerialMeadow("Broad distant colours",Float)=0
+        _LocalGround("Distant local patch fade",Range(0,1))=0
+        _FullCoverMask("Full ground cover at mask (0 = automatic)", Range(0,1))=0
         _GrowthMaskScale("Meadow concentration", Range(0,1)) = 1
         [HideInInspector] _BrushFill("Additional meadow",Float)=0
         [NoScaleOffset] _PaintGroups("Painted colour and detail groups",2D)="gray"{}
@@ -20,17 +23,19 @@ Shader "GoodWater/Meadow Ground"
             Blend SrcAlpha OneMinusSrcAlpha
             ZWrite On
             HLSLPROGRAM
+            #pragma shader_feature_local _ _MEADOW_AERIAL
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_fog
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "MeadowPainting.hlsl"
+            #include "Assets/CoralBayNext/Shaders/IslandWind.hlsl"
             TEXTURE2D(_FiberMap); SAMPLER(sampler_FiberMap);
             TEXTURE2D(_DensityMap); SAMPLER(sampler_DensityMap);
             CBUFFER_START(UnityPerMaterial)
             half4 _RootColor,_TipColor;
-            float _BrushFill, _GrowthMaskScale;
+            float _BrushFill, _GrowthMaskScale, _LocalGround, _FullCoverMask;
             CBUFFER_END
             struct V {float4 pos:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; half3 normal:TEXCOORD2; half fog:TEXCOORD3; float level:TEXCOORD4;};
             V Vert(float3 pos:POSITION,float3 normal:NORMAL,float2 shell:TEXCOORD3)
@@ -43,8 +48,10 @@ Shader "GoodWater/Meadow Ground"
             half4 Frag(V i):SV_Target
             {
                 float3 paint=SAMPLE_TEXTURE2D(_PaintGroups,sampler_PaintGroups,i.uv).rgb;
-                float mask=SAMPLE_TEXTURE2D(_DensityMap,sampler_DensityMap,MeadowMaskUV(i.uv,paint)).a;
-                mask=MeadowBrushMask(mask,i.uv,_BrushFill)*_GrowthMaskScale;
+                float4 meadowSample=SAMPLE_TEXTURE2D(_DensityMap,sampler_DensityMap,MeadowMaskUV(i.uv,paint));
+                float mask=meadowSample.a;
+                float pigmentMask=MeadowBrushMask(mask,i.uv,_BrushFill);
+                mask=pigmentMask*_GrowthMaskScale;
                 float cover=smoothstep(.005,.34,mask);
                 float2 p=i.world.xz;
                 float flow=MeadowFlow(p);
@@ -52,9 +59,19 @@ Shader "GoodWater/Meadow Ground"
                 // progressively nearer the tip of each lock.
                 float2 brush=float2(p.x+.55*p.y,p.y-.55*p.x)*.66;
                 brush.y+=.23*sin(p.x*.81+p.y*.37)+.13*flow;
-                brush-=i.level*float2(.0035*sin(_Time.y*1.1+p.x),.003*flow);
+                float4 wind=CoralWind(float2(1,0));
+                float sway=.0035*sin(_Time.y*wind.w*1.1+dot(p,wind.xy));
+                brush-=i.level*(wind.xy*sway*wind.z+float2(0,.003*flow));
                 float fiber=SAMPLE_TEXTURE2D(_FiberMap,sampler_FiberMap,brush).r;
                 half alpha=cover;
+#if defined(_MEADOW_AERIAL)
+                float span=MeadowViewSpan(i.world);
+                float farBlend=smoothstep(15,70,span);
+                float washCover=smoothstep(0,.94,mask/max(.01,_GrowthMaskScale));
+                alpha=lerp(cover,washCover,farBlend)*(1-.92*_LocalGround*farBlend);
+#endif
+                if (_FullCoverMask>0)
+                    alpha=smoothstep(0,_FullCoverMask,pigmentMask);
                 if (i.level>0)
                 {
                     float depth=i.level/max(.08,sqrt(mask));
@@ -64,7 +81,10 @@ Shader "GoodWater/Meadow Ground"
                 }
                 clip(alpha-.005);
                 float brushMark=smoothstep(.54,.80,fiber)*smoothstep(.42,.61,paint.b);
-                half3 tint=MeadowPigment(_RootColor.rgb,_TipColor.rgb,paint,.21+.62*i.level,brushMark,mask,p,.5);
+#if !defined(_MEADOW_AERIAL)
+                pigmentMask=mask;
+#endif
+                half3 tint=MeadowPigment(_RootColor.rgb,_TipColor.rgb,paint,.21+.62*i.level,brushMark,pigmentMask,i.world,.5,meadowSample.rgb);
                 return half4(MixFog(tint*MeadowLight(i.world),i.fog),alpha);
             }
             ENDHLSL

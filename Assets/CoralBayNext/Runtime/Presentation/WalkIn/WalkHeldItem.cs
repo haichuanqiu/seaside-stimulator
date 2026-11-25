@@ -5,12 +5,13 @@ using UnityEngine.InputSystem;
 namespace CoralBayNext.Presentation
 {
     [Flags]
-    public enum HandAction { None = 0, Scroll = 1, Shutter = 2, Cancel = 4 }
+    public enum HandAction { None = 0, Scroll = 1, Shutter = 2, Cancel = 4, Primary = 8 }
 
     public struct HandInput
     {
         public HandAction actions;
         public float scroll;
+        public bool primaryPressed;
         public bool Has(HandAction action) => (actions & action) != 0;
 
         public static HandInput Read(ref HandAction previousDown)
@@ -27,12 +28,18 @@ namespace CoralBayNext.Presentation
             if (keys?.escapeKey.wasPressedThisFrame == true) input.actions |= HandAction.Cancel;
             input.actions = (input.actions | down) & ~previousDown;
             previousDown = down;
+            var button = Mouse.current?.leftButton;
+            input.primaryPressed = button?.wasPressedThisFrame == true;
+            if (input.primaryPressed || button?.isPressed == true) input.actions |= HandAction.Primary;
             return input;
         }
     }
 
     public abstract class WalkHeldItem : MonoBehaviour
     {
+        public abstract HandAction Actions { get; }
+        public virtual bool ShowsAim => false;
+        public virtual void InterruptUse() { }
         public abstract HandAction UseFrame(IslandController island, HandInput input);
     }
 }

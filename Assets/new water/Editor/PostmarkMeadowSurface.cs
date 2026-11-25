@@ -33,7 +33,8 @@ namespace GoodWater.Editor
                 SaveAsset(ref patch, Folder + "Postmark Meadow Ground Mesh.asset");
 
                 garden.sharedMesh = patch;
-                garden.GetComponent<MeshCollider>().sharedMesh = patch;
+                // The patch follows the sand triangles with a 2 mm rendering offset.
+                // The beach collider underneath owns foot contacts across the whole patch.
                 var overlay = garden.transform.Find("Caustics Overlay");
                 if (overlay) overlay.GetComponent<MeshFilter>().sharedMesh = patch;
                 var material = blades.sharedMaterial;

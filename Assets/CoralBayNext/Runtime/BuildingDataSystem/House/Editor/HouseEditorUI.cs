@@ -337,7 +337,7 @@ namespace CoralBayNext.Presentation
             if(!BuildingMode||!(owner.Session?.Document.Find(selectedStructureId) is HouseBlockNode block))return;
             try
             {
-                int floor=block.floorIndex;owner.RemoveNode(block.id);
+                int floor=block.floorIndex;owner.Layout.Remove(block.id);
                 cacheBlockId=null;selectedStructureId=null;eaveMode=false;pendingDefinition=null;activeTab=ActionTab.Edit;
                 fixtureCache.RestoreFloor(owner,houseId,floor);houseHandler.RefreshFloorCuts(houseId,floor);owner.status.text="已删除体块，请保存布局。";RefreshBuildingMode();
             }

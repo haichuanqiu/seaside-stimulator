@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b616d14a7032f174e912706618ad061a, type: 3}
+  m_Name: hanging-chair
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
+  id: hanging-chair
+  displayName: "\u540A\u7BEE\u79CB\u5343"
+  constructionPrice: 250
+  icon: {fileID: 21300000, guid: f6cdb790371807a4393902976e04563c, type: 3}
+  itemType: hanging-chair
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
+  tags:
+  - outdoor-furniture
+  prefab: {fileID: 3309098308984217360, guid: f14314761381b7d468ff66cfbb47bc9b, type: 3}
+  supportsStructuralPlacement: 0

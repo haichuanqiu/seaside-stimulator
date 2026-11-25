@@ -234,7 +234,7 @@ namespace CoralBayNext.Presentation
             var next = connectedPaths.FirstOrDefault(path => path.id != id)?.id;
             try
             {
-                owner.RemoveNode(id);
+                owner.Layout.Remove(id);
                 if (next != null)
                 {
                     owner.SelectNode(next);

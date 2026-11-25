@@ -105,7 +105,7 @@ namespace CoralBayNext.Director
             if(page=="long-slide")firstSlide=doc.nodes.OfType<SlideNode>().FirstOrDefault();
             else if(page=="shore-and-water")
             {
-                (beachToy, waterToy) = PostcardConditions.WaterPropPair(build, IslandController.Instance.world.EnvironmentTransform);
+                (beachToy, waterToy) = PostcardConditions.WaterPropPair(build);
             }
             else
             {

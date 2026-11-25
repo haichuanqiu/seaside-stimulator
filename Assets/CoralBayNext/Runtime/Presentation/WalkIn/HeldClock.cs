@@ -8,6 +8,8 @@ namespace CoralBayNext.Presentation
         [SerializeField, Range(1, 60)] int minutesPerStep = 10;
         [SerializeField] Text readout;
         [SerializeField] RectTransform hourHand, minuteHand;
+        public override HandAction Actions => HandAction.Scroll;
+
         public override HandAction UseFrame(IslandController island, HandInput input)
         {
             var clock = island.DayNight;

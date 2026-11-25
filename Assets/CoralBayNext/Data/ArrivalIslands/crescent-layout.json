@@ -1,5 +1,1526 @@
 {
-  "documentId": "crescent-layout",
   "version": 1,
-  "nodes": []
+  "documentId": "crescent-layout",
+  "nodes": [
+    {
+      "type": "item",
+      "id": "70cd210355b84e5d873be3a0dfecd441",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -222.437912,
+          "y": 2.06277347,
+          "z": 21.55606
+        },
+        "yaw": 39.88518,
+        "scale": 2.03390121
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "19dfeca217d64b1e88bacaf847f683b1",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -182.481522,
+          "y": 3.082952,
+          "z": -9.53121
+        },
+        "yaw": 344.713348,
+        "scale": 1.88200033
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "155fc2fb64e544debff82d338c5efd0f",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -109.804153,
+          "y": 3.90934277,
+          "z": 10.7113934
+        },
+        "yaw": 307.717865,
+        "scale": 1.73578036
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "6816c3f36bbb42fb99d9e1732c67688d",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -156.100662,
+          "y": 4.144846,
+          "z": 3.06588316
+        },
+        "yaw": 315.1017,
+        "scale": 1.16668236
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "9c1b07d362184dafa7988cd4259946b8",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -188.644028,
+          "y": 3.258698,
+          "z": -5.367695
+        },
+        "yaw": 206.849152,
+        "scale": 1.01877487
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "d0865395bd5e44ce94fbf3e0a79f9e01",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -146.4609,
+          "y": 4.08858442,
+          "z": -6.57724953
+        },
+        "yaw": 143.022171,
+        "scale": 0.9124994
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "b4929f069144414fad55adb8675824de",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -118.678162,
+          "y": 4.048303,
+          "z": 29.9489555
+        },
+        "yaw": 215.458,
+        "scale": 1.54995346
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "f7360014a319464caf8450021986762a",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -128.2564,
+          "y": 3.75053835,
+          "z": 20.6157532
+        },
+        "yaw": 152.091446,
+        "scale": 2.161796
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "1eeec8c2f80348c18b9255f60eb0e171",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -104.285515,
+          "y": 4.13690138,
+          "z": 18.3812065
+        },
+        "yaw": 353.985077,
+        "scale": 1.8055768
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "1880ccfaf0634f58bc642a8b24cee0c5",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -199.568741,
+          "y": 3.821076,
+          "z": 38.3649673
+        },
+        "yaw": 234.085663,
+        "scale": 1.73152709
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "f6c029876368484487d35282d918bb17",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -112.067642,
+          "y": 2.98686743,
+          "z": -6.860047
+        },
+        "yaw": 353.3466,
+        "scale": 2.208043
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "4f2e0d638d074e368561edb31dc2c2aa",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -122.6679,
+          "y": 3.89991045,
+          "z": 32.72169
+        },
+        "yaw": 169.385361,
+        "scale": 1.26396275
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "8e70592b80cd454090ae168c6d76ab2f",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -175.650375,
+          "y": 2.93085575,
+          "z": -12.9742279
+        },
+        "yaw": 182.455612,
+        "scale": 1.34964
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "dbea4e766ac845c1a33693504ca63ce4",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -165.414627,
+          "y": 3.08181214,
+          "z": 49.1993942
+        },
+        "yaw": 186.283844,
+        "scale": 0.9337979
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "222475433592465a8db9a06e73623d7f",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -211.772873,
+          "y": 2.71530366,
+          "z": 9.059786
+        },
+        "yaw": 150.2311,
+        "scale": 1.94056416
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "91b3d0661fad4b019dc276faceb13b5a",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -212.347229,
+          "y": 1.617867,
+          "z": -3.77413559
+        },
+        "yaw": 162.454742,
+        "scale": 1.04116356
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "a05210c5c2504afd9a6db93513c1b773",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -157.626266,
+          "y": 3.72418523,
+          "z": 32.30369
+        },
+        "yaw": 242.798523,
+        "scale": 1.76870322
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "d806455beff54484bdff71414aa53c3e",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -117.080635,
+          "y": 4.12649632,
+          "z": 26.11502
+        },
+        "yaw": 141.934753,
+        "scale": 1.21915412
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "7a04f54c3035419cb38d37003c62101c",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -120.443047,
+          "y": 3.331602,
+          "z": 5.22293854
+        },
+        "yaw": 308.497223,
+        "scale": 1.659596
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "a413d35d176b4e9e84e713ce6adc2809",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -172.155136,
+          "y": 4.54435968,
+          "z": 23.5819511
+        },
+        "yaw": 178.562119,
+        "scale": 1.4382695
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "553746914abf4b5b8e0f5b2bc5015e7c",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -194.920822,
+          "y": 4.65481043,
+          "z": 19.588768
+        },
+        "yaw": 302.57962,
+        "scale": 1.40662289
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "7669b212e32d499ab704a817c8cdaa0f",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -102.0862,
+          "y": 3.718131,
+          "z": 27.7833557
+        },
+        "yaw": 181.282227,
+        "scale": 1.12117612
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "b7b83518f897466580ddada2787e4ee9",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -182.7169,
+          "y": 4.591801,
+          "z": 6.457781
+        },
+        "yaw": 24.5421638,
+        "scale": 1.42263532
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "bf9e8cad8a6c4dff87ec2742c36e23ec",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -112.292618,
+          "y": 3.20296979,
+          "z": -2.76934266
+        },
+        "yaw": 100.615959,
+        "scale": 1.53884757
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "28d0356315604327b8cbb7031d0e18a2",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -191.356415,
+          "y": 4.82121325,
+          "z": 15.9123716
+        },
+        "yaw": 29.9108372,
+        "scale": 0.9528885
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "6e7ad6da23484b36957687f1c7c18626",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -212.886353,
+          "y": 3.09830666,
+          "z": 22.0187817
+        },
+        "yaw": 247.735474,
+        "scale": 1.89680612
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "454c66a5bc0547a3a6ede42b20f72445",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -145.243973,
+          "y": 3.446175,
+          "z": 30.223856
+        },
+        "yaw": 62.2545052,
+        "scale": 2.158316
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "7280ef453e004077a17b6c48d8840f4d",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -183.631516,
+          "y": 4.82382154,
+          "z": 10.73911
+        },
+        "yaw": 45.9643631,
+        "scale": 1.6408937
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "51da6ed312f04a639b8e95230de965cc",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -209.69577,
+          "y": 2.27172947,
+          "z": 0.925647259
+        },
+        "yaw": 136.625946,
+        "scale": 1.475857
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "f674472321044beaafdd9a2829c99412",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -185.577118,
+          "y": 4.686213,
+          "z": 38.66189
+        },
+        "yaw": 321.585541,
+        "scale": 1.87973762
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "6927ec3809304c0e941e6fafca7ac74c",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -153.386856,
+          "y": 3.592571,
+          "z": 32.84901
+        },
+        "yaw": 333.36087,
+        "scale": 1.91520989
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "73782e3c5823439dab8dbcbf765d3105",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -190.003281,
+          "y": 2.69860363,
+          "z": 50.5930634
+        },
+        "yaw": 80.84157,
+        "scale": 1.32533276
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "b8eacdbbd4f54492ad59a94825c336b1",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -96.46187,
+          "y": 3.903689,
+          "z": 9.940167
+        },
+        "yaw": 135.388626,
+        "scale": 1.8673259
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "633435f02181413386f49ac3dd77f35b",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -127.653091,
+          "y": 3.14558649,
+          "z": 1.2430563
+        },
+        "yaw": 172.97345,
+        "scale": 1.9756906
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "3ab02d3341824307b46f7ff5a8d36f63",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -192.611023,
+          "y": 2.93935537,
+          "z": -5.660742
+        },
+        "yaw": 2.214708,
+        "scale": 1.01262486
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "7d01b8f090914a91946d2f4c0754f41b",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -180.2407,
+          "y": 2.74772382,
+          "z": -12.861578
+        },
+        "yaw": 162.12439,
+        "scale": 1.19181788
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "aa2590145d0e44e684a2e77d4c0286f5",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -191.8309,
+          "y": 4.278555,
+          "z": 40.10397
+        },
+        "yaw": 103.599747,
+        "scale": 0.9917493
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "0f962eb9ed7843dd87a838d7cb07435c",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -106.058769,
+          "y": 4.176127,
+          "z": 22.2993164
+        },
+        "yaw": 289.337433,
+        "scale": 1.61572063
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "0c1b496775014bc4aeded2d2ab3b39c6",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -95.89974,
+          "y": 3.80946827,
+          "z": 15.2050037
+        },
+        "yaw": 239.4777,
+        "scale": 1.06000769
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "1ab3206d227843a1adde84afd6211455",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -196.498627,
+          "y": 3.74992537,
+          "z": 41.77932
+        },
+        "yaw": 120.621933,
+        "scale": 1.00013375
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "d9449609013542a682714314b7417d37",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -163.691162,
+          "y": 4.24972773,
+          "z": 5.028244
+        },
+        "yaw": 160.655273,
+        "scale": 1.69431114
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "5e577df3487940ec8aee20defcfca950",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -177.3392,
+          "y": 3.766247,
+          "z": 44.4311447
+        },
+        "yaw": 38.0987663,
+        "scale": 1.59467816
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "22f0a998dd43409ba36ec2efa467375a",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -198.793228,
+          "y": 2.85372043,
+          "z": -1.74613762
+        },
+        "yaw": 324.6419,
+        "scale": 1.67056036
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "b9534513ce4543e2a9bc8550d598408c",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -203.405884,
+          "y": 2.89244318,
+          "z": 2.64008474
+        },
+        "yaw": 186.090012,
+        "scale": 2.127217
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "bd747d95240749dfa9e6013ec32e66b7",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -157.321655,
+          "y": 3.61932659,
+          "z": 36.89805
+        },
+        "yaw": 320.463379,
+        "scale": 1.5414896
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "895524ae143847d285a94b1a95702b70",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -130.005661,
+          "y": 3.74027014,
+          "z": 29.7991714
+        },
+        "yaw": 253.171417,
+        "scale": 1.71077919
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "a8ae0981907a4e7c89286b47aa0de216",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -165.990265,
+          "y": 4.32023048,
+          "z": 25.4502716
+        },
+        "yaw": 338.8862,
+        "scale": 1.97506928
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "03d37a0689444ec1b1f04bb796537b6c",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -140.740967,
+          "y": 3.03270817,
+          "z": 42.621727
+        },
+        "yaw": 216.357147,
+        "scale": 1.53865051
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "9c9e4ad61adc4a78ab84347f32868696",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -210.7977,
+          "y": 2.49616885,
+          "z": 5.019792
+        },
+        "yaw": 162.240768,
+        "scale": 1.4469986
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "7be5b9e6bc124b2ab294e12fe59d202d",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -131.132614,
+          "y": 3.46663237,
+          "z": 9.079813
+        },
+        "yaw": 272.118164,
+        "scale": 2.12603784
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "c483c3b4aca44cd7a831f78342f32ebe",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -158.547562,
+          "y": 4.197659,
+          "z": -2.91979265
+        },
+        "yaw": 272.035767,
+        "scale": 1.92487
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "94ef05171ad54b4a94b2dc3c13a097a3",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -132.556992,
+          "y": 3.62992525,
+          "z": 20.4332066
+        },
+        "yaw": 70.5884,
+        "scale": 2.09036827
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "105007b3c5bf4008ad122f85e374690d",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -115.906517,
+          "y": 2.62038088,
+          "z": -12.2481289
+        },
+        "yaw": 171.528534,
+        "scale": 1.04875028
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "c76fc28f437b440cbf5f49214d424159",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -137.0566,
+          "y": 3.57647586,
+          "z": -10.284708
+        },
+        "yaw": 29.267128,
+        "scale": 2.17309117
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "f26551ef4334462ab65aefd1214b47b0",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -108.312675,
+          "y": 2.96226144,
+          "z": -9.183607
+        },
+        "yaw": 337.725433,
+        "scale": 1.50224352
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "be9ef4de49e44d469ebea1ddaae35476",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -116.350227,
+          "y": 3.3434186,
+          "z": 3.04445171
+        },
+        "yaw": 106.387527,
+        "scale": 2.09301
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "b7ec5c5dfcf149e99c08dce756f705bb",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -202.786911,
+          "y": 3.35114384,
+          "z": 41.2065544
+        },
+        "yaw": 210.65744,
+        "scale": 1.89029527
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "676e161a023444c2b17bd59687ffab51",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -125.713974,
+          "y": 3.91597271,
+          "z": 28.113121
+        },
+        "yaw": 238.891937,
+        "scale": 0.984421
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "3177c9634a494b068cb64cf6c34b94fc",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -225.542557,
+          "y": 1.6258378,
+          "z": 27.8185349
+        },
+        "yaw": 159.09,
+        "scale": 1.89097583
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "b6b79caddce948a9bb65c4ef92010ee6",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -117.160477,
+          "y": 3.57099342,
+          "z": 9.222384
+        },
+        "yaw": 340.720032,
+        "scale": 1.07600093
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "bc5c14199559450ca2462cf5ae8938e2",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -134.759415,
+          "y": 3.52744174,
+          "z": 10.4254751
+        },
+        "yaw": 326.941376,
+        "scale": 1.92066073
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "3062d91a2f884078b1f974f258626508",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -120.595589,
+          "y": 2.98263931,
+          "z": -3.52410245
+        },
+        "yaw": 34.2692833,
+        "scale": 1.15643477
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "fa00b5aaf6c44c6f8949c107e5cecae7",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -178.045441,
+          "y": 2.38447666,
+          "z": -15.7720938
+        },
+        "yaw": 352.2502,
+        "scale": 1.00718749
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "5f8f0fb6a67841f183132550bf2c263d",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -205.150452,
+          "y": 3.59850073,
+          "z": 36.13192
+        },
+        "yaw": 146.8474,
+        "scale": 2.19457221
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "3627b4a26d704f6c9c2ba0532e0aed7d",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -176.806473,
+          "y": 4.29576254,
+          "z": 39.832
+        },
+        "yaw": 294.830719,
+        "scale": 1.41739964
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "863b14ad1c584c87b93ab5e2530af19a",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -215.936752,
+          "y": 2.85426021,
+          "z": 19.6992722
+        },
+        "yaw": 166.242752,
+        "scale": 2.01411152
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "6fb9f07a37844a4fb1bb7af89acf8da7",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -132.75914,
+          "y": 3.21868014,
+          "z": -1.86035562
+        },
+        "yaw": 246.220963,
+        "scale": 0.9814579
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "ac0a97ee8159461288f0807e6609d1c3",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -141.0228,
+          "y": 3.83965731,
+          "z": -11.4680452
+        },
+        "yaw": 179.4657,
+        "scale": 2.08687353
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "dd5e9f032cf94d1ca983c058f379de9b",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -175.7462,
+          "y": 4.830729,
+          "z": 29.2836914
+        },
+        "yaw": 243.838654,
+        "scale": 1.0827837
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "902cc94554ad475caa392034085560a2",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -194.3564,
+          "y": 3.82100749,
+          "z": 5.173041
+        },
+        "yaw": 61.6520271,
+        "scale": 1.13135254
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "816f9ff326ed4037b34faad3145e9701",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -135.076828,
+          "y": 3.630413,
+          "z": 28.4389954
+        },
+        "yaw": 253.367188,
+        "scale": 1.65818822
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "f2f0a9242da1477eaf725f92f7c9dd7b",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -215.186615,
+          "y": 2.901208,
+          "z": 30.5267658
+        },
+        "yaw": 10.3184738,
+        "scale": 1.19893336
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "daee0880ee8a422e9b9a1933d12df86a",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -219.51767,
+          "y": 2.38950157,
+          "z": 16.9705963
+        },
+        "yaw": 166.028854,
+        "scale": 2.06376171
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "d3cf0460955b4915acd19fff55005e4b",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -157.637726,
+          "y": 4.00282526,
+          "z": 25.71922
+        },
+        "yaw": 68.75851,
+        "scale": 1.01747823
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "b5060d1a66bd42979a66c4ba1679514d",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -185.210632,
+          "y": 2.28677273,
+          "z": -13.8839941
+        },
+        "yaw": 56.067276,
+        "scale": 1.66688526
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "0977906150fd4d45aa4242eb27eee9e6",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -122.9364,
+          "y": 3.9622736,
+          "z": 24.8335629
+        },
+        "yaw": 194.155624,
+        "scale": 0.980446935
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "5e681e33fdb34d3cba0757f0f14f18fe",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -189.127182,
+          "y": 5.04109,
+          "z": 19.9145
+        },
+        "yaw": 196.060532,
+        "scale": 2.017198
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "76eb8f29d5974b96b06855c192bb6cdf",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -184.918823,
+          "y": 4.9872756,
+          "z": 16.7028084
+        },
+        "yaw": 161.2434,
+        "scale": 1.48509991
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "e46ac1eb96044a7a88f18c38417c73e2",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -134.894363,
+          "y": 3.353962,
+          "z": -14.6254034
+        },
+        "yaw": 352.6449,
+        "scale": 2.00906849
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "cdd27393ec4f4f68baa43b5a5783a5b5",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -161.1332,
+          "y": 3.42130184,
+          "z": -14.0187464
+        },
+        "yaw": 230.45668,
+        "scale": 2.13877058
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "5ed756da3f7443c0825bcaed3261de44",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -199.25032,
+          "y": 4.030599,
+          "z": 13.3810406
+        },
+        "yaw": 291.6435,
+        "scale": 1.997021
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "f37168f4375647d993dda29a0597e9b9",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -203.2466,
+          "y": 3.708786,
+          "z": 16.43415
+        },
+        "yaw": 49.7800636,
+        "scale": 1.43996143
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "2724d31bcf58498bb83799bb5b98d719",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -202.430557,
+          "y": 3.24361658,
+          "z": 6.456356
+        },
+        "yaw": 254.823853,
+        "scale": 1.07178545
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "889af2f7d9a746f3af6c983811ecce4e",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -140.150223,
+          "y": 3.32745266,
+          "z": 33.0595779
+        },
+        "yaw": 201.5107,
+        "scale": 1.20137858
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "863d13dc608540b18949e757f908fc8f",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -107.794464,
+          "y": 3.584834,
+          "z": 32.1818771
+        },
+        "yaw": 276.4404,
+        "scale": 1.3741076
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "af8da0b5a2b94c538ee43acd890b9719",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -96.272644,
+          "y": 3.803152,
+          "z": 19.4426365
+        },
+        "yaw": 312.171783,
+        "scale": 1.30349612
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "f51fe16c8140429d83b8bdac891b3569",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -108.493759,
+          "y": 4.0256,
+          "z": 15.3168039
+        },
+        "yaw": 124.545944,
+        "scale": 1.14261854
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "334780c71c994c89abb516250506b008",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -210.791061,
+          "y": 2.867573,
+          "z": 38.97709
+        },
+        "yaw": 264.208069,
+        "scale": 1.22549415
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "c5b2e10c7a6b42348d7f722875ba8a72",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -124.243805,
+          "y": 3.488714,
+          "z": 38.98429
+        },
+        "yaw": 84.7894058,
+        "scale": 0.9446344
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "87c36ff60d95447c90982d47460fd2af",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -93.65612,
+          "y": 3.40693855,
+          "z": 23.6687946
+        },
+        "yaw": 160.31517,
+        "scale": 1.84354413
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "090bd12334cd4815b0d6e7801bf33ccd",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -100.758636,
+          "y": 3.96547651,
+          "z": 7.21464443
+        },
+        "yaw": 8.40248,
+        "scale": 1.763509
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "80e9a62540a34effb6d7ac66b86a1385",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -169.114075,
+          "y": 4.2381053,
+          "z": 5.676634
+        },
+        "yaw": 208.744263,
+        "scale": 2.039986
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "e0d79557a2024613a64231f7a1243799",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -102.849762,
+          "y": 4.10083437,
+          "z": 12.5097542
+        },
+        "yaw": 12.232316,
+        "scale": 1.0386132
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "c7f19a3dbaea46028cf1e6a957e0cb80",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -142.872726,
+          "y": 3.75040579,
+          "z": 17.4644127
+        },
+        "yaw": 282.237061,
+        "scale": 1.600201
+      },
+      "itemId": "crescent-palm"
+    },
+    {
+      "type": "item",
+      "id": "b3d7d03514bb4c6487215372b15ea03a",
+      "parentId": "",
+      "name": "椰子树",
+      "transform": {
+        "position": {
+          "x": -206.958221,
+          "y": 2.93363714,
+          "z": 6.826595
+        },
+        "yaw": 3.084618,
+        "scale": 1.02153313
+      },
+      "itemId": "crescent-palm"
+    }
+  ]
 }

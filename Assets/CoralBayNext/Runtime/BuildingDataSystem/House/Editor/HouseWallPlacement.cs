@@ -64,7 +64,7 @@ namespace CoralBayNext.Presentation
             if(surface.IntersectsRoomCutBounds(position+min,position+max))return false;
             root.position=part.transform.TransformPoint(position);return true;
         }
-        public static string FloorAtWall(IslandBuildingEditor editor, RaycastHit hit)
+        public static string FloorAtWall(BuildingDocument doc, RaycastHit hit)
         {
             var collider=hit.collider;
             if(!collider)return null;
@@ -72,7 +72,7 @@ namespace CoralBayNext.Presentation
             var pipeline=collider.GetComponentInParent<HouseRoomConnectivity>();
             if(pipeline && pipeline.OwnsGeneratedObject(collider.gameObject))part=pipeline.FindPlacementWall(hit.point,hit.normal);
             var view=part?part.GetComponentInParent<NodeView>():null;
-            var doc=editor.Session.Document;
+            
             if(!part || part.kind!=HouseVisualPartKind.Wall || !view || !(doc.Find(view.Id) is HouseBlockNode block))return null;
             foreach(var child in doc.Children(block.parentId))
                 if(child is HouseFloorNode floor && floor.index==part.floorIndex)return floor.id;

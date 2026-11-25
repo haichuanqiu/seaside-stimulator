@@ -137,6 +137,7 @@ Shader "Seaside/Coastal Water"
             #pragma shader_feature_local _INFINITEOCEAN_ON
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            float4 _CoralIslandWaves;
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
 
@@ -885,7 +886,8 @@ Shader "Seaside/Coastal Water"
 
                 float2 position = world.xz;
                 float2 p = position * 0.05;
-                float t = _Time.y;
+                float2 islandWaves = _CoralIslandWaves.w > 0 ? _CoralIslandWaves.xy : float2(1,1);
+                float t = _Time.y * islandWaves.y;
 
                 float cameraDistance = distance(
                     _WorldSpaceCameraPos,
@@ -1051,6 +1053,7 @@ Shader "Seaside/Coastal Water"
                     mediumSlope *
                     mediumDistanceFade;
 
+                totalSlope *= islandWaves.x;
                 float3 normalWS = normalize(
                     float3(
                         totalSlope.x,

@@ -7,8 +7,17 @@ namespace GoodWater
 {
     /// <summary>Self-contained surface. No project settings, shared materials or global shader state are changed.</summary>
     [ExecuteAlways, DisallowMultipleComponent, RequireComponent(typeof(MeshRenderer))]
-    public sealed class GoodWaterSurface : MonoBehaviour, CoralBayNext.Presentation.IIslandSeaSurface
+    public sealed class GoodWaterSurface : MonoBehaviour, CoralBayNext.Presentation.IIslandSeaSurface, CoralBayNext.Presentation.ITaggedSource, CoralBayNext.Presentation.IIslandEnvironmentConsumer
     {
+        float islandWaveHeight = 1f, islandWaveSpeed = 1f;
+        float EffectiveWaveScale => waveScale * islandWaveHeight;
+        public void ApplyEnvironment(CoralBayNext.Presentation.IslandEnvironmentSettings settings)
+        {
+            islandWaveHeight = settings.waveHeight;
+            islandWaveSpeed = settings.waveSpeed;
+        }
+
+        public bool HasTag(string tag) => string.Equals(tag, "transparent", System.StringComparison.OrdinalIgnoreCase);
         public enum CausticView { Automatic, Overview, CloseOrFirstPerson }
         public enum AtlasResolution
         {
@@ -37,6 +46,8 @@ namespace GoodWater
         [Range(8,60)] public int overviewUpdatesPerSecond = 40;
         [Tooltip("Optional terrain transform for islands that resize or offset the original lagoon in X/Z.")]
         public Transform shorelineTerrain;
+        [Tooltip("Use the baked shore elevations for breakers and cover the transformed elevation map with sand history.")]
+        public bool terrainDrivenShore;
 
         Vector4 ShoreMapping(Vector3 anchor)
         {
@@ -68,8 +79,27 @@ namespace GoodWater
         public bool WriteSandWetness(Vector3 position, float radius, float wetness, float film = 0f)
             => shoreHistory != null && shoreHistory.WriteWetness(position, radius, wetness, film);
 
-        internal bool WriteSandStep(RaycastHit hit, float radius, float depth, float wetness)
-            => shoreHistory != null && shoreHistory.WriteStep(hit, radius, depth, wetness);
+        readonly Dictionary<Collider,GoodWaterFootprintAtlas> footprintAtlases = new Dictionary<Collider,GoodWaterFootprintAtlas>();
+        Vector2 SandDryTimes => new Vector2(Mathf.Max(1f,sandDryTime),Mathf.Max(.1f,filmDryTime));
+        internal bool WriteSandStep(RaycastHit hit, float radius, float depth, float wetness, Vector2 heading, float side)
+        {
+            if (!hit.collider || radius<=0) return false;
+            if (!footprintAtlases.TryGetValue(hit.collider,out var atlas) || !atlas.Valid)
+            {
+                atlas?.Release();
+                atlas = GoodWaterFootprintAtlas.ForGround(hit.collider);
+                if (atlas == null) return false;
+                footprintAtlases[hit.collider] = atlas;
+            }
+            atlas.Stamp(hit.point,radius,depth,Mathf.Clamp01(wetness),Time.time,SandDryTimes,heading,side);
+            return true;
+        }
+
+        void ReleaseFootprints()
+        {
+            foreach (var atlas in footprintAtlases.Values) atlas.Release();
+            footprintAtlases.Clear();
+        }
 
         Camera reflectionCamera;
         internal RenderTexture DayNightSky { get; set; }
@@ -87,6 +117,8 @@ namespace GoodWater
         bool searchedForSand;
         internal Camera PreviewCamera { get; set; }
         Camera walkingCamera;
+        GoodWaterDivePass divePass;
+        Material diveMaterial;
         CharacterController resortWalker;
         readonly GoodWaterSandTracks resortTracks = new GoodWaterSandTracks();
         Vector3 previousFoot;
@@ -101,6 +133,19 @@ namespace GoodWater
             resortTracks.Reset();
         }
 
+        public void ResetInteraction(CoralBayNext.Presentation.InteractionReset reason)
+        {
+            EndWalk();
+            if (reason == CoralBayNext.Presentation.InteractionReset.LayoutRestored)
+            {
+                ReleaseFootprints();
+                contacts = null;
+                shoreHistory?.Release();
+                shoreHistory = null;
+                searchedForSand = false;
+            }
+        }
+
         public void EndWalk()
         {
             resortWalker = null;
@@ -113,13 +158,21 @@ namespace GoodWater
             if (!Application.IsPlaying(gameObject) || PreviewCamera) return;
             if (contacts == null) contacts = new GoodWaterContacts();
             contacts.Tick(this);
+            UpdateSandTracks(Time.deltaTime);
+        }
+
+        void UpdateSandTracks(float dt)
+        {
             if (resortWalker)
             {
                 Vector3 foot = resortWalker.transform.position;
-                resortTracks.UpdateMoisture(SampleHeight(foot) - foot.y, Time.deltaTime);
+                if (resortWalker.enabled)
+                    resortTracks.UpdateMoisture(SampleHeight(foot) - resortWalker.bounds.min.y, dt);
                 resortTracks.Record(this, resortWalker, previousFoot, foot);
                 previousFoot = foot;
             }
+            foreach (var atlas in footprintAtlases.Values)
+                atlas.Display(Time.time,Mathf.Max(.1f,footprintLifetime),SandDryTimes);
         }
         struct CameraState { public UniversalAdditionalCameraData data; public CameraOverrideOption depth, color; }
         readonly Dictionary<Camera, CameraState> cameraStates = new Dictionary<Camera, CameraState>();
@@ -127,9 +180,9 @@ namespace GoodWater
             get {
 #if UNITY_EDITOR
                 if (!Application.isPlaying)
-                    return (float)(UnityEditor.EditorApplication.timeSinceStartup * waveSpeed);
+                    return (float)(UnityEditor.EditorApplication.timeSinceStartup * waveSpeed * islandWaveSpeed);
 #endif
-                return (float)(Time.timeAsDouble * waveSpeed);
+                return (float)(Time.timeAsDouble * waveSpeed * islandWaveSpeed);
             }
         }
 #if UNITY_EDITOR
@@ -157,6 +210,9 @@ namespace GoodWater
         void OnDisable()
         {
             EndWalk();
+            ReleaseFootprints();
+            divePass = null;
+            diveMaterial = null;
             caustics?.Release();
             caustics = null;
             shoreHistory?.Release();
@@ -232,7 +288,9 @@ namespace GoodWater
             bool managed = qualityManager && qualityManager.isActiveAndEnabled;
             block.SetVector("_ReflectionStyle",managed ? new Vector4(qualityManager.reflectionStylization,
                 qualityManager.reflectionThreshold,0,0) : Vector4.zero);
-            bool walkView = camera == walkingCamera || camera == firstPersonCamera;
+            bool mapped = terrainDrivenShore && shoreElevations && shorelineTerrain;
+            bool walkView = camera == walkingCamera || camera == firstPersonCamera ||
+                (mapped && Mathf.Abs(camera.transform.position.y-transform.position.y) < closeCameraHeight);
             block.SetFloat("_FoamRelief", managed && walkView ? qualityManager.foamRelief : 0);
             block.SetFloat("_ScatterSamples", managed
                 ? Mathf.Clamp(Mathf.RoundToInt((walkView ? qualityManager.walkScatterSamples : qualityManager.overviewScatterSamples)*Budget), 0, 8) : 0);
@@ -241,11 +299,20 @@ namespace GoodWater
             block.SetVector("_BeachOrigin", new Vector4(anchor.x, anchor.z, 0, 0));
             block.SetFloat("_Runup", shoreElevations ? shoreRunup : 0);
             if (shoreElevations) block.SetTexture("_BeachHeight", shoreElevations);
-            block.SetFloat("_WaveScale", waveScale);
+            block.SetFloat("_WaveScale", EffectiveWaveScale);
             block.SetVector("_IslandFootprint",Footprint);
-            block.SetVector("_ShoreMapping",ShoreMapping(anchor));
+            var mapping = ShoreMapping(anchor);
+            block.SetVector("_ShoreMapping",mapping);
+            block.SetFloat("_TerrainDrivenShore",mapped ? 1 : 0);
+            var region = mapped ? new Vector4(anchor.x+mapping.x,anchor.z+mapping.y,mapping.z/128,mapping.w/128)
+                : new Vector4(anchor.x,anchor.z,1f/128,1f/128);
+            block.SetVector("_ShoreRegion",region);
             block.SetVectorArray("_LagoonSwells",LagoonSwells);
             block.SetFloat("_SeaLevel", transform.position.y);
+            var eye = camera.transform.position;
+            bool nearWater = !camera.orthographic && eye.y < MeanSeaLevel + 2 + camera.nearClipPlane;
+            float eyeWaterLevel = nearWater ? SampleHeight(eye) : MeanSeaLevel;
+            block.SetFloat("_DiveCameraLevel", eyeWaterLevel);
             block.SetInt("_ContactCount", 0);
             contacts?.Bind(block);
             if (obstacles == null) obstacles = new GoodWaterObstacles(surface);
@@ -283,7 +350,7 @@ namespace GoodWater
 #endif
                 shoreHistory?.Update(surface.sharedMaterial, block, anchor, transform.position.y,
                     now, Mathf.Max(0.5f, strandedFoamLifetime), Mathf.Max(1f, sandDryTime),
-                    Mathf.Max(0.1f, filmDryTime), Mathf.Max(0.1f, footprintLifetime));
+                    Mathf.Max(0.1f, filmDryTime));
                 if (managed && walkView && qualityManager.detailedStrandedFoam)
                     shoreHistory?.UpdateDetail(camera, qualityManager, surface.sharedMaterial, block,
                         anchor, transform.position.y, now, Mathf.Max(.5f, strandedFoamLifetime));
@@ -309,9 +376,12 @@ namespace GoodWater
                 bool close = walkView || (!managed && (causticView == CausticView.CloseOrFirstPerson ||
                     (causticView == CausticView.Automatic && Mathf.Abs(camera.transform.position.y-transform.position.y)<closeCameraHeight)));
                 block.SetVector("_FocusSunDir",sunlight);
-                if (close)
+                // The overview atlas spans the original lagoon. On a mapped island
+                // resolve visible receivers directly, with one forward difference at distance.
+                if (close || mapped)
                 {
-                    block.SetFloat("_CloseFocusQuality",Mathf.Clamp(Mathf.RoundToInt((int)(managed ? qualityManager.visibleCaustics : closePrecision)*Budget),1,3));
+                    int precision = close ? Mathf.Clamp(Mathf.RoundToInt((int)(managed ? qualityManager.visibleCaustics : closePrecision)*Budget),1,3) : 1;
+                    block.SetFloat("_CloseFocusQuality",precision);
                     block.SetFloat("_HasFocusedSun",1);
                 }
                 else
@@ -338,6 +408,16 @@ namespace GoodWater
                 block.SetFloat("_HasReflection", 1);
             }
             surface.SetPropertyBlock(block);
+            if (nearWater && eye.y < eyeWaterLevel + camera.nearClipPlane * 2 && data &&
+                data.renderType == CameraRenderType.Base && data.scriptableRenderer != null)
+            {
+                if (divePass == null || diveMaterial != surface.sharedMaterial)
+                {
+                    diveMaterial = surface.sharedMaterial;
+                    divePass = new GoodWaterDivePass(diveMaterial, block);
+                }
+                data.scriptableRenderer.EnqueuePass(divePass);
+            }
         }
 
         void RenderReflection(ScriptableRenderContext context, Camera source, Material sky, bool separateSky)
@@ -417,6 +497,16 @@ namespace GoodWater
             var anchor = transform.parent ? transform.parent.position : Vector3.zero;
             var origin = new Vector2(anchor.x,anchor.z);
             var mapping=ShoreMapping(anchor);
+            if (terrainDrivenShore && shorelineTerrain && shoreElevations)
+            {
+                Vector2 p=target-origin;
+                float h=shoreElevations.GetPixelBilinear(((p.x-mapping.x)*mapping.z+64)/128,
+                    ((p.y-mapping.y)*mapping.w+32)/128).r;
+                float coast=Ramp(-4,-.6f,h)*(1-Ramp(.6f,2,h));
+                float phase=h*2.3f+.052f*p.x+.023f*p.y-1.48f*time+.65f*Mathf.Sin(.071f*p.y);
+                return transform.position.y+EffectiveWaveScale*Mathf.Lerp(QuietHeight(target,time),
+                    (.22f+shoreRunup*.48f)*Mathf.Sin(phase)+.065f*Mathf.Sin(2*phase-.6f),coast);
+            }
             var rest=target;
             // Contact and swimming queries only. The renderer evaluates its waves on the GPU.
             for (int i=0;i<2;i++)
@@ -435,8 +525,8 @@ namespace GoodWater
             float shore=q.magnitude-Footprint.w;
             float coast=Ramp(-9,-2,shore)*(1-Ramp(19,53,shore));
             float shoal=Ramp(-1,5,shore);
-            float scale=waveScale*coast*Mathf.Lerp(.38f,1,shoal);
-            float height=waveScale*(1-coast)*QuietHeight(rest,time);
+            float scale=EffectiveWaveScale*coast*Mathf.Lerp(.38f,1,shoal);
+            float height=EffectiveWaveScale*(1-coast)*QuietHeight(rest,time);
             float lead=0, totalWeight=0;
             shift=Vector2.zero;
             for (int i=0;i<LagoonSwells.Length;i++)

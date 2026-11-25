@@ -15,19 +15,30 @@ MonoBehaviour:
   islandId: blue-bay
   displayName: "\u84DD\u6E7E\u5C9B"
   mapIcon: {fileID: 0}
+  chartPreview: {fileID: 2800000, guid: 186dce07c52ac7247be7bd8463a2d923, type: 3}
   mapPosition: {x: 600, y: -190}
   chartRadius: 47
-  chartNote: "更宽的沙洲向泻湖伸展开，水屋之外，还有空间规划整片度假村。"
+  chartNote: "\u66F4\u5BBD\u7684\u6C99\u6D32\u5411\u6CFB\u6E56\u4F38\u5C55\u5F00\uFF0C\u6C34\u5C4B\u4E4B\u5916\uFF0C\u8FD8\u6709\u7A7A\u95F4\u89C4\u5212\u6574\u7247\u5EA6\u5047\u6751\u3002"
   purchasePrice: 505000
   initialIncome: 164
   initialUncollected: 2180
   initiallyOwned: 1
   environmentPrefab: {fileID: 4341340812202388271, guid: 15ee895748c696b4aa677682f8ba21c2, type: 3}
+  environmentSettings:
+    windDirection: {x: 0.92, y: 0.392}
+    windStrength: 1
+    windSpeed: 1
+    waveHeight: 1
+    waveSpeed: 1
+  inspirations: []
   layoutSave: {fileID: 4900000, guid: 9222d7bcda4ab5544ac431d3ba0f3379, type: 3}
   viewTarget: {x: -3.66, y: 0, z: 33.62}
   viewDistance: 125
   viewYaw: -35
   viewPitch: 40
+  useWalkArrival: 0
+  walkArrivalPoint: {x: 0, y: 0, z: 0}
+  walkArrivalYaw: 0
   terrainFeatures:
   - "\u6D77\u5C9B"
   - "\u6D45\u6D77"

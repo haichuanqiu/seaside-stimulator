@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using CoralBayNext.Model.Buildings;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 namespace CoralBayNext.Presentation
 {
     [RequireComponent(typeof(MeshFilter),typeof(MeshRenderer),typeof(MeshCollider))]
@@ -14,7 +15,9 @@ namespace CoralBayNext.Presentation
         [Min(.1f)] public float postSpacing=1.6f;
         [Min(0)] public float junctionMinDistance=.6f;
         Mesh mesh;string last;BuildingDocument document;PathAnchorResolver resolver;
-        public void Sync(BoardwalkNode node,BoardwalkDefinition definition,BuildingDocument source=null,PathAnchorResolver anchorResolver=null)
+        Matrix4x4 lastPose;
+        Transform lastEnvironment;
+        public void Sync(BoardwalkNode node,BoardwalkDefinition definition,BuildingDocument source=null,PathAnchorResolver anchorResolver=null,Transform environment=null)
         {
             if(source!=null)document=source;if(anchorResolver!=null)resolver=anchorResolver;if(resolver==null)throw new System.InvalidOperationException("Missing path anchor resolver.");
             var points=resolver.LocalPoints(node);var signature=new StringBuilder(node.width.ToString("R",CultureInfo.InvariantCulture));foreach(var p in points)signature.Append('|').Append(p.x.ToString("R",CultureInfo.InvariantCulture)).Append(',').Append(p.y.ToString("R",CultureInfo.InvariantCulture)).Append(',').Append(p.z.ToString("R",CultureInfo.InvariantCulture));
@@ -24,7 +27,15 @@ namespace CoralBayNext.Presentation
                 if(firstTarget.anchor=="edge"&&document?.Find(firstTarget.targetId) is BoardwalkNode targetPath){signature.Append(":").Append(targetPath.width.ToString("R",CultureInfo.InvariantCulture)).Append(":").Append(targetPath.transform.scale.ToString("R",CultureInfo.InvariantCulture));foreach(var pp in resolver.LocalPoints(targetPath))signature.Append(":").Append(pp.x.ToString("R",CultureInfo.InvariantCulture)).Append(",").Append(pp.y.ToString("R",CultureInfo.InvariantCulture)).Append(",").Append(pp.z.ToString("R",CultureInfo.InvariantCulture));int i=targetPath.points.FindIndex(p=>p.id==firstTarget.pointId);if(i>=0&&i+1<targetPath.points.Count){var direction=resolver.At(targetPath,i,firstTarget.t,firstTarget.side).direction;signature.Append(':').Append(direction.x.ToString("R",CultureInfo.InvariantCulture)).Append(':').Append(direction.z.ToString("R",CultureInfo.InvariantCulture));}}
             }
             if(document!=null)foreach(var candidate in document.nodes)if(candidate is BoardwalkNode child)foreach(var point in child.points){var target=point.target;if(target!=null&&target.anchor=="edge"&&target.targetId==node.id)signature.Append("|opening:").Append(target.pointId).Append(':').Append(target.endPointId).Append(':').Append(target.t.ToString("R",CultureInfo.InvariantCulture)).Append(':').Append(target.side).Append(':').Append((child.width*child.transform.scale/node.transform.scale).ToString("R",CultureInfo.InvariantCulture));}
-            if(document!=null)foreach(var candidate in document.nodes)if(candidate is BoardwalkNode child)foreach(var point in child.points)if(point.target!=null&&point.target.anchor=="edge"&&point.target.targetId==node.id){signature.Append("|branch:").Append(child.transform.yaw.ToString("R",CultureInfo.InvariantCulture));foreach(var cp in resolver.LocalPoints(child))signature.Append(":").Append(cp.x.ToString("R",CultureInfo.InvariantCulture)).Append(",").Append(cp.z.ToString("R",CultureInfo.InvariantCulture));}signature.Append("|rail:").Append(postSpacing.ToString("R",CultureInfo.InvariantCulture)).Append(":").Append(junctionMinDistance.ToString("R",CultureInfo.InvariantCulture)).Append(":").Append(node.transform.scale.ToString("R",CultureInfo.InvariantCulture));string key=signature.ToString();if(key==last)return;last=key;
+            if(document!=null)foreach(var candidate in document.nodes)if(candidate is BoardwalkNode child)foreach(var point in child.points)if(point.target!=null&&point.target.anchor=="edge"&&point.target.targetId==node.id){signature.Append("|branch:").Append(child.transform.yaw.ToString("R",CultureInfo.InvariantCulture));foreach(var cp in resolver.LocalPoints(child))signature.Append(":").Append(cp.x.ToString("R",CultureInfo.InvariantCulture)).Append(",").Append(cp.z.ToString("R",CultureInfo.InvariantCulture));}
+            signature.Append("|rail:").Append(postSpacing.ToString("R",CultureInfo.InvariantCulture)).Append(":").Append(junctionMinDistance.ToString("R",CultureInfo.InvariantCulture)).Append(":").Append(node.transform.scale.ToString("R",CultureInfo.InvariantCulture));
+            string key = signature.ToString();
+            var pose = transform.localToWorldMatrix;
+            if (key == last && pose == lastPose && environment == lastEnvironment) return;
+            last = key;
+            lastPose = pose;
+            lastEnvironment = environment;
+            var physicsScene = gameObject.scene.GetPhysicsScene();
             var samples=new List<Vector3>();const int probeCount=256;var probe=new Vector3[probeCount+1];var distances=new float[probeCount+1];
             probe[0]=PathAnchorResolver.EvaluatePoints(points,0);for(int i=1;i<=probeCount;i++){probe[i]=PathAnchorResolver.EvaluatePoints(points,i/(float)probeCount);distances[i]=distances[i-1]+Vector3.Distance(probe[i-1],probe[i]);}
             float length=Mathf.Max(.01f,distances[probeCount]);float TAt(float distance){int low=0,high=probeCount;while(low+1<high){int m=(low+high)/2;if(distances[m]<distance)low=m;else high=m;}return (low+Mathf.InverseLerp(distances[low],distances[high],distance))/probeCount;}
@@ -186,7 +197,19 @@ namespace CoralBayNext.Presentation
                 for(int i=0;i<posts.Count;i++)
                 {
                     var p=Edge(posts[i].distance,side);Box(p+Vector3.up*.4f,new Vector3(.07f,.4f,.07f),0);
-                    if(i%2==0||posts[i].corner)Box(p-Vector3.up*1.8f,new Vector3(.1f,1.8f,.1f),0);
+                    if (i % 2 == 0 || posts[i].corner)
+                    {
+                        float pileLength = 3.6f;
+                        var top = transform.TransformPoint(p);
+                        if (environment && GroundedPosts.TrySupport(physicsScene, top + Vector3.up * .025f,
+                            transform, environment, out var ground))
+                        {
+                            var foot = transform.InverseTransformPoint(ground + Vector3.down * .15f);
+                            pileLength = Mathf.Max(.025f, p.y - foot.y);
+                        }
+                        float half = pileLength * .5f;
+                        Box(p - Vector3.up * half, new Vector3(.1f, half, .1f), 0);
+                    }
                     if(i>0&&!BoardwalkRailingLayout.CrossesOpening(posts[i-1].distance,posts[i].distance,side,openings))Rope(Edge(posts[i-1].distance,side),p);
                 }
             }

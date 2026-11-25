@@ -498,6 +498,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.RuntimeCutSurface
   axis: 1
+  acceptsFloorInsets: 1
 --- !u!1 &8249847349437278875
 GameObject:
   m_ObjectHideFlags: 0
