@@ -43,6 +43,7 @@ namespace CoralBayNext.Presentation
         [SerializeField] internal GameObject titlePage;
         [SerializeField] internal Button resumeButton, chooseMapButton;
         [SerializeField] internal InspirationBookView notebook;
+        [SerializeField] internal ViewpointOverlay viewpointPrefab;
         [SerializeField] internal IslandChartView atlas;
         [SerializeField] internal Button localTab, atlasTab, queue;
         public void ShowMapTabs(bool visible, bool atlasOpen)
@@ -80,7 +81,7 @@ namespace CoralBayNext.Presentation
         public void Report(InspirationDefinition entry,Texture photo,bool paid)
         {
             reportTitle.text=entry.title;
-            publicationResult=paid?"曝光  "+entry.publicationViews.ToString("N0")+" 次\n新增预订  "+entry.publicationBookings+" 位\n营业收入  +"+entry.publicationIncome.ToString("N0"):(entry.detection==InspirationDefinition.Detection.SlideToSea?"滑行记录已收录":"照片已收录");
+            publicationResult=paid?"曝光  "+entry.publicationViews.ToString("N0")+" 次\n新增预订  "+entry.publicationBookings+" 位\n营业收入  +"+entry.publicationIncome.ToString("N0"):(entry.detection==InspirationDefinition.Detection.Recording?"滑行记录已收录":"照片已收录");
             fileButton.GetComponentInChildren<Text>().text="收进灵感手记";
             publicationStart=Time.unscaledTime;
             fileButton.interactable=false;

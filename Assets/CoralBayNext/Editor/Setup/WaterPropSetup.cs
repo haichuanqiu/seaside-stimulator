@@ -20,7 +20,9 @@ namespace CoralBayNext.Editor
                 var files=Directory.GetFiles("Assets/Prefab/Resort/WaterProps",(36+i)+"-*.prefab");
                 if(files.Length!=1)throw new InvalidOperationException("Water prop source missing: "+(36+i));
                 var source=AssetDatabase.LoadAssetAtPath<GameObject>(files[0].Replace('\\','/'));
-                var instance=UnityEngine.Object.Instantiate(source);instance.name=names[i];instance.AddComponent<WalkFloatingProp>();
+                var instance=UnityEngine.Object.Instantiate(source);instance.name=names[i];var prop=instance.AddComponent<WalkFloatingProp>();
+                if (i < 2) prop.hull = instance.transform.Find("Floating tray").GetComponent<Renderer>();
+                prop.seating = i < 2 ? WalkFloatingProp.Seating.None : i == 4 ? WalkFloatingProp.Seating.DoubleMattress : WalkFloatingProp.Seating.Ring;
                 var prefab=PrefabUtility.SaveAsPrefabAsset(instance,prefabDir+"/"+ids[i]+".prefab");UnityEngine.Object.DestroyImmediate(instance);
                 string path="Assets/CoralBayNext/Data/"+ids[i]+".asset";
                 var item=AssetDatabase.LoadAssetAtPath<BuildingItemDefinition>(path);

@@ -1,5 +1,6 @@
 ﻿<Solution>
   <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="CoralBayNext.WalkInLab.Editor.csproj" />
   <Project Path="CoralBay.Inspiration.Editor.csproj" />
   <Project Path="Assembly-CSharp-Editor.csproj" />
   <Project Path="CoralBayNext.Runtime.csproj" />

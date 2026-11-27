@@ -14,6 +14,7 @@ namespace CoralBayNext.Presentation
         public Material ropeMaterial;
         [Min(.1f)] public float postSpacing=1.6f;
         [Min(0)] public float junctionMinDistance=.6f;
+        WalkLandmark walkMarker;
         Mesh mesh;string last;BuildingDocument document;PathAnchorResolver resolver;
         Matrix4x4 lastPose;
         Transform lastEnvironment;
@@ -118,7 +119,11 @@ namespace CoralBayNext.Presentation
                     var extension=-direction*overlap;Quad(left[0]+extension,left[0],right[0],right[0]+extension,0);
                 }
             }
-            var arc=new BoardwalkArcTable(points);var openings=new List<BoardwalkRailingLayout.Opening>();
+            var arc=new BoardwalkArcTable(points);
+            if (!walkMarker && !TryGetComponent(out walkMarker)) walkMarker = gameObject.AddComponent<WalkLandmark>();
+            walkMarker.landmarkTag = "boardwalk";
+            walkMarker.localPoint = PathAnchorResolver.EvaluatePoints(points, arc.Parameter(arc.Length * .5f)) + Vector3.up * DeckHeight;
+            var openings=new List<BoardwalkRailingLayout.Opening>();
             if(document!=null)foreach(var candidate in document.nodes)if(candidate is BoardwalkNode child)foreach(var point in child.points)
             {
                 var target=point.target;if(target==null||target.anchor!="edge"||target.targetId!=node.id)continue;

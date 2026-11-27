@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: BuildingItemCatalog
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemCatalog
   items:
+  - {fileID: 11400000, guid: bcff87778e2745188345c982c1461865, type: 2}
   - {fileID: 11400000, guid: d5aea8bb10124ab29578d114c35354a0, type: 2}
   - {fileID: 11400000, guid: 449ebf8703744514a3c60272fcd04dea, type: 2}
   - {fileID: 11400000, guid: 1c70678bff6e4202984c5e9ddc2176db, type: 2}
@@ -46,3 +47,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 77ebb551fad7b2b44a5b3e7b7d771d94, type: 2}
   - {fileID: 11400000, guid: 51cdeda15357a7c498e24c6ea092f509, type: 2}
   - {fileID: 11400000, guid: 15c0f55132a42be48b44706f223a6cfb, type: 2}
+  - {fileID: 11400000, guid: d4cbe709e4702ea44b52d8e16b4d9a82, type: 2}

@@ -47,7 +47,7 @@ namespace CoralBayNext.Presentation
                 var a=p[Mathf.Max(0,i-1)];var b=p[i];var c=p[i+1];var d=p[Mathf.Min(p.Count-1,i+2)];int count=SegmentSamples(b,c);
                 for(int j=i==0?0:1;j<=count;j++) samples.Add(Sample(a,b,c,d,j/(float)count));
             }
-            var walkSlide=GetComponent<WalkSlide>();if(!walkSlide)walkSlide=gameObject.AddComponent<WalkSlide>();walkSlide.SetPath(samples);
+            var walkSlide=GetComponent<WalkSlide>();if(!walkSlide)walkSlide=gameObject.AddComponent<WalkSlide>();walkSlide.SetPath(samples,node.width);
             var vertices=new List<Vector3>();var uv=new List<Vector2>();var triangles=new[]{new List<int>(),new List<int>(),new List<int>()};
             void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int slot){int n=vertices.Count;vertices.AddRange(new[]{a,b,c,d});uv.AddRange(new[]{Vector2.zero,Vector2.up,Vector2.one,Vector2.right});triangles[slot].AddRange(new[]{n,n+1,n+2,n,n+2,n+3});}
             // Walk around the shell from the left inner lip, across the bed, and back underneath.
@@ -129,6 +129,7 @@ namespace CoralBayNext.Presentation
             Cap(0,true);
             Cap(samples.Count-1,false);
             var (top, foot, forward, height, run) = StairGeometry(samples[0],samples[1]);
+            walkSlide.SetStairFoot(foot);
             var stepSide = Vector3.Cross(Vector3.up,forward)*halfWidth;
             int steps = Mathf.Clamp(Mathf.CeilToInt(height/.16f),2,256);
             float tread = run / steps;

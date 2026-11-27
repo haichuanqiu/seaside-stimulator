@@ -30,7 +30,8 @@ MonoBehaviour:
     windSpeed: 1
     waveHeight: 1
     waveSpeed: 1
-  inspirations: []
+  inspirations:
+  - {fileID: 11400000, guid: 1ad4bc96b8c946aeb3a1021f651a6d41, type: 2}
   layoutSave: {fileID: 4900000, guid: 7cb2d5def68a1e74f9576cc58ac0bda3, type: 3}
   viewTarget: {x: -30, y: 0, z: -6}
   viewDistance: 380

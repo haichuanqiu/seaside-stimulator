@@ -1,6 +1,6 @@
 {
   "name":"CoralBayNext.Director.Tests",
-  "references":["CoralBayNext.Runtime","CoralBayNext.Model","CoralBayNext.Director"],
+  "references":["CoralBayNext.Runtime","CoralBayNext.Model","CoralBayNext.Director","Unity.ugui"],
   "includePlatforms":["Editor"],
   "optionalUnityReferences":["TestAssemblies"],
   "autoReferenced":false

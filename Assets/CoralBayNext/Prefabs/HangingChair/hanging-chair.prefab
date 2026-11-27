@@ -226,6 +226,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1b0d062c7d6fdac479c9c0029c8ff956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HangingChair
+  ageInterest: {child: 1.5, youth: 1.2, adult: 1}
   basket: {fileID: 3730155541960514311}
   rope: {fileID: 3669797379554698756}
 --- !u!1 &4081437567492280034

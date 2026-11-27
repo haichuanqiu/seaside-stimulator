@@ -1,0 +1,13 @@
+{
+  "name": "CoralBayNext.WalkInLab.Editor",
+  "references": [
+    "CoralBayNext.Runtime",
+    "CoralBayNext.Model",
+    "Unity.InputSystem",
+    "Unity.ugui"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": false
+}

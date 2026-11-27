@@ -1,0 +1,12 @@
+fileFormatVersion: 2
+guid: 671a884923e74cb4bf7c547d354c495e
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - avatarSource: {fileID: 1003, guid: 11e6199a48074126b13568ee4b21e76d, type: 3}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData:
+  assetBundleName:
+  assetBundleVariant:

@@ -121,6 +121,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1727452333966597844}
+  - component: {fileID: 5395045945508954645}
   m_Layer: 0
   m_Name: sun-lounger
   m_TagString: Untagged
@@ -483,3 +484,20 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &5395045945508954645
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1990059908496148328}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 277d2711fe4c42aaa3dd7a2dd5896f23, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  ageInterest: {child: 0.55, youth: 1, adult: 1.6}
+  seatName: 日光躺椅
+  localSeat: {x: 0, y: 0.49, z: 0.14}
+  surfaceSize: {x: 0.9, y: 2.3}
+  backAngle: 30

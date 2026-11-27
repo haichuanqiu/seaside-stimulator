@@ -28,7 +28,7 @@ namespace CoralBayNext.Presentation
                     return "请瞄准附近的树干或木棍";
                 if (definition.id == "hammock")
                 {
-                    if (!first) { first = support; local = support.InverseTransformPoint(anchor); return "已选第一端，请点击第二个挂点"; }
+                    if (!first) { first = support; local = support.InverseTransformPoint(anchor); return "点击第二个挂点"; }
                     var a = first.TransformPoint(local);
                     if (Vector3.Distance(a,anchor)<.25f) return "两个挂点太近";
                     point = (a+anchor)*.5f;
@@ -54,7 +54,7 @@ namespace CoralBayNext.Presentation
             string result = CommitWalkEdit(() => Layout.Place(definition,parent,point,yaw,ends), placingNewNodes: true);
             if (result != null) return result;
             first = null;
-            return "已摆放 " + definition.displayName;
+            return "已摆放";
         }
 
         string IWalkConstruction.DemolitionTarget(Ray ray, Transform actor, out string name)
@@ -80,7 +80,7 @@ namespace CoralBayNext.Presentation
 
         bool syncNewNodesOnly;
 
-        string CommitWalkEdit(Action edit, bool placingNewNodes = false)
+        string CommitWalkEdit(Action edit, bool placingNewNodes = false, IslandSaveAttachment attachment = null)
         {
             int before = Session.StateId;
             try
@@ -88,7 +88,7 @@ namespace CoralBayNext.Presentation
                 syncNewNodesOnly = placingNewNodes;
                 edit();
                 syncNewNodesOnly = false;
-                Save();
+                Save(attachment);
                 return null;
             }
             catch (Exception e)

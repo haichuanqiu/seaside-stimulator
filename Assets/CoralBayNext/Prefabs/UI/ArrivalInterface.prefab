@@ -11499,6 +11499,7 @@ MonoBehaviour:
   resumeButton: {fileID: 3109489635080213421}
   chooseMapButton: {fileID: 7444694920645303718}
   notebook: {fileID: 1965005333691609452}
+  viewpointPrefab: {fileID: 7486008763953054060, guid: 8ea3a8849e0ad0b4abfbabf512595727, type: 3}
   atlas: {fileID: 7880212920629887046}
   localTab: {fileID: 4202151428959330841}
   atlasTab: {fileID: 819712222251858516}

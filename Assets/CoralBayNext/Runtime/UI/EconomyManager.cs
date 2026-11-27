@@ -111,7 +111,7 @@ namespace CoralBayNext.Presentation
         {
             foreach(var id in owned){var doc=id==changedId?changed:buildings.ReadSavedLayout(islands[id]);economy.SetRate(id,Income(id,doc),now);}
         }
-        public void CommitLayout(string islandId,BuildingDocument previous,BuildingDocument next,BuildingStore store,DateTime now)
+        public void CommitLayout(string islandId,BuildingDocument previous,BuildingDocument next,BuildingStore store,DateTime now,IslandSaveAttachment attachment=null)
         {
             EnsureAvailable();if(!owned.Contains(islandId))throw new InvalidOperationException("岛屿尚未拥有。");
             var layout=store.Encode(next);store.Decode(layout);string before=economy.Capture();
@@ -120,7 +120,7 @@ namespace CoralBayNext.Presentation
                 economy.Settle(now);
                 ApplyLayoutChanges(economy,islandId,previous,next);
                 economy.ProcessQueue();RefreshRates(now,islandId,next);
-                ConstructionJournal.Commit(economyPath,islandId,layout,economy.Capture());
+                ConstructionJournal.Commit(economyPath,islandId,layout,economy.Capture(),attachment);
             }
             catch
             {
@@ -140,7 +140,7 @@ namespace CoralBayNext.Presentation
             var groups=new Dictionary<string,List<ConstructionPart>>();var order=new List<string>();
             foreach(var node in next.nodes)if(candidates.Contains(node.id))
             {
-                var definition=buildings.DefinitionForNode(node);if(!definition)continue;
+                var definition=buildings.DefinitionForNode(node);if(!definition || !definition.requiresConstruction)continue;
                 var part=new ConstructionPart{nodeId=node.id,definitionId=definition.id,name=node.name,price=Math.Max(0,definition.constructionPrice)};
                 if(target.AppendToPendingAncestor(islandId,node,next,part))continue;
                 var root=node;

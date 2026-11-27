@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CoralBayNext.Presentation
 {
-    public sealed class NodeView : MonoBehaviour, ITaggedSource
+    public sealed class NodeView : MonoBehaviour, ISurfaceTagSource
     {
         public string Id { get; private set; }
         public string AssetId { get; private set; }

@@ -154,7 +154,7 @@ namespace CoralBayNext.Presentation
             // Identify the first supporting surface, including constructed decks above the sand.
             return support.collider && support.normal.y >= .45f &&
                 support.point.y >= WalkWater.MeanSeaLevel &&
-                support.collider.GetComponentInParent<ITaggedSource>()?.HasTag("beach") == true;
+                support.collider.GetComponentInParent<ISurfaceTagSource>()?.HasTag("beach") == true;
         }
 
         static bool LandHeight(Vector3 point, Transform environment, out RaycastHit ground)
@@ -263,7 +263,7 @@ namespace CoralBayNext.Presentation
             return true;
         }
 
-        static bool SunInFrame(Camera camera, Vector3 dir)
+        internal static bool SunInFrame(Camera camera, Vector3 dir)
         {
             var point = camera.transform.position + dir * 500f;
             return InFrame(camera, point) && ClearSight(camera.transform.position, point, null);

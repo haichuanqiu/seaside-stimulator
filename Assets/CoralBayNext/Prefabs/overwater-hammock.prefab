@@ -1721,6 +1721,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4411176197919207347}
   - component: {fileID: 7134985000000010001}
+  - component: {fileID: 5285118679656466792}
   m_Layer: 0
   m_Name: overwater-hammock
   m_TagString: Untagged
@@ -4070,3 +4071,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
   tags:
   - opaque
+--- !u!114 &5285118679656466792
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4836846679427700554}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 277d2711fe4c42aaa3dd7a2dd5896f23, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  ageInterest: {child: 0.7, youth: 1, adult: 1.5}
+  seatName: 悬空网床
+  localSeat: {x: 0, y: 0.02, z: 0}
+  surfaceSize: {x: 4, y: 3}
+  backAngle: 3

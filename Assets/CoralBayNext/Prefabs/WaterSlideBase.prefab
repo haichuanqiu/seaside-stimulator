@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 1003}
   - component: {fileID: 1004}
   - component: {fileID: 1005}
+  - component: {fileID: 1006}
   m_Layer: 0
   m_Name: WaterSlideBase
   m_TagString: Untagged
@@ -117,3 +118,16 @@ MonoBehaviour:
   surfaceMaterial: {fileID: 2100000, guid: 70f86737f070b764497692b174fff8f0, type: 2}
   sideMaterial: {fileID: 2100000, guid: 163ad68a4e71d2840afc752d4c1f8816, type: 2}
   stepMaterial: {fileID: 2100000, guid: ff5adb0cb1d6228489bb852de6e77896, type: 2}
+--- !u!114 &1006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7d9909eb24cea14fa2435aaef05585e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  ageInterest: {child: 2.0, youth: 1.6, adult: 0.85}

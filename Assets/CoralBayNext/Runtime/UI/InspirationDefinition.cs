@@ -2,9 +2,9 @@ using UnityEngine;
 namespace CoralBayNext.Presentation
 {
     [CreateAssetMenu(menuName="Coral Bay Next/Inspiration Task")]
-    public sealed class InspirationDefinition:ScriptableObject
+    public class InspirationDefinition:ScriptableObject
     {
-        public enum Detection { PhotoSubjects, SlideToSea }
+        public enum Detection { PhotoSubjects, Recording }
         public string id,title;
         [TextArea] public string description;
         public Sprite icon, illustration;
@@ -13,8 +13,7 @@ namespace CoralBayNext.Presentation
         public Detection detection;
         public bool enterWalkForCapture;
         public PhotoTaskChecker photoCheckerPrefab;
-        public SlideTaskPanel slidePanelPrefab;
-        public bool coachSlideLength;
-        public float requiredSlideDistance=2,landingWindow=3,landingRadius=5;
+        [UnityEngine.Serialization.FormerlySerializedAs("slidePanelPrefab")]
+        public RecordingTask recordingPrefab;
     }
 }

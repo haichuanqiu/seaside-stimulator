@@ -3956,6 +3956,7 @@ GameObject:
   - component: {fileID: 1323339501500327474}
   - component: {fileID: 1619448048195466597}
   - component: {fileID: 1573266793416139694}
+  - component: {fileID: 5062477799662422738}
   m_Layer: 0
   m_Name: Sand spit and reef shelf
   m_TagString: Untagged
@@ -14257,3 +14258,15 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1756461996969813696, guid: 4a8129e90ec88b24b80f91b53a6cbd1c, type: 3}
   m_PrefabInstance: {fileID: 7811780259162466944}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &5062477799662422738
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3096165567187746775}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cffaae07c72c4d0981718392ae45f8bc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:

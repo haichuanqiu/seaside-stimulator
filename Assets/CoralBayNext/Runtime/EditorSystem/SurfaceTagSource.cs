@@ -3,12 +3,7 @@ using UnityEngine;
 
 namespace CoralBayNext.Presentation
 {
-    public interface ITaggedSource
-    {
-        bool HasTag(string tag);
-    }
-
-    public sealed class SurfaceTagSource : MonoBehaviour, ITaggedSource
+    public sealed class SurfaceTagSource : MonoBehaviour, ISurfaceTagSource
     {
         [SerializeField] string[] tags = Array.Empty<string>();
 

@@ -15,11 +15,19 @@ namespace CoralBayNext.Director
         bool revealed, followups, expanded;
         [SerializeField] ArrivalThought thoughtPrefab;
         ArrivalThought thought;
-        InspirationDefinition slidePage;
+        SlideRecordingDefinition slidePage;
+        IslandWalkPlayer trialPlayer;
         bool closingThought, unlocksLoaded;
         static bool GuidedPage(string page) => page is "sea-window" or "parasol-sunset" or "long-slide" or "shore-and-water" or "branch-houses";
         void LateUpdate()
         {
+            var walker = IslandWalkPlayer.Active;
+            if (walker != trialPlayer)
+            {
+                if (trialPlayer) trialPlayer.SlideEnded -= TrialFinished;
+                trialPlayer = walker;
+                if (walker) walker.SlideEnded += TrialFinished;
+            }
             bool readingFirstPage = chapter?.step == Step.Notebook && session && session.NotebookView &&
                 session.NotebookView.gameObject.activeInHierarchy;
             string page = session && session.NotebookView && session.NotebookView.gameObject.activeInHierarchy
@@ -43,7 +51,7 @@ namespace CoralBayNext.Director
                     case "sea-window": thought.PresentWindow(session,followupPage); break;
                     case "parasol-sunset": thought.PresentSunset(session,followupPage); break;
                     case "long-slide":
-                        if(!slidePage)slidePage=session.CurrentPage(active);
+                        if(!slidePage)slidePage=session.CurrentPage(active) as SlideRecordingDefinition;
                         if(slidePage)thought.PresentSlide(session,followupPage,chapter.shortSlideId,slidePage.requiredSlideDistance);
                         break;
                     default: thought.PresentScenery(session,followupPage,active); break;
@@ -56,7 +64,7 @@ namespace CoralBayNext.Director
         void OnDestroy()
         {
             if(session && session.BuildingEditor)session.BuildingEditor.LayoutSaved-=LayoutSaved;
-            if(session && session.CapturePanel)session.CapturePanel.RideFinished-=TrialFinished;
+            if(trialPlayer)trialPlayer.SlideEnded-=TrialFinished;
             if(thought)Destroy(thought.gameObject);
         }
 
@@ -66,7 +74,7 @@ namespace CoralBayNext.Director
         public override bool BuildingAvailable => chapter.step >= Step.Building;
         public override bool NewPreset(BuildingDefinition item) => expanded &&
             (item.id is "water-slide" or "blue-swim-ring" or "coral-swim-ring");
-        public override bool AllowItem(BuildingDefinition item) => NewPreset(item) || item.id is "wood-pole" or "hammock" or "hanging-chair" or "beach-ball" || item.id=="starter-cottage" || item.id=="boardwalk" ||
+        public override bool AllowItem(BuildingDefinition item) => NewPreset(item) || item.id is "wood-pole" or "hammock" or "hanging-chair" or "beach-ball" or "slatted-wood-table" || item.id=="starter-cottage" || item.id=="boardwalk" ||
             followups && (item.id=="villa-window" || item.id=="glass-floor" || item.id=="sun-umbrella");
         public override bool AllowIsland(ArrivalIslandDefinition island) => expanded || island.islandId=="postmark";
         public override bool AllowPage(InspirationDefinition entry) => expanded || entry.id=="first-cottage" ||
@@ -80,14 +88,14 @@ namespace CoralBayNext.Director
             session=owner;
             chapter=ArrivalChapter.Load();
             owner.BuildingEditor.LayoutSaved+=LayoutSaved;
-            owner.CapturePanel.RideFinished+=TrialFinished;
+
             ReadUnlocks();
         }
         void TrialFinished(WalkSlide slide,float distance)
         {
             if(session.BuildingEditor.CurrentIslandId!="postmark" || chapter.guidedPostcard!="long-slide" ||
                 session.PublishedAtHome("long-slide"))return;
-            var entry=session.CurrentPage("long-slide");
+            var entry=session.CurrentPage("long-slide") as SlideRecordingDefinition;
             var view=slide.GetComponentInParent<NodeView>();
             if(!entry || !view || !(session.BuildingEditor.SavedLayout?.Find(view.Id) is SlideNode node))return;
             string shortId=distance<entry.requiredSlideDistance ? node.id : null;
@@ -98,7 +106,7 @@ namespace CoralBayNext.Director
         void LayoutSaved(string island, BuildingDocument layout)
         {
             if(island=="postmark" && !string.IsNullOrEmpty(chapter.shortSlideId) &&
-                (!(layout.Find(chapter.shortSlideId) is SlideNode) || (session.CurrentPage("long-slide") is InspirationDefinition page &&
+                (!(layout.Find(chapter.shortSlideId) is SlideNode) || (session.CurrentPage("long-slide") is SlideRecordingDefinition page &&
                  ArrivalThought.SlideReaches(session.BuildingEditor,chapter.shortSlideId,page.requiredSlideDistance))))
             {
                 chapter.shortSlideId=null;

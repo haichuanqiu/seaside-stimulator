@@ -52041,6 +52041,7 @@ GameObject:
   - component: {fileID: 1763123308}
   - component: {fileID: 1763123307}
   - component: {fileID: 1763123306}
+  - component: {fileID: 78481293572991}
   m_Layer: 0
   m_Name: Sand spit and reef shelf
   m_TagString: Untagged
@@ -52048,6 +52049,33 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &78481293572991
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1763123304}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f69222ef2505472a9a2b2b333ecdda4f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.WalkLandmark
+  landmarkTag: destination
+  householdId:
+  localPoint: {x: 101.55, y: 0.99, z: -67.94}
+  attraction: 5
+  visitRadius: 6
+  scenicTrail:
+  - {x: 29.38, y: 1.24, z: -62.90}
+  - {x: 54.56, y: 1.14, z: -66.21}
+  - {x: 78.77, y: 1.06, z: -69.37}
+  - {x: 101.55, y: 0.99, z: -67.94}
+  - {x: 122.45, y: 0.82, z: -66.49}
+  - {x: 141.01, y: 0.68, z: -58.59}
+  - {x: 156.78, y: 0.55, z: -47.80}
+  - {x: 169.30, y: 0.38, z: -33.70}
+  - {x: 178.12, y: 0.16, z: -15.84}
 --- !u!4 &1763123305
 Transform:
   m_ObjectHideFlags: 0

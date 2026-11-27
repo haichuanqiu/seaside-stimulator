@@ -1,0 +1,211 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+namespace CoralBayNext.Presentation
+{
+    [RequireComponent(typeof(CharacterController))]
+    public sealed partial class IslandWalkPlayer : MonoBehaviour
+    {
+        public Transform cameraAnchor;
+        [SerializeField] GameObject characterPrefab;
+        [SerializeField] GameObject[] childModels, youthModels;
+        [UnityEngine.Serialization.FormerlySerializedAs("residentModels")]
+        [SerializeField] GameObject[] adultModels;
+        [SerializeField] AnimationClip idleClip, walkClip, runClip, jumpClip, fallClip;
+        [SerializeField] WalkActionClips actions = new WalkActionClips();
+        WalkBackpack backpack;
+        float idleTime;
+        const string PerspectiveKey = "CoralBayNext.Walk.ThirdPerson";
+        public bool ThirdPerson { get; private set; }
+        WalkAvatar avatar;
+        float cameraDistance = 3.2f;
+        Quaternion facing;
+
+        internal Ray Aim
+        {
+            get
+            {
+                var ray = view.ViewportPointToRay(new Vector3(.5f, .5f));
+                if (!ThirdPerson) return ray;
+                var origin = cameraAnchor.position;
+                // Start just past our own capsule when the follow camera looks through it.
+                float depth = Mathf.Max(0, Vector3.Dot(origin - ray.origin, ray.direction));
+                ray.origin = ray.GetPoint(depth);
+                var target = Physics.Raycast(ray, out var hit, 150f, Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore) ? hit.point : ray.GetPoint(150f);
+                return new Ray(origin, target - origin);
+            }
+        }
+
+        public void SetThirdPerson(bool enabled)
+        {
+            ThirdPerson = enabled;
+            PlayerPrefs.SetInt(PerspectiveKey, enabled ? 1 : 0);
+            PlayerPrefs.Save();
+            Follow();
+        }
+        internal Transform WorldRoot { get; set; }
+        internal Camera ViewCamera => view;
+        public float walkSpeed=3.2f,runSpeed=5.5f,jumpSpeed=6.3f,gravity=22f;
+        public float mouseSensitivity=.12f,fieldOfView=72f,nearClip=.12f;
+        public float swimSpeed=2.45f,swimVerticalSpeed=1.65f,waterLevel=0f;
+
+        CharacterController body;Camera view;Vector3 home;float yaw,pitch=10,vertical,ignoreUntil;
+        public static IslandWalkPlayer Active {get;private set;}
+        public bool IsSwimming {get;private set;}
+        public bool IsInSea => IsSwimming&&!WalkWater.PoolSurface(transform.position,out _);
+        public event System.Action MapToggleRequested;
+        public event System.Action WalkEnded;
+        float swimMotion,cameraBob,cameraBobVelocity,cameraRoll,cameraRollVelocity;
+        public bool Paused {get;private set;}
+        public bool MenuOpen {get;private set;}
+        public bool IsGrounded=>body&&body.isGrounded;
+        int suppressPauseFrame=-1;
+        bool pauseShortcutBlocked;
+        public bool PauseShortcutBlocked => pauseShortcutBlocked;
+        public void SetPauseShortcutBlocked(bool blocked)
+        {
+            pauseShortcutBlocked=blocked;
+            if(!blocked)suppressPauseFrame=Time.frameCount;
+        }
+        public void SetMenuOpen(bool value)
+        {
+            if(MenuOpen&&!value)suppressPauseFrame=Time.frameCount;
+            MenuOpen=value;
+            RefreshCursor();
+        }
+        void RefreshCursor()
+        {
+            bool free=MenuOpen||Paused;
+            Cursor.lockState=free?CursorLockMode.None:CursorLockMode.Locked;
+            Cursor.visible=free;
+        }
+        public void Initialize(Camera camera,Vector3 spawn,float heading)
+        {
+            backpack=GetComponentInChildren<WalkBackpack>(true);
+            Active=this;body=GetComponent<CharacterController>();body.enabled=false;transform.position=home=spawn;
+            yaw=heading;facing=Quaternion.Euler(0,heading,0);ThirdPerson=PlayerPrefs.GetInt(PerspectiveKey,0)!=0;view=camera;view.fieldOfView=fieldOfView;view.nearClipPlane=nearClip;body.enabled=true;
+            ignoreUntil=Time.unscaledTime+.25f;SetPaused(false);Follow();
+        }
+        public void SetPaused(bool value){Paused=value;RefreshCursor();}
+        void OnApplicationFocus(bool focused){if(!focused&&view)SetPaused(true);}
+        internal bool CanSpeak => !seat && !slide && !IsSwimming && !Paused && !MenuOpen;
+        void Update()
+        {
+            if(!view)return;if(body.enabled)CarryWithVessel();var k=Keyboard.current;var m=Mouse.current;if(k==null||m==null)return;
+            if(k.tabKey.wasPressedThisFrame){MapToggleRequested?.Invoke();return;}
+            if(MenuOpen)return;
+            if(k.escapeKey.wasPressedThisFrame){if(!pauseShortcutBlocked&&suppressPauseFrame!=Time.frameCount)SetPaused(!Paused);return;}
+            if(Paused||Time.unscaledTime<ignoreUntil)return;
+            var delta=m.delta.ReadValue();yaw+=delta.x*mouseSensitivity;pitch=Mathf.Clamp(pitch-delta.y*mouseSensitivity,-85,85);
+            transform.rotation=Quaternion.Euler(0,yaw,0);
+            float dt=Mathf.Min(Time.deltaTime,.05f);
+            if (UpdateSlide(dt)) return;
+            var input=new Vector3((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),0,(k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));
+            input=transform.rotation*Vector3.ClampMagnitude(input,1);
+            if(UseSeat(k.fKey.wasPressedThisFrame, k.spaceKey.wasPressedThisFrame, input, dt))return;
+            float surface=WalkWater.PoolSurface(transform.position,out float poolSurface)?poolSurface:WalkWater.SeaHeight(transform.position,Time.time,waterLevel);
+            float depth = surface - transform.position.y;
+            bool swimming = WalkWater.CanSwim(depth, IsSwimming);
+            if (swimming)
+            {
+                IsSwimming = true;
+                vertical = 0f;
+                swimMotion = Mathf.MoveTowards(swimMotion, input.magnitude, dt * 2.6f);
+                bool ascend = k.spaceKey.isPressed;
+                bool dive = k.leftCtrlKey.isPressed || k.rightCtrlKey.isPressed;
+                float rise = ascend ? swimVerticalSpeed : dive ? -swimVerticalSpeed
+                    : Mathf.Clamp((depth - WalkWater.SurfaceFloatDepth) * 2.2f, -1.1f, 1.1f);
+                float verticalDelta = Mathf.Min(rise * dt, Mathf.Max(0, depth - WalkWater.SurfaceFloatDepth + .08f));
+                body.Move(input * swimSpeed * dt + Vector3.up * verticalDelta);
+
+            }
+            else
+            {
+                if(IsSwimming){IsSwimming=false;vertical=-2;}swimMotion=Mathf.MoveTowards(swimMotion,0,dt*4);
+                if(body.isGrounded){vertical=-2;if(k.spaceKey.wasPressedThisFrame)vertical=jumpSpeed;}
+                bool sprint = k.leftShiftKey.isPressed && !WalkBackpack.HoldingSlotKey(k);
+                vertical-=gravity*dt;body.Move((input*(sprint?runSpeed:walkSpeed)+Vector3.up*vertical)*dt);
+            }
+            if(transform.position.y<home.y-100){body.enabled=false;transform.position=home;body.enabled=true;vertical=0;}
+        }
+        void LateUpdate()
+        {
+            if (!view) return;
+            Follow();
+            UpdateFacilityPrompt();
+        }
+
+        internal void EndInteractions()
+        {
+            if (Active != this) return;
+            if(!ReferenceEquals(seat,null)) LeaveSeat();
+            ReleaseSlide();
+            aimedSeat=null;
+            movingVessel=null;
+            IsSwimming=false;
+            swimMotion=vertical=0;
+            WalkEnded?.Invoke();
+            Active=null;
+        }
+        void OnDisable()=>EndInteractions();
+        internal WalkAvatar CreateAvatar(Transform parent, int residentStyle = -1, ResidentAge age = ResidentAge.Adult)
+        {
+            var prefab = characterPrefab;
+            var models = age == ResidentAge.Child ? childModels : age == ResidentAge.Youth ? youthModels : adultModels;
+            if (models == null || models.Length == 0) models = adultModels;
+            if (residentStyle >= 0 && models != null && models.Length > 0)
+            {
+                var model = models[residentStyle % models.Length];
+                if (model) prefab = model;
+            }
+            return new WalkAvatar(prefab, parent, idleClip, walkClip, runClip, jumpClip, fallClip, actions, groundResident: residentStyle >= 0);
+        }
+        Vector3 actionDirection;
+        internal void PlayAction(WalkMotion motion, float speed = 1f) { if (ThirdPerson) avatar?.Play(motion, speed); }
+        void OnDestroy()=>avatar?.Dispose();
+        void Follow()
+        {
+            float t=Time.time,activity=Mathf.Clamp01(swimMotion),bob=0,roll=0,pitchBob=0,side=0;
+            if(IsSwimming){bob=Mathf.Sin(t*1.35f)*.045f+Mathf.Sin(t*.63f+1.2f)*.025f+Mathf.Sin(t*3.8f)*.028f*activity;roll=Mathf.Sin(t*.82f)*.7f+Mathf.Sin(t*3.1f)*1.05f*activity;pitchBob=Mathf.Cos(t*.71f)*.45f+Mathf.Sin(t*3.8f+1.4f)*.65f*activity;side=Mathf.Sin(t*3.1f+2.1f)*.018f*activity;}
+            cameraBob=Mathf.SmoothDamp(cameraBob,bob,ref cameraBobVelocity,IsSwimming?.22f:.12f);cameraRoll=Mathf.SmoothDampAngle(cameraRoll,roll,ref cameraRollVelocity,IsSwimming?.3f:.12f);
+            var rotation = Quaternion.Euler(pitch + pitchBob, yaw, cameraRoll);
+            var eye = (seat && seat.HipAnchor is Vector3 hips ? hips + seat.UseRotation * (seat.Motion == WalkMotion.Lie ? new Vector3(0, .32f, -.72f) : Vector3.up * .78f) : cameraAnchor.position)
+                + Vector3.up * cameraBob + rotation * Vector3.right * side;
+            if (ThirdPerson)
+            {
+                if (avatar == null)
+                    avatar = CreateAvatar(transform);
+                var offset = rotation * new Vector3(.46f, .15f, -3.2f);
+                float limit = Physics.SphereCast(eye, .21f, offset.normalized, out var hit, offset.magnitude,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    ? Mathf.Max(0, hit.distance - .04f) : offset.magnitude;
+                cameraDistance = Mathf.Min(limit, cameraDistance + Time.deltaTime * 5f);
+                eye += offset.normalized * cameraDistance;
+
+                var velocity = body.enabled && !Paused && !MenuOpen ? body.velocity : Vector3.zero;
+                velocity.y = 0;
+                var heading = avatar.Throwing ? actionDirection : backpack && backpack.FaceAim ?
+                    Vector3.ProjectOnPlane(Aim.direction, Vector3.up) : velocity;
+                if (heading.sqrMagnitude > .001f)
+                    facing = Quaternion.RotateTowards(facing, Quaternion.LookRotation(heading), 900f * Time.deltaTime);
+                bool onLand = !IsSwimming && !slide && !seat;
+                idleTime = onLand && IsGrounded && velocity.sqrMagnitude < .01f ? idleTime + Time.deltaTime : 0;
+                var motion = seat ? seat.Motion : slide ? slide.Motion : IsSwimming ? WalkMotion.Swim :
+                    backpack && backpack.FaceAim ? WalkMotion.Idle :
+                    idleTime > 7 ? WalkMotion.Watch : WalkMotion.Idle;
+                if (seat || slide)
+                {
+                    var dir = Vector3.ProjectOnPlane(seat ? seat.Direction : slide.Direction, Vector3.up);
+                    if (dir.sqrMagnitude > .001f) facing = Quaternion.LookRotation(dir);
+                }
+                var facility = seat ? (WalkFacility)seat : slide;
+                avatar.Update(facility ? facility.UseRotation : facing, cameraDistance > .48f, onLand ? velocity.magnitude : 0f,
+                    onLand && !IsGrounded && !Paused && !MenuOpen, vertical, walkSpeed, runSpeed, motion, facility ? facility.HipAnchor : null,
+                    !FacilityUsesHands && backpack ? backpack.RightGripRadius : 0,
+                    !FacilityUsesHands && backpack ? backpack.LeftGripRadius : 0, itemPose: facility ? facility : null);
+            }
+            else avatar?.Hide();
+            view.transform.SetPositionAndRotation(eye, rotation);
+        }
+    }
+}

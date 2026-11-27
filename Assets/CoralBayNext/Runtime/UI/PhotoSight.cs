@@ -10,7 +10,7 @@ namespace CoralBayNext.Presentation
 
         public static bool IsOpaque(Collider surface)
         {
-            var source = surface.GetComponentInParent<ITaggedSource>();
+            var source = surface.GetComponentInParent<ISurfaceTagSource>();
             return source == null || source.HasTag("opaque") || !source.HasTag("transparent");
         }
 

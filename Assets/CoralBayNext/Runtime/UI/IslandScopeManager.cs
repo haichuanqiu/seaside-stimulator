@@ -44,7 +44,7 @@ namespace CoralBayNext.Presentation
                 var layout=await buildings.ReadAsync(island);
                 await buildings.LoadAsync(island,world.worldRoot.transform,layout);
                 await Awaitable.NextFrameAsync(destroyCancellationToken);
-                inspirations.Load(inspirations.Read(island));
+                inspirations.Load(island, buildings.editor);
                 if(nature)nature.Load(island,world.EnvironmentTransform,IslandNatureManager.Read(island));
                 world.SetLoadedNodeCount(layout.nodes.Count);
             }

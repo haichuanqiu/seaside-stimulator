@@ -25,7 +25,6 @@ namespace CoralBayNext.Presentation
         public EconomyManager Economy => globalEconomy.Economy;
         public bool IsEntering { get; private set; }
         public event Action<bool> EntryFinished;
-        Font displayFont;
 
         void Awake()
         {
@@ -34,7 +33,7 @@ namespace CoralBayNext.Presentation
             if(islands.Length==0 || islands.Select(i=>i.definition.islandId).Distinct().Count()!=islands.Length)
                 throw new InvalidOperationException("Island catalog must contain unique islands.");
             islandPage.SetActive(false);
-            displayFont=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Arial"},20);
+            var displayFont = IslandUIFont.Display;
             foreach(var label in GetComponentsInChildren<Text>(true))label.font=displayFont;
             try
             {
@@ -77,7 +76,6 @@ namespace CoralBayNext.Presentation
         void OnDestroy()
         {
             if(globalEconomy && Economy!=null)Economy.Changed-=SyncOwnership;
-            if(displayFont)Destroy(displayFont);
         }
     }
 }

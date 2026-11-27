@@ -36,6 +36,10 @@ namespace CoralBayNext.Presentation
             }
         }
 
+        internal WalkMountPoint WalkPoint(HammockEnd end, Transform fallbackSpace, bool fixedFallback) =>
+            new WalkMountPoint { support = ResolveEnd(end), localPoint = end.localPoint, fallbackSpace = fallbackSpace,
+                fallback = end.fallback, fixedPoint = fixedFallback ? end.worldPoint : null };
+
         internal Transform ResolveEnd(HammockEnd end)
         {
             if (!string.IsNullOrEmpty(end.nodeId))

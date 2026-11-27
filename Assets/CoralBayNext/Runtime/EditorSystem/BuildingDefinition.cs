@@ -10,6 +10,7 @@ namespace CoralBayNext.Presentation
         public string id,displayName;
         [Min(0), Tooltip("Construction cost, paid when the island layout is saved.")]
         public int constructionPrice=100;
+        public bool requiresConstruction = true;
         public Sprite icon;
         [Tooltip("Unique item type used for replacement, e.g. bed. General tags do not determine replacement.")]
         public string itemType;

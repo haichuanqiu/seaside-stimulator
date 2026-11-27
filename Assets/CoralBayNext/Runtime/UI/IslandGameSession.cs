@@ -10,7 +10,6 @@ namespace CoralBayNext.Presentation
     public sealed class IslandGameSession : MonoBehaviour
     {
         const string HomeIsland="postmark";
-        static readonly string[] legacyHomeReceipts={"first-cottage","parasol-sunset","sea-window"};
         [SerializeField] ArrivalFlow flow;
         [SerializeField] ArrivalStationery interfacePrefab;
         [SerializeField] ArrivalGuidance guidance;
@@ -25,6 +24,7 @@ namespace CoralBayNext.Presentation
         InspirationPanel photos;
         ArrivalStationery view;
         InspirationBookView book;
+        Action<InspirationDefinition> openMarkerPage;
         public InspirationBookView NotebookView => book;
         public InspirationPanel CapturePanel => photos;
         public InspirationDefinition CurrentPage(string id) => Pages().FirstOrDefault(entry=>entry.id==id);
@@ -35,9 +35,9 @@ namespace CoralBayNext.Presentation
         bool walkPaused;
         float bannerUntil, inviteUntil;
         // Opening publications predate island-scoped receipts and were earned on Postmark.
-        static string PublicationReceipt(string islandId,string taskId)
+        string PublicationReceipt(string islandId,string taskId)
         {
-            if(islandId==HomeIsland && Array.IndexOf(legacyHomeReceipts,taskId)>=0)
+            if(islandId==HomeIsland && flow.Economy.HasReceipt("postcard/"+taskId))
                 return "postcard/"+taskId;
             return "island-postcard/"+Uri.EscapeDataString(islandId)+"/"+Uri.EscapeDataString(taskId);
         }
@@ -78,7 +78,8 @@ namespace CoralBayNext.Presentation
             view.Bind(AcceptLetter,ToggleBook,OpenBuild,EnterWalk,OpenMap,OpenAtlas,CollectIncome,CloseReport);
             view.BindPresets(() => OpenPresets(false), ClosePresets);
             book=view.notebook;
-            book.Bind(CloseBook,StartPhoto,entry=>photos.IsCompleted(entry.id),CanPhotograph);
+            book.Bind(CloseBook,StartPhoto,entry=>photos.IsCompleted(entry.id),CanPhotograph,photos.LoadPhotograph);
+            openMarkerPage = OpenBook;
             atlas=view.atlas;
             atlas.Bind(flow,Travel,CloseAtlas,IslandUnlocked);
             view.localTab.onClick.AddListener(SwitchToLocalMap);
@@ -89,7 +90,7 @@ namespace CoralBayNext.Presentation
             if(Guide)build.CatalogFilter=Guide.AllowItem;
             localMap.CanOpen=()=>ready&&Expanded&&!Modal&&!photos.Busy&&!build.IsEditing;
             flow.EntryFinished+=Entered;photos.Submitted+=Submitted;
-            photos.AdjustSlideRequested+=OpenBuild;
+            photos.EditRequested+=OpenBuild;
             flow.islandController.IslandClosed+=Leaving;
             build.navigation.SectionChanged+=SectionChanged;
             view.resumeButton.onClick.AddListener(ResumeIsland);
@@ -200,6 +201,14 @@ namespace CoralBayNext.Presentation
             if(Expanded && Time.unscaledTime>=nextIncomeUpdate){nextIncomeUpdate=Time.unscaledTime+1;RefreshHud();}
         }
         float nextIncomeUpdate;
+        void LateUpdate()
+        {
+            if (!view || !book) return;
+            bool browse = !launching && GameplayVisible && Notebook && build.navigation.Current == IslandUINavigation.Section.Browse;
+            foreach (var marker in GodViewMarker.Live)
+                marker.Present(browse && flow.islandWorld.worldRoot && marker.transform.IsChildOf(flow.islandWorld.worldRoot.transform),
+                    view.viewpointPrefab, view.transform, walk.sceneCamera, openMarkerPage);
+        }
         bool lastPhotoBusy;
         void HandleShortcuts()
         {
@@ -218,6 +227,8 @@ namespace CoralBayNext.Presentation
                 return;
             }
             if(walkPaused||photos.Busy||build.IsEditing)return;
+            if (keys.escapeKey.wasPressedThisFrame)
+                foreach (var marker in GodViewMarker.Live) if (marker.CloseDetails()) return;
             if(localMap.panel.activeSelf)
             {
                 if(keys[ArrivalStationery.MapKey].wasPressedThisFrame)localMap.Close();
@@ -275,9 +286,13 @@ namespace CoralBayNext.Presentation
         void ToggleBook()
         {
             if(book.gameObject.activeSelf){CloseBook();return;}
+            OpenBook(null);
+        }
+        void OpenBook(InspirationDefinition focus)
+        {
             if(!ready||!Notebook||Modal||photos.Busy||build.IsEditing||localMap.panel.activeSelf)return;
             if(IslandWalkPlayer.Active)IslandWalkPlayer.Active.SetMenuOpen(true);
-            view.HideBanner();book.Open(Pages());
+            view.HideBanner();book.Open(Pages(),focus);
             Guide?.ReadPages(Pages().Select(p=>p.id));
             RefreshHud();
         }
@@ -356,7 +371,7 @@ namespace CoralBayNext.Presentation
         void OnDestroy()
         {
             if(flow){flow.EntryFinished-=Entered;if(flow.islandController)flow.islandController.IslandClosed-=Leaving;}
-            if(photos){photos.Submitted-=Submitted;photos.AdjustSlideRequested-=OpenBuild;}
+            if(photos){photos.Submitted-=Submitted;photos.EditRequested-=OpenBuild;}
             if(build){build.CatalogFilter=null;if(build.navigation)build.navigation.SectionChanged-=SectionChanged;}
             if(localMap)localMap.CanOpen=null;
         }

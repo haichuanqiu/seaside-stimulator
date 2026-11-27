@@ -124,6 +124,7 @@ namespace CoralBayNext.Presentation
             Layout = new BuildingLayoutCommands(Session, Handlers, Available, CreateAnchorResolver, content);
             savedState=Session.StateId;pendingReloadRevision=-1;
             await SynchronizeViewsAsync(true);
+            ResidentAttractionMap.ForIsland(root).Refresh();
             foreach(var handler in Handlers)handler.PreparePanel();
             Session.Changed+=Sync;
         }
@@ -192,7 +193,12 @@ namespace CoralBayNext.Presentation
             inventoryPanel.SetActive(true);
             Refresh();
         }
-        void FinishEditing(){foreach(var handler in Handlers)handler.CloseEditor();CancelDrag();ClearSelectionHandles();Save();SetEditing(false);LayoutRestored?.Invoke();}
+        void FinishEditing(){foreach(var handler in Handlers)handler.CloseEditor();CancelDrag();ClearSelectionHandles();Save();SetEditing(false);NotifyLayoutRestored();}
+        void NotifyLayoutRestored()
+        {
+            ResidentAttractionMap.ForIsland(content.parent).Refresh();
+            LayoutRestored?.Invoke();
+        }
         public void BeginEditing()
         {
             SetEditing(true);
@@ -200,7 +206,8 @@ namespace CoralBayNext.Presentation
         }
         void SetEditing(bool value){if(Session==null)return;foreach(var handler in Handlers)handler.CloseEditor();CancelDrag();editing=value;budgetSessionRevision=-1;placing=false;if(!value){ClearSelectionHandles();ClearGroupHandle();SelectedId=null;}inventoryPanel.SetActive(false);propertiesPanel.SetActive(false);replacePanel.SetActive(false);hierarchyPanel.SetActive(false);navigation.Show(value?IslandUINavigation.Section.Build:IslandUINavigation.Section.Browse);ApplyConstructionVisibility();Refresh();UpdateConstructionBudget();}
         void Run(Action action){try{if(Session==null)throw new InvalidOperationException("请先进入岛屿。");action();Refresh();}catch(Exception e){Debug.LogException(e,this);status.text=e.Message;}}
-        public void Save(){if(saveBlocked)throw new InvalidOperationException("原存档读取失败，禁止覆盖。");if(!globalEconomy||globalEconomy.Economy==null||savedDocument==null)throw new InvalidOperationException("经济系统未就绪，无法保存建筑。");RefreshNegativeSpaces();var snapshot=Session.Document.Copy();Mounts.RecordHammockPoints(snapshot);committingConstruction=true;try{globalEconomy.Economy.CommitLayout(currentIslandId,savedDocument,snapshot,Store,DateTime.UtcNow);savedDocument=snapshot.Copy();Session.ClearHistory();savedState=Session.StateId;pendingReloadRevision=-1;}finally{committingConstruction=false;}if(editing)RefreshToolControls(Session.Document.Find(SelectedId));LayoutSaved?.Invoke(currentIslandId,snapshot);ApplyConstructionVisibility();budgetSessionRevision=-1;UpdateConstructionBudget();int pending=globalEconomy.Economy.PendingBuildings.Count(x=>x.islandId==currentIslandId);status.text=pending>0?"已保存，本岛有 "+pending+" 项建筑等待建造。":"已保存当前岛屿布局。";}
+        public void Save() => Save(null);
+        void Save(IslandSaveAttachment attachment){if(saveBlocked)throw new InvalidOperationException("原存档读取失败，禁止覆盖。");if(!globalEconomy||globalEconomy.Economy==null||savedDocument==null)throw new InvalidOperationException("经济系统未就绪，无法保存建筑。");RefreshNegativeSpaces();var snapshot=Session.Document.Copy();Mounts.RecordHammockPoints(snapshot);committingConstruction=true;try{globalEconomy.Economy.CommitLayout(currentIslandId,savedDocument,snapshot,Store,DateTime.UtcNow,attachment);savedDocument=snapshot.Copy();Session.ClearHistory();savedState=Session.StateId;pendingReloadRevision=-1;}finally{committingConstruction=false;}if(editing)RefreshToolControls(Session.Document.Find(SelectedId));LayoutSaved?.Invoke(currentIslandId,snapshot);ApplyConstructionVisibility();budgetSessionRevision=-1;UpdateConstructionBudget();int pending=globalEconomy.Economy.PendingBuildings.Count(x=>x.islandId==currentIslandId);status.text=pending>0?"已保存，本岛有 "+pending+" 项建筑等待建造。":"已保存当前岛屿布局。";}
         public BuildingDefinition DefinitionForNode(BuildingNode node)=>node is ItemNode||node is SpatialNode?FindDefinition(NodeDefinitionId(node)):null;
         IslandLayoutRepository layouts;
         internal IslandLayoutRepository Layouts => layouts ??= new IslandLayoutRepository(DefinitionExists);
@@ -221,7 +228,7 @@ namespace CoralBayNext.Presentation
             }
             return total;
         }
-        public void Reload(){if(!File.Exists(Store.Path))throw new InvalidOperationException("尚无保存的布局。");negativeSpaces.Clear();var document=Store.Load();savedDocument=document.Copy();Session.Load(document);LayoutRestored?.Invoke();savedState=Session.StateId;SelectedId=null;status.text="已恢复布局。";}
+        public void Reload(){if(!File.Exists(Store.Path))throw new InvalidOperationException("尚无保存的布局。");negativeSpaces.Clear();var document=Store.Load();savedDocument=document.Copy();Session.Load(document);NotifyLayoutRestored();savedState=Session.StateId;SelectedId=null;status.text="已恢复布局。";}
         void OnDestroy(){ClearHammockTool();ClearPlacementPreview();if(selectionOutline)Destroy(selectionOutline);if(structureHighlight)Destroy(structureHighlight);if(roofGeometryHighlight)Destroy(roofGeometryHighlight);if(globalEconomy&&globalEconomy.Economy!=null)globalEconomy.Economy.Changed-=OnEconomyChanged;}
         void OnEconomyChanged(){ApplyConstructionVisibility();UpdateConstructionBudget();}
         void UpdateConstructionBudget()
@@ -265,6 +272,7 @@ namespace CoralBayNext.Presentation
             // Walk placement only appends a node or a prefab assembly. Existing views may
             // currently hold a rider, an open door or a moving rigidbody.
             var added = syncNewNodesOnly ? new HashSet<string>() : null;
+            if (added != null && updatedWorldItem != null) added.Add(updatedWorldItem);
             if (added == null)
                 foreach(var o in objects.Values)if(o)o.transform.SetParent(content,true);
             foreach(var id in objects.Keys.ToArray())
@@ -290,7 +298,9 @@ namespace CoralBayNext.Presentation
             }
             foreach(var node in ordered)if(!objects.ContainsKey(node.id))
             {
-                var root=new GameObject(node.name);root.transform.SetParent(content,false);var definitionId=NodeDefinitionId(node);root.AddComponent<NodeView>().Bind(node.id,definitionId,FindDefinition(definitionId));
+                var root=new GameObject(node.name);root.transform.SetParent(content,false);var definitionId=NodeDefinitionId(node);
+                var definition = FindDefinition(definitionId);
+                root.AddComponent<NodeView>().Bind(node.id,definitionId,definition);
                 if (node is ItemNode item)
                 {
                     var instance = Instantiate(catalog.Find(item.itemId).prefab, root.transform, false);
@@ -304,6 +314,7 @@ namespace CoralBayNext.Presentation
                     }
                 }
                 else HandlerFor(node)?.CreateView(node,root);
+                BindResidentLandmark(root, definition, node);
                 if (islandWorld) islandWorld.InitializeEnvironmentConsumers(root);
                 objects.Add(node.id,root);
                 added?.Add(node.id);
@@ -334,10 +345,15 @@ namespace CoralBayNext.Presentation
                 if(initialLoad && node is HouseBlockNode)continue;
                 HandlerFor(node)?.SyncView(node,objects[node.id],doc,Anchors);
                 if (objects[node.id].TryGetComponent<GroundedPosts>(out var posts)) posts.Invalidate();
-                if (node is ItemNode chair && chair.itemId == "hanging-chair")
-                    objects[node.id].GetComponentInChildren<HangingChair>(true).Bind(Mounts, chair);
-                if (node is ItemNode hammock && hammock.itemId == "hammock")
-                    objects[node.id].GetComponentInChildren<WalkHammock>(true).Bind(Mounts, hammock);
+                if (node is ItemNode item && item.hammockEnds is { } ends)
+                {
+                    var root = objects[node.id];
+                    if (ends.Length == 1 && root.GetComponentInChildren<HangingChair>(true) is { } chair)
+                        chair.Bind(Mounts.WalkPoint(ends[0], Mounts.BuildSpace, false));
+                    if (ends.Length == 2 && root.GetComponentInChildren<WalkHammock>(true) is { } hammock)
+                        hammock.Bind(Mounts.WalkPoint(ends[0], hammock.transform.parent, true),
+                            Mounts.WalkPoint(ends[1], hammock.transform.parent, true));
+                }
                 if (initialLoad && Time.realtimeSinceStartupAsDouble >= deadline)
                 {
                     await Awaitable.NextFrameAsync(destroyCancellationToken);
@@ -359,6 +375,27 @@ namespace CoralBayNext.Presentation
                 }
             }
             Refresh();UpdateConstructionBudget();
+        }
+        static void BindResidentLandmark(GameObject root, BuildingDefinition definition, BuildingNode node)
+        {
+            string role = node is HouseNode || (definition && definition.HasTag(WalkLandmark.Residence))
+                ? WalkLandmark.Residence : definition && definition.HasTag(WalkLandmark.Destination)
+                ? WalkLandmark.Destination : null;
+            if (role == null) return;
+            // Preserve the approach point supplied by the prefab. Child save nodes are attached later.
+            var marker = root.GetComponentsInChildren<WalkLandmark>(true).FirstOrDefault(m => m.HasTag(role));
+            if (!marker)
+            {
+                marker = root.AddComponent<WalkLandmark>();
+                marker.landmarkTag = role;
+            }
+            if (role == WalkLandmark.Residence)
+            {
+                marker.householdId = node.id;
+                // A prefab may put its entrance marker below the root that receives saved furniture.
+                if (marker.gameObject != root && !root.TryGetComponent<ResidentTimeScope>(out _))
+                    root.AddComponent<ResidentTimeScope>().schedule = ResidentTimeScope.Schedule.Residence;
+            }
         }
         static int Depth(BuildingDocument doc,BuildingNode node){int depth=0;for(var p=doc.Find(node.parentId);p!=null;p=doc.Find(p.parentId))depth++;return depth;}
         public bool TryGetNodeObject(string id,out GameObject root)=>objects.TryGetValue(id,out root)&&root;

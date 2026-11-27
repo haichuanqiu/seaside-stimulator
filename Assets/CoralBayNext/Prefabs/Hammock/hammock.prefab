@@ -127,3 +127,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3716069c3c6eaf949b804361f5706718, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.WalkHammock
+  ageInterest: {child: 0.7, youth: 1, adult: 1.5}

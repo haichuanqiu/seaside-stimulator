@@ -7,7 +7,7 @@ namespace GoodWater
 {
     /// <summary>Self-contained surface. No project settings, shared materials or global shader state are changed.</summary>
     [ExecuteAlways, DisallowMultipleComponent, RequireComponent(typeof(MeshRenderer))]
-    public sealed class GoodWaterSurface : MonoBehaviour, CoralBayNext.Presentation.IIslandSeaSurface, CoralBayNext.Presentation.ITaggedSource, CoralBayNext.Presentation.IIslandEnvironmentConsumer
+    public sealed class GoodWaterSurface : MonoBehaviour, CoralBayNext.Presentation.IIslandSeaSurface, CoralBayNext.Presentation.ISandTrackSource, CoralBayNext.Presentation.ISurfaceTagSource, CoralBayNext.Presentation.IIslandEnvironmentConsumer
     {
         float islandWaveHeight = 1f, islandWaveSpeed = 1f;
         float EffectiveWaveScale => waveScale * islandWaveHeight;
@@ -120,7 +120,10 @@ namespace GoodWater
         GoodWaterDivePass divePass;
         Material diveMaterial;
         CharacterController resortWalker;
+        CoralBayNext.Presentation.IslandWalkPlayer resortPlayer;
         readonly GoodWaterSandTracks resortTracks = new GoodWaterSandTracks();
+        public CoralBayNext.Presentation.ISandWalkerTracks CreateWalkerTracks(PhysicsScene physics, float bodyRadius) =>
+            new GoodWaterSandTracks.Resident(this, physics, bodyRadius);
         Vector3 previousFoot;
         public float MeanSeaLevel => transform.position.y;
         public float WaveOffset(Vector3 point) => SampleHeight(point) - transform.position.y;
@@ -128,6 +131,7 @@ namespace GoodWater
         public void BeginWalk(CharacterController walker, Camera camera)
         {
             resortWalker = walker;
+            resortPlayer = walker.GetComponent<CoralBayNext.Presentation.IslandWalkPlayer>();
             walkingCamera = camera;
             previousFoot = walker.transform.position;
             resortTracks.Reset();
@@ -149,6 +153,7 @@ namespace GoodWater
         public void EndWalk()
         {
             resortWalker = null;
+            resortPlayer = null;
             walkingCamera = null;
             shoreHistory?.ReleaseDetail();
         }
@@ -168,7 +173,7 @@ namespace GoodWater
                 Vector3 foot = resortWalker.transform.position;
                 if (resortWalker.enabled)
                     resortTracks.UpdateMoisture(SampleHeight(foot) - resortWalker.bounds.min.y, dt);
-                resortTracks.Record(this, resortWalker, previousFoot, foot);
+                resortTracks.Record(this, resortWalker, previousFoot, foot, !resortPlayer || !resortPlayer.IsSwimming);
                 previousFoot = foot;
             }
             foreach (var atlas in footprintAtlases.Values)

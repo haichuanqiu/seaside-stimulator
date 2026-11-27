@@ -8,14 +8,16 @@ namespace CoralBayNext.Presentation
     // The durable intent is replayed on startup if a crash interrupts the two-file commit.
     internal static class ConstructionJournal
     {
-        [Serializable] sealed class Record {public string islandId,layoutJson,economyJson;}
+        [Serializable] sealed class Record {public string islandId,layoutJson,economyJson; public IslandSaveAttachment attachment;}
         static string JournalPath(string economyPath)=>Path.Combine(Path.GetDirectoryName(economyPath),"ConstructionCommit.json");
-        public static void Commit(string economyPath,string islandId,string layout,string economy)
+        public static void Commit(string economyPath,string islandId,string layout,string economy,IslandSaveAttachment attachment=null)
         {
             var journal=JournalPath(economyPath);
             if(File.Exists(journal))throw new InvalidOperationException("存在尚未恢复的建筑交易。");
             Directory.CreateDirectory(Path.GetDirectoryName(economyPath));
-            var json=JsonUtility.ToJson(new Record{islandId=islandId,layoutJson=layout,economyJson=economy});
+            if (attachment != null && (string.IsNullOrEmpty(attachment.folder) || !System.Linq.Enumerable.All(attachment.folder,char.IsLetterOrDigit) || string.IsNullOrEmpty(attachment.json)))
+                throw new ArgumentException("Invalid island save attachment.");
+            var json=JsonUtility.ToJson(new Record{islandId=islandId,layoutJson=layout,economyJson=economy,attachment=attachment});
             IslandSaveSlot.WriteAtomic(journal,json);Recover(economyPath);
         }
         public static void Recover(string economyPath)
@@ -31,6 +33,13 @@ namespace CoralBayNext.Presentation
             if((int?)economy["version"]!=1||economy["wallet"]?.Type!=JTokenType.Integer||(long)economy["wallet"]<0||economy["islands"]?.Type!=JTokenType.Array||economy["construction"]?.Type!=JTokenType.Array||(timeType!=JTokenType.String&&timeType!=JTokenType.Date))throw new InvalidDataException("建筑交易中的经济数据无效，禁止覆盖存档。");
             IslandSaveSlot.WriteAtomic(layoutPath,record.layoutJson);
             IslandSaveSlot.WriteAtomic(economyPath,record.economyJson);
+            var extra = record.attachment;
+            if (!string.IsNullOrEmpty(extra?.folder))
+            {
+                if (!System.Linq.Enumerable.All(extra.folder,char.IsLetterOrDigit) || string.IsNullOrEmpty(extra.json))
+                    throw new InvalidDataException("Invalid island save attachment.");
+                IslandSaveSlot.WriteAtomic(Path.Combine(folder,extra.folder,record.islandId+".json"),extra.json);
+            }
             File.Delete(journal);
         }
         public static bool HasPending(string economyPath)=>File.Exists(JournalPath(economyPath));

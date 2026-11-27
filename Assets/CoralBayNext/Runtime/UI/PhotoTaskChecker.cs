@@ -5,5 +5,6 @@ namespace CoralBayNext.Presentation
     public abstract class PhotoTaskChecker:MonoBehaviour
     {
         public abstract bool Evaluate(Camera camera);
+        public virtual IslandItemPlacement? CapturedItem => null;
     }
 }

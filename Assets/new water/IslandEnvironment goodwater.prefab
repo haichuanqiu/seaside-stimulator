@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 7898386421355877185}
   - component: {fileID: 8178145949433048195}
   - component: {fileID: 5040084155371048881}
+  - component: {fileID: 5482872085484426477}
   m_Layer: 0
   m_Name: Beach island (1)
   m_TagString: Untagged
@@ -2079,6 +2080,7 @@ GameObject:
   - component: {fileID: 4192271815879166371}
   - component: {fileID: 6722411460212917683}
   - component: {fileID: 7345897983759864647}
+  - component: {fileID: 5626270646826008895}
   m_Layer: 0
   m_Name: Island garden
   m_TagString: Untagged
@@ -5942,3 +5944,27 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 9bf91ae7843afae4dbbe81659d045e54, type: 3}
   m_PrefabInstance: {fileID: 8125439431691600561}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &5482872085484426477
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 46966856787665747}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cffaae07c72c4d0981718392ae45f8bc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+--- !u!114 &5626270646826008895
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4292143466582931216}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cffaae07c72c4d0981718392ae45f8bc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:

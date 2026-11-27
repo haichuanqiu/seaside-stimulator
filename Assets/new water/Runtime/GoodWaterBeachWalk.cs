@@ -103,7 +103,8 @@ namespace GoodWater
             Vector3 start = transform.position;
             float depth = WaterDepth();
             UpdateCarriedWater(depth, dt);
-            if (depth > 0.95f)
+            bool swimming = depth > 0.95f;
+            if (swimming)
                 verticalSpeed = Mathf.Clamp((depth - 1.02f) * 4f, -1f, 2f);
             else
                 verticalSpeed = Mathf.Max(-15f, (walker.isGrounded ? -1f : verticalSpeed) - 15f * dt);
@@ -111,7 +112,7 @@ namespace GoodWater
             float speed = Mathf.Lerp(3.3f, 1.9f, Mathf.Clamp01(depth));
             Vector3 motion = Quaternion.Euler(0, yaw, 0) * Vector3.ClampMagnitude(direction, 1f) * speed;
             walker.Move((motion + Vector3.up * verticalSpeed) * dt);
-            tracks.Record(water, walker, start, transform.position, stepSpacing, imprintDepth, waterPerStep);
+            tracks.Record(water, walker, start, transform.position, !swimming, stepSpacing, imprintDepth, waterPerStep);
             carriedWater = tracks.CarriedWater;
         }
 

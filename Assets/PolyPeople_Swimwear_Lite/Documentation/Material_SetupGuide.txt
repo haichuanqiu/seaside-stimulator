@@ -1,0 +1,17 @@
+■ Material SetupGuide
+
+◇ Standard BaseColor Material
+A standard material that simply applies a texture. Some packs may include multiple base color variations.
+
+
+◇ Custom_StaticColor
+Custom_StaticColor is a Shader Graph material that lets you define the colors of skin, hair, and clothing directly from the Inspector.
+All models sharing this material will use the same color settings.
+
+◇ Custom_RelativeTone
+Custom_RelativeTone is a Shader Graph material that adjusts hue, saturation, and brightness relative to the original texture colors for hair and clothing.
+The skin color can be freely changed using an HDR color field.
+The texture can also be swapped, and all values can be fine-tuned directly from the Inspector.
+
+
+Use each material according to your project’s needs.

@@ -679,6 +679,7 @@ GameObject:
   - component: {fileID: 7839581637201462198}
   - component: {fileID: 5936770364891044942}
   - component: {fileID: 4683924898127028774}
+  - component: {fileID: 7449083057402871064}
   m_Layer: 0
   m_Name: Deck
   m_TagString: Untagged
@@ -1793,3 +1794,16 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &7449083057402871064
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3042363725084204354}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 749b26004eda4c9782bedf2b73e82f90, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  ageInterest: {child: 1, youth: 1, adult: 1}

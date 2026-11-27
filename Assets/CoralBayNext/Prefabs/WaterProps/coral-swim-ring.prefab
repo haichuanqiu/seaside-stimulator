@@ -45,6 +45,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 99ab024461a563948ba3d51a98a21a19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.WalkFloatingProp
+  ageInterest: {child: 1.6, youth: 1.2, adult: 1}
+  seating: 1
 --- !u!1 &5082014411406485008
 GameObject:
   m_ObjectHideFlags: 0
