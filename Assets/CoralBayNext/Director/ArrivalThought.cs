@@ -110,7 +110,7 @@ namespace CoralBayNext.Director
             else
             {
                 houses=doc.nodes.OfType<HouseNode>().Count();
-                foreach(var path in doc.nodes.OfType<BoardwalkNode>())
+                foreach(var path in doc.nodes.OfType<BoardwalkNode>().Where(path => !path.IsRailing))
                 {
                     paths++;
                     if(path.points.Any(p=>p.target?.anchor=="edge"))branches++;
@@ -235,14 +235,14 @@ namespace CoralBayNext.Director
                 Show("栈道通到海上了。嗯，就把水屋接在这一头吧。", pathEditor.Controls.AttachHouseButton);
             else if (pathEditor.IsEditing)
                 Show("先选栈道靠海的那个端点，小屋就有入口了。",pathEditor.Controls.editPointsTool);
-            else if (build.IsPlacing && build.HeldItemDefinition?.id=="boardwalk")
+            else if (build.IsPlacing && build.HeldItemDefinition?.id is "boardwalk" or "boardwalk-open")
                 Show("从沙滩上迈出第一步吧。在岸边点一下，定下栈道的起点。",null,true);
             else
                 Show("先铺一条木栈道，从沙滩一直走到水屋。", Card(build,"boardwalk") ?? build.PathsTool);
         }
 
         internal static bool HasConnectedHouse(BuildingDocument doc) =>
-            doc != null && doc.nodes.OfType<BoardwalkNode>().Any(path => path.points.Any(p =>
+            doc != null && doc.nodes.OfType<BoardwalkNode>().Where(path => !path.IsRailing).Any(path => path.points.Any(p =>
                 p.target?.anchor == "socket" && doc.nodes.OfType<HouseNode>().Any(h => doc.IsInside(p.target.targetId,h.id))));
 
         static Button Card(IslandBuildingEditor editor,string id)

@@ -12,9 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9bdcc95d36fc90f4c8278a9ea5bfb4df, type: 3}
   m_Name: Boardwalk
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BoardwalkDefinition
+  edgeProvider: {fileID: 11400000, guid: 7fa4749f4f39413d8cd0a430c409fa0d, type: 2}
   id: boardwalk
   displayName: "\u6728\u6808\u9053"
-  constructionPrice: 800
+  constructionPrice: 1200
   icon: {fileID: 8280283582381753635, guid: d918ffaf56a243c44a1f803a101e0c85, type: 3}
   itemType: boardwalk
   canCreateDirectly: 1
@@ -24,5 +25,9 @@ MonoBehaviour:
   - docks-and-paths
   - water
   - passage
+  curveKind: 0
+  heightMode: 0
+  placementDeck: {fileID: 11400000, guid: 1de9a3c7ba8d4fd4805f4d3d41f72905, type: 2}
+  placementRailing: {fileID: 11400000, guid: 25f9ecec4c5b4230986352a08ae13359, type: 2}
   basePrefab: {fileID: 1005, guid: 51a8c6307ae446dc8e87f09a9532ef50, type: 3}
   incomePerMinute: 0

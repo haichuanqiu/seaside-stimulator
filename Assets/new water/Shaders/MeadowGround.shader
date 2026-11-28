@@ -3,6 +3,8 @@ Shader "GoodWater/Meadow Ground"
     Properties
     {
         [NoScaleOffset] _FiberMap("Undercoat strokes",2D)="gray"{}
+        [HideInInspector] _FlagstoneMask("Stone path exclusion",2D)="black"{}
+        [HideInInspector] _FlagstoneMaskMapping("Stone path mask mapping",Vector)=(0,0,0,0)
         [HideInInspector] _BrushMap("Brush strokes",2D)="black"{}
         [Toggle(_MEADOW_AERIAL)] _AerialMeadow("Broad distant colours",Float)=0
         _LocalGround("Distant local patch fade",Range(0,1))=0
@@ -50,7 +52,7 @@ Shader "GoodWater/Meadow Ground"
                 float3 paint=SAMPLE_TEXTURE2D(_PaintGroups,sampler_PaintGroups,i.uv).rgb;
                 float4 meadowSample=SAMPLE_TEXTURE2D(_DensityMap,sampler_DensityMap,MeadowMaskUV(i.uv,paint));
                 float mask=meadowSample.a;
-                float pigmentMask=MeadowBrushMask(mask,i.uv,_BrushFill);
+                float pigmentMask=MeadowBrushMask(mask,i.uv,_BrushFill,i.world.xz);
                 mask=pigmentMask*_GrowthMaskScale;
                 float cover=smoothstep(.005,.34,mask);
                 float2 p=i.world.xz;

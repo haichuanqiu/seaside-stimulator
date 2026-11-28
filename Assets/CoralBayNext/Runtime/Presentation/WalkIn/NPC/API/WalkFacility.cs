@@ -21,6 +21,13 @@ namespace CoralBayNext.Presentation
         protected override string ActivityTag => Facility;
         internal virtual Quaternion UseRotation => Quaternion.LookRotation(Direction, transform.up);
         internal virtual Vector3? HipAnchor => null;
+        internal virtual Vector3 PositionFor(Component rider) => UsePosition;
+        internal virtual Vector3 DirectionFor(Component rider) => Direction;
+        internal virtual Quaternion RotationFor(Component rider) => UseRotation;
+        internal virtual Vector3? HipFor(Component rider) => HipAnchor;
+        internal virtual Vector3? PlayerEyePosition => HipAnchor is Vector3 hips
+            ? hips + UseRotation * (Motion == WalkMotion.Lie ? new Vector3(0, .32f, -.72f) : Vector3.up * .78f)
+            : (Vector3?)null;
         public virtual bool CanHostResident => true;
         public virtual Vector3? ResidentExit => null;
         public virtual Vector3? PlayerExit => null;
@@ -53,8 +60,8 @@ namespace CoralBayNext.Presentation
             {
                 elapsed += actor.Delta;
                 bool finished = Step(actor, ResidentInput(elapsed), actor.Delta);
-                actor.visual.position = UsePosition;
-                actor.look = Direction;
+                actor.visual.position = PositionFor(actor);
+                actor.look = DirectionFor(actor);
                 if (finished || elapsed >= VisitDuration) break;
                 yield return null;
             }
@@ -63,57 +70,22 @@ namespace CoralBayNext.Presentation
         }
 
         public override void Cancel(IslandResident actor) => Release(actor);
-        Component owner;
-        protected Component User => owner;
-        internal virtual bool UsesHands => false;
-        bool inUse;
-        internal bool Occupied => owner;
-        internal bool InUse => owner && inUse;
-        internal virtual bool AvailableTo(Component actor) => isActiveAndEnabled && Configured && (!owner || owner == actor) &&
-            (!(actor is IslandResident resident) || Interest(resident.Age, resident.island.Hour) > 0);
-        protected bool ReservedFor(IslandResident actor) => this && isActiveAndEnabled && Configured && owner == actor && actor && actor.Doing(this);
-        internal bool UsedBy(Component actor) => InUse && owner == actor;
         public abstract Vector3 UsePosition { get; }
         public virtual Vector3 Direction => transform.forward;
         public virtual Vector3 Approach(int side) => UsePosition + transform.right * side * .85f;
         public virtual float Reach => 2.4f;
         public abstract WalkMotion Motion { get; }
 
-        internal bool Reserve(Component actor)
-        {
-            if (!actor || !AvailableTo(actor)) return false;
-            owner = actor;
-            return true;
-        }
-
-        internal bool Begin(Component actor, Vector3 position)
-        {
-            if (InUse || Vector3.Distance(position, UsePosition) > Reach || !Reserve(actor)) return false;
-            inUse = true;
-            OnBegin();
-            return true;
-        }
-
-        // Returns true when the facility has completed its interaction.
-        internal bool Step(Component actor, Vector3 input, float dt) =>
-            !UsedBy(actor) || Advance(input, dt);
-
-        internal void Release(Component actor)
-        {
-            if (owner == actor) ClearUse();
-        }
-
-        public virtual void ResetInteraction(InteractionReset reason) => ClearUse();
-        protected void ClearUse()
-        {
-            if (owner is IslandResident resident && resident && resident.Doing(this)) resident.StopRoute();
-            if (inUse) OnEnd();
-            owner = null;
-            inUse = false;
-        }
-        protected override void OnDisable() { base.OnDisable(); ClearUse(); }
-        protected virtual void OnBegin() { }
-        protected virtual void OnEnd() { }
-        protected virtual bool Advance(Vector3 input, float dt) => false;
+        internal virtual bool UsesHands => false;
+        internal abstract bool InUse { get; }
+        internal virtual bool AvailableTo(Component actor) => actor && isActiveAndEnabled && Configured &&
+            (!(actor is IslandResident resident) || Interest(resident.Age, resident.island.Hour) > 0);
+        internal abstract bool Reserve(Component actor);
+        protected abstract bool ReservedFor(IslandResident actor);
+        internal abstract bool UsedBy(Component actor);
+        internal abstract bool Begin(Component actor, Vector3 position);
+        internal abstract bool Step(Component actor, Vector3 input, float dt);
+        internal abstract void Release(Component actor);
+        public abstract void ResetInteraction(InteractionReset reason);
     }
 }

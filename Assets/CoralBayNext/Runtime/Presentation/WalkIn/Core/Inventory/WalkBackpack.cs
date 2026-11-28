@@ -225,7 +225,7 @@ namespace CoralBayNext.Presentation
                 return;
             }
             bool available = Available;
-            handHint.text = player.HammockHint ?? slotHint;
+            handHint.text = player.FacilityControls ?? slotHint;
             hotbar.SetActive(HandsAvailable && (unlocked || taskCamera));
             bool control = keys != null && (keys.leftCtrlKey.isPressed || keys.rightCtrlKey.isPressed);
             bool left = keys != null && (keys.leftShiftKey.isPressed || keys.rightShiftKey.isPressed);

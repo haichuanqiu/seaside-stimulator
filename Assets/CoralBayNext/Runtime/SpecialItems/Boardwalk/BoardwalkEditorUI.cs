@@ -9,7 +9,7 @@ namespace CoralBayNext.Presentation
         public Button addPointsTool, editPointsTool, selectPathTool, deletePath;
         public GameObject pathActions;
         public BoardwalkWidthSlider pathWidth;
-        public Text widthValue;
+        public Text widthValue, adjustmentCaption;
         public Text pointLabel;
         public GameObject pathPanel;
         [Header("Path tool presentation")]

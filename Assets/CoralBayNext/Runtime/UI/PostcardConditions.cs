@@ -176,7 +176,7 @@ namespace CoralBayNext.Presentation
 
         static List<BoardwalkNode> ShorePaths(IslandBuildingEditor editor, Transform environment)
         {
-            var paths = editor.Session.Document.nodes.OfType<BoardwalkNode>().Where(p => Live(editor, p, out _)).ToList();
+            var paths = editor.Session.Document.nodes.OfType<BoardwalkNode>().Where(path => !path.IsRailing).Where(p => Live(editor, p, out _)).ToList();
             paths.RemoveAll(path => !Walkable(editor.Anchors.LocalPoints(path)));
             var available = new HashSet<string>(paths.Select(path=>path.id));
             var found = new HashSet<string>();

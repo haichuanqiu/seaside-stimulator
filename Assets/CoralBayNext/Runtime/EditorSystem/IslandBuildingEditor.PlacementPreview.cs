@@ -22,11 +22,58 @@ namespace CoralBayNext.Presentation
         BuildingDefinition previewDefinition;
         readonly List<PreviewPart> previewParts = new List<PreviewPart>();
 
+        LineRenderer railingEdge;
+        Material railingEdgeMaterial;
+
+        bool TryPlacementEdge(BuildingDefinition item, Vector2 pointer, out BuildingNode host, out SnapCurveEdge edge, out Vector2 range)
+        {
+            host = null;
+            edge = null;
+            range = default;
+            if (item is not BoardwalkDefinition { curveKind: BezierPathKind.Offset }) return false;
+            float nearestSquared = 16f * 16f;
+            foreach (var node in Session.Document.nodes)
+            {
+                if (!objects.TryGetValue(node.id, out var root) || !root.activeInHierarchy) continue;
+                var definition = root.GetComponent<NodeView>().Definition;
+                if (!definition || !definition.edgeProvider) continue;
+                foreach (var candidate in definition.edgeProvider.Edges(Session.Document, node, Anchors))
+                {
+                    if (!candidate.TryPick(sceneCamera, pointer, ref nearestSquared, out var section)) continue;
+                    host = node;
+                    edge = candidate;
+                    range = section;
+                }
+            }
+            return edge != null;
+        }
+
+        void HighlightRailingEdge(SnapCurveEdge edge, Vector2 range)
+        {
+            if (!railingEdge)
+            {
+                var go = new GameObject("Railing placement edge");
+                go.transform.SetParent(transform, false);
+                railingEdge = go.AddComponent<LineRenderer>();
+                railingEdgeMaterial = new Material(Shader.Find("Sprites/Default"));
+                railingEdge.sharedMaterial = railingEdgeMaterial;
+                railingEdge.startColor = railingEdge.endColor = new Color(1f, .83f, .2f);
+                railingEdge.startWidth = railingEdge.endWidth = .09f;
+                railingEdge.useWorldSpace = true;
+            }
+            int count = edge.SampleCount(range);
+            railingEdge.positionCount = count + 1;
+            for (int i = 0; i <= count; i++)
+                railingEdge.SetPosition(i, edge.WorldPoint(Mathf.Lerp(range.x, range.y, i/(float)count)) + Vector3.up*.025f);
+            railingEdge.enabled = true;
+        }
+
         bool PointerInWorld(Vector2 pointer) => sceneCamera.pixelRect.Contains(pointer) &&
             !(EventSystem.current && EventSystem.current.IsPointerOverGameObject());
 
         void UpdatePlacementPreview()
         {
+            if (railingEdge) railingEdge.enabled = false;
             if (placing && editing && BuildingLayoutCommands.SuspendedItem(placingId) && sceneCamera && Mouse.current != null)
             {
                 if (placingId == "hanging-chair") PreviewChair(Mouse.current.position.ReadValue());
@@ -49,6 +96,11 @@ namespace CoralBayNext.Presentation
             var definition = catalog.FindDefinition(placingId);
             var parent = placementParent;
             if (!definition) return;
+            if (TryPlacementEdge(definition, pointer, out _, out var edge, out var range))
+            {
+                HighlightRailingEdge(edge, range);
+                return;
+            }
             bool valid = TryPlacementPose(definition, pointer, ref parent, out var point, out var angle, out _, out var hit);
             if (!valid && !hit) return;
             if (!valid && invalidTint == null)
@@ -108,7 +160,7 @@ namespace CoralBayNext.Presentation
             HandlerFor(definition.id).Create(sample, definition.id, "", Vector3.zero);
             var doc = sample.Document;
             var roots = new Dictionary<string, GameObject>();
-            var anchors = new PathAnchorResolver(doc, (id, socket) => null);
+            var anchors = new PathAnchorResolver(doc, (id, socket) => null, FindDefinition);
             foreach (var node in doc.nodes.OrderBy(n => Depth(doc, n)))
             {
                 var parent = doc.Find(node.parentId);
@@ -128,7 +180,13 @@ namespace CoralBayNext.Presentation
                         (spatial.transform.scale / Mathf.Max(.001f, holder.lossyScale.x));
                 }
             }
-            foreach (var node in doc.nodes) HandlerFor(node)?.SyncView(node, roots[node.id], doc, anchors);
+            foreach (var node in doc.nodes)
+            {
+                // The placement ghost is built at the origin and moved to the pointer afterward.
+                if (node is BoardwalkNode path && FindDefinition(path.definitionId) is BoardwalkDefinition road && road.flagstoneMaterial)
+                    roots[node.id].GetComponentInChildren<BoardwalkViewCurrent>().Sync(path,road,doc,anchors,null);
+                else HandlerFor(node)?.SyncView(node, roots[node.id], doc, anchors);
+            }
             foreach (var house in previewSource.GetComponentsInChildren<HouseRoomConnectivity>()) house.RefreshNow();
         }
 

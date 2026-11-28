@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CoralBayNext.Presentation
 {
     [DefaultExecutionOrder(140)]
-    public sealed class RefreshmentTray : WalkFacility, IWalkFacilityAim
+    public sealed class RefreshmentTray : ExclusiveWalkFacility, IWalkFacilityAim
     {
         [Serializable]
         struct Serving

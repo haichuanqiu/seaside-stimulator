@@ -12,22 +12,35 @@ namespace CoralBayNext.Presentation
 
         float rideDistance;
 
-        void OnTriggerEnter(Collider other) => TryStartSlide(other);
-        void OnTriggerStay(Collider other) => TryStartSlide(other);
+        Collider nearbySlideEntrance;
+
+        void OnTriggerEnter(Collider other) => TrackSlideEntrance(other);
+        void OnTriggerStay(Collider other) => TrackSlideEntrance(other);
+        void OnTriggerExit(Collider other)
+        {
+            if (nearbySlideEntrance == other) nearbySlideEntrance = null;
+        }
+        void TrackSlideEntrance(Collider other)
+        {
+            var candidate = other.GetComponentInParent<WalkSlide>();
+            if (candidate && candidate.IsEntrance(other)) nearbySlideEntrance = other;
+        }
 
         void TryStartSlide(Collider other)
         {
             if (!isActiveAndEnabled || Active != this || !body || !body.enabled || Paused || MenuOpen ||
                 seat || slide || Time.time < slideCooldown) return;
             var candidate = other.GetComponentInParent<WalkSlide>();
-            if (!candidate || !candidate.AtEntrance(other, transform.position) || !candidate.Begin(this, transform.position)) return;
+            var feet = body.bounds.center - Vector3.up * body.bounds.extents.y;
+            if (!candidate || !candidate.AtEntrance(other, feet) || !candidate.Begin(this, feet)) return;
+            nearbySlideEntrance = null;
             slide = candidate;
             rideDistance = vertical = 0;
             movingVessel = null;
-            IsSwimming = false;
+            ExitWater();
             body.enabled = false;
-            transform.position = slide.UsePosition;
-            var direction = slide.Direction;
+            transform.position = slide.PositionFor(this);
+            var direction = slide.DirectionFor(this);
             yaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
             pitch = 18;
             SlideStarted?.Invoke();
@@ -35,6 +48,7 @@ namespace CoralBayNext.Presentation
 
         bool UpdateSlide(float dt)
         {
+            if (ReferenceEquals(slide, null) && nearbySlideEntrance) TryStartSlide(nearbySlideEntrance);
             if (ReferenceEquals(slide, null)) return false;
             if (slide && slide.UsedBy(this))
             {
@@ -58,7 +72,7 @@ namespace CoralBayNext.Presentation
         {
             bool complete = slide.Step(this, Vector3.zero, dt);
             var previous = transform.position;
-            transform.position = slide.UsePosition;
+            transform.position = slide.PositionFor(this);
             rideDistance += Vector3.Distance(previous,transform.position);
             SlideProgress?.Invoke(rideDistance);
             if (!complete) return;

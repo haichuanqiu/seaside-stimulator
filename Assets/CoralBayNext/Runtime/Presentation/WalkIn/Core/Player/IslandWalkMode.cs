@@ -47,7 +47,40 @@ namespace CoralBayNext.Presentation
             perspectiveLabel.text = player.ThirdPerson ? "视角设置 · 第三人称" : "视角设置 · 第一人称";
         }
 
-        public void Enter()
+        public bool TryEnterAt(Vector2 screenPoint)
+        {
+            if (player || !islands.CurrentIsland || !sceneCamera.pixelRect.Contains(screenPoint)) return false;
+            Physics.SyncTransforms();
+            Vector3 spawn;
+            var centerRay = sceneCamera.ScreenPointToRay(screenPoint);
+            if (Physics.Raycast(centerRay, out var centerHit, sceneCamera.farClipPlane,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+                centerHit.transform.IsChildOf(islands.world.worldRoot.transform) && centerHit.normal.y > .6f)
+            {
+                spawn = centerHit.point + Vector3.up * .04f;
+                float surface = WalkWater.SeaHeight(spawn, Time.time, playerPrefab.waterLevel);
+                // The water renderer may have no collider: use the visible water crossing above the seabed.
+                if (spawn.y < surface && centerRay.direction.y < -.001f)
+                {
+                    float distance = (surface - centerRay.origin.y) / centerRay.direction.y;
+                    if (distance >= 0 && distance < centerHit.distance)
+                    {
+                        var waterPoint = centerRay.GetPoint(distance);
+                        float y = surface - WalkWater.SurfaceFloatDepth;
+                        if (Physics.Raycast(waterPoint + Vector3.up * .05f, Vector3.down, out var bottom,
+                                WalkWater.SurfaceFloatDepth + .1f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                            y = Mathf.Max(y, bottom.point.y + .04f);
+                        spawn = new Vector3(waterPoint.x, y, waterPoint.z);
+                    }
+                }
+                Enter(spawn);
+                return true;
+            }
+            return false;
+        }
+
+        public void Enter() => Enter(null);
+        void Enter(Vector3? drop)
         {
             if(player||!islands.CurrentIsland)return;
             savedPosition=sceneCamera.transform.position;savedRotation=sceneCamera.transform.rotation;savedFov=sceneCamera.fieldOfView;savedNear=sceneCamera.nearClipPlane;
@@ -58,9 +91,17 @@ namespace CoralBayNext.Presentation
             var spawn=root.TransformPoint(island.useWalkArrival?island.walkArrivalPoint:island.viewTarget);
             float heading=island.useWalkArrival?root.eulerAngles.y+island.walkArrivalYaw:savedRotation.eulerAngles.y;
             Physics.SyncTransforms();
-            var hits=Physics.RaycastAll(spawn+Vector3.up*200,Vector3.down,400,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
-            System.Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
-            foreach(var hit in hits)if(hit.transform.IsChildOf(root)&&hit.normal.y>.6f){spawn=hit.point+Vector3.up*.04f;break;}
+            if (drop.HasValue)
+            {
+                spawn = drop.Value;
+                heading = savedRotation.eulerAngles.y;
+            }
+            else
+            {
+                var hits=Physics.RaycastAll(spawn+Vector3.up*200,Vector3.down,400,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                System.Array.Sort(hits,(a,b)=>a.distance.CompareTo(b.distance));
+                foreach(var hit in hits)if(hit.transform.IsChildOf(root)&&hit.normal.y>.6f){spawn=hit.point+Vector3.up*.04f;break;}
+            }
             navigation.Show(IslandUINavigation.Section.Walk);
             player=Instantiate(playerPrefab,spawn,Quaternion.identity);player.name="Walk In Player";
             player.Initialize(sceneCamera,spawn,heading);

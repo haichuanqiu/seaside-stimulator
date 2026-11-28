@@ -7,6 +7,12 @@ Shader "CoralBayNext/Reef Coral"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "IslandWind.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
+        struct ReefDepthPosition
+        {
+            float4 position : SV_POSITION;
+            UNITY_VERTEX_INPUT_INSTANCE_ID
+        };
         float4 _CoralIslandWaves; // XY: wave height and speed; W: island settings bound.
 
         struct CoralVertex
@@ -44,11 +50,13 @@ Shader "CoralBayNext/Reef Coral"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_instancing
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fog
 
             struct Varyings
             {
+                UNITY_VERTEX_INPUT_INSTANCE_ID
                 float4 position : SV_POSITION;
                 float3 world : TEXCOORD0;
                 half3 normal : TEXCOORD1;
@@ -60,6 +68,7 @@ Shader "CoralBayNext/Reef Coral"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 Varyings o;
+                UNITY_TRANSFER_INSTANCE_ID(input, o);
                 float3 origin = TransformObjectToWorld(float3(0, 0, 0));
                 float seed = ColonySeed(origin.xz);
                 o.world = SwayPosition(input.position, origin, seed);
@@ -74,6 +83,10 @@ Shader "CoralBayNext/Reef Coral"
 
             half4 Frag(Varyings i) : SV_Target
             {
+                UNITY_SETUP_INSTANCE_ID(i);
+                #if defined(LOD_FADE_CROSSFADE)
+                    LODFadeCrossFade(i.position);
+                #endif
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.world));
                 half3 normal = normalize(i.normal);
                 half diffuse = saturate(dot(normal, sun.direction) * .65 + .35);
@@ -91,13 +104,16 @@ Shader "CoralBayNext/Reef Coral"
             #pragma vertex DepthNormal
             #pragma fragment ReefNormalFragment
             #pragma multi_compile_instancing
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             #include "ReefDepthNormals.hlsl"
             ReefNormalVaryings DepthNormal(CoralVertex v)
             {
                 UNITY_SETUP_INSTANCE_ID(v);
                 float3 origin = TransformObjectToWorld(float3(0,0,0));
-                return ReefNormalVertex(SwayPosition(v.position,origin,ColonySeed(origin.xz)),v.normal);
+                ReefNormalVaryings o = ReefNormalVertex(SwayPosition(v.position,origin,ColonySeed(origin.xz)),v.normal);
+                UNITY_TRANSFER_INSTANCE_ID(v, o);
+                return o;
             }
             ENDHLSL
         }
@@ -110,13 +126,24 @@ Shader "CoralBayNext/Reef Coral"
             #pragma vertex VertDepth
             #pragma fragment FragDepth
             #pragma multi_compile_instancing
-            float4 VertDepth(CoralVertex input) : SV_POSITION
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
+            ReefDepthPosition VertDepth(CoralVertex input)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 float3 origin = TransformObjectToWorld(float3(0, 0, 0));
-                return TransformWorldToHClip(SwayPosition(input.position, origin, ColonySeed(origin.xz)));
+                ReefDepthPosition o;
+                UNITY_TRANSFER_INSTANCE_ID(input, o);
+                o.position = TransformWorldToHClip(SwayPosition(input.position, origin, ColonySeed(origin.xz)));
+                return o;
             }
-            half4 FragDepth() : SV_Target { return 0; }
+            half4 FragDepth(ReefDepthPosition i) : SV_Target
+            {
+                UNITY_SETUP_INSTANCE_ID(i);
+                #if defined(LOD_FADE_CROSSFADE)
+                    LODFadeCrossFade(i.position);
+                #endif
+                return 0;
+            }
             ENDHLSL
         }
     }

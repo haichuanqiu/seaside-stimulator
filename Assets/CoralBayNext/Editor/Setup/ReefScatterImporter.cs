@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 
 namespace CoralBayNext.Editor
 {
-    [ScriptedImporter(3, "reefscatter")]
+    [ScriptedImporter(4, "reefscatter")]
     public sealed class ReefScatterImporter : ScriptedImporter
     {
         [Serializable]
@@ -77,7 +77,7 @@ namespace CoralBayNext.Editor
                             foreach (var headRenderer in renderers) ledgeBounds.Encapsulate(headRenderer.bounds);
                             float ledgeSize = Mathf.Max(ledgeBounds.size.x, ledgeBounds.size.y, ledgeBounds.size.z);
                             float threshold = lod == 0 ? Mathf.Clamp(ledgeSize / 30, .05f, .70f)
-                                : Mathf.Clamp(ledgeSize / 240, .006f, .15f);
+                                : Mathf.Clamp(ledgeSize / 420, .006f, .15f);
                             levels[lod] = new LOD(threshold, renderers);
                         }
                         SetLevels(ledge, levels);
@@ -102,7 +102,7 @@ namespace CoralBayNext.Editor
                     var singles = Child(patch.transform, detailName);
                     var renderer = Render(singles, combined, material);
                     float span = Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z);
-                    float visibleDistance = hasStones ? 105f : 52f;
+                    float visibleDistance = hasStones ? 160f : 80f;
                     SetLevels(singles, new[]{new LOD(Mathf.Clamp(span / visibleDistance, .008f, .55f), new Renderer[]{renderer})});
                 }
             }
@@ -129,6 +129,9 @@ namespace CoralBayNext.Editor
         static void SetLevels(GameObject go, LOD[] levels)
         {
             var group = go.AddComponent<LODGroup>();
+            group.fadeMode = LODFadeMode.CrossFade;
+            group.animateCrossFading = false;
+            for (int i = 0; i < levels.Length; i++) levels[i].fadeTransitionWidth = .22f;
             group.SetLODs(levels);
             group.RecalculateBounds();
         }

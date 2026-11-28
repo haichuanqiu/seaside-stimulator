@@ -124,6 +124,7 @@ namespace CoralBayNext.Presentation
             Layout = new BuildingLayoutCommands(Session, Handlers, Available, CreateAnchorResolver, content);
             savedState=Session.StateId;pendingReloadRevision=-1;
             await SynchronizeViewsAsync(true);
+            if (RestoreRailingJunctions()) await SynchronizeViewsAsync(false);
             ResidentAttractionMap.ForIsland(root).Refresh();
             foreach(var handler in Handlers)handler.PreparePanel();
             Session.Changed+=Sync;
@@ -135,11 +136,13 @@ namespace CoralBayNext.Presentation
         public void PlaceAt(Vector3 position,float placementYaw=0f)
         {
             var definition=catalog.FindDefinition(placingId);
+            if (!BuildingLayoutCommands.SuspendedItem(placingId))
+                position.y = Mathf.Max(.3f, position.y);
             SelectedId = Layout.Place(definition, placementParent ?? "", position, placementYaw, pendingHammockEnds);
             placing=false;
             Refresh();
             if (editing && HandlerFor(definition.id) is BoardwalkBuildingHandler boardwalk)
-                boardwalk.boardwalkEditor.BeginEndpointPlacement();
+                boardwalk.boardwalkEditor.BeginEndpointPlacement((definition as BoardwalkDefinition)?.placementRailing);
         }
         public void BeginPlacement(string id)
         {
@@ -253,8 +256,18 @@ namespace CoralBayNext.Presentation
             }
             return total;
         }
-        public void Reload(){globalEconomy?.Economy?.FlushLayoutWrites();if(!File.Exists(Store.Path))throw new InvalidOperationException("尚无保存的布局。");negativeSpaces.Clear();var document=Store.Load();ResetSavedLayout(document);Session.Load(document);NotifyLayoutRestored();savedState=Session.StateId;SelectedId=null;status.text="已恢复布局。";}
-        void OnDestroy(){ClearHammockTool();ClearPlacementPreview();if(selectionOutline)Destroy(selectionOutline);if(structureHighlight)Destroy(structureHighlight);if(roofGeometryHighlight)Destroy(roofGeometryHighlight);if(globalEconomy&&globalEconomy.Economy!=null)globalEconomy.Economy.Changed-=OnEconomyChanged;}
+        bool RestoreRailingJunctions()
+        {
+            // Resolve any house sockets after the loaded island views exist.
+            var layout = Session.Document.Copy();
+            if (!BoardwalkRailingCut.ConnectCornerPosts(layout,CreateAnchorResolver(layout))) return false;
+            Session.Load(layout);
+            ResetSavedLayout(layout);
+            savedState = Session.StateId;
+            return true;
+        }
+        public void Reload(){globalEconomy?.Economy?.FlushLayoutWrites();if(!File.Exists(Store.Path))throw new InvalidOperationException("尚无保存的布局。");negativeSpaces.Clear();var document=Store.Load();ResetSavedLayout(document);Session.Load(document);RestoreRailingJunctions();NotifyLayoutRestored();savedState=Session.StateId;SelectedId=null;status.text="已恢复布局。";}
+        void OnDestroy(){if (railingEdgeMaterial) Destroy(railingEdgeMaterial);ClearHammockTool();ClearPlacementPreview();if(selectionOutline)Destroy(selectionOutline);if(structureHighlight)Destroy(structureHighlight);if(roofGeometryHighlight)Destroy(roofGeometryHighlight);if(globalEconomy&&globalEconomy.Economy!=null)globalEconomy.Economy.Changed-=OnEconomyChanged;}
         int lastVisibilityRevision = -1;
         void OnEconomyChanged(){var revision=globalEconomy.Economy.FinancialRevision;if(revision==lastVisibilityRevision)return;lastVisibilityRevision=revision;if(walkPlacementIds != null && committingConstruction)return;ApplyConstructionVisibility();UpdateConstructionBudget();}
         ConstructionBudgetPreview lastBudget;
@@ -329,7 +342,7 @@ namespace CoralBayNext.Presentation
             const double frameBudget = 0.003;
             double deadline = Time.realtimeSinceStartupAsDouble + frameBudget;
             var pendingHouses = initialLoad ? new List<HouseRoomConnectivity>() : null;
-            if(!content||Session==null)return;var doc=Session.Document;Anchors=new PathAnchorResolver(doc,FindSocket);
+            if(!content||Session==null)return;var doc=Session.Document;Anchors=CreateAnchorResolver(doc);
             // Walk placement only appends a node or a prefab assembly. Existing views may
             // currently hold a rider, an open door or a moving rigidbody.
             var changedItem = initialLoad ? null : Session.ChangedItem;
@@ -577,7 +590,7 @@ namespace CoralBayNext.Presentation
                 if (!anchorCells.TryGetValue(new Vector2Int(x,z),out var entries)) continue;
                 foreach(var entry in entries)
                 {
-                    if(entry.owner==excludeId) continue;
+                    if(entry.owner==excludeId || (excludeId != null && Session.Document.Find(entry.owner) is BoardwalkNode { curve: OffsetBezierPath fit } && fit.edgeHostId==excludeId)) continue;
                     var point=entry.point;
                     if(entry.anchor.anchor=="socket")
                     {
@@ -596,7 +609,7 @@ namespace CoralBayNext.Presentation
         }
         public void PreviewDocument(BuildingDocument document)
         {
-            var resolver=new PathAnchorResolver(document,FindSocket);
+            var resolver=CreateAnchorResolver(document);
             foreach(var node in document.nodes)if(node is BoardwalkNode && objects.TryGetValue(node.id,out var root))HandlerFor(node)?.SyncView(node,root,document,resolver);
         }
         public void PreviewBoardwalks(BuildingDocument document, IEnumerable<BoardwalkNode> paths)
@@ -608,7 +621,7 @@ namespace CoralBayNext.Presentation
                     handler.SyncView(path,root,document,resolver);
         }
 
-        public PathAnchorResolver CreateAnchorResolver(BuildingDocument document)=>new PathAnchorResolver(document,FindSocket);
+        public PathAnchorResolver CreateAnchorResolver(BuildingDocument document)=>new PathAnchorResolver(document,FindSocket,FindDefinition);
         public void RestorePreview(){if(Session!=null)PreviewDocument(Session.Document);}
         void Update()
         {
@@ -669,6 +682,29 @@ namespace CoralBayNext.Presentation
         }
         void PlaceFromPointer(BuildingDefinition definition, Vector2 pointer, string parent, bool repeat)
         {
+            if (TryPlacementEdge(definition, pointer, out var host, out var selectedEdge, out var range))
+            {
+                Run(() =>
+                {
+                    if (!Available(definition)) return;
+                    string placedId = null;
+                    Session.Execute("沿栈道边缘放置栏杆", doc =>
+                    {
+                        var target = doc.Require(host.id);
+                        var provider = DefinitionForNode(target).edgeProvider;
+                        var resolver = CreateAnchorResolver(doc);
+                        var edge = provider.Edges(doc, target, resolver).First(e => e.Key == selectedEdge.Key);
+                        var path = edge.Fit(definition,target.id,string.IsNullOrEmpty(parent) ? target.parentId : parent,range);
+                        doc.nodes.Add(path);
+                        provider.AfterPlacement(doc,resolver);
+                        placedId = path.id;
+                    });
+                    placing = false;
+                    CloseInventoryPanels();
+                    SelectNode(placedId);
+                });
+                return;
+            }
             if (definition && definition.id == "hanging-chair")
             {
                 PlaceChair(pointer, repeat);
@@ -693,6 +729,16 @@ namespace CoralBayNext.Presentation
             });
         }
 
+        internal void PlaceDeckRailings(BuildingDocument doc, BoardwalkNode deck, BoardwalkDefinition railing)
+        {
+            var resolver = CreateAnchorResolver(doc);
+            var provider = FindDefinition(deck.definitionId).edgeProvider;
+            foreach (var edge in provider.Edges(doc,deck,resolver))
+                foreach (var range in edge.Ranges)
+                    doc.nodes.Add(edge.Fit(railing,deck.id,deck.parentId,range));
+            provider.AfterPlacement(doc,resolver);
+        }
+
         static float FacingPlayer(Transform actor, Vector3 target)
         {
             if (!actor) return 0f;
@@ -715,9 +761,11 @@ namespace CoralBayNext.Presentation
             angle = 0;
             point = default;
             reason = null;
-            if ((definition.HasTag("water-surface") || GroundedPosts.IsSupported(definition.id)) && WalkWater.TryPlacementPoint(ray, 2000, out var water, out var distance, out var waterSurface)
+            bool deckOnWater = definition is BoardwalkDefinition { curveKind: BezierPathKind.Ribbon, heightMode: PathHeightMode.FixedHeight };
+            if ((deckOnWater || definition.HasTag("water-surface") || GroundedPosts.IsSupported(definition.id)) && WalkWater.TryPlacementPoint(ray, 2000, out var water, out var distance, out var waterSurface)
                 && (!hasHit || distance < hit.distance))
             {
+                hasSurface = true;
                 point = water;
                 angle = FacingPlayer(actor, point);
                 if (useSurfaceParent) parent = Layout.ParentForSurface(waterSurface, default);
@@ -889,7 +937,7 @@ namespace CoralBayNext.Presentation
                 if (!sockets.TryGetValue((id, socket), out var match))
                     sockets[(id, socket)] = match = FindSocket(id, socket);
                 return match;
-            });
+            }, FindDefinition);
             foreach (var path in dragPathDocument.nodes.OfType<BoardwalkNode>())
             {
                 if (moved.Contains(path.id)) movedPaths.Add((path,path.transform.position));

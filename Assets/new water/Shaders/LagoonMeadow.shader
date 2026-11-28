@@ -4,6 +4,8 @@ Shader "GoodWater/Island Meadow"
     {
         [HideInInspector][NoScaleOffset] _MeadowSurfaceY("Local surface height",2D)="black"{}
         [HideInInspector] _FieldMapping("Field centre XZ and inverse size",Vector)=(0,0,1,1)
+        [HideInInspector] _FlagstoneMask("Stone path exclusion",2D)="black"{}
+        [HideInInspector] _FlagstoneMaskMapping("Stone path mask mapping",Vector)=(0,0,0,0)
         [HideInInspector] _BrushMap("Brush strokes",2D)="black"{}
         [Toggle(_MEADOW_AERIAL)] _AerialMeadow("Broad distant colours",Float)=0
         _GrowthMaskScale("Meadow concentration", Range(0,1)) = 1
@@ -54,7 +56,7 @@ Shader "GoodWater/Island Meadow"
                 float3 paint=SAMPLE_TEXTURE2D_LOD(_PaintGroups,sampler_PaintGroups,v.tuft.xy,0).rgb;
                 float4 meadowSample=SAMPLE_TEXTURE2D_LOD(_DensityMap,sampler_DensityMap,MeadowMaskUV(v.tuft.xy,paint),0);
                 float mask=meadowSample.a;
-                float pigmentMask=MeadowBrushMask(mask,v.tuft.xy,_BrushFill);
+                float pigmentMask=MeadowBrushMask(mask,v.tuft.xy,_BrushFill,root.xz);
                 mask=pigmentMask*_GrowthMaskScale;
                 // Leave a tinted turf margin around even the sparsest tufts.
                 float growth=smoothstep(.11,.78,mask);

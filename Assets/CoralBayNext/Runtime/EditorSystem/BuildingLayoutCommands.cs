@@ -60,7 +60,8 @@ namespace CoralBayNext.Presentation
                         target.Execute("设置朝向", doc =>
                         {
                             var rotation = Quaternion.Euler(0, placementYaw, 0);
-                            foreach (var part in doc.nodes.OfType<SpatialNode>().Where(n => doc.IsInside(n.id, createdId)))
+                            foreach (var part in doc.nodes.OfType<SpatialNode>().Where(n => doc.IsInside(n.id, createdId) ||
+                                (n is BoardwalkNode { curve: OffsetBezierPath fitted } && fitted.edgeHostId == createdId)))
                             {
                                 part.transform.position = position + rotation * (part.transform.position - position);
                                 part.transform.yaw = Mathf.Repeat(part.transform.yaw + placementYaw, 360f);

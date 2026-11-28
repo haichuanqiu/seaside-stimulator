@@ -74,7 +74,7 @@ namespace CoralBayNext.Director
         public override bool BuildingAvailable => chapter.step >= Step.Building;
         public override bool NewPreset(BuildingDefinition item) => expanded &&
             (item.id is "water-slide" or "blue-swim-ring" or "coral-swim-ring");
-        public override bool AllowItem(BuildingDefinition item) => NewPreset(item) || item.id is "wood-pole" or "hammock" or "hanging-chair" or "beach-ball" or "slatted-wood-table" || item.id=="starter-cottage" || item.id=="boardwalk" ||
+        public override bool AllowItem(BuildingDefinition item) => NewPreset(item) || item.id is "wood-pole" or "hammock" or "hanging-chair" or "beach-ball" or "slatted-wood-table" || item.id=="starter-cottage" || item.id=="boardwalk" || item.id=="boardwalk-open" || item.id=="flagstone-path" || item.id=="railing" ||
             followups && (item.id=="villa-window" || item.id=="glass-floor" || item.id=="sun-umbrella");
         public override bool AllowIsland(ArrivalIslandDefinition island) => expanded || island.islandId=="postmark";
         public override bool AllowPage(InspirationDefinition entry) => expanded || entry.id=="first-cottage" ||

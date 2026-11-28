@@ -134,12 +134,12 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: 0.04534626, y: 2.3895721, z: -0.1523304}
   m_Size: 28.188803
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.84
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 4866422291664905625}
     - renderer: {fileID: 584607750994497346}
@@ -255,7 +255,7 @@ LODGroup:
     - renderer: {fileID: 7994777887536209350}
     - renderer: {fileID: 3120280828083478268}
   - screenRelativeHeight: 0.37090513
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 4983147171867324605}
     - renderer: {fileID: 6376037083963239810}
@@ -370,8 +370,8 @@ LODGroup:
     - renderer: {fileID: 5415255186968653020}
     - renderer: {fileID: 4500554974649167463}
     - renderer: {fileID: 8854866372013007797}
-  - screenRelativeHeight: 0.19440544
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.08748245
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 4983147171867324605}
     - renderer: {fileID: 6376037083963239810}
@@ -9232,12 +9232,12 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: -0.706187, y: 0.09760499, z: -0.5279865}
   m_Size: 27.021675
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.84
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 7566127231600408956}
     - renderer: {fileID: 4796710744306236943}
@@ -9259,7 +9259,7 @@ LODGroup:
     - renderer: {fileID: 2249125787897352250}
     - renderer: {fileID: 8601852133273875368}
   - screenRelativeHeight: 0.35554808
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 13100882617546088}
     - renderer: {fileID: 2871696955684261739}
@@ -9280,8 +9280,8 @@ LODGroup:
     - renderer: {fileID: 3575989613747653403}
     - renderer: {fileID: 3011735669179870563}
     - renderer: {fileID: 30802013725509022}
-  - screenRelativeHeight: 0.18635623
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.0838603
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 13100882617546088}
     - renderer: {fileID: 5906885212356553770}
@@ -11907,12 +11907,12 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: 0.20834637, y: 2.3977215, z: 0.93718815}
   m_Size: 25.515383
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.7973554
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 6105062561896279086}
     - renderer: {fileID: 7736027537350303580}
@@ -12022,7 +12022,7 @@ LODGroup:
     - renderer: {fileID: 721951241081305019}
     - renderer: {fileID: 6870836633647188185}
   - screenRelativeHeight: 0.3357286
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 8530161440763987634}
     - renderer: {fileID: 4570898899542016847}
@@ -12131,8 +12131,8 @@ LODGroup:
     - renderer: {fileID: 9129066267899294060}
     - renderer: {fileID: 7621659991207861557}
     - renderer: {fileID: 3587172019976746035}
-  - screenRelativeHeight: 0.1759681
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.07918564
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 8530161440763987634}
     - renderer: {fileID: 4570898899542016847}
@@ -14854,20 +14854,20 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: 4.418904, y: -0.27088523, z: 1.3928938}
   m_Size: 4.9240017
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.15387505
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 8773628091581238951}
   - screenRelativeHeight: 0.0647895
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 3192425374959139819}
-  - screenRelativeHeight: 0.033958632
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.01528138
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 3192425374959139819}
   m_Enabled: 1
@@ -37790,12 +37790,12 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: 0.19864559, y: 1.7742405, z: -0.8198347}
   m_Size: 26.607763
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.8314929
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 5237523149910190774}
     - renderer: {fileID: 3742817604243759800}
@@ -37907,7 +37907,7 @@ LODGroup:
     - renderer: {fileID: 8123607024719755204}
     - renderer: {fileID: 283823258684696490}
   - screenRelativeHeight: 0.35010228
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 5317958836226460104}
     - renderer: {fileID: 7061403853882494289}
@@ -38018,8 +38018,8 @@ LODGroup:
     - renderer: {fileID: 8172538255444587238}
     - renderer: {fileID: 321049996375045016}
     - renderer: {fileID: 3248075545001698065}
-  - screenRelativeHeight: 0.18350188
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.08257585
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 5317958836226460104}
     - renderer: {fileID: 7061403853882494289}
@@ -46469,20 +46469,20 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: 1.153163, y: -0.19951344, z: -3.668097}
   m_Size: 5.16671
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.16145973
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 5187880921942778520}
   - screenRelativeHeight: 0.067983046
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 1014608323129067006}
-  - screenRelativeHeight: 0.03563249
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.01603462
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 1014608323129067006}
   m_Enabled: 1
@@ -48560,12 +48560,12 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: -0.70243645, y: 0.043182373, z: 0.5081396}
   m_Size: 22.510496
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.7034536
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 9194003165708213722}
     - renderer: {fileID: 7724206250919727200}
@@ -48587,7 +48587,7 @@ LODGroup:
     - renderer: {fileID: 6365027839693239029}
     - renderer: {fileID: 5674549765704325523}
   - screenRelativeHeight: 0.29619098
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 3027817033586119623}
     - renderer: {fileID: 1271104737579997782}
@@ -48608,8 +48608,8 @@ LODGroup:
     - renderer: {fileID: 8918816946759617559}
     - renderer: {fileID: 7206626164556113901}
     - renderer: {fileID: 4557762116648831287}
-  - screenRelativeHeight: 0.15524493
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.06986022
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 3027817033586119623}
     - renderer: {fileID: 9036169054400417659}
@@ -50281,12 +50281,12 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: 1.6487346, y: -0.3312502, z: 1.5172844}
   m_Size: 20.094357
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.6279485
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 1353047137090941575}
     - renderer: {fileID: 2861020570874824848}
@@ -50308,7 +50308,7 @@ LODGroup:
     - renderer: {fileID: 534884955955706}
     - renderer: {fileID: 4155078218791052830}
   - screenRelativeHeight: 0.26439938
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 5018267117948980665}
     - renderer: {fileID: 1775413910344130960}
@@ -50329,8 +50329,8 @@ LODGroup:
     - renderer: {fileID: 3225492063178432646}
     - renderer: {fileID: 6866134540426709889}
     - renderer: {fileID: 978306223948168732}
-  - screenRelativeHeight: 0.13858174
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.06236178
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 5018267117948980665}
     - renderer: {fileID: 961251724365581018}
@@ -51006,26 +51006,26 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: -3.4254475, y: -0.8021952, z: -2.8170102}
   m_Size: 18.80606
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.58768976
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 4724858998442866292}
     - renderer: {fileID: 8131032650869678670}
     - renderer: {fileID: 443695370010731541}
     - renderer: {fileID: 9188706387770941154}
   - screenRelativeHeight: 0.24744833
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 425014303315689625}
     - renderer: {fileID: 5323593273592643565}
     - renderer: {fileID: 4011155814521221930}
     - renderer: {fileID: 2274728984263046463}
-  - screenRelativeHeight: 0.12969705
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.05836367
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 425014303315689625}
     - renderer: {fileID: 5323593273592643565}
@@ -61262,26 +61262,26 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: 2.351189, y: -0.114459395, z: 1.9056418}
   m_Size: 16.356842
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.5111522
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 997418043018040708}
     - renderer: {fileID: 7612741128749563929}
     - renderer: {fileID: 5908972185963125124}
     - renderer: {fileID: 1447014915565687110}
   - screenRelativeHeight: 0.21522199
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 2748978835624977799}
     - renderer: {fileID: 3031621539963132309}
     - renderer: {fileID: 8982094278969413285}
     - renderer: {fileID: 3753970297471506315}
-  - screenRelativeHeight: 0.11280601
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.0507627
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 2748978835624977799}
     - renderer: {fileID: 3031621539963132309}
@@ -67754,12 +67754,12 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: -1.3315189, y: 1.9004569, z: 0.18959713}
   m_Size: 20.431559
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.63848776
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 3653265204508795745}
     - renderer: {fileID: 8629350881247129489}
@@ -67815,7 +67815,7 @@ LODGroup:
     - renderer: {fileID: 3874030409468820892}
     - renderer: {fileID: 6747304762661026049}
   - screenRelativeHeight: 0.26883695
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 653568805676553129}
     - renderer: {fileID: 7885723932230741999}
@@ -67870,8 +67870,8 @@ LODGroup:
     - renderer: {fileID: 7677231583441727994}
     - renderer: {fileID: 5854833139493799258}
     - renderer: {fileID: 6637576588837077424}
-  - screenRelativeHeight: 0.14090765
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.06340844
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 653568805676553129}
     - renderer: {fileID: 7885723932230741999}
@@ -68655,24 +68655,24 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: 4.0197387, y: 0.869368, z: -0.267519}
   m_Size: 10.253461
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.32042077
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 384399274930975043}
     - renderer: {fileID: 726154209287608825}
     - renderer: {fileID: 4415010526348622467}
   - screenRelativeHeight: 0.13491401
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 7088477880964851547}
     - renderer: {fileID: 6416949832689546718}
     - renderer: {fileID: 3101108665819590658}
-  - screenRelativeHeight: 0.07071355
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.0318211
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 7088477880964851547}
     - renderer: {fileID: 6416949832689546718}
@@ -82627,12 +82627,12 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: 0.44995737, y: 0.23297358, z: -1.7856803}
   m_Size: 22.487919
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.7027473
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 8511820273765067696}
     - renderer: {fileID: 6155229384102316350}
@@ -82655,7 +82655,7 @@ LODGroup:
     - renderer: {fileID: 111710345626544960}
     - renderer: {fileID: 827625837750584242}
   - screenRelativeHeight: 0.29589358
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 8551679642998189334}
     - renderer: {fileID: 985345497703535743}
@@ -82677,8 +82677,8 @@ LODGroup:
     - renderer: {fileID: 1104888965022341742}
     - renderer: {fileID: 5237180537175521798}
     - renderer: {fileID: 287166865670926785}
-  - screenRelativeHeight: 0.15508905
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.06979007
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 8551679642998189334}
     - renderer: {fileID: 4623264058925787037}
@@ -94252,12 +94252,12 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: -1.1718159, y: -0.16382885, z: -1.7753115}
   m_Size: 21.126198
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.6601933
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 3151948388414115099}
     - renderer: {fileID: 9004718521004287044}
@@ -94279,7 +94279,7 @@ LODGroup:
     - renderer: {fileID: 2162758420966353440}
     - renderer: {fileID: 1402376853797765432}
   - screenRelativeHeight: 0.27797613
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 4247282656430931707}
     - renderer: {fileID: 2540019287870884475}
@@ -94300,8 +94300,8 @@ LODGroup:
     - renderer: {fileID: 1273760288858325763}
     - renderer: {fileID: 4915461686837792261}
     - renderer: {fileID: 4736037074608861946}
-  - screenRelativeHeight: 0.14569783
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.06556402
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 4247282656430931707}
     - renderer: {fileID: 5212356210681435222}
@@ -98043,12 +98043,12 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: -1.8821192, y: 0.45948696, z: -0.601727}
   m_Size: 20.464249
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.63950753
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 1889129750318032514}
     - renderer: {fileID: 6785507775951081561}
@@ -98069,7 +98069,7 @@ LODGroup:
     - renderer: {fileID: 6490414278879896413}
     - renderer: {fileID: 5968766795201713130}
   - screenRelativeHeight: 0.26926634
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 4438446684470976481}
     - renderer: {fileID: 4145243431000173434}
@@ -98089,8 +98089,8 @@ LODGroup:
     - renderer: {fileID: 8500704760838135166}
     - renderer: {fileID: 1036082882758147278}
     - renderer: {fileID: 8579799136667494120}
-  - screenRelativeHeight: 0.1411327
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.06350972
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 4438446684470976481}
     - renderer: {fileID: 7822711871910346497}
@@ -101202,24 +101202,24 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: 3.3952103, y: 1.0892371, z: 0.59394646}
   m_Size: 20.416832
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.6380262
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 840919030443425251}
     - renderer: {fileID: 7543294487486552418}
     - renderer: {fileID: 5823673253021522176}
   - screenRelativeHeight: 0.2686426
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 2768188702058383919}
     - renderer: {fileID: 1359753990399918547}
     - renderer: {fileID: 2436064275154457170}
-  - screenRelativeHeight: 0.14080578
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.0633626
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 2768188702058383919}
     - renderer: {fileID: 1359753990399918547}
@@ -101844,12 +101844,12 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: -0.120223045, y: 3.24868, z: -0.059207916}
   m_Size: 23.482357
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.7338245
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 3333576407428854414}
     - renderer: {fileID: 1831690039977050685}
@@ -101962,7 +101962,7 @@ LODGroup:
     - renderer: {fileID: 1930300725649979280}
     - renderer: {fileID: 5100556615546495082}
   - screenRelativeHeight: 0.30897874
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 8556056999145404239}
     - renderer: {fileID: 1373942598952782052}
@@ -102074,8 +102074,8 @@ LODGroup:
     - renderer: {fileID: 3089707491797924785}
     - renderer: {fileID: 3668417477956353634}
     - renderer: {fileID: 8881578950842451263}
-  - screenRelativeHeight: 0.16194747
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.07287636
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 8556056999145404239}
     - renderer: {fileID: 1373942598952782052}
@@ -110839,26 +110839,26 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: -4.4648423, y: -0.6351714, z: -1.3062696}
   m_Size: 12.802561
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.40007958
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 9114192195763509571}
     - renderer: {fileID: 5216200381321505134}
     - renderer: {fileID: 4030321114744361655}
     - renderer: {fileID: 4996746845458683653}
   - screenRelativeHeight: 0.16845456
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 3851253898690141844}
     - renderer: {fileID: 5819014240578813259}
     - renderer: {fileID: 2522014923910535539}
     - renderer: {fileID: 8550592406927887961}
-  - screenRelativeHeight: 0.088293426
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.03973204
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 3851253898690141844}
     - renderer: {fileID: 5819014240578813259}
@@ -111629,12 +111629,12 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: -0.81163883, y: 1.9541707, z: -0.005270958}
   m_Size: 26.055647
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.814239
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 1913452638081211930}
     - renderer: {fileID: 8356249516223293428}
@@ -111741,7 +111741,7 @@ LODGroup:
     - renderer: {fileID: 8080099106904120939}
     - renderer: {fileID: 7284444898245624562}
   - screenRelativeHeight: 0.34283748
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 57480835873012223}
     - renderer: {fileID: 5002270549109273219}
@@ -111847,8 +111847,8 @@ LODGroup:
     - renderer: {fileID: 6181376113250964884}
     - renderer: {fileID: 5778277816890458477}
     - renderer: {fileID: 3062079855376270209}
-  - screenRelativeHeight: 0.17969413
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.08086236
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 57480835873012223}
     - renderer: {fileID: 5002270549109273219}
@@ -139203,12 +139203,12 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: 1.1822286, y: 0.23224485, z: -2.1943789}
   m_Size: 18.403536
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.57511103
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 6065764546674845970}
     - renderer: {fileID: 7056397309147688838}
@@ -139232,7 +139232,7 @@ LODGroup:
     - renderer: {fileID: 6890477119475851902}
     - renderer: {fileID: 6170775497757955510}
   - screenRelativeHeight: 0.24215202
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 5764654269050150376}
     - renderer: {fileID: 7804808185042552233}
@@ -139255,8 +139255,8 @@ LODGroup:
     - renderer: {fileID: 288129849088627445}
     - renderer: {fileID: 4311125880154345315}
     - renderer: {fileID: 7986392855817303409}
-  - screenRelativeHeight: 0.12692106
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.05711448
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 5764654269050150376}
     - renderer: {fileID: 2063328199060491020}
@@ -140749,12 +140749,12 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: -1.7377062, y: 0.944252, z: -2.1523685}
   m_Size: 24.646448
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.77020156
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 1029657725737844914}
     - renderer: {fileID: 4462983316244898284}
@@ -140817,7 +140817,7 @@ LODGroup:
     - renderer: {fileID: 766513896630548660}
     - renderer: {fileID: 4049157915834425623}
   - screenRelativeHeight: 0.3242954
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 1647145621342896262}
     - renderer: {fileID: 5409883617457174993}
@@ -140879,8 +140879,8 @@ LODGroup:
     - renderer: {fileID: 5537593815236605673}
     - renderer: {fileID: 5008017815915870382}
     - renderer: {fileID: 2842098643362873653}
-  - screenRelativeHeight: 0.16997552
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.07648898
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 1647145621342896262}
     - renderer: {fileID: 5409883617457174993}
@@ -151904,12 +151904,12 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: 0.20940924, y: 2.0177116, z: -0.16007543}
   m_Size: 26.323475
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.82260907
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 5768252247149065213}
     - renderer: {fileID: 6219427744319299629}
@@ -152014,7 +152014,7 @@ LODGroup:
     - renderer: {fileID: 5149333011052405386}
     - renderer: {fileID: 3097844351091931826}
   - screenRelativeHeight: 0.34636173
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 3180066969004090807}
     - renderer: {fileID: 6697190169904286906}
@@ -152118,8 +152118,8 @@ LODGroup:
     - renderer: {fileID: 9202977364018711508}
     - renderer: {fileID: 1305829752215392356}
     - renderer: {fileID: 255373079755809572}
-  - screenRelativeHeight: 0.18154131
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.08169359
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 3180066969004090807}
     - renderer: {fileID: 6697190169904286906}
@@ -153187,24 +153187,24 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: 0.5449197, y: -0.7577111, z: 1.5761347}
   m_Size: 15.04598
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.47018734
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 99652656962175518}
     - renderer: {fileID: 1181322882992535491}
     - renderer: {fileID: 5307153362860439100}
   - screenRelativeHeight: 0.19797361
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 7548140846820380035}
     - renderer: {fileID: 1452863220644915362}
     - renderer: {fileID: 4684046952075947681}
-  - screenRelativeHeight: 0.10376548
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.04669447
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 7548140846820380035}
     - renderer: {fileID: 1452863220644915362}
@@ -163212,22 +163212,22 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: 0.3484683, y: 0.686148, z: 4.2244906}
   m_Size: 8.519998
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.26625046
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 3273891771382075073}
     - renderer: {fileID: 8602319711150844162}
   - screenRelativeHeight: 0.11210546
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 2189383580980754002}
     - renderer: {fileID: 2784506793291737714}
-  - screenRelativeHeight: 0.05875872
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.02644142
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 2189383580980754002}
     - renderer: {fileID: 2784506793291737714}
@@ -171830,12 +171830,12 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: 1.1723256, y: 0.49137592, z: 1.1021934}
   m_Size: 19.452808
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.6079004
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 1202403836652818214}
     - renderer: {fileID: 2772168623764365000}
@@ -171861,7 +171861,7 @@ LODGroup:
     - renderer: {fileID: 8168622347694001118}
     - renderer: {fileID: 905786613526822651}
   - screenRelativeHeight: 0.25595805
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 7813886743741394829}
     - renderer: {fileID: 4610936253498210440}
@@ -171886,8 +171886,8 @@ LODGroup:
     - renderer: {fileID: 5282413216442635871}
     - renderer: {fileID: 1273704088572516313}
     - renderer: {fileID: 2373202618151703810}
-  - screenRelativeHeight: 0.13415733
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.0603708
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 7813886743741394829}
     - renderer: {fileID: 210933015988348236}
@@ -189286,12 +189286,12 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: 0.9497051, y: 2.149014, z: -0.25255203}
   m_Size: 27.438332
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.84
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 86697372350172306}
     - renderer: {fileID: 8990258340081186101}
@@ -189391,7 +189391,7 @@ LODGroup:
     - renderer: {fileID: 3923550576914927642}
     - renderer: {fileID: 6348124252130115770}
   - screenRelativeHeight: 0.3610308
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 7283103660925538847}
     - renderer: {fileID: 8000626732321304844}
@@ -189490,8 +189490,8 @@ LODGroup:
     - renderer: {fileID: 5349812664653713432}
     - renderer: {fileID: 8271300564492894586}
     - renderer: {fileID: 4903558208240755812}
-  - screenRelativeHeight: 0.18922992
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.08515346
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 7283103660925538847}
     - renderer: {fileID: 8000626732321304844}
@@ -220984,12 +220984,12 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: -0.44258976, y: 3.221818, z: -0.78480816}
   m_Size: 26.819582
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.8381119
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 9173958956490384503}
     - renderer: {fileID: 8748324580750984073}
@@ -221095,7 +221095,7 @@ LODGroup:
     - renderer: {fileID: 7933039116565194126}
     - renderer: {fileID: 2432640789292696213}
   - screenRelativeHeight: 0.3528892
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 9005339999291997960}
     - renderer: {fileID: 5086872387818922538}
@@ -221200,8 +221200,8 @@ LODGroup:
     - renderer: {fileID: 4885439339089213737}
     - renderer: {fileID: 8048502893539330798}
     - renderer: {fileID: 9062530191009395315}
-  - screenRelativeHeight: 0.18496262
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.08323318
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 9005339999291997960}
     - renderer: {fileID: 5086872387818922538}
@@ -221639,12 +221639,12 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: 0.5380182, y: -0.30314183, z: 0.6699209}
   m_Size: 19.56546
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.6114203
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 6458808391958878614}
     - renderer: {fileID: 4168061492301415713}
@@ -221667,7 +221667,7 @@ LODGroup:
     - renderer: {fileID: 5025224834479624545}
     - renderer: {fileID: 7730946915633110002}
   - screenRelativeHeight: 0.25744012
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 6454802597542481696}
     - renderer: {fileID: 4620025044712932369}
@@ -221689,8 +221689,8 @@ LODGroup:
     - renderer: {fileID: 5538325301531015667}
     - renderer: {fileID: 832539723133441061}
     - renderer: {fileID: 6740626707592287579}
-  - screenRelativeHeight: 0.13493413
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.06072036
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 6454802597542481696}
     - renderer: {fileID: 2086479531412730729}
@@ -225153,12 +225153,12 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: -1.0495443, y: 1.3455524, z: -0.53799725}
   m_Size: 26.373827
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.8241821
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 4245247092795248355}
     - renderer: {fileID: 4864856034134262479}
@@ -225261,7 +225261,7 @@ LODGroup:
     - renderer: {fileID: 4533024434537434877}
     - renderer: {fileID: 7358920426650773819}
   - screenRelativeHeight: 0.34702405
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 1427180652727196905}
     - renderer: {fileID: 1074502980975911608}
@@ -225363,8 +225363,8 @@ LODGroup:
     - renderer: {fileID: 31186513505892809}
     - renderer: {fileID: 174655034710090753}
     - renderer: {fileID: 8446957416017521552}
-  - screenRelativeHeight: 0.18188846
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.08184981
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 1427180652727196905}
     - renderer: {fileID: 1074502980975911608}
@@ -233058,12 +233058,12 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: 4.2504587, y: -0.17802143, z: -0.81945515}
   m_Size: 24.765276
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.773915
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 4318774736660264655}
     - renderer: {fileID: 2891864053256482980}
@@ -233085,7 +233085,7 @@ LODGroup:
     - renderer: {fileID: 4455776536380270343}
     - renderer: {fileID: 237663848846984620}
   - screenRelativeHeight: 0.32585895
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 6995917442876065088}
     - renderer: {fileID: 3138362710664904049}
@@ -233106,8 +233106,8 @@ LODGroup:
     - renderer: {fileID: 3175201408406764583}
     - renderer: {fileID: 2321966037692969195}
     - renderer: {fileID: 1240878849613123777}
-  - screenRelativeHeight: 0.17079504
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.07685777
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 6995917442876065088}
     - renderer: {fileID: 2781781374919497300}
@@ -233429,22 +233429,22 @@ LODGroup:
   serializedVersion: 2
   m_LocalReferencePoint: {x: -0.8322352, y: 0.3761412, z: -2.1343873}
   m_Size: 15.779211
-  m_FadeMode: 0
+  m_FadeMode: 1
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.49310127
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 1539881389441752063}
     - renderer: {fileID: 8605368833555067940}
   - screenRelativeHeight: 0.20762159
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 3822403556443700515}
     - renderer: {fileID: 4863301249809006639}
-  - screenRelativeHeight: 0.108822346
-    fadeTransitionWidth: 0
+  - screenRelativeHeight: 0.04897006
+    fadeTransitionWidth: 0.22
     renderers:
     - renderer: {fileID: 3822403556443700515}
     - renderer: {fileID: 4863301249809006639}

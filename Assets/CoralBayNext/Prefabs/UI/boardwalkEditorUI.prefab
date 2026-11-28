@@ -2561,7 +2561,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u6728\u6808\u9053"
+  m_Text: "\u8DEF\u5F84\u7F16\u8F91"
 --- !u!1 &4081907428851839516
 GameObject:
   m_ObjectHideFlags: 0
@@ -3787,6 +3787,7 @@ MonoBehaviour:
   deletePath: {fileID: 508435472344271373}
   pathActions: {fileID: 1488153474772897727}
   pathWidth: {fileID: 6434867189633126065}
+  adjustmentCaption: {fileID: 6781901271302468736}
   widthValue: {fileID: 981892989870504658}
   pointLabel: {fileID: 6938651426458726914}
   pathPanel: {fileID: 8072345136577412212}
@@ -4282,7 +4283,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u62C6\u9664\u8FD9\u6BB5\u6808\u9053"
+  m_Text: "\u62C6\u9664\u8FD9\u6BB5\u8DEF\u5F84"
 --- !u!1 &6959093679075279176
 GameObject:
   m_ObjectHideFlags: 0
@@ -4721,7 +4722,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u6728\u6808\u9053"
+  m_Text: "\u8DEF\u5F84\u7F16\u8F91"
 --- !u!114 &2865875835625269319
 MonoBehaviour:
   m_ObjectHideFlags: 0

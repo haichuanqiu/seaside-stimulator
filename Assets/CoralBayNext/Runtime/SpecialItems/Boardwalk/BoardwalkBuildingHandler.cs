@@ -11,6 +11,7 @@ namespace CoralBayNext.Presentation
         public BoardwalkPathEditor boardwalkEditor;
         [System.NonSerialized] public Button editBoardwalk;
         public override string DefinitionId => boardwalkDefinition ? boardwalkDefinition.id : null;
+        public override bool SupportsDefinition(string id) => Owner.FindDefinition(id) is BoardwalkDefinition;
         public override Sprite Icon => boardwalkDefinition ? boardwalkDefinition.icon : null;
         public override bool IsEditing => boardwalkEditor && boardwalkEditor.IsEditing;
         public override bool HandleSelectionAction(){if(!IsEditing)return false;boardwalkEditor.ToggleHouseMenu();return true;}
@@ -65,19 +66,46 @@ namespace CoralBayNext.Presentation
                 if(distance>=best)continue;best=distance;snapped=world;reference=new PathAnchorReference{targetId=node.id,anchor="point",pointId=path.points[i].id};
             }
         }
+        public override bool TryResolvePlacement(BuildingDefinition definition,string parentId,RaycastHit hit,
+            ref Vector3 position,ref float yaw,out string reason)
+        {
+            reason = null;
+            if (definition is not BoardwalkDefinition road || !road.flagstoneMaterial) return true;
+            var island = IslandController.Instance?.world?.EnvironmentTransform;
+            if (island && hit.transform.IsChildOf(island) && hit.normal.y > .2f &&
+                hit.point.y >= WalkWater.MeanSeaLevel && !hit.collider.GetComponentInParent<WalkWater>() &&
+                hit.collider.GetComponentInParent<IIslandSeaSurface>() == null) return true;
+            reason = "请选择岛上的地面铺设石板路。";
+            return false;
+        }
+
         public override bool Supports(BuildingNode node) => node is BoardwalkNode;
         public override string NodeDefinitionId(BuildingNode node) => ((BoardwalkNode)node).definitionId;
         public override string Create(BuildingSession session, string definitionId, string parentId, Vector3 position)
         {
+            var requested = (BoardwalkDefinition)Owner.FindDefinition(definitionId);
+            var definition = requested.placementDeck ? requested.placementDeck : requested;
             var id = Guid.NewGuid().ToString("N");
-            session.Execute("放置木栈道", d => d.nodes.Add(new BoardwalkNode { id = id, parentId = parentId, name = boardwalkDefinition.displayName, definitionId = DefinitionId, transform = new NodeTransform { position = position } }));
+            var deck = new BoardwalkNode
+            {
+                id = id, parentId = parentId, name = definition.displayName, definitionId = definition.id,
+                curve = BezierPath.Create(definition.curveKind), transform = new NodeTransform { position = position }
+            };
+            session.Execute("放置栈道", doc =>
+            {
+                doc.nodes.Add(deck);
+                if (requested.placementDeck)
+                    Owner.PlaceDeckRailings(doc,deck,requested.placementRailing);
+            });
             return id;
         }
-        public override void CreateView(BuildingNode node, GameObject root) => Instantiate(boardwalkDefinition.basePrefab,root.transform,false);
+        public override void CreateView(BuildingNode node, GameObject root) => Instantiate(((BoardwalkDefinition)Owner.FindDefinition(((BoardwalkNode)node).definitionId)).basePrefab,root.transform,false);
         public override void SyncView(BuildingNode node, GameObject root, BuildingDocument document, PathAnchorResolver anchors)
         {
             var environment = IslandController.Instance?.world?.EnvironmentTransform;
-            root.GetComponentInChildren<BoardwalkViewCurrent>().Sync((BoardwalkNode)node, boardwalkDefinition, document, anchors, environment);
+            var path = (BoardwalkNode)node;
+            var definition = (BoardwalkDefinition)Owner.FindDefinition(path.definitionId);
+            root.GetComponentInChildren<BoardwalkViewCurrent>().Sync(path, definition, document, anchors, environment);
         }
     }
 }

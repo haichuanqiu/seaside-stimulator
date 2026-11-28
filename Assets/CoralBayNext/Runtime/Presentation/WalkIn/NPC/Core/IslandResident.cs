@@ -473,8 +473,8 @@ namespace CoralBayNext.Presentation
 
             // Facility poses begin at the seat or slide entrance, after the approach.
             if (!usingItem && interaction is WalkFacility) interaction = null;
-            avatar.Update(usingItem ? riding.UseRotation : visual.rotation, !indoors, crossing ? agent.speed : velocity.magnitude,
-                false, 0, walkSpeed * WalkRate, runSpeed, motion, usingItem ? riding.HipAnchor : null, pose.rightHandRadius, walkCycleRate: WalkRate, itemPose: interaction ? interaction : null);
+            avatar.Update(usingItem ? riding.RotationFor(this) : visual.rotation, !indoors, crossing ? agent.speed : velocity.magnitude,
+                false, 0, walkSpeed * WalkRate, runSpeed, motion, usingItem ? riding.HipFor(this) : null, pose.rightHandRadius, walkCycleRate: WalkRate, itemPose: interaction ? interaction : null);
             if (waveRemaining > 0 && partner) avatar.Wave(visual.rotation, 1f - waveRemaining / WaveDuration);
         }
         void OnDestroy() => avatar?.Dispose();

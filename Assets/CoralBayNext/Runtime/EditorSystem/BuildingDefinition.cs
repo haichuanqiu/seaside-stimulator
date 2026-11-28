@@ -12,6 +12,7 @@ namespace CoralBayNext.Presentation
         public int constructionPrice=100;
         public bool requiresConstruction = true;
         public Sprite icon;
+        public CurveEdgeProvider edgeProvider;
         [Tooltip("Unique item type used for replacement, e.g. bed. General tags do not determine replacement.")]
         public string itemType;
         public virtual float IncomePerMinute=>0;

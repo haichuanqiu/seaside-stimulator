@@ -1,0 +1,65 @@
+using System.Collections.Generic;
+using CoralBayNext.Model.Buildings;
+using UnityEngine;
+
+namespace CoralBayNext.Presentation
+{
+    public sealed class RibbonEdgeProvider : CurveEdgeProvider
+    {
+        public override IEnumerable<SnapCurveEdge> Edges(BuildingDocument document, BuildingNode host, PathAnchorResolver resolver)
+        {
+            if (host is not BoardwalkNode deck || deck.IsRailing || deck.points.Count < 2) yield break;
+            var knots = resolver.LocalPoints(deck);
+            yield return new RibbonEdge(document, deck, resolver, knots, -1);
+            yield return new RibbonEdge(document, deck, resolver, knots, 1);
+        }
+
+        public override void AfterPlacement(BuildingDocument document, PathAnchorResolver resolver) =>
+            BoardwalkRailingCut.ConnectCornerPosts(document, resolver);
+
+        sealed class RibbonEdge : SnapCurveEdge
+        {
+            readonly BuildingDocument document;
+            readonly BoardwalkNode deck;
+            readonly PathAnchorResolver resolver;
+            readonly List<Vector3> knots;
+            readonly float height;
+            readonly int side;
+            public RibbonEdge(BuildingDocument document, BoardwalkNode deck, PathAnchorResolver resolver, List<Vector3> knots, int side)
+            {
+                this.document = document;
+                this.deck = deck;
+                this.resolver = resolver;
+                this.knots = knots;
+                this.side = side;
+                height = resolver.SurfaceHeight(deck);
+            }
+
+            public override string Key => side < 0 ? "left" : "right";
+            public override int SpanCount => knots.Count-1;
+            public override NodeTransform Frame => deck.transform;
+            public override float LateralOffset => side * deck.width * Frame.scale * .5f;
+            public override IReadOnlyList<Vector2> Ranges => BoardwalkRailingCut.Segments(document,deck,side,resolver);
+            public override Vector3 WorldPoint(float t)
+            {
+                float scaled = Mathf.Clamp01(t)*SpanCount;
+                int span = Mathf.Min((int)scaled,SpanCount-1);
+                return resolver.PlacementEdge(deck,knots,span,scaled-span,side).position + Vector3.up*(height*Frame.scale);
+            }
+
+            protected override List<BoardwalkPointData> CreateGuide()
+            {
+                var points = new List<BoardwalkPointData>(knots.Count);
+                for (int i=0; i<knots.Count; i++)
+                {
+                    var point = BoardwalkPointData.Free(knots[i] + Vector3.up*height);
+                    var handle = (knots[Mathf.Min(i+1,SpanCount)] - knots[Mathf.Max(0,i-1)])/6f;
+                    if (i>0) point.incoming = deck.points[i].incoming ?? -handle;
+                    if (i<SpanCount) point.outgoing = deck.points[i].outgoing ?? handle;
+                    points.Add(point);
+                }
+                return points;
+            }
+        }
+    }
+}

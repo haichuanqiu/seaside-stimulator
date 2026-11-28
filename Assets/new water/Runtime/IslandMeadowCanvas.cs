@@ -195,7 +195,12 @@ namespace GoodWater
                 mesh.SetVertices(positions); mesh.SetTriangles(triangles,0);
                 go.AddComponent<MeshFilter>().sharedMesh=mesh;
                 var r=go.AddComponent<MeshRenderer>(); r.sharedMaterial=source.sharedMaterial;
-                r.shadowCastingMode=source.shadowCastingMode; Bind(r,true);
+                r.shadowCastingMode=source.shadowCastingMode;
+                // New painted tiles inherit the island road mask along with the source renderer settings.
+                block ??= new MaterialPropertyBlock();
+                source.GetPropertyBlock(block);
+                r.SetPropertyBlock(block);
+                Bind(r,true);
                 return mesh;
             }
             MakeMesh("Painted turf",turf);

@@ -6,14 +6,60 @@ namespace CoralBayNext.Presentation
     public sealed class WalkSlide : WalkFacility
     {
         public float interactionRadius=2.5f,initialSpeed=2,maxSpeed=9;
-        float progress, speed;
+        [Min(.1f)] public float launchInterval = 1f;
+        sealed class Rider { public float progress, speed; }
+        readonly Dictionary<Component,Rider> riders = new();
+        float nextLaunch;
+        Component approaching;
+        internal override bool InUse => riders.Count > 0;
+        internal override bool AvailableTo(Component actor) => base.AvailableTo(actor) && (!approaching || approaching == actor);
+        internal override bool Reserve(Component actor)
+        {
+            if (!AvailableTo(actor)) return false;
+            approaching = actor;
+            return true;
+        }
+        protected override bool ReservedFor(IslandResident actor) => actor && approaching == actor &&
+            isActiveAndEnabled && Configured && actor.Doing(this);
+        internal override bool UsedBy(Component actor) => actor && riders.ContainsKey(actor);
+        internal override bool Begin(Component actor, Vector3 position)
+        {
+            if (!actor || !Configured || !isActiveAndEnabled || UsedBy(actor) || Time.time < nextLaunch ||
+                Vector3.Distance(position, UsePosition) > Reach) return false;
+            if (approaching == actor) approaching = null;
+            riders.Add(actor,new Rider { speed = initialSpeed });
+            nextLaunch = Time.time + launchInterval;
+            return true;
+        }
+        internal override void Release(Component actor)
+        {
+            if (!ReferenceEquals(actor,null)) riders.Remove(actor);
+            if (approaching == actor) approaching = null;
+        }
+        public override void ResetInteraction(InteractionReset reason)
+        {
+            riders.Clear();
+            nextLaunch = 0;
+            if (approaching is IslandResident resident && resident && resident.Doing(this)) resident.StopRoute();
+            approaching = null;
+        }
+        protected override void OnDisable()
+        {
+            ResetInteraction(default);
+            base.OnDisable();
+        }
+        float ProgressFor(Component actor) => riders.TryGetValue(actor,out var rider) ? rider.progress : 0f;
+        internal override Vector3 PositionFor(Component actor) => Point(ProgressFor(actor));
+        internal override Vector3 DirectionFor(Component actor) => Tangent(ProgressFor(actor)).normalized;
+        internal override Quaternion RotationFor(Component actor) => Quaternion.LookRotation(DirectionFor(actor), transform.up);
+        internal override Vector3? HipFor(Component actor) => PositionFor(actor) + RotationFor(actor) * Vector3.up * .16f;
         public override bool UseWhenAimed => false;
         public override float VisitDuration => float.PositiveInfinity;
         public override bool Configured => points.Count >= 2;
         public override bool CanHostResident => Configured;
         public override float Reach => interactionRadius;
-        public override Vector3 UsePosition => points.Count < 2 ? transform.position : Point(InUse ? progress : 0f);
-        public override Vector3 Direction => points.Count < 2 ? transform.forward : Tangent(progress).normalized;
+        public override Vector3 UsePosition => points.Count < 2 ? transform.position : Point(0);
+        public override Vector3 Direction => points.Count < 2 ? transform.forward : Tangent(0).normalized;
         public override WalkMotion Motion => WalkMotion.Slide;
         public override WalkMotion? EntryClip => WalkMotion.SlideEnter;
         public override WalkMotion? ExitClip => WalkMotion.SlideExit;
@@ -61,18 +107,18 @@ namespace CoralBayNext.Presentation
             yield return actor.Travel(CanContinue);
             if (!CanContinue() || !actor.Arrived || Vector3.Distance(actor.transform.position, Foot) > 1.7f) yield break;
             yield return actor.FollowInteractionPath(CanContinue, Foot, Point(0));
+            while (CanContinue() && Time.time < nextLaunch) yield return null;
             if (!CanContinue() || !Begin(actor, actor.visual.position)) yield break;
             yield return Ride(actor);
             if (this && UsedBy(actor)) actor.agent.Warp(residentLanding);
         }
-        protected override void OnBegin() { progress = 0; speed = initialSpeed; }
-        protected override bool Advance(Vector3 input, float dt)
+        internal override bool Step(Component actor, Vector3 input, float dt)
         {
-            if (points.Count < 2) return true;
-            var tangent = Tangent(progress);
-            speed = Mathf.Min(maxSpeed, speed + Mathf.Max(1, -9.81f * tangent.normalized.y) * dt);
-            progress = Mathf.Min(1, progress + speed * dt / Mathf.Max(.1f, tangent.magnitude));
-            return progress >= 1;
+            if (points.Count < 2 || !riders.TryGetValue(actor,out var rider)) return true;
+            var tangent = Tangent(rider.progress);
+            rider.speed = Mathf.Min(maxSpeed, rider.speed + Mathf.Max(1, -9.81f * tangent.normalized.y) * dt);
+            rider.progress = Mathf.Min(1, rider.progress + rider.speed * dt / Mathf.Max(.1f, tangent.magnitude));
+            return rider.progress >= 1;
         }
         [SerializeField] List<Vector3> points=new List<Vector3>();
         [SerializeField] float entranceWidth = 1.5f;
@@ -111,17 +157,18 @@ namespace CoralBayNext.Presentation
             var forward = Vector3.ProjectOnPlane(points[1] - points[0], Vector3.up);
             entrance.transform.localPosition = points[0];
             entrance.transform.localRotation = forward.sqrMagnitude > .000001f ? Quaternion.LookRotation(forward) : Quaternion.identity;
-            entrance.center = new Vector3(0, .35f, .45f);
-            entrance.size = new Vector3(entranceWidth, 1.6f, 1f);
+            // Include the final stair treads as well as the start of the chute.
+            entrance.center = new Vector3(0, .15f, .15f);
+            entrance.size = new Vector3(entranceWidth + .16f, 1.45f, 1.6f);
             entrance.enabled = true;
         }
+        internal bool IsEntrance(Collider contact) => contact == entrance;
         internal bool AtEntrance(Collider contact, Vector3 feet)
         {
             if (contact != entrance || !Configured) return false;
             // The capsule can touch the box from the stairs before the player's feet reach the lip.
             var point = entrance.transform.InverseTransformPoint(feet);
-            return Mathf.Abs(point.x) <= entranceWidth * .5f && point.z >= -.05f && point.z <= .95f &&
-                point.y >= -.45f && point.y <= .6f;
+            return new Bounds(entrance.center, entrance.size).Contains(point);
         }
         public void SetStairFoot(Vector3 foot) { stairFoot = foot; hasStairFoot = true; }
         public float PathLength { get { float length=0; for(int i=1;i<points.Count;i++) length+=transform.TransformVector(points[i]-points[i-1]).magnitude; return length; } }

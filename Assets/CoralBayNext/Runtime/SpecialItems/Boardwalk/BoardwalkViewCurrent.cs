@@ -14,10 +14,85 @@ namespace CoralBayNext.Presentation
         public Material ropeMaterial;
         [Min(.1f)] public float postSpacing=1.6f;
         [Min(0)] public float junctionMinDistance=.6f;
+        const float PostHeight = .8f;
+        const float RopeHeight = .69f;
+        const float PostHalfWidth = .07f;
+        readonly List<(Vector3 foot, float parameter, bool shared)> railingPosts = new();
+
+        internal bool TryPickPost(Camera camera, Vector2 pointer, float range,
+            out float parameter, out Vector3 position, out float distance)
+        {
+            parameter = 0;
+            position = default;
+            distance = range;
+            bool found = false;
+            foreach (var post in railingPosts)
+            {
+                if (post.shared) continue; // The physical post is picked on its owning railing.
+                var foot = transform.TransformPoint(post.foot);
+                var top = transform.TransformPoint(post.foot + Vector3.up * PostHeight);
+                var a = camera.WorldToScreenPoint(foot);
+                var b = camera.WorldToScreenPoint(top);
+                if (a.z <= 0 || b.z <= 0) continue;
+                Vector2 shaft = b - a;
+                float u = Mathf.Clamp01(Vector2.Dot(pointer - (Vector2)a, shaft) /
+                    Mathf.Max(.0001f, shaft.sqrMagnitude));
+                float pixels = Vector2.Distance(pointer, (Vector2)a + shaft * u);
+                var edge = camera.WorldToScreenPoint(foot + camera.transform.right * (PostHalfWidth * transform.lossyScale.x));
+                if (pixels >= distance || pixels > Mathf.Abs(edge.x - a.x) + 4f) continue;
+                distance = pixels;
+                parameter = post.parameter;
+                position = Vector3.Lerp(foot, top, u);
+                found = true;
+            }
+            return found;
+        }
+
+        const int RopeSegments = 8;
+        static Vector3 RopeCenter(Vector3 a, Vector3 b, float t) =>
+            Vector3.Lerp(a, b, t) + Vector3.up * (RopeHeight - .64f * t * (1f - t));
+
+        internal bool TryPickRailingForInsert(Camera camera, Vector2 pointer, float range,
+            out float parameter, out float distance)
+        {
+            bool found = TryPickPost(camera, pointer, range, out parameter, out _, out distance);
+            for (int i = 1; i < railingPosts.Count; i++)
+            {
+                var a = railingPosts[i - 1];
+                var b = railingPosts[i];
+                var previous = camera.WorldToScreenPoint(transform.TransformPoint(RopeCenter(a.foot, b.foot, 0)));
+                for (int j = 1; j <= RopeSegments; j++)
+                {
+                    var next = camera.WorldToScreenPoint(transform.TransformPoint(RopeCenter(a.foot, b.foot, j / (float)RopeSegments)));
+                    if (previous.z > 0 && next.z > 0)
+                    {
+                        Vector2 line = next - previous;
+                        float u = Mathf.Clamp01(Vector2.Dot(pointer - (Vector2)previous, line) / Mathf.Max(.0001f, line.sqrMagnitude));
+                        float pixels = Vector2.Distance(pointer, (Vector2)previous + line * u);
+                        if (pixels < distance)
+                        {
+                            distance = pixels;
+                            float fraction = camera.orthographic ? u : u * previous.z / Mathf.Lerp(next.z, previous.z, u);
+                            parameter = Mathf.Lerp(a.parameter, b.parameter, (j - 1 + fraction) / RopeSegments);
+                            found = true;
+                        }
+                    }
+                    previous = next;
+                }
+            }
+            return found;
+        }
+
         WalkLandmark walkMarker;
         Mesh mesh;string last;BuildingDocument document;PathAnchorResolver resolver;
         Matrix4x4 lastPose;
+        FlagstoneMeadowMask meadowMask;
+        Vector2[] stoneEdges;
+        void OnEnable() { if (meadowMask) meadowMask.SetRoad(this,stoneEdges); }
+        void OnDisable() { if (meadowMask) meadowMask.SetRoad(this,null); }
+
         Transform lastEnvironment;
+        BoardwalkDefinition lastDefinition;
         public void Sync(BoardwalkNode node,BoardwalkDefinition definition,BuildingDocument source=null,PathAnchorResolver anchorResolver=null,Transform environment=null)
         {
             if(source!=null)document=source;if(anchorResolver!=null)resolver=anchorResolver;if(resolver==null)throw new System.InvalidOperationException("Missing path anchor resolver.");
@@ -27,15 +102,53 @@ namespace CoralBayNext.Presentation
                 signature.Append("|linked:").Append(firstTarget.anchor).Append(':').Append(firstTarget.targetId).Append(':').Append(node.transform.yaw.ToString("R",CultureInfo.InvariantCulture)).Append(':').Append(node.transform.scale.ToString("R",CultureInfo.InvariantCulture));
                 if(firstTarget.anchor=="edge"&&document?.Find(firstTarget.targetId) is BoardwalkNode targetPath){signature.Append(":").Append(targetPath.width.ToString("R",CultureInfo.InvariantCulture)).Append(":").Append(targetPath.transform.scale.ToString("R",CultureInfo.InvariantCulture));foreach(var pp in resolver.LocalPoints(targetPath))signature.Append(":").Append(pp.x.ToString("R",CultureInfo.InvariantCulture)).Append(",").Append(pp.y.ToString("R",CultureInfo.InvariantCulture)).Append(",").Append(pp.z.ToString("R",CultureInfo.InvariantCulture));int i=targetPath.points.FindIndex(p=>p.id==firstTarget.pointId);if(i>=0&&i+1<targetPath.points.Count){var direction=resolver.At(targetPath,i,firstTarget.t,firstTarget.side).direction;signature.Append(':').Append(direction.x.ToString("R",CultureInfo.InvariantCulture)).Append(':').Append(direction.z.ToString("R",CultureInfo.InvariantCulture));}}
             }
-            if(document!=null)foreach(var candidate in document.nodes)if(candidate is BoardwalkNode child)foreach(var point in child.points){var target=point.target;if(target!=null&&target.anchor=="edge"&&target.targetId==node.id)signature.Append("|opening:").Append(target.pointId).Append(':').Append(target.endPointId).Append(':').Append(target.t.ToString("R",CultureInfo.InvariantCulture)).Append(':').Append(target.side).Append(':').Append((child.width*child.transform.scale/node.transform.scale).ToString("R",CultureInfo.InvariantCulture));}
-            if(document!=null)foreach(var candidate in document.nodes)if(candidate is BoardwalkNode child)foreach(var point in child.points)if(point.target!=null&&point.target.anchor=="edge"&&point.target.targetId==node.id){signature.Append("|branch:").Append(child.transform.yaw.ToString("R",CultureInfo.InvariantCulture));foreach(var cp in resolver.LocalPoints(child))signature.Append(":").Append(cp.x.ToString("R",CultureInfo.InvariantCulture)).Append(",").Append(cp.z.ToString("R",CultureInfo.InvariantCulture));}
+            if(document!=null)foreach(var candidate in document.nodes)if(candidate is BoardwalkNode child && !child.IsRailing)foreach(var point in child.points){var target=point.target;if(target!=null&&target.anchor=="edge"&&target.targetId==node.id)signature.Append("|opening:").Append(target.pointId).Append(':').Append(target.endPointId).Append(':').Append(target.t.ToString("R",CultureInfo.InvariantCulture)).Append(':').Append(target.side).Append(':').Append((child.width*child.transform.scale/node.transform.scale).ToString("R",CultureInfo.InvariantCulture));}
+            if(document!=null)foreach(var candidate in document.nodes)if(candidate is BoardwalkNode child && !child.IsRailing)foreach(var point in child.points)if(point.target!=null&&point.target.anchor=="edge"&&point.target.targetId==node.id){signature.Append("|branch:").Append(child.transform.yaw.ToString("R",CultureInfo.InvariantCulture));foreach(var cp in resolver.LocalPoints(child))signature.Append(":").Append(cp.x.ToString("R",CultureInfo.InvariantCulture)).Append(",").Append(cp.z.ToString("R",CultureInfo.InvariantCulture));}
+            // A connected post remains a span boundary when the parent curve changes.
+            var junctions = new SortedSet<float>();
+            if (node.curve.BranchAttachment == BranchAttachment.ExistingPost && document != null)
+            {
+                foreach (var candidate in document.nodes)
+                {
+                    if (candidate is not BoardwalkNode child || !child.IsRailing) continue;
+                    foreach (var point in child.points)
+                    {
+                        var target = point.target;
+                        if (target?.targetId != node.id || target.anchor != "edge") continue;
+                        int segment = node.points.FindIndex(p => p.id == target.pointId);
+                        if (segment >= 0 && segment + 1 < node.points.Count && node.points[segment+1].id == target.endPointId)
+                            junctions.Add((segment + target.t) / (node.points.Count - 1));
+                    }
+                }
+                foreach (float t in junctions) signature.Append("|post:").Append(t.ToString("R", CultureInfo.InvariantCulture));
+            }
             signature.Append("|rail:").Append(postSpacing.ToString("R",CultureInfo.InvariantCulture)).Append(":").Append(junctionMinDistance.ToString("R",CultureInfo.InvariantCulture)).Append(":").Append(node.transform.scale.ToString("R",CultureInfo.InvariantCulture));
+            signature.Append("|offset:").Append(node.lateralOffset.ToString("R",CultureInfo.InvariantCulture));
+            signature.Append("|surface:").Append(resolver.FollowsSurface(node));
+            if (node.IsRailing && node.points[node.points.Count-1].target is PathAnchorReference endLink)
+                signature.Append("|end:").Append(endLink.targetId).Append(endLink.anchor)
+                    .Append((document?.Find(endLink.targetId) as BoardwalkNode)?.transform.scale);
             string key = signature.ToString();
             var pose = transform.localToWorldMatrix;
             if (key == last && pose == lastPose && environment == lastEnvironment) return;
             last = key;
             lastPose = pose;
             lastEnvironment = environment;
+            lastDefinition = definition;
+            if (definition && definition.flagstoneMaterial)
+            {
+                if (mesh) Destroy(mesh);
+                mesh = FlagstonePathMesh.Build(node,points,resolver,environment,out stoneEdges);
+                var mask = environment ? environment.GetComponent<FlagstoneMeadowMask>() : null;
+                if (environment && !mask) mask = environment.gameObject.AddComponent<FlagstoneMeadowMask>();
+                if (meadowMask && meadowMask!=mask) meadowMask.SetRoad(this,null);
+                meadowMask=mask;
+                if (meadowMask && isActiveAndEnabled) meadowMask.SetRoad(this,stoneEdges);
+                GetComponent<MeshFilter>().sharedMesh = mesh;
+                GetComponent<MeshRenderer>().sharedMaterial = definition.flagstoneMaterial;
+                GetComponent<MeshCollider>().sharedMesh = mesh;
+                return;
+            }
             var physicsScene = gameObject.scene.GetPhysicsScene();
             var samples=new List<Vector3>();const int probeCount=256;var probe=new Vector3[probeCount+1];var distances=new float[probeCount+1];
             probe[0]=PathAnchorResolver.EvaluatePoints(points,0);for(int i=1;i<=probeCount;i++){probe[i]=PathAnchorResolver.EvaluatePoints(points,i/(float)probeCount);distances[i]=distances[i-1]+Vector3.Distance(probe[i-1],probe[i]);}
@@ -48,7 +161,7 @@ namespace CoralBayNext.Presentation
             for (int i = 0; i <= sampleCount; i++)
             {
                 float station = i == 0 || i == sampleCount ? i : i + Pick(-.11f, .11f);
-                samples.Add(PathAnchorResolver.EvaluatePoints(points, TAt(length * station / sampleCount)));
+                samples.Add(resolver.SurfacePoint(node,points, TAt(length * station / sampleCount)));
             }
             var shades=plankShades;int woodCount=shades.Length;var vertices=new List<Vector3>();var uv=new List<Vector3>();var tris=new List<int>[woodCount+1];for(int k=0;k<tris.Length;k++)tris[k]=new List<int>();
             void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int slot, float grainSeed = 0)
@@ -62,69 +175,72 @@ namespace CoralBayNext.Presentation
                 tris[slot].AddRange(new[]{n,n+1,n+2,n,n+2,n+3});
             }
             void Box(Vector3 center,Vector3 half,int slot){var a=center-half;var b=center+half;Quad(new Vector3(a.x,b.y,a.z),new Vector3(a.x,b.y,b.z),new Vector3(b.x,b.y,b.z),new Vector3(b.x,b.y,a.z),slot);Quad(new Vector3(a.x,a.y,a.z),new Vector3(a.x,b.y,a.z),new Vector3(b.x,b.y,a.z),new Vector3(b.x,a.y,a.z),slot);Quad(new Vector3(b.x,a.y,b.z),new Vector3(b.x,b.y,b.z),new Vector3(a.x,b.y,b.z),new Vector3(a.x,a.y,b.z),slot);Quad(new Vector3(a.x,a.y,b.z),new Vector3(a.x,b.y,b.z),new Vector3(a.x,b.y,a.z),new Vector3(a.x,a.y,a.z),slot);Quad(new Vector3(b.x,a.y,a.z),new Vector3(b.x,b.y,a.z),new Vector3(b.x,b.y,b.z),new Vector3(b.x,a.y,b.z),slot);}
-            var left=new List<Vector3>();var right=new List<Vector3>();
-            for(int i=0;i<samples.Count;i++){var tangent=samples[Mathf.Min(i+1,samples.Count-1)]-samples[Mathf.Max(0,i-1)];tangent.y=0;if(tangent.sqrMagnitude<.0001f)tangent=Vector3.forward;var side=Vector3.Cross(Vector3.up,tangent.normalized)*node.width*.5f;left.Add(samples[i]-side+Vector3.up*DeckHeight);right.Add(samples[i]+side+Vector3.up*DeckHeight);}
-            // Neighbours share a skewed cut line, so their corners cannot cross on bends.
-            var cutLeft = left.ToArray();
-            var cutRight = right.ToArray();
-            float skew = 0;
-            for (int i = 1; i < sampleCount; i++)
-            {
-                skew = Mathf.Lerp(skew, Pick(-.32f,.32f), .72f);
-                int step = skew >= 0 ? 1 : -1;
-                cutLeft[i] = Vector3.Lerp(left[i], left[i+step], Mathf.Abs(skew));
-                cutRight[i] = Vector3.Lerp(right[i], right[i-step], Mathf.Abs(skew));
-            }
-            for (int i = 0; i < sampleCount; i++)
-            {
-                var l = left[i]; var r = right[i]; var nl = left[i+1]; var nr = right[i+1];
-                var side = (r-l).normalized;
-                var nextSide = (nr-nl).normalized;
-                float lateral = Pick(-.048f,.048f);
-                float leftLip = Pick(.030f,.067f) - lateral;
-                float rightLip = Pick(.030f,.067f) + lateral;
-                var leftStart = cutLeft[i] - side*leftLip;
-                var leftEnd = cutLeft[i+1] - nextSide*leftLip;
-                var rightStart = cutRight[i] + side*rightLip;
-                var rightEnd = cutRight[i+1] + nextSide*rightLip;
-                // A metric inset keeps even the narrower ends of fan-shaped boards readable.
-                float halfGap = Pick(.010f,.014f);
-                float leftInset = Mathf.Min(halfGap, Vector3.Distance(leftStart,leftEnd)*.16f);
-                float rightInset = Mathf.Min(halfGap, Vector3.Distance(rightStart,rightEnd)*.16f);
-                var a = Vector3.MoveTowards(leftStart,leftEnd,i == 0 ? 0 : leftInset);
-                var b = Vector3.MoveTowards(leftEnd,leftStart,i == sampleCount-1 ? 0 : leftInset);
-                var c = Vector3.MoveTowards(rightEnd,rightStart,i == sampleCount-1 ? 0 : rightInset);
-                var d = Vector3.MoveTowards(rightStart,rightEnd,i == 0 ? 0 : rightInset);
-                int shade = random.Next(woodCount);
-                var drop = Vector3.down*.045f;
-                Quad(a,b,c,d,shade,Pick(1,512));
-                Quad(a+drop,a,d,d+drop,shade);
-                Quad(b,b+drop,c+drop,c,shade);
-                Quad(a+drop,b+drop,b,a,shade);
-                Quad(d,c,c+drop,d+drop,shade);
-                // A shallow timber backing keeps narrow, distant joints from flashing black.
-                var recess = Vector3.down*.009f;
-                Quad(cutLeft[i]+recess,cutLeft[i+1]+recess,cutRight[i+1]+recess,cutRight[i]+recess,shade);
-                Quad(l+Vector3.down*.24f,nl+Vector3.down*.24f,nl+drop,l+drop,0);
-                Quad(r+drop,nr+drop,nr+Vector3.down*.24f,r+Vector3.down*.24f,0);
-            }
-            if(firstTarget!=null&&firstTarget.anchor=="edge"&&samples.Count>1&&document?.Find(firstTarget.targetId) is BoardwalkNode parent)
-            {
-                int segment=parent.points.FindIndex(p=>p.id==firstTarget.pointId);var direction=samples[1]-samples[0];direction.y=0;
-                if(segment>=0&&direction.sqrMagnitude>.0001f)
-                {
-                    direction.Normalize();var worldForward=Quaternion.Euler(0,node.transform.yaw,0)*direction;var outward=resolver.At(parent,segment,firstTarget.t,firstTarget.side).direction;
-                    var worldSide=Vector3.Cross(Vector3.up,worldForward);float crossing=Vector3.Dot(worldForward,outward);
-                    float overlap=crossing>.001f?Mathf.Min(10,(node.width*node.transform.scale*.5f*Mathf.Abs(Vector3.Dot(worldSide,outward))+.15f)/Mathf.Max(.08f,crossing))/node.transform.scale:.6f;
-                    var extension=-direction*overlap;Quad(left[0]+extension,left[0],right[0],right[0]+extension,0);
-                }
-            }
             var arc=new BoardwalkArcTable(points);
-            if (!walkMarker && !TryGetComponent(out walkMarker)) walkMarker = gameObject.AddComponent<WalkLandmark>();
-            walkMarker.landmarkTag = "boardwalk";
-            walkMarker.localPoint = PathAnchorResolver.EvaluatePoints(points, arc.Parameter(arc.Length * .5f)) + Vector3.up * DeckHeight;
+            if (!node.IsRailing)
+            {
+                var left=new List<Vector3>();var right=new List<Vector3>();
+                for(int i=0;i<samples.Count;i++){var tangent=samples[Mathf.Min(i+1,samples.Count-1)]-samples[Mathf.Max(0,i-1)];tangent.y=0;if(tangent.sqrMagnitude<.0001f)tangent=Vector3.forward;var side=Vector3.Cross(Vector3.up,tangent.normalized)*node.width*.5f;left.Add(samples[i]-side+Vector3.up*DeckHeight);right.Add(samples[i]+side+Vector3.up*DeckHeight);}
+                // Neighbours share a skewed cut line, so their corners cannot cross on bends.
+                var cutLeft = left.ToArray();
+                var cutRight = right.ToArray();
+                float skew = 0;
+                for (int i = 1; i < sampleCount; i++)
+                {
+                    skew = Mathf.Lerp(skew, Pick(-.32f,.32f), .72f);
+                    int step = skew >= 0 ? 1 : -1;
+                    cutLeft[i] = Vector3.Lerp(left[i], left[i+step], Mathf.Abs(skew));
+                    cutRight[i] = Vector3.Lerp(right[i], right[i-step], Mathf.Abs(skew));
+                }
+                for (int i = 0; i < sampleCount; i++)
+                {
+                    var l = left[i]; var r = right[i]; var nl = left[i+1]; var nr = right[i+1];
+                    var side = (r-l).normalized;
+                    var nextSide = (nr-nl).normalized;
+                    float lateral = Pick(-.048f,.048f);
+                    float leftLip = Pick(.030f,.067f) - lateral;
+                    float rightLip = Pick(.030f,.067f) + lateral;
+                    var leftStart = cutLeft[i] - side*leftLip;
+                    var leftEnd = cutLeft[i+1] - nextSide*leftLip;
+                    var rightStart = cutRight[i] + side*rightLip;
+                    var rightEnd = cutRight[i+1] + nextSide*rightLip;
+                    // A metric inset keeps even the narrower ends of fan-shaped boards readable.
+                    float halfGap = Pick(.010f,.014f);
+                    float leftInset = Mathf.Min(halfGap, Vector3.Distance(leftStart,leftEnd)*.16f);
+                    float rightInset = Mathf.Min(halfGap, Vector3.Distance(rightStart,rightEnd)*.16f);
+                    var a = Vector3.MoveTowards(leftStart,leftEnd,i == 0 ? 0 : leftInset);
+                    var b = Vector3.MoveTowards(leftEnd,leftStart,i == sampleCount-1 ? 0 : leftInset);
+                    var c = Vector3.MoveTowards(rightEnd,rightStart,i == sampleCount-1 ? 0 : rightInset);
+                    var d = Vector3.MoveTowards(rightStart,rightEnd,i == 0 ? 0 : rightInset);
+                    int shade = random.Next(woodCount);
+                    var drop = Vector3.down*.045f;
+                    Quad(a,b,c,d,shade,Pick(1,512));
+                    Quad(a+drop,a,d,d+drop,shade);
+                    Quad(b,b+drop,c+drop,c,shade);
+                    Quad(a+drop,b+drop,b,a,shade);
+                    Quad(d,c,c+drop,d+drop,shade);
+                    // A shallow timber backing keeps narrow, distant joints from flashing black.
+                    var recess = Vector3.down*.009f;
+                    Quad(cutLeft[i]+recess,cutLeft[i+1]+recess,cutRight[i+1]+recess,cutRight[i]+recess,shade);
+                    Quad(l+Vector3.down*.24f,nl+Vector3.down*.24f,nl+drop,l+drop,0);
+                    Quad(r+drop,nr+drop,nr+Vector3.down*.24f,r+Vector3.down*.24f,0);
+                }
+                if(firstTarget!=null&&firstTarget.anchor=="edge"&&samples.Count>1&&document?.Find(firstTarget.targetId) is BoardwalkNode parent)
+                {
+                    int segment=parent.points.FindIndex(p=>p.id==firstTarget.pointId);var direction=samples[1]-samples[0];direction.y=0;
+                    if(segment>=0&&direction.sqrMagnitude>.0001f)
+                    {
+                        direction.Normalize();var worldForward=Quaternion.Euler(0,node.transform.yaw,0)*direction;var outward=resolver.At(parent,segment,firstTarget.t,firstTarget.side).direction;
+                        var worldSide=Vector3.Cross(Vector3.up,worldForward);float crossing=Vector3.Dot(worldForward,outward);
+                        float overlap=crossing>.001f?Mathf.Min(10,(node.width*node.transform.scale*.5f*Mathf.Abs(Vector3.Dot(worldSide,outward))+.15f)/Mathf.Max(.08f,crossing))/node.transform.scale:.6f;
+                        var extension=-direction*overlap;Quad(left[0]+extension,left[0],right[0],right[0]+extension,0);
+                    }
+                }
+                if (!walkMarker && !TryGetComponent(out walkMarker)) walkMarker = gameObject.AddComponent<WalkLandmark>();
+                walkMarker.landmarkTag = "boardwalk";
+                walkMarker.localPoint = resolver.SurfacePoint(node,points, arc.Parameter(arc.Length * .5f)) + Vector3.up * DeckHeight;
+            }
             var openings=new List<BoardwalkRailingLayout.Opening>();
-            if(document!=null)foreach(var candidate in document.nodes)if(candidate is BoardwalkNode child)foreach(var point in child.points)
+            if(document!=null)foreach(var candidate in document.nodes)if(candidate is BoardwalkNode child && !child.IsRailing)foreach(var point in child.points)
             {
                 var target=point.target;if(target==null||target.anchor!="edge"||target.targetId!=node.id)continue;
                 int segment=node.points.FindIndex(p=>p.id==target.pointId);if(segment<0||segment+1>=node.points.Count||node.points[segment+1].id!=target.endPointId)continue;
@@ -134,13 +250,13 @@ namespace CoralBayNext.Presentation
             float spacing=postSpacing/Mathf.Max(.001f,node.transform.scale),minDistance=junctionMinDistance/Mathf.Max(.001f,node.transform.scale);
             Vector3 Edge(float distance,int side)
             {
-                float t=arc.Parameter(distance);var center=PathAnchorResolver.EvaluatePoints(points,t);
+                float t=arc.Parameter(distance);var center=resolver.SurfacePoint(node,points,t);
                 var tangent=PathAnchorResolver.EvaluatePoints(points,Mathf.Min(1,t+.001f))-PathAnchorResolver.EvaluatePoints(points,Mathf.Max(0,t-.001f));tangent.y=0;if(tangent.sqrMagnitude<.000001f)tangent=Vector3.forward;
-                return center+Vector3.Cross(Vector3.up,tangent.normalized)*(node.width*.5f*side)+Vector3.up*.27f;
+                return center+Vector3.Cross(Vector3.up,tangent.normalized)*(node.width*.5f*side)+Vector3.up*(node.IsRailing ? 0f : .27f);
             }
             void Rope(Vector3 a, Vector3 b)
             {
-                const int sides = 12, segments = 8;
+                const int sides = 12, segments = RopeSegments;
                 const float radius = .025f;
                 var span = b - a;
                 var side = Vector3.Cross(Vector3.up, span).normalized;
@@ -150,7 +266,7 @@ namespace CoralBayNext.Presentation
                 for (int ring = 0; ring <= segments; ring++)
                 {
                     float t = ring / (float)segments;
-                    var center = Vector3.Lerp(a, b, t) + Vector3.up * (.69f - .64f*t*(1-t));
+                    var center = RopeCenter(a, b, t);
                     var tangent = span + Vector3.up * (.64f*(2*t-1));
                     var up = Vector3.Cross(tangent, side).normalized;
                     for (int j = 0; j < sides; j++)
@@ -166,43 +282,46 @@ namespace CoralBayNext.Presentation
                     }
                 }
             }
-            var junctionCorners=new List<Vector3>();
-            if(firstTarget!=null&&firstTarget.anchor=="edge"&&document?.Find(firstTarget.targetId) is BoardwalkNode main)
+            if (node.IsRailing)
             {
-                int segment=main.points.FindIndex(p=>p.id==firstTarget.pointId);
-                if(segment>=0&&segment+1<main.points.Count&&main.points[segment+1].id==firstTarget.endPointId)
+                railingPosts.Clear();
+                void AddPost(float t, BoardwalkNode sharedPostOwner = null)
                 {
-                    var parentPoints=resolver.LocalPoints(main);var parentArc=new BoardwalkArcTable(parentPoints);
-                    float t=(segment+firstTarget.t)/(main.points.Count-1),center=parentArc.Distance(t);
-                    var direction=points[1]-points[0];direction.y=0;
-                    var worldDirection=Quaternion.Euler(0,node.transform.yaw,0)*direction.normalized;
-                    var normal=resolver.At(main,segment,firstTarget.t,firstTarget.side).direction;
-                    float crossing=Mathf.Abs(Vector3.Dot(worldDirection,normal));
-                    float half=Mathf.Min(10/main.transform.scale,node.width*node.transform.scale/main.transform.scale*.5f/Mathf.Max(.1f,crossing));
-                    foreach(float distance in new[]{center-half,center+half})
+                    var foot = resolver.SurfacePoint(node, points, t);
+                    if (sharedPostOwner != null)
                     {
-                        if(distance<0||distance>parentArc.Length)continue;
-                        float pt=parentArc.Parameter(distance);var pc=PathAnchorResolver.EvaluatePoints(parentPoints,pt);
-                        var tangent=PathAnchorResolver.EvaluatePoints(parentPoints,Mathf.Min(1,pt+.001f))-PathAnchorResolver.EvaluatePoints(parentPoints,Mathf.Max(0,pt-.001f));tangent.y=0;if(tangent.sqrMagnitude<.000001f)tangent=Vector3.forward;
-                        var local=pc+Vector3.Cross(Vector3.up,tangent.normalized)*(main.width*.5f*firstTarget.side)+Vector3.up*.27f;
-                        var world=main.transform.position+Quaternion.Euler(0,main.transform.yaw,0)*(local*main.transform.scale);
-                        junctionCorners.Add(transform.InverseTransformPoint(world));
+                        // RopeCenter adds the local tie height. Match the existing post's world-space tie.
+                        foot += Vector3.up * RopeHeight * (sharedPostOwner.transform.scale / node.transform.scale - 1f);
                     }
+                    else
+                        Box(foot + Vector3.up * (PostHeight * .5f), new Vector3(PostHalfWidth, PostHeight * .5f, PostHalfWidth), 0);
+                    if (railingPosts.Count > 0) Rope(railingPosts[railingPosts.Count - 1].foot, foot);
+                    railingPosts.Add((foot, t, sharedPostOwner != null));
+                }
+                var endTarget = node.points[node.points.Count-1].target;
+                var endParent = endTarget?.anchor == "edge" ? document?.Find(endTarget.targetId) as BoardwalkNode : null;
+                var parentRailing = firstTarget?.anchor == "edge" ? document?.Find(firstTarget.targetId) as BoardwalkNode : null;
+                AddPost(0f, parentRailing?.curve.BranchAttachment == BranchAttachment.ExistingPost ? parentRailing : null);
+                junctions.Add(1f);
+                float startDistance = 0f;
+                foreach (float t in junctions)
+                {
+                    if (t <= 0f) continue;
+                    float endDistance = arc.Distance(t);
+                    int spans = Mathf.Max(1, Mathf.CeilToInt((endDistance - startDistance) / spacing - .00001f));
+                    for (int i = 1; i < spans; i++)
+                        AddPost(arc.Parameter(Mathf.Lerp(startDistance, endDistance, i / (float)spans)));
+                    AddPost(t,t == 1f && endParent?.IsRailing == true ? endParent : null);
+                    startDistance = endDistance;
                 }
             }
-            for(int side=-1;side<=1;side+=2)
+            else for(int side=-1;side<=1;side+=2)
             {
-                var posts=BoardwalkRailingLayout.Build(arc.Length,spacing,minDistance,side,openings,firstTarget!=null);
-                if(posts.Count>0&&junctionCorners.Count>0)
-                {
-                    var start=Edge(posts[0].distance,side);int nearest=0;
-                    for(int i=1;i<junctionCorners.Count;i++)if((junctionCorners[i]-start).sqrMagnitude<(junctionCorners[nearest]-start).sqrMagnitude)nearest=i;
-                    Rope(junctionCorners[nearest],start);junctionCorners.RemoveAt(nearest);
-                }
+                var posts=BoardwalkRailingLayout.Build(arc.Length,spacing,minDistance,side,openings,!node.IsRailing && firstTarget!=null);
                 for(int i=0;i<posts.Count;i++)
                 {
-                    var p=Edge(posts[i].distance,side);Box(p+Vector3.up*.4f,new Vector3(.07f,.4f,.07f),0);
-                    if (i % 2 == 0 || posts[i].corner)
+                    var p=Edge(posts[i].distance,side);
+                    if (!node.IsRailing && (i % 2 == 0 || posts[i].corner))
                     {
                         float pileLength = 3.6f;
                         var top = transform.TransformPoint(p);
@@ -215,7 +334,6 @@ namespace CoralBayNext.Presentation
                         float half = pileLength * .5f;
                         Box(p - Vector3.up * half, new Vector3(.1f, half, .1f), 0);
                     }
-                    if(i>0&&!BoardwalkRailingLayout.CrossesOpening(posts[i-1].distance,posts[i].distance,side,openings))Rope(Edge(posts[i-1].distance,side),p);
                 }
             }
             if(mesh)Destroy(mesh);mesh=new Mesh{name="Boardwalk geometry"};mesh.SetVertices(vertices);mesh.SetUVs(0,uv);mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;mesh.subMeshCount=tris.Length;for(int k=0;k<tris.Length;k++)mesh.SetTriangles(tris[k],k);mesh.RecalculateNormals();mesh.RecalculateBounds();GetComponent<MeshFilter>().sharedMesh=mesh;var materials=new Material[woodCount+1];for(int k=0;k<woodCount;k++)materials[k]=shades[k];materials[woodCount]=ropeMaterial;GetComponent<MeshRenderer>().sharedMaterials=materials;var hit=GetComponent<MeshCollider>();hit.sharedMesh=null;hit.sharedMesh=mesh;
@@ -228,6 +346,7 @@ namespace CoralBayNext.Presentation
         MeshFilter moveFilter;
         public void PreviewMove(BoardwalkNode path, PathAnchorResolver anchors)
         {
+            if (path.IsRailing || (lastDefinition && lastDefinition.flagstoneMaterial)) { Sync(path, lastDefinition, null, anchors, lastEnvironment); return; }
             var points = anchors.LocalPoints(path);
             int steps = Mathf.Clamp((points.Count - 1) * 12, 12, 192);
             if (!movePreview || moveVertices.Length != 2 * (steps + 1))
@@ -259,7 +378,7 @@ namespace CoralBayNext.Presentation
             for (int i = 0; i <= steps; i++)
             {
                 float t = (float)i / steps;
-                var p = PathAnchorResolver.EvaluatePoints(points, t);
+                var p = anchors.SurfacePoint(path,points, t);
                 var next = PathAnchorResolver.EvaluatePoints(points, Mathf.Min(1, t + 1f/steps));
                 var side = Vector3.Cross(Vector3.up, next - previous).normalized * (.5f * path.width);
                 length += Vector3.Distance(p, previous);

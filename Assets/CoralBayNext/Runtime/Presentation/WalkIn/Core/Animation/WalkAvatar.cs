@@ -177,7 +177,7 @@ namespace CoralBayNext.Presentation
 
         public void Update(Quaternion facing, bool visible, float speed, bool airborne,
             float verticalSpeed, float walkSpeed, float runSpeed, WalkMotion motion = WalkMotion.Idle, Vector3? supportHips = null,
-            float rightRadius = 0, float leftRadius = 0, float walkCycleRate = 1f, IWalkItemPose itemPose = null)
+            float rightRadius = 0, float leftRadius = 0, float walkCycleRate = 1f, IWalkItemPose itemPose = null, Vector3? swimHips = null)
         {
             model.gameObject.SetActive(visible);
             walkCycleRate *= baseWalkCycleRate;
@@ -265,7 +265,7 @@ namespace CoralBayNext.Presentation
             if (motion == WalkMotion.Swim)
             {
                 // Anchor a horizontal swimmer at hip depth instead of rotating them around their feet.
-                model.position += model.parent.position + Vector3.up * (WalkWater.SurfaceFloatDepth - .30f) - hips.position;
+                model.position += (swimHips ?? (model.parent.position + Vector3.up * (WalkWater.SurfaceFloatDepth - .30f))) - hips.position;
                 SwimStroke(facing, Time.time * 3.2f);
             }
             if (sitting)

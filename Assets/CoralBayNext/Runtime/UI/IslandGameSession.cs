@@ -76,6 +76,8 @@ namespace CoralBayNext.Presentation
                 Debug.LogException(e,this);enabled=false;return;
             }
             view.Bind(AcceptLetter,ToggleBook,OpenBuild,EnterWalk,OpenMap,OpenAtlas,CollectIncome,CloseReport);
+            var walkDrag = view.WalkButton.gameObject.AddComponent<WalkSpawnDrag>();
+            walkDrag.Drop = point => { if (CanReturnToWalk && walk.TryEnterAt(point)) RefreshHud(); };
             view.BindPresets(() => OpenPresets(false), ClosePresets);
             book=view.notebook;
             book.Bind(CloseBook,StartPhoto,entry=>photos.IsCompleted(entry.id),CanPhotograph,photos.LoadPhotograph);

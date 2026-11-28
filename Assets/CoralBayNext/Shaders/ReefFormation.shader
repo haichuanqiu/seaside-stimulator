@@ -7,6 +7,12 @@ Shader "CoralBayNext/Living reef formation"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
         #include "IslandWind.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
+        struct ReefDepthPosition
+        {
+            float4 position : SV_POSITION;
+            UNITY_VERTEX_INPUT_INSTANCE_ID
+        };
         float4 _CoralIslandWaves;
         struct Attributes
         {
@@ -34,10 +40,12 @@ Shader "CoralBayNext/Living reef formation"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_instancing
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma multi_compile_fog
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             struct Varyings
             {
+                UNITY_VERTEX_INPUT_INSTANCE_ID
                 float4 position : SV_POSITION;
                 float3 world : TEXCOORD0;
                 float3 local : TEXCOORD1;
@@ -50,6 +58,7 @@ Shader "CoralBayNext/Living reef formation"
             {
                 UNITY_SETUP_INSTANCE_ID(v);
                 Varyings o;
+                UNITY_TRANSFER_INSTANCE_ID(v, o);
                 o.world=ReefPosition(v); o.position=TransformWorldToHClip(o.world);
                 o.local=v.position; o.normal=TransformObjectToWorldNormal(v.normal);
                 o.surface=v.surface; o.tint=v.tint.rgb; o.fog=ComputeFogFactor(o.position.z);
@@ -69,6 +78,10 @@ Shader "CoralBayNext/Living reef formation"
             }
             half4 Frag(Varyings i) : SV_Target
             {
+                UNITY_SETUP_INSTANCE_ID(i);
+                #if defined(LOD_FADE_CROSSFADE)
+                    LODFadeCrossFade(i.position);
+                #endif
                 float growth=Grain(i.local*5.8);
                 float detailFade=saturate(1-length(fwidth(i.local))*9);
                 // The mesh bank stores the artist's sRGB palette as raw Color32 vertices.
@@ -111,12 +124,15 @@ Shader "CoralBayNext/Living reef formation"
             #pragma vertex DepthNormal
             #pragma fragment ReefNormalFragment
             #pragma multi_compile_instancing
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             #include "ReefDepthNormals.hlsl"
             ReefNormalVaryings DepthNormal(Attributes v)
             {
                 UNITY_SETUP_INSTANCE_ID(v);
-                return ReefNormalVertex(ReefPosition(v),v.normal);
+                ReefNormalVaryings o = ReefNormalVertex(ReefPosition(v),v.normal);
+                UNITY_TRANSFER_INSTANCE_ID(v, o);
+                return o;
             }
             ENDHLSL
         }
@@ -129,12 +145,23 @@ Shader "CoralBayNext/Living reef formation"
             #pragma vertex Depth
             #pragma fragment FragDepth
             #pragma multi_compile_instancing
-            float4 Depth(Attributes v):SV_POSITION
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
+            ReefDepthPosition Depth(Attributes v)
             {
                 UNITY_SETUP_INSTANCE_ID(v);
-                return TransformWorldToHClip(ReefPosition(v));
+                ReefDepthPosition o;
+                UNITY_TRANSFER_INSTANCE_ID(v, o);
+                o.position = TransformWorldToHClip(ReefPosition(v));
+                return o;
             }
-            half4 FragDepth():SV_Target { return 0; }
+            half4 FragDepth(ReefDepthPosition i) : SV_Target
+            {
+                UNITY_SETUP_INSTANCE_ID(i);
+                #if defined(LOD_FADE_CROSSFADE)
+                    LODFadeCrossFade(i.position);
+                #endif
+                return 0;
+            }
             ENDHLSL
         }
     }

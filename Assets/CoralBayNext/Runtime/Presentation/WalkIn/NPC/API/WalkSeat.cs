@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CoralBayNext.Presentation
 {
-    public abstract class WalkSeat : WalkFacility
+    public abstract class WalkSeat : ExclusiveWalkFacility
     {
         internal override Quaternion UseRotation => RiderRotation;
         internal override Vector3? HipAnchor => RiderHips;

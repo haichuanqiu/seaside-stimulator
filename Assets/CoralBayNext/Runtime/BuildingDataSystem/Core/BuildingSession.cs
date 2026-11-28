@@ -215,6 +215,8 @@ namespace CoralBayNext.Model.Buildings
                             if (map.TryGetValue(bed.hammockEnds[end].nodeId ?? "", out var newSupport))
                                 bed.hammockEnds[end].nodeId = newSupport;
                     }
+                    if (copy is BoardwalkNode { curve: OffsetBezierPath fitted } && fitted.edgeHostId != null)
+                        fitted.edgeHostId = map.TryGetValue(fitted.edgeHostId, out var copiedDeck) ? copiedDeck : null;
                     if(copy is BoardwalkNode boardwalk)foreach(var point in boardwalk.points)if(point.target!=null&&map.TryGetValue(point.target.targetId,out var targetId))point.target.targetId=targetId;d.nodes.Add(copy);}result=map[id];var offset=new Vector3(2,0,2);if(d.Require(result) is GroupNode||(SpecialNodeCodecs.Find(d.Require(result).Type)?.MoveDescendantsWhenDuplicated(d.Require(result))??false)){foreach(var item in d.ItemsIn(result))item.transform.position+=offset;}else{var pose=d.World(result);d.SetWorld(result,new WorldPose(pose.Position+offset,pose.Yaw,pose.Scale));}});return result;
         }
     }

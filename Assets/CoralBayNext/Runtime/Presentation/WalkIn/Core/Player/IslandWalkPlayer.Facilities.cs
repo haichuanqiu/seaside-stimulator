@@ -12,9 +12,8 @@ namespace CoralBayNext.Presentation
 
         RectTransform facilityPrompt;
         WalkPromptLayout facilityLayout;
-        public SuspendedSeat SeatHammock => seat as SuspendedSeat;
         Vector3 seatEntry;
-        public string HammockHint => seat ? seat.Controls : null;
+        public string FacilityControls => seat ? seat.Controls : null;
 
         void LeaveSeat()
         {
@@ -55,7 +54,7 @@ namespace CoralBayNext.Presentation
             aimedSeat = null;
             body.enabled = false;
             movingVessel = null;
-            IsSwimming = false;
+            ExitWater();
             transform.position = seat.UsePosition;
             return true;
         }
