@@ -38,6 +38,7 @@ namespace CoralBayNext.Presentation
                 {
                     if (!TryChairDrop(anchor,out var drop)) return "挂点下方空间不足";
                     point = anchor - Vector3.up*drop;
+                    yaw = FacingPlayer(actor, point);
                     var end = Mounts.DescribeEnd(support,anchor,point);
                     end.fallback = content.InverseTransformPoint(anchor);
                     ends = new[]{end};
@@ -51,7 +52,8 @@ namespace CoralBayNext.Presentation
                 if (Vector3.Distance(eye,point)>reach) return "距离太远，请靠近一些";
             }
 
-            string result = CommitWalkEdit(() => Layout.Place(definition,parent,point,yaw,ends), placingNewNodes: true);
+            if (definition is BuildingItemDefinition item) yaw += item.walkPlacementYawOffset;
+            string result = CommitWalkEdit(() => Layout.PlaceWalkIn(definition,parent,point,yaw,ends), placingNewNodes: true, appendPlacement: true);
             if (result != null) return result;
             first = null;
             return "已摆放";
@@ -74,30 +76,37 @@ namespace CoralBayNext.Presentation
         string IWalkConstruction.Demolish(string id)
         {
             if (editing || Session?.Document.Find(id) is not SpatialNode node) return "目标已改变";
-            string error = CommitWalkEdit(() => Layout.Remove(id));
+            var doc = Session.Document;
+            // Structural removals can detach path endpoints or change an owning building.
+            bool isolated = node is ItemNode && string.IsNullOrEmpty(node.parentId) && doc.IsIndependentLeaf(id);
+            string error = CommitWalkEdit(() => Layout.Remove(id), isolated, deferSave: true, removedItem: isolated ? node as ItemNode : null);
             return error ?? "已拆除 " + node.name;
         }
 
         bool syncNewNodesOnly;
+        HashSet<string> walkPlacementIds;
 
-        string CommitWalkEdit(Action edit, bool placingNewNodes = false, IslandSaveAttachment attachment = null)
+        string CommitWalkEdit(Action edit, bool placingNewNodes = false, IslandSaveAttachment attachment = null, bool appendPlacement = false, bool deferSave = false, ItemNode removedItem = null)
         {
             int before = Session.StateId;
+            if (appendPlacement) walkPlacementIds = new HashSet<string>();
             try
             {
                 syncNewNodesOnly = placingNewNodes;
                 edit();
                 syncNewNodesOnly = false;
-                Save(attachment);
+                var singleItem = before == savedState ? removedItem ?? Session.Document.Find(Session.PendingAppendId) as ItemNode : null;
+                Save(attachment, viewsSynchronized: true, background: appendPlacement || deferSave, singleItem: singleItem);
                 return null;
             }
             catch (Exception e)
             {
+                walkPlacementIds = null;
                 syncNewNodesOnly = placingNewNodes;
-                if (Session.StateId != before && Session.CanUndo) Session.Undo();
+                if (!Session.RollbackAppend() && Session.StateId != before && Session.CanUndo) Session.Undo();
                 return e.Message;
             }
-            finally { syncNewNodesOnly = false; }
+            finally { syncNewNodesOnly = false; walkPlacementIds = null; }
         }
     }
 }

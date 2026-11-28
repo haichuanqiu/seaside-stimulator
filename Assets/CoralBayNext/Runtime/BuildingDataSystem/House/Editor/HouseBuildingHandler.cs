@@ -52,9 +52,9 @@ namespace CoralBayNext.Presentation
         {
             if(Owner.Session==null)return;
             foreach(var floor in Owner.Session.Document.Children(houseId).OfType<HouseFloorNode>().Where(f=>f.index==floorIndex||f.index==HouseFloorNode.OutdoorIndex))
-                foreach(var node in Owner.Session.Document.nodes.Where(n=>Owner.Session.Document.IsInside(n.id,floor.id)))
+                foreach(var node in Owner.Session.Document.SubtreeIds(floor.id).Select(Owner.Session.Document.Require))
                     if(Owner.TryGetNodeObject(node.id,out var obj)&&obj)foreach(var source in obj.GetComponentsInChildren<RuntimeNegativeSpace>(true))source.RefreshTarget();
-            Owner.RefreshNegativeSpaces();
+            if (Owner.TryGetNodeObject(houseId,out var houseRoot)) Owner.RefreshHouseOpenings(houseRoot.GetComponentInChildren<HouseView>(true));
         }
 
         public HouseDefinition Find(string id)=>Owner.catalog.FindDefinition(id) as HouseDefinition;

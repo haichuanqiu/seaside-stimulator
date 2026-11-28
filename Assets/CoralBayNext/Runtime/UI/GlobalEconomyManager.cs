@@ -18,7 +18,7 @@ namespace CoralBayNext.Presentation
         {
             if(Economy==null)return;
             if(Time.unscaledTime>=nextRefresh){nextRefresh=Time.unscaledTime+1;Economy.Advance(DateTime.UtcNow);}
-            if(Time.unscaledTime>=nextSave){nextSave=Time.unscaledTime+10;Save();}
+            if(Time.unscaledTime>=nextSave && !Economy.LayoutWriteInProgress){nextSave=Time.unscaledTime+10;Save();}
         }
         void Save(){if(Economy==null)return;try{Economy.Save(DateTime.UtcNow);}catch(Exception e){Debug.LogError("经济数据保存失败："+e.Message);}}
         void OnApplicationPause(bool paused){if(paused)Save();}

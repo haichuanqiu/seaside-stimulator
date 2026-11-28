@@ -114,9 +114,99 @@ namespace CoralBayNext.Model.Buildings
         public int version=1;
         public string documentId=Guid.NewGuid().ToString("N");
         public List<BuildingNode> nodes=new List<BuildingNode>();
-        public BuildingNode Find(string id)=>string.IsNullOrEmpty(id)?null:nodes.Find(n=>n.id==id);
+        // Only committed documents are indexed. Transaction candidates remain freely editable.
+        Dictionary<string,BuildingNode> byId;
+        Dictionary<string,HashSet<BuildingNode>> children;
+        Dictionary<string,int> slots;
+        Dictionary<string,HashSet<string>> users;
+        public void IndexCommitted()
+        {
+            byId = new(); children = new(); users = new(); slots = new();
+            for (int i=0;i<nodes.Count;i++) slots.Add(nodes[i].id,i);
+            foreach (var node in nodes) IndexNode(node);
+        }
+        static IEnumerable<string> References(BuildingNode node)
+        {
+            if (node is BoardwalkNode path)
+                foreach (var point in path.points) if (point.target != null) yield return point.target.targetId;
+            if (node is ItemNode item && item.hammockEnds != null)
+                foreach (var end in item.hammockEnds) yield return end.nodeId;
+        }
+        void IndexNode(BuildingNode node)
+        {
+            byId.Add(node.id,node);
+            string parent = node.parentId ?? "";
+            if (!children.TryGetValue(parent,out var siblings)) children[parent] = siblings = new();
+            siblings.Add(node);
+            foreach (var target in References(node))
+            {
+                if (string.IsNullOrEmpty(target)) continue;
+                if (!users.TryGetValue(target,out var set)) users[target] = set = new();
+                set.Add(node.id);
+            }
+        }
+        public HashSet<string> SubtreeIds(string root)
+        {
+            Require(root);
+            var result = new HashSet<string>();
+            var pending = new Stack<string>();
+            pending.Push(root);
+            while (pending.Count > 0)
+            {
+                string id = pending.Pop();
+                if (!result.Add(id)) continue;
+                foreach (var child in Children(id)) pending.Push(child.id);
+            }
+            return result;
+        }
+        public IEnumerable<string> ReferencingNodes(string target) =>
+            users.TryGetValue(target,out var found) ? found : Enumerable.Empty<string>();
+
+        public bool IsIndependentLeaf(string id) => byId != null && byId.ContainsKey(id) &&
+            !children.ContainsKey(id) && !users.ContainsKey(id);
+        // Mutate a private save replica; callers own the supplied copy of the node.
+        public void ApplySavedItem(ItemNode item,bool insert)
+        {
+            if (byId == null) IndexCommitted();
+            if (insert) InsertItem(item);
+            else RemoveItem((ItemNode)Require(item.id));
+        }
+        internal void InsertItem(BuildingNode item)
+        {
+            // Packed storage: IDs are stable, array positions are deliberately unordered.
+            slots.Add(item.id,nodes.Count);
+            nodes.Add(item);
+            IndexNode(item);
+        }
+        internal void RemoveItem(BuildingNode item)
+        {
+            int slot=slots[item.id];
+            int last=nodes.Count-1;
+            if (slot!=last)
+            {
+                var moved=nodes[last];
+                nodes[slot]=moved;
+                slots[moved.id]=slot;
+            }
+            nodes.RemoveAt(last);
+            slots.Remove(item.id);
+            byId.Remove(item.id);
+            var parent = item.parentId ?? "";
+            var siblings = children[parent];
+            siblings.Remove(item);
+            if (siblings.Count == 0) children.Remove(parent);
+            foreach (var target in References(item))
+                if (!string.IsNullOrEmpty(target) && users.TryGetValue(target,out var set))
+                {
+                    set.Remove(item.id);
+                    if (set.Count == 0) users.Remove(target);
+                }
+        }
+        public BuildingNode Find(string id) => string.IsNullOrEmpty(id) ? null :
+            byId == null ? nodes.Find(n=>n.id==id) : byId.TryGetValue(id,out var node) ? node : null;
         public BuildingNode Require(string id)=>Find(id)??throw new InvalidOperationException("找不到节点。");
-        public IEnumerable<BuildingNode> Children(string parent)=>nodes.Where(n=>(n.parentId??"")== (parent??""));
+        public IEnumerable<BuildingNode> Children(string parent)=> children == null ? nodes.Where(n=>(n.parentId??"")== (parent??"")) :
+            children.TryGetValue(parent ?? "",out var siblings) ? siblings : Enumerable.Empty<BuildingNode>();
         public BuildingDocument Copy()=>new BuildingDocument{version=version,documentId=documentId,nodes=nodes.Select(n=>n.Copy()).ToList()};
         public WorldPose World(string id)
         {
@@ -144,16 +234,37 @@ namespace CoralBayNext.Model.Buildings
             for(var p=Find(parent);p!=null;p=Find(p.parentId))if(p.id==id)throw new InvalidOperationException("层级不能包含自身。");
             Require(id).parentId=parent??"";
         }
+        void ValidateNode(BuildingNode n, Func<string,bool> itemExists)
+        {
+                if(n is SpatialNode spatial){var t=spatial.transform;if(t==null||!Finite(t.position.x)||!Finite(t.position.y)||!Finite(t.position.z)||!Finite(t.yaw)||!Finite(t.scale)||t.scale<.01f||t.scale>100)throw new InvalidOperationException("物品变换无效。");}
+                if(n is ItemNode sized&&(!Finite(sized.dimensions.x)||!Finite(sized.dimensions.y)||!Finite(sized.dimensions.z)||sized.dimensions.x<.1f||sized.dimensions.y<.1f||sized.dimensions.z<.1f||sized.dimensions.x>10||sized.dimensions.y>10||sized.dimensions.z>10))throw new InvalidOperationException("物品各轴缩放须在 0.1 到 10 之间。");
+                if(n is ItemNode item&&(string.IsNullOrEmpty(item.itemId)||!itemExists(item.itemId)))throw new InvalidOperationException("物品定义不存在："+item.itemId);
+                SpecialNodeCodecs.Find(n.Type)?.Validate(n,this,itemExists);
+        }
+
+        internal void ValidateNewItem(ItemNode item, Func<string,bool> exists)
+        {
+            if (nodes.Count >= 2000 || string.IsNullOrWhiteSpace(item.id) || Find(item.id) != null ||
+                string.IsNullOrWhiteSpace(item.name) || item.name.Length > 80)
+                throw new InvalidOperationException("Invalid new item or island capacity reached.");
+            ValidateNode(item, exists);
+            if (item.transform.position.sqrMagnitude > 100000000)
+                throw new InvalidOperationException("Position outside island bounds.");
+            var parent = string.IsNullOrEmpty(item.parentId) ? null : Require(item.parentId);
+            if (parent != null && !AcceptsChild(parent, item))
+                throw new InvalidOperationException("Invalid placement parent.");
+            int depth = 1;
+            for (; parent != null; parent = Find(parent.parentId))
+                if (++depth > 64) throw new InvalidOperationException("Placement hierarchy too deep.");
+        }
+
         public void Validate(Func<string,bool> itemExists)
         {
             if(version!=1||string.IsNullOrWhiteSpace(documentId)||nodes==null||nodes.Count>2000)throw new InvalidOperationException("布局版本或结构无效。");
             var ids=new HashSet<string>();foreach(var n in nodes)
             {
                 if(n==null||string.IsNullOrWhiteSpace(n.id)||!ids.Add(n.id)||string.IsNullOrWhiteSpace(n.name)||n.name.Length>80)throw new InvalidOperationException("节点无效或 ID 重复。");
-                if(n is SpatialNode spatial){var t=spatial.transform;if(t==null||!Finite(t.position.x)||!Finite(t.position.y)||!Finite(t.position.z)||!Finite(t.yaw)||!Finite(t.scale)||t.scale<.01f||t.scale>100)throw new InvalidOperationException("物品变换无效。");}
-                if(n is ItemNode sized&&(!Finite(sized.dimensions.x)||!Finite(sized.dimensions.y)||!Finite(sized.dimensions.z)||sized.dimensions.x<.1f||sized.dimensions.y<.1f||sized.dimensions.z<.1f||sized.dimensions.x>10||sized.dimensions.y>10||sized.dimensions.z>10))throw new InvalidOperationException("物品各轴缩放须在 0.1 到 10 之间。");
-                if(n is ItemNode item&&(string.IsNullOrEmpty(item.itemId)||!itemExists(item.itemId)))throw new InvalidOperationException("物品定义不存在："+item.itemId);
-                SpecialNodeCodecs.Find(n.Type)?.Validate(n,this,itemExists);
+                ValidateNode(n,itemExists);
             }
             foreach(var n in nodes){if(!string.IsNullOrEmpty(n.parentId)&&!AcceptsChild(Find(n.parentId),n))throw new InvalidOperationException("父层级无效。");var visited=new HashSet<string>();for(var p=n;p!=null;p=Find(p.parentId))if(!visited.Add(p.id)||visited.Count>64)throw new InvalidOperationException("层级循环或过深。");var pose=World(n.id);if(!Finite(pose.Scale)||pose.Scale<.001f||pose.Scale>1000||pose.Position.sqrMagnitude>100000000)throw new InvalidOperationException("世界变换超出范围。");}
             AnchorReferenceValidation.Validate(this);

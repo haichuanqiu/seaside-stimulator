@@ -29,42 +29,111 @@ namespace CoralBayNext.Presentation
         internal static bool SuspendedItem(string id) => id == "hammock" || id == "hanging-chair";
         internal string Place(BuildingDefinition definition, string parent, Vector3 position, float placementYaw, HammockEnd[] ends)
         {
-            if(!available(definition)||!definition.canCreateDirectly)throw new InvalidOperationException("Item cannot be created: "+definition?.id);
-            if (SuspendedItem(definition.id) && ends == null)
-                throw new InvalidOperationException("请依次选择吊床的两个挂点。");
-            if (!SuspendedItem(definition.id)) position.y=Mathf.Max(0f,position.y);
+            PreparePlacement(definition, ref position, ends);
             string createdId = null;
-            if(definition is BuildingItemDefinition item)
-                session.Transaction("放置物品", () =>
+            if (definition is BuildingItemDefinition item)
+            {
+                var node = CreateItem(item,parent,position,placementYaw,ends);
+                if (session.CanEditLeaf)
                 {
-                    createdId = session.Add(item.id, item.displayName, parent, position);
-                    if (Mathf.Abs(placementYaw) > .0001f)
-                        session.SetPose(createdId, new WorldPose(position, placementYaw, 1));
-                    session.Execute("配置放置物品",document=>
-                    {
-                        var placed=(ItemNode)document.Require(createdId);
-                        if (SuspendedItem(item.id)) placed.hammockEnds = (HammockEnd[])ends.Clone();
-                        foreach(var handler in handlers)handler.ConfigurePlacedItem(document,placed,item);
-                    });
-                    RecordOpenings(createdId, item);
+                    ConfigureItem(session.Document,node,item);
+                    session.EditLeaf(node,true);
+                }
+                else session.Execute("放置物品", doc =>
+                {
+                    doc.nodes.Add(node);
+                    ConfigureItem(doc,node,item);
                 });
+                createdId = node.id;
+            }
             else
             {
                 var handler=handlers.FirstOrDefault(h => h.SupportsDefinition(definition.id));
                 if(!handler)throw new InvalidOperationException("Special building handler is not configured: "+definition.id);
-                createdId=handler.Create(session,definition.id,parent,position);
+                void Create(BuildingSession target)
+                {
+                    if (Mathf.Abs(placementYaw) < .0001f)
+                        createdId=handler.Create(target,definition.id,parent,position);
+                    else target.Transaction("放置建筑", () =>
+                    {
+                        createdId = handler.Create(target, definition.id, parent, position);
+                        target.Execute("设置朝向", doc =>
+                        {
+                            var rotation = Quaternion.Euler(0, placementYaw, 0);
+                            foreach (var part in doc.nodes.OfType<SpatialNode>().Where(n => doc.IsInside(n.id, createdId)))
+                            {
+                                part.transform.position = position + rotation * (part.transform.position - position);
+                                part.transform.yaw = Mathf.Repeat(part.transform.yaw + placementYaw, 360f);
+                            }
+                        });
+                    });
+                }
+                if (session.CanEditLeaf && string.IsNullOrEmpty(parent)) session.CreateAssembly(Create);
+                else Create(session);
             }
             return createdId;
         }
+        internal void PlaceWalkIn(BuildingDefinition definition,string parent,Vector3 position,float yaw,HammockEnd[] ends)
+        {
+            if (!(definition is BuildingItemDefinition item))
+            {
+                Place(definition,parent,position,yaw,ends);
+                return;
+            }
+            PreparePlacement(definition,ref position,ends);
+            var node = CreateItem(item,parent,position,yaw,ends);
+            ConfigureItem(session.Document,node,item);
+            session.AppendForSave(node);
+        }
+
+        void PreparePlacement(BuildingDefinition definition, ref Vector3 position, HammockEnd[] ends)
+        {
+            if(!available(definition)||!definition.canCreateDirectly)throw new InvalidOperationException("Item cannot be created: "+definition?.id);
+            if (SuspendedItem(definition.id) && ends == null)
+                throw new InvalidOperationException("请依次选择吊床的两个挂点。");
+            if (!SuspendedItem(definition.id)) position.y=Mathf.Max(0f,position.y);
+            if (SuspendedItem(definition.id) && ends.Length != (definition.id == "hammock" ? 2 : 1))
+                throw new InvalidOperationException("Invalid suspension points.");
+        }
+
+        static ItemNode CreateItem(BuildingItemDefinition definition,string parent,Vector3 position,float yaw,HammockEnd[] ends)
+        {
+            return new ItemNode { id = Guid.NewGuid().ToString("N"), itemId = definition.id,
+                name = definition.displayName, parentId = parent ?? "",
+                transform = new NodeTransform { position = position, yaw = Mathf.Repeat(yaw,360f) },
+                hammockEnds = ends == null ? null : (HammockEnd[])ends.Clone() };
+        }
+
+        void ConfigureItem(BuildingDocument doc,ItemNode item,BuildingItemDefinition definition)
+        {
+            foreach (var handler in handlers) handler.ConfigurePlacedItem(doc,item,definition);
+            SetOpenings(doc,item,definition);
+        }
+
         internal void Remove(string id)
         {
+            if (session.CanEditLeaf && session.Document.Find(id) is ItemNode leaf && session.Document.IsIndependentLeaf(id))
+            {
+                session.EditLeaf(leaf,false);
+                return;
+            }
+            var indexed = session.CanEditLeaf ? session.Document : null;
+            var subtree = indexed?.SubtreeIds(id);
+            if (subtree != null && string.IsNullOrEmpty(indexed.Require(id).parentId) &&
+                !subtree.SelectMany(indexed.ReferencingNodes).Any(key=>!subtree.Contains(key)))
+            {
+                session.EditAssembly(subtree.Select(indexed.Require).ToArray(),false);
+                return;
+            }
+            var pathIds = subtree?.SelectMany(indexed.ReferencingNodes).Distinct().Where(key =>
+                !subtree.Contains(key) && indexed.Find(key) is BoardwalkNode).ToArray();
             session.Execute("删除物品", document =>
             {
                 document.Require(id);
-                var removed = new HashSet<string>(document.nodes.Where(n => n.id == id || document.IsInside(n.id, id)).Select(n => n.id));
+                var removed = subtree ?? new HashSet<string>(document.nodes.Where(n => n.id == id || document.IsInside(n.id, id)).Select(n => n.id));
                 var resolver = resolveAnchors(document);
                 var detached = new List<(BoardwalkPointData point, Vector3 position)>();
-                foreach (var path in document.nodes.OfType<BoardwalkNode>())
+                foreach (var path in pathIds == null ? document.nodes.OfType<BoardwalkNode>() : pathIds.Select(key => (BoardwalkNode)document.Require(key)))
                 {
                     if (removed.Contains(path.id) || !path.points.Any(p => p.target != null && removed.Contains(p.target.targetId))) continue;
                     var positions = resolver.LocalPoints(path);
@@ -83,16 +152,19 @@ namespace CoralBayNext.Presentation
         internal void RecordOpenings(string itemId, BuildingItemDefinition definition)
         {
             if (!definition.HasTag("wall-mounted") || !definition.prefab) return;
-            var openings = definition.prefab.GetComponentsInChildren<RuntimeNegativeSpace>(true)
-                .Where(cutter => cutter.volume)
-                .Select(cutter => new Opening { center = cutter.volume.center, size = cutter.volume.size })
-                .ToArray();
-            if (openings.Length == 0) return;
-            session.Execute("记录门窗洞口", doc =>
-            {
-                if (doc.nodes.OfType<HouseNode>().Any(house => doc.IsInside(itemId, house.id)))
-                    ((ItemNode)doc.Require(itemId)).openings = openings;
-            });
+            session.Execute("记录开口",doc => SetOpenings(doc,(ItemNode)doc.Require(itemId),definition));
+        }
+
+        static void SetOpenings(BuildingDocument doc,ItemNode item,BuildingItemDefinition definition)
+        {
+            if (!definition.HasTag("wall-mounted") || !definition.prefab) return;
+            for (var parent = doc.Find(item.parentId); parent != null; parent = doc.Find(parent.parentId))
+                if (parent is HouseNode)
+                {
+                    item.openings = definition.prefab.GetComponentsInChildren<RuntimeNegativeSpace>(true)
+                        .Where(c => c.volume).Select(c => new Opening { center = c.volume.center, size = c.volume.size }).ToArray();
+                    return;
+                }
         }
 
         internal string ParentForSurface(Transform surface, RaycastHit hit)

@@ -32,7 +32,8 @@ namespace CoralBayNext.Model.Buildings
             document.Validate(exists);
             return document;
         }
-        public string Encode(BuildingDocument document){document.Validate(exists);return JsonConvert.SerializeObject(document,Formatting.Indented);}
+        public string Encode(BuildingDocument document){document.Validate(exists);return SerializeSnapshot(document);}
+        public static string SerializeSnapshot(BuildingDocument document) => JsonConvert.SerializeObject(document, Formatting.Indented);
         public BuildingDocument Load()=>Decode(File.ReadAllText(Path,Encoding.UTF8));
         public void Save(BuildingDocument document)
         {

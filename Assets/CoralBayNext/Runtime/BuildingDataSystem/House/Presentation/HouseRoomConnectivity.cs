@@ -281,7 +281,7 @@ namespace CoralBayNext.Presentation
             floorCuts=new List<GeometryOpening>();
             foreach(var source in openings)
             {
-                if(!source||!source.volume||!source.isActiveAndEnabled||!source.gameObject.activeInHierarchy)continue;
+                if(!source||source.GetComponentInParent<HouseRoomConnectivity>(true)!=this||!source.volume||!source.isActiveAndEnabled||!source.gameObject.activeInHierarchy)continue;
                 var box=source.volume;
                 if(source.floorOpening)
                 {

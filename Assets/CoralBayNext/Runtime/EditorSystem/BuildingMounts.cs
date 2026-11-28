@@ -19,11 +19,16 @@ namespace CoralBayNext.Presentation
 
         internal bool Pick(Ray ray, Transform exclude, out Transform support, out Vector3 point) =>
             MountableSurface.Pick(ray,EnvironmentRoot,BuildSpace,exclude,out support,out point);
-        internal void RecordHammockPoints(BuildingDocument snapshot)
+        internal void RecordHammockPoints(BuildingDocument snapshot, HashSet<string> placed = null, BuildingDocument previous = null)
         {
             foreach (var node in snapshot.nodes)
             {
                 if (!(node is ItemNode bed) || bed.itemId != "hammock" || bed.hammockEnds?.Length != 2) continue;
+                if (placed != null && !placed.Contains(bed.id) && previous?.Find(bed.id) is ItemNode saved && saved.hammockEnds?.Length == 2)
+                {
+                    bed.hammockEnds = (HammockEnd[])saved.hammockEnds.Clone();
+                    continue;
+                }
                 for (int i = 0; i < 2; i++)
                 {
                     var end = bed.hammockEnds[i];

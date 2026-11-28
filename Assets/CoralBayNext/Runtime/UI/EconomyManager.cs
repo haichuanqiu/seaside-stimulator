@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using CoralBayNext.Model.Buildings;
 using UnityEngine;
 
@@ -36,6 +37,57 @@ namespace CoralBayNext.Presentation
         readonly Dictionary<string,ArrivalIslandDefinition> islands;
         readonly string economyPath;
         bool blocked;
+        readonly object writeGate = new();
+        Task writer = Task.CompletedTask;
+        Action nextWrite;
+        readonly List<Action> patches = new();
+        string writerIsland;
+
+        // Only complete snapshots of the same island may supersede each other.
+        void QueueWalkSave(string islandId, Action write, Action patch = null)
+        {
+            lock (writeGate)
+            {
+                writerIsland = islandId;
+                if (patch == null) patches.Clear(); else patches.Add(patch);
+                nextWrite = write;
+                if (!writing)
+                {
+                    writing = true;
+                    writer = Task.Run(DrainWrites);
+                }
+            }
+        }
+        bool writing;
+        void DrainWrites()
+        {
+            while (true)
+            {
+                Action write;
+                Action[] batch;
+                lock (writeGate)
+                {
+                    batch = patches.ToArray(); patches.Clear();
+                    write = nextWrite;
+                    nextWrite = null;
+                    if (write == null) { writing = false; return; }
+                }
+                try
+                {
+                    foreach (var patch in batch) patch();
+                    write();
+                }
+                catch
+                {
+                    lock (writeGate) writing = false;
+                    throw;
+                }
+            }
+        }
+
+        internal Task PendingLayoutWrites => writer;
+        internal bool LayoutWriteInProgress => !writer.IsCompleted;
+        internal void FlushLayoutWrites() => writer.GetAwaiter().GetResult();
         public event Action Changed;
         public long Wallet=>economy.Wallet;
         public int FinancialRevision {get;private set;}
@@ -102,29 +154,70 @@ namespace CoralBayNext.Presentation
         void OnLayoutSaved(string islandId,BuildingDocument document)
         {
             if(!owned.Contains(islandId))return;
+            if (buildings.globalEconomy && ReferenceEquals(buildings.globalEconomy.Economy, this)) return; // CommitLayout already saved this rate.
             try{EnsureAvailable();economy.SetRate(islandId,Income(islandId,document),DateTime.UtcNow);economy.Save();NotifyChanged();}
             catch(Exception error){Debug.LogError("岛屿收益更新失败："+error.Message);}
         }
-        void EnsureAvailable(){if(blocked||ConstructionJournal.HasPending(economyPath))throw new InvalidOperationException("建筑交易尚未恢复，请重启游戏。");}
+        void EnsureAvailable(){FlushLayoutWrites();if(blocked||ConstructionJournal.HasPending(economyPath))throw new InvalidOperationException("建筑交易尚未恢复，请重启游戏。");}
         double Income(string islandId,BuildingDocument document)=>buildings.FacilityIncomePerMinute(document,id=>economy.IsPending(islandId,id));
         void RefreshRates(DateTime now,string changedId=null,BuildingDocument changed=null)
         {
             foreach(var id in owned){var doc=id==changedId?changed:buildings.ReadSavedLayout(islands[id]);economy.SetRate(id,Income(id,doc),now);}
         }
-        public void CommitLayout(string islandId,BuildingDocument previous,BuildingDocument next,BuildingStore store,DateTime now,IslandSaveAttachment attachment=null)
+        public void CommitLayout(string islandId,BuildingDocument previous,BuildingDocument next,BuildingStore store,DateTime now,IslandSaveAttachment attachment=null,bool background=false, ItemNode singleItem=null,bool insert=false,BuildingDocument mirror=null)
         {
-            EnsureAvailable();if(!owned.Contains(islandId))throw new InvalidOperationException("岛屿尚未拥有。");
-            var layout=store.Encode(next);store.Decode(layout);string before=economy.Capture();
+            background &= attachment == null;
+            if (!background || writer.IsCompleted || writerIsland != islandId) EnsureAvailable();
+            if (blocked) throw new InvalidOperationException("Save unavailable.");
+            if(!owned.Contains(islandId))throw new InvalidOperationException("岛屿尚未拥有。");
+            string layout = null;
+            if (!background) { layout = store.Encode(next); store.Decode(layout); }
+            string before=economy.Capture();
             try
             {
                 economy.Settle(now);
-                ApplyLayoutChanges(economy,islandId,previous,next);
-                economy.ProcessQueue();RefreshRates(now,islandId,next);
-                ConstructionJournal.Commit(economyPath,islandId,layout,economy.Capture(),attachment);
+                if (singleItem == null) ApplyLayoutChanges(economy,islandId,previous,next);
+                else if (!insert) economy.RemoveBuilding(islandId,singleItem.id);
+                else
+                {
+                    var def = buildings.DefinitionForNode(singleItem);
+                    if (def && def.requiresConstruction)
+                    {
+                        var part = new ConstructionPart {nodeId=singleItem.id,definitionId=def.id,name=singleItem.name,price=Math.Max(0,def.constructionPrice)};
+                        if (!economy.AppendToPendingAncestor(islandId,singleItem,next,part))
+                            economy.AddGroup(islandId,new List<ConstructionPart>{part});
+                    }
+                }
+                var changedIslands = new HashSet<string>();
+                if (singleItem == null) changedIslands.Add(islandId);
+                economy.ProcessQueue(changedIslands);
+                foreach (var id in changedIslands)
+                {
+                    var layoutForIncome = id == islandId ? next : buildings.ReadSavedLayout(islands[id]);
+                    economy.SetRate(id, Income(id, layoutForIncome), now);
+                }
+                var finances = economy.Capture();
+                if (background)
+                {
+                    var snapshot = singleItem == null ? next.Copy() : mirror;
+                    var patchItem = (ItemNode)singleItem?.Copy();
+                    QueueWalkSave(islandId, () =>
+                    {
+                        var json = BuildingStore.SerializeSnapshot(snapshot);
+                        try { ConstructionJournal.Commit(economyPath, islandId, json, finances); }
+                        catch (IOException)
+                        {
+                            // After the journal is durable, finish that transaction before starting another.
+                            if (ConstructionJournal.HasPending(economyPath)) ConstructionJournal.Recover(economyPath);
+                            else ConstructionJournal.Commit(economyPath, islandId, json, finances);
+                        }
+                    }, patchItem == null ? null : () => snapshot.ApplySavedItem(patchItem,insert));
+                }
+                else ConstructionJournal.Commit(economyPath,islandId,layout,finances,attachment);
             }
             catch
             {
-                if(ConstructionJournal.HasPending(economyPath)){try{ConstructionJournal.Recover(economyPath);}catch{blocked=true;throw;} }
+                if(!background && ConstructionJournal.HasPending(economyPath)){try{ConstructionJournal.Recover(economyPath);}catch{blocked=true;throw;} }
                 else {economy.Restore(before);throw;}
             }
             NotifyChanged();
@@ -151,6 +244,36 @@ namespace CoralBayNext.Presentation
             }
             foreach(var id in order)target.AddGroup(islandId,groups[id]);
         }
+        // Reuse the paid price of saved items between edits; refunds use the purchase price.
+        readonly Dictionary<string,long> paidPrices = new();
+        bool simpleBudget;
+        int pricesRevision = -1;
+        string pricesIsland;
+        internal bool TryPreviewLeaf(string island,ItemNode item,bool wasSaved,bool present,
+            ConstructionBudgetPreview prior,out ConstructionBudgetPreview result)
+        {
+            result = default;
+            if (pricesRevision != FinancialRevision || pricesIsland != island)
+            {
+                pricesRevision = FinancialRevision; pricesIsland = island;
+                paidPrices.Clear(); simpleBudget = !economy.ConstructionPaused;
+                foreach (var entry in economy.Entries)
+                {
+                    if (entry.pending) simpleBudget=false;
+                    else if (entry.islandId == island)
+                        foreach (var part in entry.parts) paidPrices[part.nodeId]=part.price;
+                }
+            }
+            if (!simpleBudget || !prior.AllConstructed || !string.IsNullOrEmpty(item.parentId)) return false;
+            var definition = buildings.DefinitionForNode(item);
+            if (!definition) return false;
+            long price = wasSaved ? (paidPrices.TryGetValue(item.id,out var paid) ? paid : 0)
+                : definition.requiresConstruction ? Math.Max(0,definition.constructionPrice) : 0;
+            long cost=checked(prior.EditCost+(present ? price : -price));
+            if (cost > Wallet) return false;
+            result = new ConstructionBudgetPreview(Wallet,cost,true,false);
+            return true;
+        }
         public ConstructionBudgetPreview PreviewLayout(string islandId,BuildingDocument previous,BuildingDocument next)
         {
             EnsureAvailable();if(!owned.Contains(islandId))throw new InvalidOperationException("岛屿尚未拥有。");
@@ -163,7 +286,7 @@ namespace CoralBayNext.Presentation
             preview.ProcessQueue();return new ConstructionBudgetPreview(economy.Wallet,cost,!preview.Entries.Any(e=>e.pending),preview.ConstructionPaused);
         }
         void NotifyChanged(bool financial=true){if(financial)FinancialRevision++;if(Changed==null)return;foreach(Action listener in Changed.GetInvocationList())try{listener();}catch(Exception error){Debug.LogException(error);}}
-        public void Advance(DateTime now){if(blocked)return;economy.Settle(now);NotifyChanged(false);}
+        public void Advance(DateTime now){if(blocked)return;if(writer.IsFaulted){blocked=true;Debug.LogError("岛屿存档写入失败："+writer.Exception.GetBaseException().Message);return;}economy.Settle(now);NotifyChanged(false);}
         public void Collect(IEnumerable<string> islandIds,DateTime now)
         {
             EnsureAvailable();var before=economy.Capture();

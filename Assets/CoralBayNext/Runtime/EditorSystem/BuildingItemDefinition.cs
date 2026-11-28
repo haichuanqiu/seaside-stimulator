@@ -6,6 +6,8 @@ namespace CoralBayNext.Presentation
     public sealed class BuildingItemDefinition:BuildingDefinition
     {
         public GameObject prefab;
+        [Tooltip("Yaw correction when facing the player during Walk In placement.")]
+        public float walkPlacementYawOffset;
         [FormerlySerializedAs("supportsRoomBlocks")]
         [Tooltip("This item can support structural placement.")]
         public bool supportsStructuralPlacement;

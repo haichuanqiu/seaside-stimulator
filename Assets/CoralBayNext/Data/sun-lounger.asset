@@ -25,3 +25,4 @@ MonoBehaviour:
   - lounger
   prefab: {fileID: 1990059908496148328, guid: 68e311e833426db4189b75cd641c50b9, type: 3}
   supportsStructuralPlacement: 0
+  walkPlacementYawOffset: 180

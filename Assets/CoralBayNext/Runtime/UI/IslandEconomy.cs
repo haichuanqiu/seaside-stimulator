@@ -147,13 +147,14 @@ namespace CoralBayNext.Presentation
             }
         }
         public void SetPaused(bool value)=>state.constructionPaused=value;
-        public bool ProcessQueue()
+        public bool ProcessQueue(HashSet<string> completedIslands = null)
         {
             if(state.constructionPaused)return false;bool changed=false;
             foreach(var entry in state.construction)
             {
                 if(!entry.pending)continue;if(state.wallet<entry.price)break;
                 state.wallet-=entry.price;entry.pending=false;changed=true;
+                completedIslands?.Add(entry.islandId);
             }
             if(changed)pendingIds=null;return changed;
         }

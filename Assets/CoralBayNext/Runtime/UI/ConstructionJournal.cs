@@ -17,8 +17,11 @@ namespace CoralBayNext.Presentation
             Directory.CreateDirectory(Path.GetDirectoryName(economyPath));
             if (attachment != null && (string.IsNullOrEmpty(attachment.folder) || !System.Linq.Enumerable.All(attachment.folder,char.IsLetterOrDigit) || string.IsNullOrEmpty(attachment.json)))
                 throw new ArgumentException("Invalid island save attachment.");
-            var json=JsonUtility.ToJson(new Record{islandId=islandId,layoutJson=layout,economyJson=economy,attachment=attachment});
-            IslandSaveSlot.WriteAtomic(journal,json);Recover(economyPath);
+            var record=new Record{islandId=islandId,layoutJson=layout,economyJson=economy,attachment=attachment};
+            IslandSaveSlot.WriteAtomic(journal,JsonUtility.ToJson(record));
+            // CommitLayout has already decoded and validated the snapshot. Only crash recovery
+            // needs to read the journal back and validate data from disk.
+            Apply(economyPath,journal,record);
         }
         public static void Recover(string economyPath)
         {
@@ -26,12 +29,16 @@ namespace CoralBayNext.Presentation
             if(!File.Exists(journal))return;
             var record=JsonUtility.FromJson<Record>(File.ReadAllText(journal));
             if(record==null||string.IsNullOrEmpty(record.islandId)||!System.Linq.Enumerable.All(record.islandId,c=>char.IsLetterOrDigit(c)||c=='-'||c=='_')||string.IsNullOrEmpty(record.layoutJson)||string.IsNullOrEmpty(record.economyJson))throw new InvalidDataException("建筑交易记录损坏，禁止覆盖存档。");
-            var layoutPath=Path.Combine(folder,"BuildingLayouts",record.islandId+".json");
-            new BuildingStore(layoutPath,_=>true).Decode(record.layoutJson);
+            new BuildingStore(Path.Combine(folder,"BuildingLayouts",record.islandId+".json"),_=>true).Decode(record.layoutJson);
             var economy=JObject.Parse(record.economyJson);
             var timeType=economy["settledAtUtc"]?.Type;
             if((int?)economy["version"]!=1||economy["wallet"]?.Type!=JTokenType.Integer||(long)economy["wallet"]<0||economy["islands"]?.Type!=JTokenType.Array||economy["construction"]?.Type!=JTokenType.Array||(timeType!=JTokenType.String&&timeType!=JTokenType.Date))throw new InvalidDataException("建筑交易中的经济数据无效，禁止覆盖存档。");
-            IslandSaveSlot.WriteAtomic(layoutPath,record.layoutJson);
+            Apply(economyPath,journal,record);
+        }
+        static void Apply(string economyPath,string journal,Record record)
+        {
+            var folder=Path.GetDirectoryName(economyPath);
+            IslandSaveSlot.WriteAtomic(Path.Combine(folder,"BuildingLayouts",record.islandId+".json"),record.layoutJson);
             IslandSaveSlot.WriteAtomic(economyPath,record.economyJson);
             var extra = record.attachment;
             if (!string.IsNullOrEmpty(extra?.folder))

@@ -69,7 +69,7 @@ namespace CoralBayNext.Presentation
             seenRenderers.Clear();seenColliders.Clear();fixtureSources.Clear();GetComponentsInChildren(true,fixtureSources);
             foreach(var source in fixtureSources)
             {
-                if(!source||!source.volume||source.floorOpening)continue;
+                if(!source||source.GetComponentInParent<HouseView>(true)!=this||!source.volume||source.floorOpening)continue;
                 // Horizontal cutters such as pools are not wall fixtures.
                 if(Mathf.Abs(Vector3.Dot(source.volume.transform.forward,transform.up))>.5f)continue;
                 HouseVisualPart wall=source.target?source.target.GetComponent<HouseVisualPart>():null;

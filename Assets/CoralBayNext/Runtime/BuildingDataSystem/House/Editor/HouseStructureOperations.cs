@@ -11,7 +11,7 @@ namespace CoralBayNext.Presentation
         public static string[] FindUnsupportedWallFixtures(IslandBuildingEditor owner,HouseBlockNode block,HouseBlockDefinition replacement)
         {
             if(!replacement||!owner.TryGetNodeObject(block.id,out var current))return Array.Empty<string>();
-            owner.RefreshNegativeSpaces();
+            owner.RefreshHouseOpenings(current.GetComponentInParent<HouseView>(true));
             var oldWalls=current.GetComponentsInChildren<RuntimeCutSurface>(true).Where(IsWall).ToArray();
             var preview=new GameObject("House replacement wall query");preview.SetActive(false);
             try

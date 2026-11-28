@@ -10,7 +10,12 @@ namespace CoralBayNext.Presentation
     internal sealed class IslandLayoutRepository
     {
         readonly Func<string,bool> definitionExists;
-        internal IslandLayoutRepository(Func<string,bool> definitionExists) => this.definitionExists = definitionExists;
+        readonly Func<Task> pendingWrites;
+        internal IslandLayoutRepository(Func<string,bool> definitionExists, Func<Task> pendingWrites)
+        {
+            this.definitionExists = definitionExists;
+            this.pendingWrites = pendingWrites;
+        }
 
         internal BuildingStore Open(ArrivalIslandDefinition island)
         {
@@ -22,11 +27,18 @@ namespace CoralBayNext.Presentation
 
         internal BuildingDocument Read(ArrivalIslandDefinition island)
         {
+            pendingWrites().GetAwaiter().GetResult();
             var store = Open(island);
             return File.Exists(store.Path) ? store.Load() : store.Decode(island.layoutSave.text);
         }
 
-        internal Task<BuildingDocument> ReadAsync(ArrivalIslandDefinition island, CancellationToken cancellation)
-            => Open(island).LoadOrDefaultAsync(island.layoutSave.text,cancellation);
+        internal async Task<BuildingDocument> ReadAsync(ArrivalIslandDefinition island, CancellationToken cancellation)
+        {
+            var store = Open(island);
+            var defaultLayout = island.layoutSave.text;
+            await pendingWrites();
+            cancellation.ThrowIfCancellationRequested();
+            return await store.LoadOrDefaultAsync(defaultLayout,cancellation);
+        }
     }
 }
