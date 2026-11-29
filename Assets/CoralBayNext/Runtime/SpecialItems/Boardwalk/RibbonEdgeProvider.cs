@@ -6,7 +6,7 @@ namespace CoralBayNext.Presentation
 {
     public sealed class RibbonEdgeProvider : CurveEdgeProvider
     {
-        public override IEnumerable<SnapCurveEdge> Edges(BuildingDocument document, BuildingNode host, PathAnchorResolver resolver)
+        public override IEnumerable<SnapCurveEdge> Edges(BuildingDocument document, BuildingNode host, BuildingDefinition hostType, PathAnchorResolver resolver)
         {
             if (host is not BoardwalkNode deck || deck.IsRailing || deck.points.Count < 2) yield break;
             var knots = resolver.LocalPoints(deck);

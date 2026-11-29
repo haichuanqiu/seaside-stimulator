@@ -43,7 +43,19 @@ namespace CoralBayNext.Editor
             foreach(var entry in map)Object.DestroyImmediate(entry.Key);
             controller.world=world;controller.islandScope=scope;world.buildingEditor=editor;
             scope.world=world;scope.buildings=buildingState;scope.inspirations=inspirationState;
-            buildingState.editor=editor;inspirationState.panel=panel;flow.globalEconomy=economy;
+            buildingState.editor=editor;
+            var stateSettings=new SerializedObject(buildingState);
+            stateSettings.FindProperty("globalEconomy").objectReferenceValue=economy;
+            var catalogs=stateSettings.FindProperty("catalogs");
+            var blockCatalog=AssetDatabase.LoadAssetAtPath<BuildingItemCatalog>("Assets/CoralBayNext/Data/HouseBlockCatalog.asset");
+            catalogs.arraySize=blockCatalog ? 2 : 1;
+            catalogs.GetArrayElementAtIndex(0).objectReferenceValue=editor.catalog;
+            if(blockCatalog)catalogs.GetArrayElementAtIndex(1).objectReferenceValue=blockCatalog;
+            stateSettings.ApplyModifiedPropertiesWithoutUndo();
+            var editorSettings=new SerializedObject(editor);
+            editorSettings.FindProperty("islandState").objectReferenceValue=buildingState;
+            editorSettings.ApplyModifiedPropertiesWithoutUndo();
+            inspirationState.panel=panel;flow.globalEconomy=economy;
             EditorUtility.SetDirty(flow);EditorUtility.SetDirty(controller);EditorUtility.SetDirty(world);EditorUtility.SetDirty(scope);EditorUtility.SetDirty(buildingState);EditorUtility.SetDirty(inspirationState);
             EditorSceneManager.MarkSceneDirty(flow.gameObject.scene);EditorSceneManager.SaveScene(flow.gameObject.scene);
         }

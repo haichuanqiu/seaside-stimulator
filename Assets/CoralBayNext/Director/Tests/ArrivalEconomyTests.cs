@@ -13,7 +13,7 @@ namespace CoralBayNext.Director.Tests
         const string DirectoryPath="Assets/CoralBayNext/Data/ArrivalIslands/";
         readonly DateTime now=new DateTime(2026,1,1,0,0,0,DateTimeKind.Utc);
         string folder;
-        IslandBuildingEditor editor;
+        BuildingWorldData buildings;
         ArrivalIslandDefinition starter, next;
         EconomyManager economy;
 
@@ -21,7 +21,7 @@ namespace CoralBayNext.Director.Tests
         public void SetUp()
         {
             folder=Path.Combine(Path.GetTempPath(),"CoralBayNext-"+Guid.NewGuid().ToString("N"));
-            editor=new GameObject("Economy fixture").AddComponent<IslandBuildingEditor>();
+            buildings=new BuildingWorldData(Array.Empty<BuildingItemCatalog>(),()=>System.Threading.Tasks.Task.CompletedTask);
             // Synthetic islands use empty layouts. The economy file is independent of the active game.
             starter=Island(480000);next=Island(505000);
             Open();
@@ -34,14 +34,13 @@ namespace CoralBayNext.Director.Tests
             island.layoutSave=new TextAsset("{\"version\":1,\"documentId\":\"test\",\"nodes\":[]}");
             return island;
         }
-        void Open()=>economy=new EconomyManager(Path.Combine(folder,"Economy.json"),500000,new[]{starter,next},editor,now,false);
+        void Open()=>economy=new EconomyManager(Path.Combine(folder,"Economy.json"),500000,new[]{starter,next},buildings,now,false);
         [TearDown]
         public void TearDown()
         {
             economy?.Dispose();
             foreach(var island in new[]{starter,next})
                 if(island){UnityEngine.Object.DestroyImmediate(island.layoutSave);UnityEngine.Object.DestroyImmediate(island);}
-            UnityEngine.Object.DestroyImmediate(editor.gameObject);
             if(Directory.Exists(folder))Directory.Delete(folder,true);
         }
 

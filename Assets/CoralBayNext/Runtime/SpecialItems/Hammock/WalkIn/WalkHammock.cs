@@ -5,8 +5,12 @@ using UnityEngine;
 namespace CoralBayNext.Presentation
 {
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer), typeof(BoxCollider))]
-    public sealed class WalkHammock : SuspendedSeat
+    public sealed class WalkHammock : SuspendedSeat, IBuildingPlacementTool
     {
+        string IBuildingPlacementTool.Hint => "点击树干、木棍等可挂载表面，选择第一个挂点。";
+        int IBuildingPlacementTool.RequiredSupports => 2;
+        void IBuildingPlacementTool.Preview(IslandBuildingEditor editor,Vector2 pointer) => editor.DrawHammockPlacement(pointer);
+        void IBuildingPlacementTool.Place(IslandBuildingEditor editor,Vector2 pointer,bool repeat) => editor.PickHammockEnd(pointer,repeat);
         const int Rows = 24, Columns = 8;
         readonly List<Vector3> vertices = new List<Vector3>(400);
         readonly List<int>[] faces = { new List<int>(), new List<int>(), new List<int>() };

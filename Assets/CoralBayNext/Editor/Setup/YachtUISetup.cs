@@ -18,7 +18,7 @@ namespace CoralBayNext.Editor
         public static void Rebuild()
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("请先退出运行模式。");
-            var definition=AssetDatabase.LoadAssetAtPath<YachtDefinition>("Assets/CoralBayNext/Data/Yacht.asset");
+            var definition=AssetDatabase.LoadAssetAtPath<YachtDefinition>("Assets/CoralBayNext/Runtime/SpecialItems/YachtMarina/yacht-marina.asset");
             if(!definition)throw new InvalidOperationException("找不到帆船定义。");
             var ui=Create(Path);definition.editorUIPrefab=ui;EditorUtility.SetDirty(definition);AssetDatabase.SaveAssets();
         }

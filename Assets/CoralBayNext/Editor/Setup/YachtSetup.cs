@@ -20,7 +20,7 @@ namespace CoralBayNext.Editor
             const string uiPath="Assets/CoralBayNext/Prefabs/UI/yachtEditorUI.prefab";
             if(!AssetDatabase.LoadAssetAtPath<GameObject>(uiPath))
                 YachtUISetup.Create(uiPath);
-            const string definitionPath="Assets/CoralBayNext/Data/Yacht.asset";
+            const string definitionPath="Assets/CoralBayNext/Runtime/SpecialItems/YachtMarina/yacht-marina.asset";
             var definition=AssetDatabase.LoadAssetAtPath<YachtDefinition>(definitionPath);
             if(!definition){definition=ScriptableObject.CreateInstance<YachtDefinition>();definition.id="yacht-marina";definition.displayName="帆船码头";definition.constructionPrice=1000;definition.tags=new[]{"water-surface"};AssetDatabase.CreateAsset(definition,definitionPath);}
             definition.marinaPrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Yacht/游艇码头.prefab");

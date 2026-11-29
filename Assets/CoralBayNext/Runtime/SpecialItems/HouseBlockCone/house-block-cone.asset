@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 890fa14acd1407e4b89b49a13fb09728, type: 3}
+  m_Name: house-block-cone
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseBlockDefinition
+  id: house-block-cone
+  displayName: "\u623F\u5C4B\u4F53\u5757\xB7\u5341\u4E8C\u9762\u9525\u5C4B\u9876"
+  constructionPrice: 50
+  icon: {fileID: -6052244295194788935, guid: d918ffaf56a243c44a1f803a101e0c85, type: 3}
+  itemType: house-block
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 5667538311364146962, guid: 8f859365b68cc9e4e8176674643456f2, type: 3}
+  adjustmentPanelPrefab: {fileID: 3760078503402422653, guid: bdc79ab9106f9da46b5cc5e3b9eb8a6c, type: 3}
+  shortcutTags:
+  - room
+  tags:
+  - house
+  - structure
+  width: 9
+  depth: 7.8
+  wallHeight: 4.95
+  editableEaves: 1
+  defaultEave: 0.6
+  roofMaterials:
+  - id: thatch
+    displayName: "\u8305\u8349"
+    material: {fileID: 2100000, guid: 61312591f29743d9922949af36ed8b40, type: 2}
+    generatorId: thatch
+  - id: brick
+    displayName: "\u7816\u5757"
+    material: {fileID: 2100000, guid: d4e27d28e7464af09c4c9c1bc2ca0081, type: 2}
+    generatorId: 
+  - id: tile
+    displayName: "\u74E6\u7247"
+    material: {fileID: 2100000, guid: d4e27d28e7464af09c4c9c1bc2ca0082, type: 2}
+    generatorId: 

@@ -1,0 +1,302 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using CoralBayNext.Model.Buildings;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+namespace CoralBayNext.Presentation
+{
+    // Resolves references for presentation; it never modifies the saved points.
+    public sealed class PathAnchorResolver
+    {
+        public struct Anchor {public Vector3 position,direction;public string startId,endId;public float t;public int side;}
+        readonly BuildingDocument document;readonly Func<string,string,Transform> sockets;
+        readonly Func<string, BuildingDefinition> definition;
+        readonly Dictionary<(string,string),Transform> prefabSockets = new();
+
+        // During a layout edit both snapshots share the same scene objects. Resolve the
+        // socket in its prefab frame, then apply the entrance pose from this snapshot.
+        Vector3 SocketPoint(PathAnchorReference target)
+        {
+            if (sockets != null)
+            {
+                var live = sockets(target.targetId,target.pointId);
+                if (live) return live.TransformPoint(target.offset);
+            }
+            if (document.Find(target.targetId) is ItemNode item)
+            {
+                var key = (item.itemId,target.pointId);
+                if (!prefabSockets.TryGetValue(key,out var socket))
+                {
+                    var prefab = (definition(item.itemId) as BuildingItemDefinition)?.prefab;
+                    socket = prefab ? prefab.GetComponentsInChildren<IslandAnchorSocket>(true)
+                        .SingleOrDefault(s => s.anchorId == target.pointId)?.transform : null;
+                    prefabSockets[key] = socket;
+                }
+                if (socket)
+                {
+                    var local = Vector3.Scale(socket.TransformPoint(target.offset),item.dimensions);
+                    return item.transform.position + Quaternion.Euler(0,item.transform.yaw,0) * (local * item.transform.scale);
+                }
+            }
+            throw new InvalidOperationException("Missing path socket: " + target.pointId);
+        }
+        readonly Dictionary<string, PathHeightMode> heightModes = new();
+        public PathAnchorResolver(BuildingDocument document, Func<string,string,Transform> sockets,
+            Func<string,BuildingDefinition> definition, Transform environment = null)
+        {
+            this.document = document;
+            this.terrain = environment ? environment : IslandController.Instance?.world?.EnvironmentTransform;
+            this.sockets = sockets;
+            this.definition = definition;
+        }
+
+        internal HouseBlockDefinition BlockDefinition(HouseBlockNode block)=>(HouseBlockDefinition)definition(block.definitionId);
+        readonly Transform terrain;
+        readonly Dictionary<string,bool> stoneDefinitions = new();
+        internal bool IsFlagstone(BoardwalkNode node)
+        {
+            if (!stoneDefinitions.TryGetValue(node.definitionId,out bool stone))
+                stoneDefinitions[node.definitionId] = stone = ((BoardwalkDefinition)definition(node.definitionId)).flagstoneMaterial != null;
+            return stone;
+        }
+        internal float SurfaceHeight(BoardwalkNode node) => IsFlagstone(node) ? .045f : BoardwalkViewCurrent.DeckHeight;
+
+        public bool FollowsSurface(BoardwalkNode node)
+        {
+            if(document.Find(node.parentId) is HouseBlockNode)return false;
+            if (node.curve is OffsetBezierPath { fittedToEdge: true }) return false;
+            if (!heightModes.TryGetValue(node.definitionId, out var mode))
+            {
+                mode = ((BoardwalkDefinition)definition(node.definitionId)).heightMode;
+                heightModes.Add(node.definitionId, mode);
+            }
+            return mode == PathHeightMode.FollowIslandSurface;
+        }
+        readonly Dictionary<Vector2Int,float> groundSamples = new();
+        float Ground(int x,int z,Transform environment)
+        {
+            var key = new Vector2Int(x,z);
+            if (!groundSamples.TryGetValue(key,out float height))
+            {
+                var origin = new Vector3(x,environment.position.y + 250f,z);
+                height = GroundedPosts.TrySupport(environment.gameObject.scene.GetPhysicsScene(),origin,null,environment,out var hit)
+                    ? hit.y : environment.position.y;
+                groundSamples.Add(key,height);
+            }
+            return height;
+        }
+
+        internal Vector3 GroundSurface(BoardwalkNode path,Vector3 local,Transform environment)
+        {
+            if (!environment) return local;
+            var world = ToWorld(path,local);
+            int x = Mathf.FloorToInt(world.x), z = Mathf.FloorToInt(world.z);
+            world.y = Mathf.Lerp(Mathf.Lerp(Ground(x,z,environment),Ground(x+1,z,environment),world.x-x),
+                Mathf.Lerp(Ground(x,z+1,environment),Ground(x+1,z+1,environment),world.x-x),world.z-z);
+            return ToLocal(path,world);
+        }
+
+        Vector3 FitWorld(BoardwalkNode node, Vector3 world)
+        {
+            if (!FollowsSurface(node)) return world;
+            var environment = terrain;
+            if (!environment) return world;
+            int x = Mathf.FloorToInt(world.x), z = Mathf.FloorToInt(world.z);
+            if (IsFlagstone(node)) return ToWorld(node,GroundSurface(node,ToLocal(node,world),environment));
+            float near = Mathf.Lerp(Ground(x,z,environment),Ground(x+1,z,environment),world.x-x);
+            float far = Mathf.Lerp(Ground(x,z+1,environment),Ground(x+1,z+1,environment),world.x-x);
+            world.y = Mathf.Max(world.y,Mathf.Lerp(near,far,world.z-z));
+            return world;
+        }
+
+        internal Vector3 PlaceOnIsland(BoardwalkNode node,Vector3 position)
+        {
+            var environment = terrain;
+            if (!FollowsSurface(node) || !environment) return position;
+            position.y = environment.position.y;
+            return FitWorld(node,position);
+        }
+
+        public Vector3 SurfacePoint(BoardwalkNode node,IReadOnlyList<Vector3> points,float t,bool applyLateralOffset=true)
+        {
+            var local = EvaluatePoints(points,t);
+            bool followSurface = FollowsSurface(node);
+            if (!followSurface && !node.IsRailing && node.lateralOffset == 0f) return local;
+            float scaled = Mathf.Clamp01(t)*(points.Count-1);
+            int i = Mathf.Min(points.Count-2,Mathf.FloorToInt(scaled));
+            float u = scaled-i;
+            // Keep a bound endpoint exactly on its socket and blend onto the ground beside it.
+            float weight = 1f;
+            float span = Vector3.Distance(points[i],points[i+1])*node.transform.scale;
+            if (node.points[i].target != null) weight = Mathf.Clamp01(span*u);
+            if (node.points[i+1].target != null) weight = Mathf.Min(weight,Mathf.Clamp01(span*(1-u)));
+            if (applyLateralOffset && node.lateralOffset != 0f)
+            {
+                var tangent = EvaluatePoints(points, Mathf.Min(1f,t+.001f)) - EvaluatePoints(points, Mathf.Max(0f,t-.001f));
+                local += RailOffset(node,tangent,i,u,weight);
+            }
+            var environment = terrain;
+            if (!followSurface) return FitStoneRailing(node,local,weight);
+            if (!environment || weight <= 0f) return local;
+            var world = ToWorld(node,local);
+            float GroundAt(Vector3 position)
+            {
+                position.y = environment.position.y;
+                return FitWorld(node,position).y;
+            }
+            var left = ToWorld(node,points[i]);
+            var right = ToWorld(node,points[i+1]);
+            float clearance = Mathf.Lerp(left.y-GroundAt(left),right.y-GroundAt(right),u);
+            world.y = Mathf.Lerp(world.y,GroundAt(world)+clearance,weight);
+            return ToLocal(node,world);
+        }
+
+        Vector3 FitStoneRailing(BoardwalkNode node,Vector3 local,float weight)
+        {
+            if (!terrain || weight <= 0 || node.curve is not OffsetBezierPath { edgeHostId: not null } fit ||
+                document.Find(fit.edgeHostId) is not BoardwalkNode host || !IsFlagstone(host)) return local;
+            var ground = GroundSurface(node,local,terrain);
+            local.y = Mathf.Lerp(local.y,ground.y + SurfaceHeight(host)*host.transform.scale/node.transform.scale,weight);
+            return local;
+        }
+
+        Vector3 RailOffset(BoardwalkNode rail,Vector3 tangent,int segment,float t,float weight)
+        {
+            var offset = LateralOffset(rail,tangent)*weight;
+            if (weight >= 1f || rail.curve is not OffsetBezierPath { fittedToEdge:true }) return offset;
+            int near = t <= .5f ? segment : segment+1;
+            if (rail.points[near].target == null) near = near == segment ? segment+1 : segment;
+            var target = rail.points[near].target;
+            if (target?.anchor != "edge" || document.Find(target.targetId) is not BoardwalkNode parent)
+                return offset;
+            var rotation = Quaternion.Euler(0,parent.transform.yaw-rail.transform.yaw,0);
+            var knotOffset = target.offset - (parent.IsRailing ? Vector3.zero : Vector3.up*SurfaceHeight(parent));
+            return offset - rotation*knotOffset*(parent.transform.scale/rail.transform.scale*(1-weight));
+        }
+        static Vector3 LateralOffset(BoardwalkNode node, Vector3 tangent) =>
+            Vector3.Cross(Vector3.up,tangent).normalized * (node.lateralOffset / node.transform.scale);
+
+        public List<Vector3> LocalPoints(BoardwalkNode node)
+        {
+            var result=new BezierPath.ResolvedKnots(node.points);var active=new HashSet<string>();for(int i=0;i<node.points.Count;i++)result.Add(ToLocal(node,ResolvePoint(node,i,active)));return result;
+        }
+        static Vector3 ToWorld(BoardwalkNode n,Vector3 p)=>n.transform.position+Quaternion.Euler(0,n.transform.yaw,0)*(p*n.transform.scale);
+        static Vector3 ToLocal(BoardwalkNode n,Vector3 p)=>Quaternion.Inverse(Quaternion.Euler(0,n.transform.yaw,0))*(p-n.transform.position)/n.transform.scale;
+        Vector3 ResolvePoint(BoardwalkNode owner,int index,HashSet<string> active)
+        {
+            var point=owner.points[index];string key=owner.id+":"+point.id;if(!active.Add(key))throw new InvalidOperationException("锚点循环引用。");
+            try
+            {
+                var target=point.target;if(target==null)return FitWorld(owner,ToWorld(owner,point.position));
+                if(target.anchor==HouseBlockNode.BalconyCorner)
+                {
+                    var block=(HouseBlockNode)document.Require(target.targetId);
+                    var type=(HouseBlockDefinition)definition(block.definitionId);
+                    int corner=int.Parse(target.pointId);
+                    return BalconyEdgeProvider.Corner(block,type,corner)+Quaternion.Euler(0,block.transform.yaw,0)*target.offset;
+                }
+                if (target.anchor == "socket") return SocketPoint(target) - Vector3.up * (BoardwalkViewCurrent.DeckHeight * owner.transform.scale);
+                var other=document.Require(target.targetId) as BoardwalkNode;if(other==null)throw new InvalidOperationException("锚点目标不是栈道。");
+                int i=other.points.FindIndex(p=>p.id==target.pointId);if(i<0)throw new InvalidOperationException("目标控制点不存在。");
+                Vector3 resolved;
+                if(target.anchor=="point")resolved=ResolvePoint(other,i,active);
+                else if(target.anchor=="edge")
+                {
+                    int j=other.points.FindIndex(p=>p.id==target.endPointId);if(j!=i+1)throw new InvalidOperationException("目标路径段不存在。");
+                    var a=ToLocal(other,ResolvePoint(other,Mathf.Max(0,i-1),active));var b=ToLocal(other,ResolvePoint(other,i,active));var c=ToLocal(other,ResolvePoint(other,j,active));var d=ToLocal(other,ResolvePoint(other,Mathf.Min(other.points.Count-1,j+1),active));
+                    Vector3 Sample(float u) => BezierPath.EvaluateSpan(a,b,c,d,u,other.points[i].outgoing,other.points[j].incoming);
+                    float t=target.t;var pointLocal=Sample(t);var tangent=Sample(Mathf.Min(1,t+.001f))-Sample(Mathf.Max(0,t-.001f));tangent.y=0;if(tangent.sqrMagnitude<.00001f)tangent=Vector3.forward;
+                    float span=Vector3.Distance(b,c)*other.transform.scale;
+                    float weight=Mathf.Min(other.points[i].target==null ? 1f : Mathf.Clamp01(span*t),
+                        other.points[j].target==null ? 1f : Mathf.Clamp01(span*(1-t)));
+                    if (other.IsRailing) pointLocal += RailOffset(other,tangent,i,t,weight);
+                    if (FollowsSurface(other) && terrain is Transform environment)
+                    {
+                        float GroundAt(Vector3 pos) { pos.y=environment.position.y; return FitWorld(other,pos).y; }
+                        var left=ToWorld(other,b); var right=ToWorld(other,c); var world=ToWorld(other,pointLocal);
+                        world.y=Mathf.Lerp(world.y,GroundAt(world)+Mathf.Lerp(left.y-GroundAt(left),right.y-GroundAt(right),t),weight);
+                        pointLocal=ToLocal(other,world);
+                    }
+                    pointLocal += Vector3.Cross(Vector3.up,tangent.normalized)*(target.side*other.width*.5f);
+                    if (IsFlagstone(other)) pointLocal = GroundSurface(other,pointLocal,terrain);
+                    else if (other.IsRailing) pointLocal = FitStoneRailing(other,pointLocal,weight);
+                    resolved=ToWorld(other,pointLocal);
+                }
+                else throw new InvalidOperationException("未知锚点类型："+target.anchor);
+                return resolved+Quaternion.Euler(0,other.transform.yaw,0)*(target.offset*other.transform.scale);
+            }
+            finally{active.Remove(key);}
+        }
+        public Vector3 Evaluate(BoardwalkNode node,float t)
+        {
+            return SurfacePoint(node,LocalPoints(node),t);
+        }
+        public static Vector3 EvaluatePoints(IReadOnlyList<Vector3> points,float t) => BezierPath.Evaluate(points,t);
+        public Anchor At(BoardwalkNode node,int segment,float t,int side)
+            => At(node, LocalPoints(node), segment, t, side);
+
+        internal Anchor At(BoardwalkNode node, IReadOnlyList<Vector3> points, int segment, float t, int side)
+        {
+            float global=(segment+Mathf.Clamp01(t))/(points.Count-1);
+            var tangent=EvaluatePoints(points,Mathf.Min(1,global+.001f))-EvaluatePoints(points,Mathf.Max(0,global-.001f));
+            tangent.y=0;
+            if(tangent.sqrMagnitude<.00001f)tangent=Vector3.forward;
+            var outward=Vector3.Cross(Vector3.up,tangent.normalized)*side;
+            var rotation=Quaternion.Euler(0,node.transform.yaw,0);
+            var edge = SurfacePoint(node,points,global)+outward*node.width*.5f;
+            if (IsFlagstone(node)) edge = GroundSurface(node,edge,terrain);
+            return new Anchor{startId=node.points[segment].id,endId=node.points[segment+1].id,t=t,side=side,position=ToWorld(node,edge),direction=rotation*outward};
+        }
+
+        readonly Dictionary<(string,int), (Vector3 start,Vector3 end)> cornerOffsets = new();
+        internal Anchor PlacementEdge(BoardwalkNode node,IReadOnlyList<Vector3> points,int segment,float t,int side)
+        {
+            var edge = At(node,points,segment,t,side);
+            if (!cornerOffsets.TryGetValue((node.id,side),out var offsets))
+            {
+                Vector3 Delta(int end)
+                {
+                    if (!BoardwalkRailingCut.TryCorner(document,this,node,end,side,out var host,out var corner,out _))
+                        return Vector3.zero;
+                    var original = At(node,points,end == 0 ? 0 : points.Count-2,end,side);
+                    return corner.position-original.position +
+                        Vector3.up*(SurfaceHeight(host)*host.transform.scale-SurfaceHeight(node)*node.transform.scale);
+                }
+                offsets = (Delta(0),Delta(1));
+                cornerOffsets[(node.id,side)] = offsets;
+            }
+            if (segment == 0) edge.position += offsets.start*(1-t);
+            if (segment == points.Count-2) edge.position += offsets.end*t;
+            return edge;
+        }
+        public bool TryPickEdge(BoardwalkNode node, Camera camera, Vector2 pointer, float radius, out Anchor anchor, bool centerline = false)
+        {
+            anchor = default;
+            var points = LocalPoints(node);
+            var deck = Vector3.up * (SurfaceHeight(node) * node.transform.scale);
+            Anchor Sample(int segment,float t,int side) => At(node,points,segment,t,side);
+            float best = radius * radius;
+            bool found = false;
+            const int samples = 24;
+            for (int segment = 0; segment < points.Count - 1; segment++)
+            {
+                for (int side = centerline ? 0 : -1; side <= (centerline ? 0 : 1); side += 2)
+                {
+                    var previous = camera.WorldToScreenPoint(Sample(segment, 0f, side).position + deck);
+                    for (int i = 1; i <= samples; i++)
+                    {
+                        var next = camera.WorldToScreenPoint(Sample(segment, i / (float)samples, side).position + deck);
+                        if (CurveScreenProjection.TryNearest(previous,next,pointer,camera.orthographic,ref best,out float fraction))
+                        {
+                            anchor = Sample(segment, (i-1+fraction)/samples, side);
+                            found = true;
+                        }
+                        previous = next;
+                    }
+                }
+            }
+            return found;
+        }
+    }
+}

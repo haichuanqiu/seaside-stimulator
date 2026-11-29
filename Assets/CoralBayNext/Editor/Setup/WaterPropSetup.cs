@@ -24,7 +24,7 @@ namespace CoralBayNext.Editor
                 if (i < 2) prop.hull = instance.transform.Find("Floating tray").GetComponent<Renderer>();
                 prop.seating = i < 2 ? WalkFloatingProp.Seating.None : i == 4 ? WalkFloatingProp.Seating.DoubleMattress : WalkFloatingProp.Seating.Ring;
                 var prefab=PrefabUtility.SaveAsPrefabAsset(instance,prefabDir+"/"+ids[i]+".prefab");UnityEngine.Object.DestroyImmediate(instance);
-                string path="Assets/CoralBayNext/Data/"+ids[i]+".asset";
+                string path=BuildingDefinitionPath.For(ids[i]);
                 var item=AssetDatabase.LoadAssetAtPath<BuildingItemDefinition>(path);
                 if(!item){item=ScriptableObject.CreateInstance<BuildingItemDefinition>();AssetDatabase.CreateAsset(item,path);}
                 item.id=ids[i];item.displayName=names[i];item.itemType=i<2?"floating-tray":"swim-float";item.canCreateDirectly=true;item.tags=new[]{"water-surface"};item.prefab=prefab;

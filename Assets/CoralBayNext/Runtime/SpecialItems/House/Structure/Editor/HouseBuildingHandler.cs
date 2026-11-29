@@ -1,0 +1,295 @@
+using UnityEngine.UI;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using CoralBayNext.Model.Buildings;
+using CoralBayNext.Model;
+using UnityEngine;
+
+namespace CoralBayNext.Presentation
+{
+    public sealed class HouseBuildingHandler : SpecialBuildingHandler
+    {
+        public override string NodeKind => HouseNode.Kind;
+        public override string ContainerKind => HouseFloorNode.Kind;
+        public HouseDefinition houseDefinition;
+        public HouseFloorNavigation houseNavigation;
+        readonly HashSet<string> cutFixtures=new HashSet<string>();
+        int cutOriginRevision=-1;
+        void OnEnable(){HouseWallFixtureClip.FixtureCut+=OnFixtureCut;}
+        void OnDisable(){HouseWallFixtureClip.FixtureCut-=OnFixtureCut;cutFixtures.Clear();cutOriginRevision=-1;}
+        void OnFixtureCut(HouseWallFixtureClip fixture)
+        {
+            if(!Owner||!Owner.IsEditing||Owner.HasActivePreview||Owner.Session==null||UI is HouseEditorUI ui&&ui.HasActivePreview)return;
+            var itemView=fixture.GetComponentInParent<NodeView>();var cutter=fixture.GetComponent<RuntimeNegativeSpace>();
+            var wallView=cutter&&cutter.Target?cutter.Target.GetComponentInParent<NodeView>():null;
+            var item=itemView?Owner.Session.Document.Find(itemView.Id) as ItemNode:null;
+            var block=wallView?Owner.Session.Document.Find(wallView.Id) as HouseBlockNode:null;
+            if(item==null||block==null||!(Owner.Session.Document.Find(block.parentId) is HouseNode)||!Owner.Session.Document.IsInside(item.id,block.parentId))return;
+            if(UI is HouseEditorUI structureEditor&&structureEditor.IsEditingStructure(block.parentId))return;
+            if(!Owner.TryGetNodeObject(item.id,out var owned)||!fixture.transform.IsChildOf(owned.transform))return;
+            if(cutFixtures.Count==0)cutOriginRevision=Owner.Session.LastEditFrame==Time.frameCount?Owner.Session.Revision:-1;
+            else if(cutOriginRevision!=Owner.Session.Revision)cutOriginRevision=-1;
+            cutFixtures.Add(item.id);
+        }
+        void Update()
+        {
+            if(cutFixtures.Count==0)return;
+            var ids=new HashSet<string>(cutFixtures);cutFixtures.Clear();int origin=cutOriginRevision;cutOriginRevision=-1;
+            if(!Owner||!Owner.IsEditing||Owner.Session==null)return;
+            try
+            {
+                if(UI is HouseEditorUI houseUI)houseUI.CacheClippedFixtures(ids);
+                Owner.Session.ExecuteAutomatic("移除被房间裁切的门窗",doc=>
+                {
+                    bool changed;do{changed=false;foreach(var node in doc.nodes)if(ids.Contains(node.parentId??"")&&ids.Add(node.id))changed=true;}while(changed);
+                    doc.nodes.RemoveAll(node=>ids.Contains(node.id));
+                },origin);
+                Owner.status.text="已移除被房间裁切的门窗，请保存布局。";
+            }
+            catch(Exception error){Debug.LogException(error,this);Owner.status.text=error.Message;}
+        }
+        public void RefreshFloorCuts(string houseId,int floorIndex)
+        {
+            if(Owner.Session==null)return;
+            foreach(var floor in Owner.Session.Document.Children(houseId).OfType<HouseFloorNode>().Where(f=>f.index==floorIndex||f.index==HouseFloorNode.OutdoorIndex))
+                foreach(var node in Owner.Session.Document.SubtreeIds(floor.id).Select(Owner.Session.Document.Require))
+                    if(Owner.TryGetNodeObject(node.id,out var obj)&&obj)foreach(var source in obj.GetComponentsInChildren<RuntimeNegativeSpace>(true))source.RefreshTarget();
+            if (Owner.TryGetNodeObject(houseId,out var houseRoot)) Owner.RefreshHouseOpenings(houseRoot.GetComponentInChildren<HouseView>(true));
+        }
+
+        public HouseDefinition Find(string id)=>Owner.catalog.FindDefinition(id) as HouseDefinition;
+        public override string DefinitionId=>houseDefinition?houseDefinition.id:null;
+        public override bool SupportsDefinition(string id)=>Find(id);
+        public override Sprite Icon=>houseDefinition?houseDefinition.icon:null;
+        public override bool AllowsContent=>true;
+        public override bool IsEditing=>UI is HouseEditorUI ui&&ui.BuildingMode;
+        public override bool AcceptsChild(BuildingNode parent,BuildingNode child)=>parent is HouseFloorNode&&!(child is HouseNode)&&!(child is HouseFloorNode);
+        public override bool CanAddChildren(BuildingNode node)=>node is HouseFloorNode;
+        public override bool IsContainer(BuildingNode node)=>node is HouseNode||node is HouseFloorNode;
+        public override bool CanOpenInventory(BuildingNode node)=>!(node is HouseNode);
+        public override bool ShowProperties(BuildingNode node)=>!(node is HouseFloorNode);
+        public override bool AllowScale(BuildingNode node)=>!(node is HouseNode);
+        public override bool ShowTransformHandles(BuildingNode node)=>!(node is HouseNode);
+        public override string RedirectSelection(BuildingNode node,BuildingDocument document)
+        {
+            if (node is ItemNode { IsSeaPlatform:true })
+            {
+                for(var parent=document.Find(node.parentId);parent!=null;parent=document.Find(parent.parentId))
+                    if(parent is HouseNode villa) return villa.id;
+            }
+            if(!(document.Find(node.parentId) is HouseNode house))return node.id;
+            if(node is HouseBlockNode)return house.id;
+            return node is ItemNode item&&Owner.catalog.Find(item.itemId) is BuildingItemDefinition definition&&definition.HasTag("structure")?house.id:node.id;
+        }
+        public override void RefreshActions(BuildingNode node)
+        {
+            if (!(UI is HouseEditorUI ui)) return;
+            ui.ShowFloorActions(node is HouseFloorNode);
+            if (node is HouseNode || node is HouseFloorNode) Owner.selectionActions.SetActive(false);
+        }
+        public override void RefreshContext(BuildingNode selected,BuildingNode ancestor)
+        {
+            if(UI is HouseEditorUI ui && ui.BuildingMode){ui.RefreshBuildingMode();return;}
+            if(houseNavigation&&houseNavigation.bar)houseNavigation.RefreshContext();
+        }
+        public override bool PreparePlacement(string definitionId,BuildingNode selected,ref string parentId)
+        {
+            if(selected is HouseNode){Owner.status.text="请先选择房屋楼层。";return false;}
+            if(string.IsNullOrEmpty(parentId)&&houseNavigation)parentId=houseNavigation.ActiveFloorId??"";
+            for(var p=Owner.Session.Document.Find(parentId);p!=null;p=Owner.Session.Document.Find(p.parentId))
+                if(p is HouseFloorNode floor){if(Find(definitionId)){Owner.status.text="房屋楼层不能嵌套房屋。";return false;}if(houseNavigation)houseNavigation.Switch(floor.index);break;}
+            return true;
+        }
+        public override bool TryResolvePlacement(BuildingDefinition definition,string parentId,RaycastHit hit,ref Vector3 position,ref float yaw,out string reason)
+        {
+            if(!definition||!(definition.HasTag("floor-space")||definition.HasTag("bezier-stairs")))
+                return HouseWallPlacement.TryResolve(Owner,definition,parentId,hit,ref position,ref yaw,out reason);
+            var document=Owner.Session.Document;
+            var floor=document.Find(parentId) as HouseFloorNode;
+            if (floor == null && definition.HasTag("bezier-stairs"))
+            {
+                reason = null;
+                return true;
+            }
+            var house=hit.collider?hit.collider.GetComponentInParent<HouseView>():null;
+            var houseNode=house?house.GetComponentInParent<NodeView>():null;
+            bool valid=floor!=null&&floor.index>=0&&houseNode&&houseNode.Id==floor.parentId
+                && hit.collider.TryGetComponent<HouseVisualPart>(out var part) && part.kind == HouseVisualPartKind.Floor && part.floorIndex == floor.index && hit.normal.y > .8f;
+            reason=valid?null:"请点击当前房屋楼层的地板放置物品。";
+            return valid;
+        }
+        public override bool TryGetDragPlane(BuildingNode node,Transform target,out Plane plane)
+        {
+            plane=default;
+            if(!(node is ItemNode item)||!Owner.catalog.Find(item.itemId)||!Owner.catalog.Find(item.itemId).HasTag("wall-mounted")||!HouseWallPlacement.TryFindWall(Owner,item,target,out var wall))return false;
+            var box=wall.GetComponent<BoxCollider>();var normal=wall.transform.TransformDirection(wall.outwardNormal).normalized;
+            plane=new Plane(normal,wall.transform.TransformPoint(box.center));return true;
+        }
+        public override bool ConstrainManipulation(BuildingNode node,Transform target)
+        {
+            if(!(node is ItemNode item))return true;
+            var definition=Owner.catalog.Find(item.itemId);
+            return !definition||!definition.HasTag("wall-mounted")||HouseWallPlacement.ClampExisting(Owner,item,target);
+        }
+        public override void CloseEditor(){if(UI is HouseEditorUI ui)ui.EndBuildingMode();if(houseNavigation)houseNavigation.ResetContext();}
+        public override void ValidateConfiguration(){if(!houseDefinition)throw new InvalidOperationException("房屋定义缺失。");CoreDefinition();}
+        public override bool ApplyPose(BuildingDocument document,BuildingNode node,WorldPose pose){HouseDocumentOperations.Transform(document,node.id,pose);return true;}
+        public override bool Supports(BuildingNode node)=>node is HouseNode;
+        public override void CreateView(BuildingNode node, GameObject root)
+        {
+            var view = new GameObject("Building Instance");
+            view.transform.SetParent(root.transform, false);
+            view.AddComponent<HouseView>();
+        }
+        public override Transform ChildParent(BuildingNode node,GameObject root)=>node is HouseNode?root.GetComponentInChildren<HouseView>(true).transform:root.transform;
+
+        HouseBlockDefinition CoreDefinition(HouseDefinition house=null)
+        {
+            var handler = GetComponent<HouseBlockBuildingHandler>();
+            string blockId=house && house.defaultBlock ? house.defaultBlock.id : "house-block-plain";
+            var definition=handler ? handler.Definition(blockId) : null;
+            if (!definition)
+                throw new InvalidOperationException("缺少核心体块的尺寸和墙材质配置。");
+            return definition;
+        }
+
+        string Build(BuildingDocument document, HouseDefinition definition, HouseBlockDefinition core,
+            HouseAssembly assembly, string parentId, Vector3 position, Quaternion rotation,
+            HouseAssemblyPart registeredEntrance, out string entranceId)
+        {
+            string id = Guid.NewGuid().ToString("N");
+            string coreId = Guid.NewGuid().ToString("N");
+            entranceId = null;
+            float yaw = rotation.eulerAngles.y;
+            document.nodes.Add(new HouseNode
+            {
+                id = id, parentId = parentId, name = definition.displayName, definitionId = definition.id,
+                transform = new NodeTransform { position = position, yaw = yaw }
+            });
+            string floorId=Guid.NewGuid().ToString("N");
+            document.nodes.Add(new HouseFloorNode
+            {
+                id = floorId, parentId = id, name = "1层",
+                index = 0, elevation = core.wallBase
+            });
+            var platform = Owner.catalog.Find("sea-platform");
+            if (!platform || !platform.prefab) throw new InvalidOperationException("海上平台定义缺失。");
+            document.nodes.Add(new ItemNode
+            {
+                id = Guid.NewGuid().ToString("N"), parentId = id, name = platform.displayName, itemId = platform.id,
+                transform = new NodeTransform { position = position, yaw = yaw }
+            });
+            core.AddBlock(document,new HouseBlockNode
+            {
+                id = coreId, parentId = id, name = core.id=="house-block-cone"?"茅草屋房间":"核心体块", definitionId = core.id, roofMaterialId=core.RoofMaterial(null)?.id, coreOnly = true,
+                transform = new NodeTransform { position = position, yaw = yaw }
+            });
+            if (assembly.parts.Length > 0)
+            {
+                string outdoorId=Guid.NewGuid().ToString("N");
+                document.nodes.Add(new HouseFloorNode{id=outdoorId,parentId=id,name="室外",index=HouseFloorNode.OutdoorIndex,elevation=0});
+                foreach(var part in assembly.parts)
+                {
+                    var item=Owner.catalog.Find(part.itemId);
+                    if(!item||!item.prefab)throw new InvalidOperationException("别墅预设物品缺失："+part.itemId);
+                    if(part.floorIndex!=0&&part.floorIndex!=HouseFloorNode.OutdoorIndex)throw new InvalidOperationException("别墅预设楼层无效："+part.floorIndex);
+                    var openings=item.prefab.GetComponentsInChildren<RuntimeNegativeSpace>(true)
+                        .Where(c=>c.volume&&item.HasTag("wall-mounted"))
+                        .Select(c=>new Opening{center=c.volume.center,size=c.volume.size}).ToArray();
+                    string itemId=Guid.NewGuid().ToString("N");
+                    document.nodes.Add(new ItemNode
+                    {
+                        id=itemId,parentId=part.floorIndex==0?floorId:outdoorId,name=item.displayName,itemId=item.id,openings=openings,
+                        transform=new NodeTransform{position=position+rotation*part.position,yaw=Mathf.Repeat(yaw+part.yaw,360),scale=part.scale}
+                    });
+                    if (part == registeredEntrance) entranceId = itemId;
+                }
+            }
+            return id;
+        }
+
+        public override string Create(BuildingSession session, string definitionId, string parentId, Vector3 position)
+        {
+            var definition = Find(definitionId) ?? throw new InvalidOperationException("找不到房屋定义。");
+            var assembly = HouseAssembly.Read(definition);
+            var core = CoreDefinition(definition);
+            string id = null;
+            session.Execute("放置房屋", doc => id = Build(doc, definition, core, assembly, parentId, position, Quaternion.identity, null, out _));
+            return id;
+        }
+
+        public bool CanAttachToBoardwalk(BuildingDefinition definition)
+        {
+            return definition is HouseDefinition house &&
+                TryResolveEntrance(HouseAssembly.Read(house), out _, out _, out _);
+        }
+
+        bool TryResolveEntrance(HouseAssembly assembly, out HouseAssemblyPart entrance,
+            out Vector3 localPosition, out Vector3 localForward)
+        {
+            entrance = null;
+            localPosition = localForward = Vector3.zero;
+
+            foreach (var part in assembly.parts)
+            {
+                if (string.IsNullOrWhiteSpace(part.entranceAnchorId)) continue;
+                if (entrance != null) return false;
+                entrance = part;
+            }
+
+            if (entrance == null) return false;
+            var item = Owner.catalog.Find(entrance.itemId);
+            if (!item || !item.prefab || !item.HasTag("entrance") || !(entrance.scale > 0f)) return false;
+
+            var anchorId = entrance.entranceAnchorId;
+            var sockets = item.prefab.GetComponentsInChildren<IslandAnchorSocket>(true)
+                .Where(socket => socket.anchorId == anchorId).ToArray();
+            if (sockets.Length != 1) return false;
+
+            var prefab = item.prefab.transform;
+            var socketTransform = sockets[0].transform;
+            var rotation = Quaternion.Euler(0, entrance.yaw, 0);
+            localPosition = entrance.position + rotation * (prefab.InverseTransformPoint(socketTransform.position) * entrance.scale);
+            localForward = Vector3.ProjectOnPlane(rotation * prefab.InverseTransformDirection(socketTransform.forward), Vector3.up);
+            return localForward.sqrMagnitude >= .00001f;
+        }
+
+        public string AttachHouseToBoardwalk(HouseDefinition definition, string pathId, int index)
+        {
+            var assembly = HouseAssembly.Read(definition);
+            if (!TryResolveEntrance(assembly, out var entrance, out var entrancePosition, out var entranceForward))
+                throw new InvalidOperationException("The house preset requires one registered entrance socket.");
+
+            var core = CoreDefinition(definition);
+            string houseId = null;
+            Owner.Session.Execute("Attach house to boardwalk", doc =>
+            {
+                var path = (BoardwalkNode)doc.Require(pathId);
+                if (index != 0 && index != path.points.Count - 1)
+                    throw new InvalidOperationException("Select a boardwalk endpoint.");
+                if (path.points[index].target != null)
+                    throw new InvalidOperationException("The boardwalk endpoint is already connected.");
+                if (!Owner.TryGetNodeObject(pathId, out var root))
+                    throw new InvalidOperationException("The boardwalk view is unavailable.");
+
+                var points = Owner.Anchors.LocalPoints(path);
+                var endpoint = root.transform.TransformPoint(points[index]);
+                var adjacent = root.transform.TransformPoint(points[index == 0 ? 1 : index - 1]);
+                var outward = Vector3.ProjectOnPlane(endpoint - adjacent, Vector3.up);
+                if (outward.sqrMagnitude < .00001f)
+                    throw new InvalidOperationException("The boardwalk endpoint has no horizontal direction.");
+
+                var rotation = Quaternion.LookRotation(-outward) * Quaternion.Inverse(Quaternion.LookRotation(entranceForward));
+                var deckPoint = endpoint + Vector3.up * (BoardwalkViewCurrent.DeckHeight * path.transform.scale);
+                var position = deckPoint - rotation * entrancePosition;
+                houseId = Build(doc, definition, core, assembly, path.parentId, position, rotation, entrance, out var entranceId);
+                path.points[index].target = new PathAnchorReference
+                {
+                    targetId = entranceId, anchor = "socket", pointId = entrance.entranceAnchorId
+                };
+            });
+            return houseId;
+        }
+    }
+}

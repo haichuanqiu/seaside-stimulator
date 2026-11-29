@@ -1,0 +1,8 @@
+{
+  "name": "CoralBayNext.BuildingEditor",
+  "rootNamespace": "CoralBayNext",
+  "references": [
+    "CoralBayNext.Model"
+  ],
+  "autoReferenced": false
+}

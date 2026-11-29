@@ -7,6 +7,7 @@ namespace CoralBayNext.Presentation
 {
     public sealed class BoardwalkBuildingHandler : SpecialBuildingHandler
     {
+        public override string NodeKind => BoardwalkNode.Kind;
         public BoardwalkDefinition boardwalkDefinition;
         public BoardwalkPathEditor boardwalkEditor;
         [System.NonSerialized] public Button editBoardwalk;
@@ -14,6 +15,11 @@ namespace CoralBayNext.Presentation
         public override bool SupportsDefinition(string id) => Owner.FindDefinition(id) is BoardwalkDefinition;
         public override Sprite Icon => boardwalkDefinition ? boardwalkDefinition.icon : null;
         public override bool IsEditing => boardwalkEditor && boardwalkEditor.IsEditing;
+        public override bool BeginPlacedItemEdit(BuildingDefinition definition)
+        {
+            boardwalkEditor.BeginEndpointPlacement(((BoardwalkDefinition)definition).placementRailing);
+            return true;
+        }
         public override bool HandleSelectionAction(){if(!IsEditing)return false;boardwalkEditor.ToggleHouseMenu();return true;}
         public override void RefreshActions(BuildingNode node){if(IsEditing)boardwalkEditor.RefreshEndpointActions();}
         public override void ValidateConfiguration(){if(!boardwalkDefinition||!boardwalkDefinition.basePrefab||boardwalkDefinition.basePrefab.plankShades==null||boardwalkDefinition.basePrefab.plankShades.Length==0||!boardwalkDefinition.basePrefab.ropeMaterial)throw new InvalidOperationException("栈道定义或材质缺失。");}
@@ -31,6 +37,7 @@ namespace CoralBayNext.Presentation
             pausedBoardwalkId = Owner.SelectedId;
             boardwalkEditor.End();
             Owner.RefreshSelection();
+            Owner.ReportDetailReturn("布置");
         }
 
         public void ResumePointEditing()
@@ -80,7 +87,6 @@ namespace CoralBayNext.Presentation
         }
 
         public override bool Supports(BuildingNode node) => node is BoardwalkNode;
-        public override string NodeDefinitionId(BuildingNode node) => ((BoardwalkNode)node).definitionId;
         public override string Create(BuildingSession session, string definitionId, string parentId, Vector3 position)
         {
             var requested = (BoardwalkDefinition)Owner.FindDefinition(definitionId);

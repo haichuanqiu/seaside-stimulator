@@ -15,6 +15,8 @@ namespace CoralBayNext.Model.Buildings
         public int LastEditFrame {get;private set;}=-1;
         public BuildingDocument Document{get;private set;}
         public event Action Changed;
+        // Update derived geometry before validation and the undo snapshot, in the same edit.
+        public event Action<BuildingDocument> PreparingCommit;
         void NotifyChanged()
         {
             if (Changed == null) return;
@@ -43,6 +45,7 @@ namespace CoralBayNext.Model.Buildings
         void CommitCandidate(BuildingDocument candidate)
         {
             foreach(var node in candidate.nodes)SpecialNodeCodecs.Find(node.Type)?.AfterDocumentEdited(node,candidate);
+            PreparingCommit?.Invoke(candidate);
             candidate.Validate(exists);
             history.RemoveRange(cursor,history.Count-cursor);history.Add(new Edit{before=Document.Copy(),after=candidate.Copy(),beforeState=StateId,afterState=Revision+1});if(history.Count>80)history.RemoveAt(0);cursor=history.Count;Document=candidate;Document.IndexCommitted();Revision++;StateId=Revision;LastEditFrame=Time.frameCount;NotifyChanged();
         }
@@ -51,6 +54,7 @@ namespace CoralBayNext.Model.Buildings
             if(originatingRevision<0||originatingRevision!=Revision||cursor==0||cursor!=history.Count){Execute(label,change);LastEditFrame=-1;return;}
             var candidate=Document.Copy();change(candidate);
             foreach(var node in candidate.nodes)SpecialNodeCodecs.Find(node.Type)?.AfterDocumentEdited(node,candidate);
+            PreparingCommit?.Invoke(candidate);
             candidate.Validate(exists);
             var edit = history[cursor-1];
             if (edit.parts != null)

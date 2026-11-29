@@ -4,26 +4,9 @@ using System.Linq;
 using UnityEngine;
 namespace CoralBayNext.Model.Buildings
 {
-    [Serializable] public sealed class PathAnchorReference
-    {
-        public string targetId,anchor;
-        public string pointId,endPointId;
-        public float t;
-        public int side;
-        public Vector3 offset;
-        public PathAnchorReference Copy()=>(PathAnchorReference)MemberwiseClone();
-    }
-    [Serializable] public sealed class BoardwalkPointData
-    {
-        public string id=Guid.NewGuid().ToString("N");
-        public Vector3 position;
-        public PathAnchorReference target;
-        public Vector3? incoming, outgoing;
-        public BoardwalkPointData Copy()=>new BoardwalkPointData{id=id,position=position,target=target?.Copy(),incoming=incoming,outgoing=outgoing};
-        public static BoardwalkPointData Free(Vector3 p)=>new BoardwalkPointData{position=p};
-    }
     public sealed class BoardwalkNode:SpatialNode
     {
+        public const string Kind = "boardwalk";
         // Match the coordinate extent supported by the island layout.
         public static bool WithinPathBounds(Vector3 local) => local.sqrMagnitude <= 100000000f;
         public const string RailingId = "railing";
@@ -32,11 +15,13 @@ namespace CoralBayNext.Model.Buildings
         public string definitionId;
         public float width => curve.Width;
         public float lateralOffset => curve.Offset;
+        public bool ShowOffsetGuide => curve is OffsetBezierPath && Mathf.Abs(lateralOffset)>.5f;
         public float PathAdjustment { get => curve.Adjustment; set => curve.Adjustment = value; }
         public List<BoardwalkPointData> points { get => curve.Points; set => curve.Points = value; }
         public bool anchorsFromEnd;
         public float anchorPhase = .5f;
-        public override string Type=>"boardwalk";
+        public override string AssetId => definitionId;
+        public override string Type => BoardwalkNode.Kind;
         public override BuildingNode Copy()=>new BoardwalkNode{id=id,parentId=parentId,name=name,definitionId=definitionId,transform=transform.Copy(),curve=curve.Copy(),anchorsFromEnd=anchorsFromEnd,anchorPhase=anchorPhase};
         public void Validate()
         {

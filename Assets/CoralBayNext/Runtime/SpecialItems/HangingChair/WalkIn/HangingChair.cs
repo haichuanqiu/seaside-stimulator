@@ -2,8 +2,12 @@ using UnityEngine;
 
 namespace CoralBayNext.Presentation
 {
-    public sealed class HangingChair : SuspendedSeat
+    public sealed class HangingChair : SuspendedSeat, IBuildingPlacementTool
     {
+        string IBuildingPlacementTool.Hint => "点击树干、木棍等可挂载表面，挂上秋千。";
+        int IBuildingPlacementTool.RequiredSupports => 1;
+        void IBuildingPlacementTool.Preview(IslandBuildingEditor editor,Vector2 pointer) => editor.PreviewChair(pointer);
+        void IBuildingPlacementTool.Place(IslandBuildingEditor editor,Vector2 pointer,bool repeat) => editor.PlaceChair(pointer,repeat);
         public Transform basket, rope;
         public const float Crown = 1.4f;
         public const float MinimumDrop = Crown + .12f;

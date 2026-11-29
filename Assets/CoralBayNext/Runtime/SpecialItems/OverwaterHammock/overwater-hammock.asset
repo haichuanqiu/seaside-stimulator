@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b616d14a7032f174e912706618ad061a, type: 3}
+  m_Name: overwater-hammock
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
+  id: overwater-hammock
+  displayName: "\u60AC\u7A7A\u7F51\u5E8A"
+  constructionPrice: 100
+  icon: {fileID: -8154325080891247671, guid: d918ffaf56a243c44a1f803a101e0c85, type: 3}
+  itemType: hammock
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
+  shortcutTags:
+  - poolside
+  tags:
+  - pools-and-facilities
+  - hammock
+  prefab: {fileID: 4836846679427700554, guid: ab6d19668a9b2da47a596422ef487ee7, type: 3}
+  supportsStructuralPlacement: 0

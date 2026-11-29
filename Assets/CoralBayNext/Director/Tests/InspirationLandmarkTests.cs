@@ -40,7 +40,7 @@ namespace CoralBayNext.Director.Tests
                 island.layoutSave = new TextAsset("{\"version\":1,\"documentId\":\"test\",\"nodes\":[]}");
                 catalog.islands.Add(island);
                 editor.globalEconomy = fixture.AddComponent<GlobalEconomyManager>();
-                editor.globalEconomy.Initialize(catalog, editor, 500);
+                editor.globalEconomy.Initialize(catalog, editor.WorldData, 500);
                 void OpenEmpty() => editor.LoadIslandAsync(island, fixture.transform, new BuildingDocument()).GetAwaiter().GetResult();
                 OpenEmpty();
                 var placement = new IslandItemPlacement { definition = editor.catalog.Find("sunrise-landmark"),

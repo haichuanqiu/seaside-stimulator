@@ -37,7 +37,7 @@ namespace CoralBayNext.Presentation
             foreach(var label in GetComponentsInChildren<Text>(true))label.font=displayFont;
             try
             {
-                globalEconomy.Initialize(catalog,islandWorld.buildingEditor,wallet,false);
+                globalEconomy.Initialize(catalog,islandController.islandScope.buildings.WorldData,wallet,false);
                 Economy.Changed+=SyncOwnership;
                 SyncOwnership();
             }

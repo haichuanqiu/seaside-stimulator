@@ -34,7 +34,7 @@ namespace CoralBayNext.Editor
                 ui.stackFloor=button.GetComponent<Button>();EditorUtility.SetDirty(ui);PrefabUtility.SaveAsPrefabAsset(owner,ownerPath);
             }
             finally{PrefabUtility.UnloadPrefabContents(owner);}
-            var plain=AssetDatabase.LoadAssetAtPath<HouseBlockDefinition>("Assets/CoralBayNext/Data/house-block-plain.asset");
+            var plain=AssetDatabase.LoadAssetAtPath<HouseBlockDefinition>("Assets/CoralBayNext/Runtime/SpecialItems/HouseBlockPlain/house-block-plain.asset");
             if(!plain)throw new InvalidOperationException("Plain house block definition is missing.");
             foreach(var guid in AssetDatabase.FindAssets("t:HouseDefinition",new[]{"Assets/CoralBayNext"}))
             {

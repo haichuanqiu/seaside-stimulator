@@ -59,6 +59,7 @@ namespace CoralBayNext.Presentation
 
           private Vector2 rightStart;
           private Vector3? selectionPivot;
+          public event System.Action<Vector2> SceneContextClicked;
 
           private void OnValidate()
           {
@@ -200,6 +201,8 @@ namespace CoralBayNext.Presentation
 
                if (mouse.rightButton.wasReleasedThisFrame)
                {
+                    if (rightHeld && !rightDragged && !overUI && (position-rightStart).sqrMagnitude <= dragThreshold*dragThreshold)
+                         SceneContextClicked?.Invoke(position);
                     rightHeld = false;
                     rightDragged = false;
                }

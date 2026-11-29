@@ -8,7 +8,7 @@ namespace CoralBayNext.Model.Buildings
 {
     [Preserve] public sealed class BoardwalkNodeCodec:SpecialNodeCodec
     {
-        public override string Type=>"boardwalk";
+        public override string Type => BoardwalkNode.Kind;
         public override string[] Fields=>new[]{"definitionId","curveKind","width","lateralOffset","fittedToEdge","fittedToDeck","edgeHostId","deckId","edgeKey","deckSide","edgeFrom","deckFrom","edgeTo","deckTo","points","anchorsFromEnd","anchorPhase"};
         public override string[] OptionalFields=>new[]{"curveKind","lateralOffset","fittedToEdge","fittedToDeck","edgeHostId","deckId","edgeKey","deckSide","edgeFrom","deckFrom","edgeTo","deckTo","anchorsFromEnd","anchorPhase"};
         public override BuildingNode Create()=>new BoardwalkNode();
@@ -34,7 +34,7 @@ namespace CoralBayNext.Model.Buildings
                 else
                 {
                     var target=point.target;writer.WritePropertyName("target");writer.WriteStartObject();writer.WritePropertyName("nodeId");writer.WriteValue(target.targetId);writer.WritePropertyName("anchor");writer.WriteValue(target.anchor);
-                    if(target.anchor=="point"||target.anchor=="edge"||target.anchor=="socket"){writer.WritePropertyName("pointId");writer.WriteValue(target.pointId);}
+                    if(target.anchor=="point"||target.anchor=="edge"||target.anchor=="socket"||target.anchor==HouseBlockNode.BalconyCorner){writer.WritePropertyName("pointId");writer.WriteValue(target.pointId);}
                     if(target.anchor=="edge"){writer.WritePropertyName("endPointId");writer.WriteValue(target.endPointId);writer.WritePropertyName("t");writer.WriteValue(target.t);writer.WritePropertyName("side");writer.WriteValue(target.side);}
                     writer.WritePropertyName("offset");WriteVector(writer,target.offset);writer.WriteEndObject();
                 }

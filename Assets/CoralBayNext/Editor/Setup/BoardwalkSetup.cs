@@ -14,7 +14,7 @@ namespace CoralBayNext.Editor
         {
             var flow=UnityEngine.Object.FindFirstObjectByType<ArrivalFlow>();if(!flow)throw new InvalidOperationException("请打开 Arrival 场景。");var editor=flow.islandController.world.buildingEditor;
             var slide=editor.GetComponent<SlideBuildingHandler>().slideDefinition;slide.basePrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CoralBayNext/Prefabs/WaterSlideBase.prefab").GetComponent<WaterSlideView>();EditorUtility.SetDirty(slide);
-            const string path="Assets/CoralBayNext/Data/Boardwalk.asset";var definition=AssetDatabase.LoadAssetAtPath<BoardwalkDefinition>(path);
+            const string path="Assets/CoralBayNext/Runtime/SpecialItems/Boardwalk/boardwalk.asset";var definition=AssetDatabase.LoadAssetAtPath<BoardwalkDefinition>(path);
             if(!definition){definition=ScriptableObject.CreateInstance<BoardwalkDefinition>();AssetDatabase.CreateAsset(definition,path);}
             definition.basePrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CoralBayNext/Prefabs/BoardwalkBase.prefab").GetComponent<BoardwalkViewCurrent>();EditorUtility.SetDirty(definition);editor.catalog.Register(definition);EditorUtility.SetDirty(editor.catalog);editor.GetComponent<BoardwalkBuildingHandler>().boardwalkDefinition=definition;
             var pathEditor=editor.GetComponent<BoardwalkPathEditor>();if(!pathEditor)pathEditor=editor.gameObject.AddComponent<BoardwalkPathEditor>();pathEditor.owner=editor;editor.GetComponent<BoardwalkBuildingHandler>().boardwalkEditor=pathEditor;EditorUtility.SetDirty(pathEditor);

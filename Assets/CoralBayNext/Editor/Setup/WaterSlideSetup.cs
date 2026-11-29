@@ -10,7 +10,7 @@ namespace CoralBayNext.Editor
         public static void Install()
         {
             var flow=Object.FindFirstObjectByType<ArrivalFlow>();var editor=flow.islandController.world.buildingEditor;
-            const string path="Assets/CoralBayNext/Data/WaterSlide.asset";
+            const string path="Assets/CoralBayNext/Runtime/SpecialItems/WaterSlide/water-slide.asset";
             var definition=AssetDatabase.LoadAssetAtPath<WaterSlideDefinition>(path);
             if(!definition){definition=ScriptableObject.CreateInstance<WaterSlideDefinition>();AssetDatabase.CreateAsset(definition,path);}
             editor.GetComponent<SlideBuildingHandler>().slideDefinition=definition;

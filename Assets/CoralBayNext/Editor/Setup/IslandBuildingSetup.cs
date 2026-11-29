@@ -21,7 +21,6 @@ namespace CoralBayNext.Editor
             var world=flow.islandController.world;var editor=world.buildingEditor;if(!editor)editor=world.gameObject.AddComponent<IslandBuildingEditor>();world.buildingEditor=editor;
             if(!editor.GetComponent<WaterSlidePathEditor>())editor.gameObject.AddComponent<WaterSlidePathEditor>();
             if(!editor.GetComponent<SlideBuildingHandler>())editor.gameObject.AddComponent<SlideBuildingHandler>();
-            if(!editor.GetComponent<BezierStairHandler>())editor.gameObject.AddComponent<BezierStairHandler>();
             if(!editor.GetComponent<BoardwalkBuildingHandler>())editor.gameObject.AddComponent<BoardwalkBuildingHandler>();
             if(!editor.GetComponent<HouseBuildingHandler>())editor.gameObject.AddComponent<HouseBuildingHandler>();
             const string catalogPath="Assets/CoralBayNext/Data/BuildingItemCatalog.asset";
@@ -32,7 +31,7 @@ namespace CoralBayNext.Editor
                 string[] ids={"bed","bed-blue"},names={"双人床","蓝色双人床"},paths={"Assets/CoralBayNext/Prefabs/Bed.prefab","Assets/CoralBayNext/Prefabs/BlueBed.prefab"};
                 for(int i=0;i<ids.Length;i++)
                 {
-                    string assetPath="Assets/CoralBayNext/Data/"+ids[i]+"-item.asset";
+                    string assetPath=BuildingDefinitionPath.For(ids[i]);
                     var definition=AssetDatabase.LoadAssetAtPath<BuildingItemDefinition>(assetPath);
                     if(!definition){definition=ScriptableObject.CreateInstance<BuildingItemDefinition>();definition.id=ids[i];definition.displayName=names[i];definition.prefab=AssetDatabase.LoadAssetAtPath<GameObject>(paths[i]);AssetDatabase.CreateAsset(definition,assetPath);}
                     itemCatalog.items.Add(definition);

@@ -49,8 +49,8 @@ namespace CoralBayNext.Presentation
         }
 
         const int RopeSegments = 8;
-        static Vector3 RopeCenter(Vector3 a, Vector3 b, float t) =>
-            Vector3.Lerp(a, b, t) + Vector3.up * (RopeHeight - .64f * t * (1f - t));
+        Vector3 RopeCenter(Vector3 a, Vector3 b, float t) =>
+            Vector3.Lerp(a, b, t) + Vector3.up * (RopeHeight - (lastDefinition && lastDefinition.rigidRail ? 0 : .64f*t*(1f-t)));
 
         internal bool TryPickRailingForInsert(Camera camera, Vector2 pointer, float range,
             out float parameter, out float distance)
@@ -93,6 +93,47 @@ namespace CoralBayNext.Presentation
 
         Transform lastEnvironment;
         BoardwalkDefinition lastDefinition;
+        LineRenderer offsetGuide;
+        Material offsetGuideMaterial;
+        BoardwalkNode displayedPath;
+
+        internal void SetOffsetGuideMaterial(Material material)
+        {
+            offsetGuideMaterial = material;
+            if (material && displayedPath != null && displayedPath.ShowOffsetGuide)
+                UpdateOffsetGuide(material, displayedPath, resolver.LocalPoints(displayedPath), true);
+            else if (offsetGuide)
+                offsetGuide.enabled = false;
+        }
+
+        void UpdateOffsetGuide(Material material,BoardwalkNode node,List<Vector3> points,bool geometryChanged)
+        {
+            if(!material || !node.ShowOffsetGuide)
+            {
+                if(offsetGuide)offsetGuide.enabled=false;
+                return;
+            }
+            if(offsetGuide && offsetGuide.enabled && !geometryChanged)return;
+            if(!offsetGuide)
+            {
+                var guide=new GameObject("原始曲线");
+                guide.transform.SetParent(transform,false);
+                offsetGuide=guide.AddComponent<LineRenderer>();
+                offsetGuide.useWorldSpace=false;
+                offsetGuide.startColor=offsetGuide.endColor=new Color(1f,.84f,.40f,.85f);
+                offsetGuide.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                offsetGuide.receiveShadows=false;
+            }
+            offsetGuide.sharedMaterial=material;
+            offsetGuide.enabled=true;
+            offsetGuide.startWidth=offsetGuide.endWidth=.065f/node.transform.scale;
+            int steps=24*(points.Count-1);
+            offsetGuide.positionCount=steps+1;
+            var lift=Vector3.up*(.035f/node.transform.scale);
+            for(int i=0;i<=steps;i++)
+                offsetGuide.SetPosition(i,resolver.SurfacePoint(node,points,i/(float)steps,applyLateralOffset:false)+lift);
+        }
+
         public void Sync(BoardwalkNode node,BoardwalkDefinition definition,BuildingDocument source=null,PathAnchorResolver anchorResolver=null,Transform environment=null)
         {
             if(source!=null)document=source;if(anchorResolver!=null)resolver=anchorResolver;if(resolver==null)throw new System.InvalidOperationException("Missing path anchor resolver.");
@@ -106,6 +147,28 @@ namespace CoralBayNext.Presentation
             if(document!=null)foreach(var candidate in document.nodes)if(candidate is BoardwalkNode child && !child.IsRailing)foreach(var point in child.points)if(point.target!=null&&point.target.anchor=="edge"&&point.target.targetId==node.id){signature.Append("|branch:").Append(child.transform.yaw.ToString("R",CultureInfo.InvariantCulture));foreach(var cp in resolver.LocalPoints(child))signature.Append(":").Append(cp.x.ToString("R",CultureInfo.InvariantCulture)).Append(",").Append(cp.z.ToString("R",CultureInfo.InvariantCulture));}
             // A connected post remains a span boundary when the parent curve changes.
             var junctions = new SortedSet<float>();
+            bool sharedStart=false, sharedEnd=false;
+            if(node.curve is OffsetBezierPath { edgeHostId: not null } fit && fit.edgeHostId==node.parentId && document!=null)
+            {
+                Vector3 EndPosition(BoardwalkNode rail,IReadOnlyList<Vector3> knots,float end)
+                {
+                    var local=resolver.SurfacePoint(rail,knots,end);
+                    return rail.transform.position+Quaternion.Euler(0,rail.transform.yaw,0)*(local*rail.transform.scale);
+                }
+                var start=EndPosition(node,points,0);
+                var end=EndPosition(node,points,1);
+                foreach(var sibling in document.Children(fit.edgeHostId))
+                {
+                    if(sibling is not BoardwalkNode rail || rail.curve is not OffsetBezierPath neighbour ||
+                        neighbour.edgeHostId!=fit.edgeHostId || string.CompareOrdinal(rail.id,node.id)>=0)continue;
+                    var knots=resolver.LocalPoints(rail);
+                    var a=EndPosition(rail,knots,0);
+                    var b=EndPosition(rail,knots,1);
+                    sharedStart|=(start-a).sqrMagnitude<.000001f || (start-b).sqrMagnitude<.000001f;
+                    sharedEnd|=(end-a).sqrMagnitude<.000001f || (end-b).sqrMagnitude<.000001f;
+                }
+            }
+            signature.Append("|corners:").Append(sharedStart).Append(sharedEnd);
             if (node.curve.BranchAttachment == BranchAttachment.ExistingPost && document != null)
             {
                 foreach (var candidate in document.nodes)
@@ -128,9 +191,17 @@ namespace CoralBayNext.Presentation
             if (node.IsRailing && node.points[node.points.Count-1].target is PathAnchorReference endLink)
                 signature.Append("|end:").Append(endLink.targetId).Append(endLink.anchor)
                     .Append((document?.Find(endLink.targetId) as BoardwalkNode)?.transform.scale);
+            foreach(var knot in node.points)
+            {
+                if(knot.incoming.HasValue)signature.Append("|in:").Append(knot.id).Append(knot.incoming.Value.ToString("R",CultureInfo.InvariantCulture));
+                if(knot.outgoing.HasValue)signature.Append("|out:").Append(knot.id).Append(knot.outgoing.Value.ToString("R",CultureInfo.InvariantCulture));
+            }
             string key = signature.ToString();
             var pose = transform.localToWorldMatrix;
-            if (key == last && pose == lastPose && environment == lastEnvironment) return;
+            bool geometryChanged=key!=last || pose!=lastPose || environment!=lastEnvironment || definition!=lastDefinition;
+            displayedPath = node;
+            UpdateOffsetGuide(offsetGuideMaterial,node,points,geometryChanged);
+            if (!geometryChanged) return;
             last = key;
             lastPose = pose;
             lastEnvironment = environment;
@@ -261,6 +332,20 @@ namespace CoralBayNext.Presentation
                 var span = b - a;
                 var side = Vector3.Cross(Vector3.up, span).normalized;
                 if (side.sqrMagnitude < .001f) return;
+                if(definition && definition.rigidRail)
+                {
+                    var lateral=side*.038f;
+                    var vertical=Vector3.up*.038f;
+                    foreach(float height in new[]{RopeHeight,RopeHeight*.52f})
+                    {
+                        var p=a+Vector3.up*height;var q=b+Vector3.up*height;
+                        Quad(p-lateral+vertical,q-lateral+vertical,q+lateral+vertical,p+lateral+vertical,0);
+                        Quad(p+lateral-vertical,q+lateral-vertical,q-lateral-vertical,p-lateral-vertical,0);
+                        Quad(p-lateral-vertical,q-lateral-vertical,q-lateral+vertical,p-lateral+vertical,0);
+                        Quad(p+lateral+vertical,q+lateral+vertical,q+lateral-vertical,p+lateral-vertical,0);
+                    }
+                    return;
+                }
                 int first = vertices.Count;
                 var indices = tris[woodCount];
                 for (int ring = 0; ring <= segments; ring++)
@@ -293,10 +378,10 @@ namespace CoralBayNext.Presentation
                         // RopeCenter adds the local tie height. Match the existing post's world-space tie.
                         foot += Vector3.up * RopeHeight * (sharedPostOwner.transform.scale / node.transform.scale - 1f);
                     }
-                    else
+                    else if(!(t==0 && sharedStart || t==1 && sharedEnd))
                         Box(foot + Vector3.up * (PostHeight * .5f), new Vector3(PostHalfWidth, PostHeight * .5f, PostHalfWidth), 0);
                     if (railingPosts.Count > 0) Rope(railingPosts[railingPosts.Count - 1].foot, foot);
-                    railingPosts.Add((foot, t, sharedPostOwner != null));
+                    railingPosts.Add((foot, t, sharedPostOwner != null || t==0 && sharedStart || t==1 && sharedEnd));
                 }
                 var endTarget = node.points[node.points.Count-1].target;
                 var endParent = endTarget?.anchor == "edge" ? document?.Find(endTarget.targetId) as BoardwalkNode : null;
@@ -346,7 +431,11 @@ namespace CoralBayNext.Presentation
         MeshFilter moveFilter;
         public void PreviewMove(BoardwalkNode path, PathAnchorResolver anchors)
         {
-            if (path.IsRailing || (lastDefinition && lastDefinition.flagstoneMaterial)) { Sync(path, lastDefinition, null, anchors, lastEnvironment); return; }
+            if (path.IsRailing || (lastDefinition && lastDefinition.flagstoneMaterial))
+            {
+                Sync(path,lastDefinition,null,anchors,lastEnvironment);
+                return;
+            }
             var points = anchors.LocalPoints(path);
             int steps = Mathf.Clamp((points.Count - 1) * 12, 12, 192);
             if (!movePreview || moveVertices.Length != 2 * (steps + 1))

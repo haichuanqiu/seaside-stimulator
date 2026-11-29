@@ -8,6 +8,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
+  - component: {fileID: 734593460375901008}
   - component: {fileID: 6391739869789380937}
   - component: {fileID: 8660943139543473816}
   - component: {fileID: 3222468219256555570}
@@ -131,3 +132,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.MountableSurface
   surfaces:
   - {fileID: 5930629100618644465}
+--- !u!114 &734593460375901008
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7808365582329900454}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ec05b9b0c6845fba66d2bc58ac666b8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GroundSupportPattern
+  fromFoot: 1
+  meshName: 

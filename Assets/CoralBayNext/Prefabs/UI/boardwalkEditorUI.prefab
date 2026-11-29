@@ -569,7 +569,7 @@ GameObject:
   - component: {fileID: 809274707994822052}
   - component: {fileID: 4334069904222511206}
   m_Layer: 0
-  m_Name: "\u5B8C\u6210"
+  m_Name: Path tools
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -592,8 +592,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 302, y: -1}
-  m_SizeDelta: {x: 70, y: 32}
+  m_AnchoredPosition: {x: 266, y: -1}
+  m_SizeDelta: {x: 108, y: 32}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &5402700218816057136
 CanvasRenderer:
@@ -706,7 +706,6 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1604715330713281420}
   - {fileID: 4461789588548618604}
   - {fileID: 3477078580980766163}
   - {fileID: 4959664912911621463}
@@ -1782,7 +1781,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u5B8C\u6210"
+  m_Text: "路径工具"
 --- !u!1 &2656090285292226085
 GameObject:
   m_ObjectHideFlags: 0
@@ -3479,12 +3478,12 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6107504188485109636}
-  m_Father: {fileID: 5689247562640725860}
+  m_Father: {fileID: 7433326384021948287}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 235, y: -45}
-  m_SizeDelta: {x: 137, y: 32}
+  m_AnchoredPosition: {x: 152, y: -1}
+  m_SizeDelta: {x: 108, y: 32}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &8490007871134730531
 CanvasRenderer:
@@ -3507,7 +3506,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.9098039, g: 0.85490197, b: 0.73333335, a: 1}
+  m_Color: {r: 0.969, g: 0.894, b: 0.847, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -3778,7 +3777,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BoardwalkEditorUI
   properties: {fileID: 672886374127980745}
   editPath: {fileID: 6768236165635706636}
-  close: {fileID: 4334069904222511206}
+  moreTools: {fileID: 4334069904222511206}
   remove: {fileID: 8920085001102763220}
   detach: {fileID: 7151945221738238291}
   addPointsTool: {fileID: 2917621231453065170}
@@ -3791,6 +3790,7 @@ MonoBehaviour:
   widthValue: {fileID: 981892989870504658}
   pointLabel: {fileID: 6938651426458726914}
   pathPanel: {fileID: 8072345136577412212}
+  heading: {fileID: 8697460677103257358}
   guidance: {fileID: 574836886199932089}
   attachHouse: {fileID: 6783872659474314103}
   pathTools: {fileID: 8965745495714733707}
@@ -3799,9 +3799,9 @@ MonoBehaviour:
   addMark: {fileID: 9219982005577281352}
   editMark: {fileID: 3471526174353098872}
   placeHint: "\u79FB\u52A8\u9F20\u6807\u5B9A\u4F4D\u672B\u7AEF\uFF0C\u5355\u51FB\u843D\u70B9"
-  selectHint: "\u70B9\u51FB\u4E00\u6BB5\u6808\u9053\uFF0C\u8C03\u6574\u5BBD\u5EA6\u6216\u62C6\u9664"
+  selectHint: "\u70B9\u9009\u6574\u6BB5\u8DEF\u5F84\uFF0C\u53EF\u8C03\u6574\u6216\u5220\u9664"
   addHint: "\u6309\u4F4F\u8DEF\u5F84\u5E76\u62D6\u52A8\uFF0C\u63D2\u5165\u63A7\u5236\u70B9"
-  editHint: "\u62D6\u52A8\u8282\u70B9\u8C03\u6574\u8DEF\u5F84"
+  editHint: "拖动节点调形，路中插点，边缘拉分支"
   activeFill: {r: 0.9529412, g: 0.7647059, b: 0.4117647, a: 1}
   activeInk: {r: 0.18431373, g: 0.20392157, b: 0.15294118, a: 1}
 --- !u!1 &6122066453908962327
@@ -4263,7 +4263,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 0.5176471, g: 0.25490198, b: 0.1882353, a: 1}
+  m_Color: {r: 0.467, g: 0.192, b: 0.153, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -5252,6 +5252,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 1604715330713281420}
   - {fileID: 563447721191451787}
   - {fileID: 1496963188339857523}
   - {fileID: 8517119993675192637}

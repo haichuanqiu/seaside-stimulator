@@ -113,7 +113,7 @@ namespace CoralBayNext.Testing
             var buildingEditor = editorHost.AddComponent<IslandBuildingEditor>();
             var wallet = services.AddComponent<GlobalEconomyManager>();
             string path = System.IO.Path.GetFullPath(UnityEditor.FileUtil.GetUniqueTempPathInProject()) + ".json";
-            var economy = new EconomyManager(path, 0, Array.Empty<ArrivalIslandDefinition>(), buildingEditor, DateTime.UtcNow);
+            var economy = new EconomyManager(path, 0, Array.Empty<ArrivalIslandDefinition>(), buildingEditor.WorldData, DateTime.UtcNow);
             Property(typeof(GlobalEconomyManager), "Economy").SetValue(wallet, economy);
 
             foreach (var view in world.GetComponentsInChildren<WaterSlideView>())

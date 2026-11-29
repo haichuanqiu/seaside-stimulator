@@ -23,4 +23,5 @@
   <Project Path="CoralConstruction.Scene.csproj" />
   <Project Path="sc.skyboxes.demo.runtime.csproj" />
   <Project Path="CoralConstruction.AssetSync.Editor.csproj" />
+  <Project Path="CoralBayNext.BuildingEditor.csproj" />
 </Solution>

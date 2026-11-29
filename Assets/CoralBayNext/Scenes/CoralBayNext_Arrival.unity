@@ -12943,7 +12943,6 @@ GameObject:
   - component: {fileID: 9000000003}
   - component: {fileID: 9000000005}
   - component: {fileID: 9000000004}
-  - component: {fileID: 9000000006}
   m_Layer: 0
   m_Name: Building Editor and Special Handlers
   m_TagString: Untagged
@@ -12993,6 +12992,7 @@ MonoBehaviour:
   optionOn: {r: 0.9529412, g: 0.7647059, b: 0.4117647, a: 1}
   optionOff: {r: 0.17254902, g: 0.27058825, b: 0.26666668, a: 1}
   catalog: {fileID: 11400000, guid: 1ced5013e5b64724aa06b01a721e9e75, type: 2}
+  islandState: {fileID: 1573608225}
   globalEconomy: {fileID: 1161806086}
   itemChoicePrefab: {fileID: 496015957596579235, guid: 06297f5f1d765ac4e9e1a240c6048913, type: 3}
   catalogCardPrefab: {fileID: 496015957596579235, guid: 04d018dd545996d4f8f1d08d628a0e4a, type: 3}
@@ -17821,6 +17821,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.IslandBuildingStateManager
   editor: {fileID: 1170018380}
+  catalogs:
+  - {fileID: 11400000, guid: 1ced5013e5b64724aa06b01a721e9e75, type: 2}
+  - {fileID: 11400000, guid: 329eb4d580946ea41b96a73ea02c27d3, type: 2}
+  globalEconomy: {fileID: 1161806086}
 --- !u!1 &1585361891
 GameObject:
   m_ObjectHideFlags: 0
@@ -24292,18 +24296,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.YachtBuildingHandler
   definition: {fileID: 11400000, guid: 9f29f4d0335233240a5463f9cbf71d58, type: 2}
---- !u!114 &9000000006
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1170018376}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 293a4c97933c428daa3bd47428eabc2f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BezierStairHandler
 --- !u!1 &9000000100
 GameObject:
   m_ObjectHideFlags: 0

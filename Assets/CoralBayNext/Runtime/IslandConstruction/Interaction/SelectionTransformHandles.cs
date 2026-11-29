@@ -1,0 +1,285 @@
+using System;
+using UnityEngine;
+
+namespace CoralBayNext.Presentation
+{
+    public enum HandleScaleMode { Uniform, Horizontal, Volume, Wall, Footprint }
+    public struct HandleTransformResult { public Vector3 position, scaleFactor; }
+    public sealed class SelectionTransformHandles:MonoBehaviour
+    {
+        const int CenterHeightHandle = 14;
+        CurveScreenHandles.HeightDrag centerHeight;
+        const int RotationHandle = 9;
+        const int FirstEdgeHandle = 10;
+        static readonly int[] EdgeCorners = { 1, 2, 4, 3 };
+        const float DegreesPerPixel = .65f;
+        bool allowRotation, allowResize = true;
+        int HandleCount => !allowResize ? 1 : scaleMode == HandleScaleMode.Volume ? 9 : 5;
+        bool revealOnApproach;
+        Vector2 rotateScreen, rotationStartPointer;
+        Quaternion startRotation;
+        public bool IsRotating => active == RotationHandle;
+        bool IsResizingEdge => active >= FirstEdgeHandle && active < CenterHeightHandle;
+        bool CanResizeEdges => allowResize && (scaleMode == HandleScaleMode.Volume || scaleMode == HandleScaleMode.Footprint);
+        Camera view;Transform target;Vector2[] screen=new Vector2[9];Bounds bounds;Quaternion axes;float wallTop;bool wallVolume;bool visible;HandleScaleMode scaleMode;bool wallsOnly;Func<Renderer,bool> boundsFilter;Func<Transform,bool> transformConstraint;
+        public HandleTransformResult Result {get;private set;}int active=-1;
+        Plane plane;Vector3 startHit,startPosition,startScale,fixedCorner;Bounds startBounds;Quaternion startAxes;Vector2 heightStartPointer,heightScreenAxis;float heightStartPixels;
+        static Vector2 Gui(Vector2 p)=>new Vector2(p.x,Screen.height-p.y);
+        public void Refresh(Camera camera,Transform selection,HandleScaleMode mode=HandleScaleMode.Uniform,bool useWallBounds=false,Func<Renderer,bool> rendererFilter=null,Func<Transform,bool> constraint=null,bool enableRotation=false,bool revealOnApproach=false,bool allowResize=true)
+        {
+            allowRotation=enableRotation;
+            this.allowResize=allowResize;
+            this.revealOnApproach = revealOnApproach;
+            scaleMode=mode;wallsOnly=useWallBounds;boundsFilter=rendererFilter;transformConstraint=constraint;view=camera;target=selection;visible=view&&target&&target.gameObject.activeInHierarchy&&BoundsFor(target,out bounds,out axes);
+            if(!visible)return;
+            for(int i=0;i<(scaleMode==HandleScaleMode.Volume?9:5);i++){var p=view.WorldToScreenPoint(Point(i));if(p.z<=0){visible=false;return;}screen[i]=p;}
+            if (allowRotation)
+            {
+                int edge = 1;
+                for (int i = 2; i <= 4; i++)
+                    if (screen[i].x > screen[edge].x) edge = i;
+                rotateScreen = screen[edge] + Vector2.right * 32f;
+            }
+        }
+        bool BoundsFor(Transform root,out Bounds result,out Quaternion rotation)
+        {
+            rotation=Quaternion.Euler(0,root.eulerAngles.y,0);var inverse=Quaternion.Inverse(rotation);result=new Bounds();bool found=false;
+            wallVolume=wallsOnly;
+            var block=wallsOnly?root.GetComponentInChildren<HouseBlockView>(true):null;
+            if(block)
+            {
+                var blockCenter=new Vector3(0,block.wallBase+block.wallHeight*.5f,0);
+                var half=new Vector3(block.width*.5f,block.wallHeight*.5f,block.depth*.5f);
+                for(int i=0;i<8;i++)
+                {
+                    var corner=blockCenter+Vector3.Scale(half,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1));
+                    var point=inverse*block.transform.TransformPoint(corner);
+                    if(!found){result=new Bounds(point,Vector3.zero);found=true;}else result.Encapsulate(point);
+                }
+            }
+            foreach(var renderer in found?Array.Empty<Renderer>():root.GetComponentsInChildren<Renderer>(true))
+            {
+                if(boundsFilter!=null&&!boundsFilter(renderer))continue;
+                if(!renderer.enabled||!renderer.gameObject.activeInHierarchy)continue;var filter=renderer.GetComponent<MeshFilter>();bool mesh=filter&&filter.sharedMesh;var box=mesh?filter.sharedMesh.bounds:renderer.bounds;
+                for(int i=0;i<8;i++){var p=box.center+Vector3.Scale(box.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1));if(mesh)p=renderer.transform.TransformPoint(p);p=inverse*p;if(!found){result=new Bounds(p,Vector3.zero);found=true;}else result.Encapsulate(p);}
+            }
+            if(!found){result=new Bounds(root.position,new Vector3(1,0,1));return true;}
+            wallTop=result.max.y;var center=result.center;var size=result.size;
+            if(scaleMode==HandleScaleMode.Wall){center.z=(inverse*root.position).z;size.x=Mathf.Max(.1f,size.x);size.y=Mathf.Max(.1f,size.y);size.z=0;}
+            else{center.y=wallVolume?result.min.y:root.position.y+.08f;size.x=Mathf.Max(.1f,size.x);size.z=Mathf.Max(.1f,size.z);size.y=0;}
+            result.center=center;result.size=size;return true;
+        }
+        Vector3 Point(int i){if(i==0)return axes*bounds.center;bool top=i>=5;int c=top?i-5:i-1;if(scaleMode==HandleScaleMode.Wall)return axes*new Vector3((c&1)==0?bounds.min.x:bounds.max.x,(c&2)==0?bounds.min.y:bounds.max.y,bounds.center.z);return axes*new Vector3((c&1)==0?bounds.min.x:bounds.max.x,top?wallTop:bounds.center.y,(c&2)==0?bounds.min.z:bounds.max.z);}
+        public bool Begin(Vector2 pointer)
+        {
+            if(!visible||!view||!target)return false;int chosen=-1;float closest=24;
+            for(int i=0;i<HandleCount;i++){var d=Vector2.Distance(pointer,screen[i]);if(d<closest){closest=d;chosen=i;}}
+            if (allowRotation && Vector2.Distance(pointer, rotateScreen) <= 16f)
+            {
+                active = RotationHandle;
+                rotationStartPointer = pointer;
+                startPosition = target.position;
+                startScale = target.localScale;
+                startRotation = target.rotation;
+                Result = new HandleTransformResult { position = startPosition, scaleFactor = Vector3.one };
+                return true;
+            }
+            if (closest > 12f && centerHeight.Begin(view,Point(0),pointer))
+            {
+                active = CenterHeightHandle;
+                startPosition = target.position;
+                startScale = target.localScale;
+                startRotation = target.rotation;
+                Result = new HandleTransformResult { position=startPosition, scaleFactor=Vector3.one };
+                return true;
+            }
+            if (CanResizeEdges && closest > 12f)
+            {
+                int edge = PickEdge(pointer);
+                if (edge >= 0)
+                {
+                    plane = new Plane(Vector3.up, Point(0));
+                    var edgeRay = view.ScreenPointToRay(pointer);
+                    if (!plane.Raycast(edgeRay, out float edgeDistance)) return false;
+                    startHit = edgeRay.GetPoint(edgeDistance);
+                    startPosition = target.position;
+                    startScale = target.localScale;
+                    startRotation = target.rotation;
+                    startBounds = bounds;
+                    startAxes = axes;
+                    active = FirstEdgeHandle + edge;
+                    Result = new HandleTransformResult { position = startPosition, scaleFactor = Vector3.one };
+                    return true;
+                }
+            }
+            if(chosen<0)return false;var normal=scaleMode==HandleScaleMode.Wall?axes*Vector3.forward:chosen>=5?Vector3.ProjectOnPlane(view.transform.forward,Vector3.up).normalized:Vector3.up;if(normal.sqrMagnitude<.001f)normal=Vector3.forward;plane=new Plane(normal,Point(chosen>=5?chosen:0));var ray=view.ScreenPointToRay(pointer);if(!plane.Raycast(ray,out float distance))return false;
+            startRotation=target.rotation; active=chosen;Result=new HandleTransformResult{position=target.position,scaleFactor=Vector3.one};startHit=ray.GetPoint(distance);startPosition=target.position;startScale=target.localScale;startBounds=bounds;startAxes=axes;if(chosen>=5){var top=view.WorldToScreenPoint(Point(chosen));var basePoint=Point(chosen);basePoint.y=bounds.center.y;var bottom=view.WorldToScreenPoint(basePoint);var projected=new Vector2(top.x-bottom.x,top.y-bottom.y);heightStartPixels=projected.magnitude;if(heightStartPixels<4){active=-1;return false;}heightScreenAxis=projected/heightStartPixels;heightStartPointer=pointer;}if(active>0&&active<5)fixedCorner=Point(((active-1)^3)+1);return true;
+        }
+        int PickEdge(Vector2 pointer)
+        {
+            int picked = -1;
+            float closest = 8f;
+            for (int i = 0; i < EdgeCorners.Length; i++)
+            {
+                var a = screen[EdgeCorners[i]];
+                var segment = screen[EdgeCorners[(i + 1) % EdgeCorners.Length]] - a;
+                if (segment.sqrMagnitude < 1f) continue;
+                float t = Mathf.Clamp01(Vector2.Dot(pointer - a, segment) / segment.sqrMagnitude);
+                float distance = Vector2.Distance(pointer, a + segment * t);
+                if (distance >= closest) continue;
+                closest = distance;
+                picked = i;
+            }
+            return picked;
+        }
+        public bool Drag(Vector2 pointer, bool snapRotation=false, Func<Vector3,Vector3> snapMove=null)
+        {
+            if(active<0||!target||!view)return false;
+            if (IsRotating)
+            {
+                float deltaYaw = (pointer.x - rotationStartPointer.x) * DegreesPerPixel;
+                if (snapRotation) deltaYaw = Mathf.Round(deltaYaw / 15f) * 15f;
+                target.rotation = Quaternion.AngleAxis(deltaYaw, Vector3.up) * startRotation;
+                return Quaternion.Angle(startRotation, target.rotation) > .01f;
+            }var oldPosition=target.position;var oldScale=target.localScale;var oldRotation=target.rotation;var delta=Vector3.zero;if(active<5||IsResizingEdge){var ray=view.ScreenPointToRay(pointer);if(!plane.Raycast(ray,out float distance))return false;delta=ray.GetPoint(distance)-startHit;}
+            if(scaleMode==HandleScaleMode.Wall&&active>0&&active<5&&transformConstraint!=null)
+            {
+                var local=Quaternion.Inverse(startAxes)*delta;int corner=active-1;
+                float rx=Mathf.Clamp(1+((corner&1)==0?-1:1)*local.x/startBounds.size.x,.2f,4f);
+                float ry=Mathf.Clamp(1+((corner&2)==0?-1:1)*local.y/startBounds.size.y,.2f,4f);
+                var offset=Quaternion.Inverse(startAxes)*(startPosition-fixedCorner);
+                float currentX=oldScale.x/startScale.x,currentY=oldScale.y/startScale.y;
+                bool TryScale(float x,float y)
+                {
+                    var factor=new Vector3(x,y,1);var position=fixedCorner+startAxes*Vector3.Scale(offset,factor);
+                    target.position=position;target.localScale=Vector3.Scale(startScale,factor);
+                    if(!transformConstraint(target))return false;
+                    var adjustment=Quaternion.Inverse(startAxes)*(target.position-position);
+                    return Mathf.Abs(adjustment.x)<.0001f&&Mathf.Abs(adjustment.y)<.0001f;
+                }
+                float Limit(float current,float desired,bool horizontal,float other)
+                {
+                    bool Valid(float value)=>horizontal?TryScale(value,other):TryScale(other,value);
+                    if(Valid(desired))return desired;
+                    float valid=current,invalid=desired;
+                    for(int i=0;i<18;i++){float mid=(valid+invalid)*.5f;if(Valid(mid))valid=mid;else invalid=mid;}
+                    return valid;
+                }
+                currentX=Limit(currentX,rx,true,currentY);
+                currentY=Limit(currentY,ry,false,currentX);
+                if(!TryScale(currentX,currentY)){target.SetPositionAndRotation(oldPosition,oldRotation);target.localScale=oldScale;}
+                Result=new HandleTransformResult{position=target.position,scaleFactor=new Vector3(target.localScale.x/startScale.x,target.localScale.y/startScale.y,target.localScale.z/startScale.z)};
+                return (target.position-startPosition).sqrMagnitude>.000001f||(target.localScale-startScale).sqrMagnitude>.000001f;
+            }
+            if(active==CenterHeightHandle)target.position=centerHeight.Position(startPosition,pointer);
+            else if(active==0){var position=startPosition+delta;target.position=snapMove!=null?snapMove(position):position;}
+            else if (IsResizingEdge)
+            {
+                int edge = active - FirstEdgeHandle;
+                int axis = edge % 2 == 0 ? 2 : 0;
+                float sign = edge == 0 || edge == 3 ? -1f : 1f;
+                float length = startBounds.size[axis];
+                var localDelta = Quaternion.Inverse(startAxes) * delta;
+                var factor = Vector3.one;
+                factor[axis] = Mathf.Clamp(1f + sign * localDelta[axis] / length, .2f, 4f);
+                var fixedEdge = startBounds.center;
+                fixedEdge[axis] -= sign * length * .5f;
+                var localPosition = Quaternion.Inverse(startAxes) * startPosition;
+                target.position = startAxes * (fixedEdge + Vector3.Scale(localPosition - fixedEdge, factor));
+                target.localScale = Vector3.Scale(startScale, factor);
+            }
+            else if(active>=5){float factor=Mathf.Clamp(1+Vector2.Dot(pointer-heightStartPointer,heightScreenAxis)/heightStartPixels,.2f,4f);target.localScale=Vector3.Scale(startScale,new Vector3(1,factor,1));}
+            else{var local=Quaternion.Inverse(startAxes)*delta;int corner=active-1;float sx=(corner&1)==0?-1:1,sy=(corner&2)==0?-1:1;float rx=Mathf.Clamp(1+sx*local.x/startBounds.size.x,.2f,4f);var offset=Quaternion.Inverse(startAxes)*(startPosition-fixedCorner);if(scaleMode==HandleScaleMode.Wall){float ry=Mathf.Clamp(1+sy*local.y/startBounds.size.y,.2f,4f);var factor=new Vector3(rx,ry,1);target.position=fixedCorner+startAxes*Vector3.Scale(offset,factor);target.localScale=Vector3.Scale(startScale,factor);}else{float rz=Mathf.Clamp(1+sy*local.z/startBounds.size.z,.2f,4f);if(scaleMode!=HandleScaleMode.Uniform){target.position=fixedCorner+startAxes*Vector3.Scale(offset,new Vector3(rx,1,rz));target.localScale=Vector3.Scale(startScale,new Vector3(rx,1,rz));}else{float factor=(rx+rz)*.5f;target.position=fixedCorner+startAxes*(offset*factor);target.localScale=startScale*factor;}}}
+            if(transformConstraint!=null&&!transformConstraint(target)){target.SetPositionAndRotation(oldPosition,oldRotation);target.localScale=oldScale;}
+            Result=new HandleTransformResult{position=target.position,scaleFactor=new Vector3(target.localScale.x/startScale.x,target.localScale.y/startScale.y,target.localScale.z/startScale.z)};
+            return (target.position-startPosition).sqrMagnitude>.000001f||(target.localScale-startScale).sqrMagnitude>.000001f;
+        }
+        public void End(){active=-1;}
+        public void Cancel(){if(active>=0&&target){target.SetPositionAndRotation(startPosition,startRotation);target.localScale=startScale;}active=-1;}
+        void OnGUI()
+        {
+            if(Event.current.type!=EventType.Repaint||!target||!view)return;
+            Refresh(view,target,scaleMode,wallsOnly,boundsFilter,transformConstraint,allowRotation,revealOnApproach,allowResize);
+            if(!visible)return;
+            if(active<0 || active==CenterHeightHandle)centerHeight.Draw(view,Point(0),active==CenterHeightHandle);
+            var circle = CurveScreenHandles.Dot;
+            var prev=GUI.color;var matrix=GUI.matrix;int[] order=EdgeCorners;
+            int highlightedEdge = IsResizingEdge ? active - FirstEdgeHandle :
+                active < 0 && CanResizeEdges ? PickEdge(Gui(Event.current.mousePosition)) : -1;
+            var pointer = Event.current.mousePosition;
+            void DrawLine(int start, int end, bool highlighted = false)
+            {
+                var a = Gui(screen[start]);
+                var b = Gui(screen[end]);
+                var delta = b - a;
+                if (delta.sqrMagnitude < 1f) return;
+                float t = Mathf.Clamp01(Vector2.Dot(pointer - a, delta) / delta.sqrMagnitude);
+                float distance = Vector2.Distance(pointer, a + delta * t);
+                bool outerEdge = revealOnApproach && IsOuterEdge(start, end);
+                float opacity = !revealOnApproach || outerEdge || highlighted ? 1f :
+                    1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(8f, 32f, distance));
+                if (opacity <= 0f) return;
+                float halfWidth = highlighted ? 2f : 1f;
+                GUI.color = highlighted ? Color.white : new Color(.3f, 1f, .8f, opacity);
+                GUI.matrix = matrix * Matrix4x4.TRS(new Vector3(a.x, a.y, 0),
+                    Quaternion.Euler(0, 0, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg), Vector3.one);
+                GUI.DrawTexture(new Rect(0, -halfWidth, delta.magnitude, halfWidth * 2f), Texture2D.whiteTexture);
+            }
+            for (int i = 0; allowResize && i < order.Length; i++)
+                DrawLine(order[i], order[(i + 1) % order.Length], i == highlightedEdge);
+            if (wallVolume)
+            {
+                for (int i = 0; i < order.Length; i++)
+                {
+                    int top = order[i] + 4;
+                    DrawLine(order[i], top);
+                    DrawLine(top, order[(i + 1) % order.Length] + 4);
+                }
+            }
+            GUI.matrix = matrix;
+            for (int i = 0; i < HandleCount; i++)
+            {
+                var p = Gui(screen[i]);
+                float amount = !revealOnApproach || i == active ? 1f : CurveScreenHandles.Proximity(p);
+                if (amount <= 0f) continue;
+                float r = (i == 0 ? 11f : 9f) * Mathf.Lerp(.55f, 1f, amount);
+                GUI.color = new Color(.04f, .09f, .1f, .95f * amount);
+                GUI.DrawTexture(new Rect(p.x-r-2,p.y-r-2,(r+2)*2,(r+2)*2),circle);
+                Color color = i == active ? Color.white : i == 0 ? new Color(1,.75f,.2f) : new Color(.3f,1,.8f);
+                color.a *= amount;
+                GUI.color = color;
+                GUI.DrawTexture(new Rect(p.x-r,p.y-r,r*2,r*2),circle);
+            }
+            if (allowRotation)
+            {
+                var p = Gui(IsRotating ? rotationStartPointer : rotateScreen);
+                float amount = !revealOnApproach || IsRotating ? 1f : CurveScreenHandles.Proximity(p);
+                float radius = 16f * Mathf.Lerp(.55f, 1f, amount);
+                GUI.color = new Color(.04f,.09f,.1f,.98f * amount);
+                GUI.DrawTexture(new Rect(p.x-radius,p.y-radius,2f*radius,2f*radius),circle);
+                GUI.color = IsRotating ? Color.white : new Color(.53f,.79f,1f,amount);
+                var style = GUI.skin.GetStyle("label");
+                GUI.Label(new Rect(p.x-8,p.y-11,24,24),"↻",style);
+                if (IsRotating)
+                    GUI.Label(new Rect(p.x+19,p.y-11,70,24),$"{target.eulerAngles.y:0}°",style);
+            }
+            GUI.color=prev;
+        }
+        bool IsOuterEdge(int start, int end)
+        {
+            // A projected edge is on the silhouette when every corner lies on one side.
+            Vector2 origin = screen[start];
+            Vector2 direction = (screen[end] - origin).normalized;
+            float min = 0f, max = 0f;
+            int count = wallVolume ? 8 : 4;
+            for (int i = 1; i <= count; i++)
+            {
+                Vector2 offset = screen[i] - origin;
+                float side = direction.x * offset.y - direction.y * offset.x;
+                min = Mathf.Min(min, side);
+                max = Mathf.Max(max, side);
+            }
+            return min >= -.05f || max <= .05f;
+        }
+    }
+}
