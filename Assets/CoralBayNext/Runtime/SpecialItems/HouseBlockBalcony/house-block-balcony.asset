@@ -38,7 +38,7 @@ MonoBehaviour:
   roofMaterials:
   - id: wood
     displayName: "\u539F\u6728"
-    material: {fileID: 2100000, guid: c199285a889d82644bb100a2f7d7cd75, type: 2}
+    material: {fileID: 2100000, guid: d4e27d28e7464af09c4c9c1bc2ca0092, type: 2}
     generatorId:
   - id: honey-timber
     displayName: "\u8702\u871C\u8272\u6728\u677F"

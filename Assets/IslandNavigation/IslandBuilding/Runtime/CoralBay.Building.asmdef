@@ -1,5 +1,0 @@
-{
-  "name": "CoralBay.Building",
-  "rootNamespace": "CoralBay.Building",
-  "references": ["Unity.InputSystem", "Unity.ugui"]
-}

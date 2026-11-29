@@ -23,8 +23,8 @@ namespace CoralBayNext.Editor
             const string definitionPath="Assets/CoralBayNext/Runtime/SpecialItems/YachtMarina/yacht-marina.asset";
             var definition=AssetDatabase.LoadAssetAtPath<YachtDefinition>(definitionPath);
             if(!definition){definition=ScriptableObject.CreateInstance<YachtDefinition>();definition.id="yacht-marina";definition.displayName="帆船码头";definition.constructionPrice=1000;definition.tags=new[]{"water-surface"};AssetDatabase.CreateAsset(definition,definitionPath);}
-            definition.marinaPrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Yacht/游艇码头.prefab");
-            definition.vesselPrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Yacht/珊瑚号双体帆船.prefab");
+            definition.marinaPrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CoralBayNext/Prefabs/Yacht/游艇码头.prefab");
+            definition.vesselPrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CoralBayNext/Prefabs/Yacht/珊瑚号双体帆船.prefab");
             definition.editorUIPrefab=AssetDatabase.LoadAssetAtPath<GameObject>(uiPath).GetComponent<YachtEditorUI>();
             if(!definition.marinaPrefab||!definition.vesselPrefab)throw new InvalidOperationException("找不到帆船或码头 Prefab。");
             var handler=editor.GetComponent<YachtBuildingHandler>();if(!handler)handler=editor.gameObject.AddComponent<YachtBuildingHandler>();handler.definition=definition;

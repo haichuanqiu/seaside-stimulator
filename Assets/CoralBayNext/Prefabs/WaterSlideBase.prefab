@@ -64,7 +64,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 163ad68a4e71d2840afc752d4c1f8816, type: 2}
+  - {fileID: 2100000, guid: d4e27d28e7464af09c4c9c1bc2ca0091, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -116,7 +116,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   surfaceMaterial: {fileID: 2100000, guid: 70f86737f070b764497692b174fff8f0, type: 2}
-  sideMaterial: {fileID: 2100000, guid: 163ad68a4e71d2840afc752d4c1f8816, type: 2}
+  sideMaterial: {fileID: 2100000, guid: d4e27d28e7464af09c4c9c1bc2ca0091, type: 2}
   stepMaterial: {fileID: 2100000, guid: ff5adb0cb1d6228489bb852de6e77896, type: 2}
 --- !u!114 &1006
 MonoBehaviour:

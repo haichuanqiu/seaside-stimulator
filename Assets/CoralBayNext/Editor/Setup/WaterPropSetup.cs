@@ -17,7 +17,7 @@ namespace CoralBayNext.Editor
             string[] names={"水果漂浮托盘","椰子饮品托盘","珊瑚色泳圈","蓝色泳圈","双人充气浮床"};
             for(int i=0;i<ids.Length;i++)
             {
-                var files=Directory.GetFiles("Assets/Prefab/Resort/WaterProps",(36+i)+"-*.prefab");
+                var files=Directory.GetFiles("Assets/CoralBayNext/Art/SourcePrefabs/WaterProps",(36+i)+"-*.prefab");
                 if(files.Length!=1)throw new InvalidOperationException("Water prop source missing: "+(36+i));
                 var source=AssetDatabase.LoadAssetAtPath<GameObject>(files[0].Replace('\\','/'));
                 var instance=UnityEngine.Object.Instantiate(source);instance.name=names[i];var prop=instance.AddComponent<WalkFloatingProp>();

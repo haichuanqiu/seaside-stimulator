@@ -23,7 +23,7 @@ MonoBehaviour:
   initialIncome: 96
   initialUncollected: 640
   initiallyOwned: 1
-  environmentPrefab: {fileID: 7570702887668461431, guid: db4a3a5e64fb44c4fb2cc628be412d87, type: 3}
+  environmentPrefab: {fileID: 6741385642268969600, guid: b26e0907230b09d4dad1def34b3010e5, type: 3}
   environmentSettings:
     windDirection: {x: 0.92, y: 0.392}
     windStrength: 1

@@ -2,7 +2,7 @@
 
 每座岛屿的 `ArrivalIslandDefinition` 配置 `terrainFeatures`、`mapHalfSize` 和 `environmentPrefab`。Environment 包含海水、海底、岛屿和鱼群配置：其中 `Fish Schools` 的子物体带 `NatureDiscoveryPoint`，位置是鱼群中心；组件可设置稳定 ID、名称、鱼模型、数量、大小、鱼群范围和发现距离。不要随意修改已经发布的发现点 ID，否则旧发现记录无法对应。鱼群当前由固定排列的模型组成，不移动。
 
-初始所有岛使用 `Assets/IslandNavigation/Art/IslandEnvironment.prefab`。在 Project 窗口双击它进入 Prefab 编辑模式，展开 `Fish Schools`，选择鱼群子物体后拖动位置，在 Inspector 的 `Nature Discovery Point` 里修改 `Radius`；Scene 窗口的绿色圆圈和地图上的圆圈表示同一个水平范围（Scene 窗口需开启 Gizmos），选中时黄色球表示观察距离。添加子物体并添加该组件可增加发现点，ID 在同一 Environment 内必须唯一。要让某座岛不同，复制整个 Environment Prefab，然后在 `Assets/CoralBayNext/Data/ArrivalIslands` 中选中对应岛屿，把其 `Environment Prefab` 改为新副本；也可以把同一 Environment 分配给多个岛屿。
+棕榈岛、礁石岛、海风岛和落日岛暂用邮戳小岛的 `PostmarkEnvironment.prefab`，各岛的布局和发现记录按岛屿 ID 独立保存。蓝湾岛和月牙岛使用各自的环境。旧岛的基础环境与变体存放在 `Assets/scenePreview/IslandEnvironment/`。在 Project 窗口双击它进入 Prefab 编辑模式，展开 `Fish Schools`，选择鱼群子物体后拖动位置，在 Inspector 的 `Nature Discovery Point` 里修改 `Radius`；Scene 窗口的绿色圆圈和地图上的圆圈表示同一个水平范围（Scene 窗口需开启 Gizmos），选中时黄色球表示观察距离。添加子物体并添加该组件可增加发现点，ID 在同一 Environment 内必须唯一。要让某座岛不同，复制整个 Environment Prefab，然后在 `Assets/CoralBayNext/Data/ArrivalIslands` 中选中对应岛屿，把其 `Environment Prefab` 改为新副本；也可以把同一 Environment 分配给多个岛屿。
 
 Environment 根节点上的 `IslandEnvironmentManager` 汇总该环境中启用的鱼群。其他系统可通过 `IslandController.EnvironmentManager` 获取它，使用 `GetFishSchools()`、`FishSchoolsAt(worldPosition)` 或 `FishSchoolsAlong(start, end)` 查找全部鱼群、某点所在鱼群或与一段航线相交的鱼群；坐标均为世界坐标，航线检测使用水平圆形范围。
 

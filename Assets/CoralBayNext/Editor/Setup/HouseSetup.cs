@@ -10,7 +10,7 @@ namespace CoralBayNext.Editor
 {
     public static class HouseSetup
     {
-        static string Source(string prefix){var paths=Directory.GetFiles("Assets/Prefab/Resort",prefix+"-*.prefab");if(paths.Length!=1)throw new InvalidOperationException("找不到唯一的场景美术："+prefix);return paths[0].Replace('\\','/');}
+        static string Source(string prefix){var paths=Directory.GetFiles("Assets/CoralBayNext/Art/SourcePrefabs/Houses",prefix+"-*.prefab");if(paths.Length!=1)throw new InvalidOperationException("找不到唯一的场景美术："+prefix);return paths[0].Replace('\\','/');}
         static void CopyArt(Transform source,Transform parent)
         {
             var go=new GameObject(source.name);go.transform.SetParent(parent,false);go.transform.localPosition=source.localPosition;go.transform.localRotation=source.localRotation;go.transform.localScale=source.localScale;
@@ -30,7 +30,7 @@ namespace CoralBayNext.Editor
         {
             const string path="Assets/CoralBayNext/Prefabs/SeaHouse.prefab";var existing=AssetDatabase.LoadAssetAtPath<GameObject>(path);if(existing)return existing;
             var root=new GameObject("Sea House");var foundation=new GameObject("HouseBase");foundation.transform.SetParent(root.transform,false);AddSource(Source("00"),foundation.transform);
-            var wall=AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath("163ad68a4e71d2840afc752d4c1f8816"));
+            var wall=AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath("d4e27d28e7464af09c4c9c1bc2ca0091"));
             var frame=AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath("ff5adb0cb1d6228489bb852de6e77896"));
             var floor=new GameObject("HouseFloor 0");floor.transform.SetParent(root.transform,false);const float bottom=.24f,h=3f;
             floor.AddComponent<HouseVisualPart>().kind=HouseVisualPartKind.Storey;

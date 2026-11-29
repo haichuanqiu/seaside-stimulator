@@ -4,7 +4,7 @@
 
 `IslandScopeManager` 在岛屿载入时把环境交给管理器；关闭岛屿时恢复之前的天空、环境光、雾、太阳和水面全局参数。切换岛屿时保留当前时间，退出游戏后时间暂不保存。购买预览不启动昼夜系统。
 
-沿用岛屿环境中已有的方向光，使用 `Assets/CoralBayNext/Shaders/ProceduralTropicalSky.shader` 根据太阳方向计算天空渐变、日落、太阳和星点，不使用天空贴图。默认天空参数可在 `Assets/Resources/CoralBayNext/IslandProceduralSky.mat` 中调整，也可在 `Day Night Manager` 的 `Sky Material` 字段指定其他材质；`Sky Exposure` 控制天空亮度。天空与光照使用相同的时间，太阳位置与白天方向光一致。环境光使用渐变色，无需每帧重新生成环境反射。
+沿用岛屿环境中已有的方向光，使用 `Assets/CoralBayNext/Shaders/ProceduralTropicalSky.shader` 根据太阳方向计算天空渐变、日落、太阳和星点，不使用天空贴图。默认天空参数可在 `Assets/CoralBayNext/Resources/CoralBayNext/IslandProceduralSky.mat` 中调整，也可在 `Day Night Manager` 的 `Sky Material` 字段指定其他材质；`Sky Exposure` 控制天空亮度。天空与光照使用相同的时间，太阳位置与白天方向光一致。环境光使用渐变色，无需每帧重新生成环境反射。
 
 天空的暮色采用随视线高度变化的红、橙、金、青和蓝色带，并按朝向太阳的方向调节强度；`Sunset Full Angle` 和 `Sunset Fade Angle` 分别控制完整暖色范围和消失角度，默认 35° 和 100°。`Sunset Strength`、`Sunset Band Height` 和 `Twilight Persistence` 也可在天空材质中调整。`Night Brightness` 保留旧版参数尺度，默认 0.12。
 
@@ -17,4 +17,4 @@
 
 `Water Tint By Time` 中可分别调整清晨、正午和夜晚的水色倍率；白色为保持水材质的原色。下午到夜晚的水色按清晨到正午的过渡反向变化。管理器按岛内时间平滑插值，使用 MaterialPropertyBlock 只修改当前环境里的 Coastal Water 渲染器，不改共享材质或其他岛屿的配置。水体的深浅颜色和透明度依旧由原材质控制。
 
-配合修改的 Shader：`Assets/Shader/CoastalWater.shader`、`Assets/Shader/SeaHorizonMist.shader`、`Assets/Shader/ShorelineFoam.shader`、`Assets/Shader/WaterContactFoam.shader`、`Assets/Shader/ConicalPalmThatch.shader`、`Assets/Shader/WeatheredRoofShingles.shader`。它们只在岛屿昼夜系统启用时读取 `_CoralBayDaylight`；关闭时恢复原有表现。
+配合修改的 Shader：`Assets/scenePreview/IslandEnvironment/Shaders/CoastalWater.shader`、`Assets/scenePreview/IslandEnvironment/Shaders/SeaHorizonMist.shader`、`Assets/scenePreview/IslandEnvironment/Shaders/ShorelineFoam.shader`、`Assets/scenePreview/IslandEnvironment/Shaders/WaterContactFoam.shader`、`Assets/CoralBayNext/Shaders/ConicalPalmThatch.shader`、`Assets/CoralBayNext/Shaders/WeatheredRoofShingles.shader`。它们只在岛屿昼夜系统启用时读取 `_CoralBayDaylight`；关闭时恢复原有表现。

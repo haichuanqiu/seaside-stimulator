@@ -2,10 +2,10 @@
 
 - `Assets/Prefab/Resort/Environment.prefab`: island, ocean, shore rocks, foam and caustics manager.
 - `Assets/Prefab/Resort/01-私人泳池.prefab`: standalone pool geometry and pool water volume.
-- `Assets/Shader/CoastalWater.shader`: active sea/pool water shader.
-- `Assets/Shader/ShorelineFoam.shader`: authored shoreline surf.
-- `Assets/Shader/WaterContactFoam.shader`: object intersection foam.
-- `Assets/Shader/UnderwaterSand.shader`: additive caustics overlay, not a replacement base material.
+- `Assets/scenePreview/IslandEnvironment/Shaders/CoastalWater.shader`: active sea/pool water shader.
+- `Assets/scenePreview/IslandEnvironment/Shaders/ShorelineFoam.shader`: authored shoreline surf.
+- `Assets/scenePreview/IslandEnvironment/Shaders/WaterContactFoam.shader`: object intersection foam.
+- `Assets/scenePreview/IslandEnvironment/Shaders/UnderwaterSand.shader`: additive caustics overlay, not a replacement base material.
 - `Assets/Material/Environment/Seaside_SimpleWater.mat`: sea material (historical name; now uses Coastal Water).
 - `Assets/Material/Environment/PrivatePoolWater.mat`: independent pool tuning.
 - `Assets/Script/Runtime/Content`: water queries, floating and caustics components.

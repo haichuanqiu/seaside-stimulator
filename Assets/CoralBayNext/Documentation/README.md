@@ -62,12 +62,19 @@
 | --- | --- |
 | [Scenes](../Scenes/)、[Data](../Data/)、[Prefabs](../Prefabs/) | Arrival 主场景、目录与初始数据、场景和 UI 引用的 prefab。 |
 | [Art](../Art/)、[Shaders](../Shaders/)、[Resources](../Resources/) | 角色与 UI 美术、岛屿渲染代码、运行时加载的材质和 shader。 |
+| [Art/SourcePrefabs](../Art/SourcePrefabs/)、[Prefabs/Yacht](../Prefabs/Yacht/) | 房屋生成工具读取 `Houses`，漂浮物生成工具读取 `WaterProps`。游艇码头和帆船由物品定义直接引用。 |
+| [Art/Materials](../Art/Materials/)、[Art/Meshes](../Art/Meshes/)、[Art/Textures](../Art/Textures/) | 查找建筑与道具的材质、网格，以及环境贴图。按名称从代码加载的资源在 [Resources](../Resources/)；加载名从 `Resources/` 后开始，不带扩展名。 |
+| [Settings/Rendering](../Settings/Rendering/)、[Settings/Input](../Settings/Input/) | URP 管线、Renderer、Volume Profile，以及项目的 Input Actions。 |
+| [Art/AssetStore](../Art/AssetStore/) | 按原包名找外购美术。鱼群在 `Fish - PolyPack`，居民和泳装人物在 `CityPeople`、`PolyPeople_Swimwear_Lite`，人物动画在 `Human Animations`，植被与礁石在 `Pandazole Nature Environment Pack`，水面网格和纹理在 `Simple Water Shader`。 |
 | [Runtime/BuildingContent](../Runtime/BuildingContent/)、[BuildingDataSystem](../Runtime/BuildingDataSystem/)、[Persistence](../Runtime/Persistence/) | 分别查“这是什么款式”“岛上放了哪些实例、怎样撤销”“磁盘怎样读写与恢复”。 |
 | [Runtime/IslandConstruction](../Runtime/IslandConstruction/)、[EditorSystem](../Runtime/EditorSystem/)、[GodView](../Runtime/GodView/) | 分别查玩家建造操作、选中面板分派、俯视镜头。手册与快捷栏在 `IslandConstruction/Handbook/`。 |
 | [Runtime/SpecialItems](../Runtime/SpecialItems/)、[Shared](../Runtime/Shared/) | 一个物品或家族的专用实现；多类物品共用的曲线、支柱贴地和悬挂点。 |
 | [Runtime/Presentation](../Runtime/Presentation/)、[UI](../Runtime/UI/)、[Economy](../Runtime/Economy/) | 步行、NPC、开洞等场景行为；游戏界面及岛屿流程管理器；经济与施工结算。 |
 | [Director](../Director/)、[Editor/Setup](../Editor/Setup/)、[Documentation](./) | 开场与进度、开发者在 Unity 编辑器里运行的配置工具、各系统专题文档。管理器的生命周期见[管理器职责](ManagerScopes.md)，进入游戏的事件顺序见[抵达流程](ArrivalFlow.md)。 |
 | [Director/Tests](../Director/Tests/)、[Tests/WalkInLab](../Tests/WalkInLab/) | 前者是建筑、灵感、经济等 EditMode 测试；后者是第一人称步行和交互实验场。 |
+| [Runtime/GoodWater](../Runtime/GoodWater/) 与 [Editor/GoodWater](../Editor/GoodWater/) | 海面、焦散、湿沙脚印和草地的运行时代码，以及生成频谱、绘制草地的编辑工具。独立预览场景和材质在 [scenePreview/new water](../../scenePreview/new%20water/)。 |
+| [Runtime/IslandEnvironment](../Runtime/IslandEnvironment/) | 岛屿环境预制体使用的基础天空盒与环境光组件。 |
+| [ThirdParty/Clipper2](../ThirdParty/Clipper2/) | 建筑轮廓的布尔运算、偏移和三角剖分库，许可证随源码存放。 |
 
 ## 改完去哪里验证
 

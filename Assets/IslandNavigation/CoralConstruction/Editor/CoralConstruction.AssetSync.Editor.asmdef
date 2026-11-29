@@ -1,5 +1,0 @@
-{
-  "name": "CoralConstruction.AssetSync.Editor",
-  "references": ["CoralConstruction.Scene", "CoralConstruction.Core"],
-  "includePlatforms": ["Editor"]
-}

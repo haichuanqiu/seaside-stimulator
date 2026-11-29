@@ -88,7 +88,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 163ad68a4e71d2840afc752d4c1f8816, type: 2}
+  - {fileID: 2100000, guid: d4e27d28e7464af09c4c9c1bc2ca0091, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -513,7 +513,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 163ad68a4e71d2840afc752d4c1f8816, type: 2}
+  - {fileID: 2100000, guid: d4e27d28e7464af09c4c9c1bc2ca0091, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -604,7 +604,6 @@ GameObject:
   - component: {fileID: 7227895319958347285}
   - component: {fileID: 6109185103888962504}
   - component: {fileID: 8471391490018383428}
-  - component: {fileID: 5825177654011805704}
   m_Layer: 0
   m_Name: Pool water
   m_TagString: Untagged
@@ -684,19 +683,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &5825177654011805704
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4819316291876827864}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 60b0332757a2c744183a773e76daba6c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Seaside.PoolWater
-  waterDepth: 2.4
 --- !u!1 &5835365135119237418
 GameObject:
   m_ObjectHideFlags: 0
@@ -785,7 +771,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 163ad68a4e71d2840afc752d4c1f8816, type: 2}
+  - {fileID: 2100000, guid: d4e27d28e7464af09c4c9c1bc2ca0091, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -897,7 +883,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 163ad68a4e71d2840afc752d4c1f8816, type: 2}
+  - {fileID: 2100000, guid: d4e27d28e7464af09c4c9c1bc2ca0091, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1009,7 +995,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 163ad68a4e71d2840afc752d4c1f8816, type: 2}
+  - {fileID: 2100000, guid: d4e27d28e7464af09c4c9c1bc2ca0091, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

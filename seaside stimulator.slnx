@@ -1,27 +1,14 @@
 ﻿<Solution>
-  <Project Path="Assembly-CSharp.csproj" />
   <Project Path="CoralBayNext.WalkInLab.Editor.csproj" />
-  <Project Path="CoralBay.Inspiration.Editor.csproj" />
-  <Project Path="Assembly-CSharp-Editor.csproj" />
   <Project Path="CoralBayNext.Runtime.csproj" />
-  <Project Path="GoodWater.Runtime.csproj" />
-  <Project Path="CoralBay.IslandNavigation.csproj" />
-  <Project Path="CoralBay.Building.csproj" />
   <Project Path="CoralBayNext.Model.csproj" />
-  <Project Path="CoralConstruction.Core.csproj" />
+  <Project Path="GoodWater.Editor.csproj" />
   <Project Path="CoralBayNext.Editor.csproj" />
   <Project Path="CoralBayNext.Director.Tests.csproj" />
+  <Project Path="GoodWater.Runtime.csproj" />
   <Project Path="Clipper2.csproj" />
-  <Project Path="CoralItemWorkshop.Editor.csproj" />
-  <Project Path="CoralConstruction.Core.Tests.csproj" />
-  <Project Path="CoralBay.Inspiration.csproj" />
-  <Project Path="GoodWater.Editor.csproj" />
-  <Project Path="CoralBay.Building.Editor.csproj" />
-  <Project Path="CoralBay.IslandNavigation.Editor.csproj" />
   <Project Path="CoralBayNext.Director.csproj" />
-  <Project Path="CoralBay.WalkIn.csproj" />
-  <Project Path="CoralConstruction.Scene.csproj" />
   <Project Path="sc.skyboxes.demo.runtime.csproj" />
-  <Project Path="CoralConstruction.AssetSync.Editor.csproj" />
   <Project Path="CoralBayNext.BuildingEditor.csproj" />
+  <Project Path="CoralBay.IslandNavigation.csproj" />
 </Solution>

@@ -1,7 +1,0 @@
-{
-  "name": "CoralConstruction.Core.Tests",
-  "references": ["CoralConstruction.Core", "CoralConstruction.Scene"],
-  "includePlatforms": ["Editor"],
-  "optionalUnityReferences": ["TestAssemblies"],
-  "autoReferenced": false
-}

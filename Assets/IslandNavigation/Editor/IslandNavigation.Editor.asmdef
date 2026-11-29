@@ -1,5 +1,0 @@
-{
-  "name": "CoralBay.IslandNavigation.Editor",
-  "references": ["CoralBay.IslandNavigation", "CoralBay.WalkIn", "Unity.ugui", "Unity.InputSystem", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
-  "includePlatforms": ["Editor"]
-}

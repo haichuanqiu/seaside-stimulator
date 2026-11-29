@@ -1,6 +1,0 @@
-{
-  "name": "CoralBay.WalkIn",
-  "rootNamespace": "CoralBay.WalkIn",
-  "references": ["Unity.InputSystem"],
-  "autoReferenced": true
-}
