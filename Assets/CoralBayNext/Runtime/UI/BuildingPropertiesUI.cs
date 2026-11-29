@@ -16,6 +16,8 @@ namespace CoralBayNext.Presentation
         public bool HasActionDock => catalogAction;
         [SerializeField] float collapsedHeight = 106;
         string showingId;
+        bool showingPool;
+        public bool PoolDetailsOpen => showingPool && details && details.gameObject.activeSelf;
 
         public void Bind(IslandBuildingEditor editor)
         {
@@ -30,7 +32,11 @@ namespace CoralBayNext.Presentation
                 hierarchyAction.onClick.AddListener(editor.hierarchyToggle.onClick.Invoke);
                 repeatAction.onClick.AddListener(editor.PlaceSelectedAgain);
             }
-            if (detailsToggle) detailsToggle.onClick.AddListener(() => SetDetails(!details.gameObject.activeSelf));
+            if (detailsToggle) detailsToggle.onClick.AddListener(() =>
+            {
+                SetDetails(!details.gameObject.activeSelf);
+                if (showingPool) editor.RefreshPoolEditMode();
+            });
         }
 
         public void ShowActions(bool catalog, bool add, bool repeat, BuildingDefinition definition, bool group)
@@ -47,12 +53,17 @@ namespace CoralBayNext.Presentation
             details.gameObject.SetActive(expanded);
             ((RectTransform)transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
                 collapsedHeight + (expanded ? details.rect.height : 0));
-            detailsToggle.GetComponentInChildren<Text>().text = expanded ? "收起参数" : "精确编辑";
+            detailsToggle.GetComponentInChildren<Text>().text = showingPool ? (expanded ? "完成详细编辑" : "详细编辑") : (expanded ? "收起参数" : "精确编辑");
         }
 
         public void Present(IslandBuildingEditor editor)
         {
-            if (details && showingId != editor.SelectedId) SetDetails(false);
+            bool pool = editor.Session?.Document.Find(editor.SelectedId) is CoralBayNext.Model.Buildings.ItemNode { itemId: "private-pool" };
+            if (details && (showingId != editor.SelectedId || showingPool != pool))
+            {
+                showingPool = pool;
+                SetDetails(false);
+            }
             showingId = editor.SelectedId;
             editor.propertiesPanel=gameObject;
             editor.x=x;editor.y=y;editor.z=z;editor.yaw=yaw;editor.scale=scale;

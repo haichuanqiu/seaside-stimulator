@@ -7,6 +7,28 @@ namespace CoralBayNext.Presentation
 {
     public sealed partial class IslandBuildingEditor
     {
+        static IEnumerable<BoardwalkNode> ClipPlatformRail(BuildingDocument doc,BoardwalkNode rail,SnapCurveEdge edge,PathAnchorResolver resolver)
+        {
+            var pieces=new List<BoardwalkNode>{rail};
+            void CutGap(float from,float to)
+            {
+                if(to<=from+1e-6f) return;
+                for(int i=pieces.Count-1;i>=0;i--)
+                {
+                    var piece=pieces[i];
+                    var fit=(OffsetBezierPath)piece.curve;
+                    if(fit.edgeFrom>=to || fit.edgeTo<=from) continue;
+                    pieces.RemoveAt(i);
+                    pieces.InsertRange(i,BoardwalkRailingCut.CutFitted(doc,piece,resolver.LocalPoints(piece),
+                        edge.SpanCount,new Vector2(from,to),resolver));
+                }
+            }
+            float start=0;
+            foreach(var range in edge.Ranges){CutGap(start,range.x);start=range.y;}
+            CutGap(start,1);
+            return pieces;
+        }
+
         // Call inside the geometry edit (or its preview), with every host affected by that edit.
         public List<BoardwalkNode> RefitEdgeAttachments(BuildingDocument doc, ISet<string> hosts)
         {
@@ -59,7 +81,9 @@ namespace CoralBayNext.Presentation
                 }
                 rail.curve = updated.curve;
                 rail.transform = updated.transform;
-                changed.Add(rail);
+                if(host is ItemNode { IsSeaPlatform:true })
+                    changed.AddRange(ClipPlatformRail(doc,rail,edge,resolver));
+                else changed.Add(rail);
                 providers.Add(provider);
             }
             foreach (var provider in providers) provider.AfterPlacement(doc,resolver);

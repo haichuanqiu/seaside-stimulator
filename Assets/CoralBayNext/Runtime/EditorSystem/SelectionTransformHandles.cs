@@ -3,10 +3,12 @@ using UnityEngine;
 
 namespace CoralBayNext.Presentation
 {
-    public enum HandleScaleMode { Uniform, Horizontal, Volume, Wall }
+    public enum HandleScaleMode { Uniform, Horizontal, Volume, Wall, Footprint }
     public struct HandleTransformResult { public Vector3 position, scaleFactor; }
     public sealed class SelectionTransformHandles:MonoBehaviour
     {
+        const int CenterHeightHandle = 14;
+        CurveScreenHandles.HeightDrag centerHeight;
         const int RotationHandle = 9;
         const int FirstEdgeHandle = 10;
         static readonly int[] EdgeCorners = { 1, 2, 4, 3 };
@@ -16,8 +18,8 @@ namespace CoralBayNext.Presentation
         Vector2 rotateScreen, rotationStartPointer;
         Quaternion startRotation;
         public bool IsRotating => active == RotationHandle;
-        bool IsResizingEdge => active >= FirstEdgeHandle;
-        bool CanResizeEdges => scaleMode == HandleScaleMode.Volume;
+        bool IsResizingEdge => active >= FirstEdgeHandle && active < CenterHeightHandle;
+        bool CanResizeEdges => scaleMode == HandleScaleMode.Volume || scaleMode == HandleScaleMode.Footprint;
         Camera view;Transform target;Vector2[] screen=new Vector2[9];Bounds bounds;Quaternion axes;float wallTop;bool wallVolume;bool visible;HandleScaleMode scaleMode;bool wallsOnly;Func<Renderer,bool> boundsFilter;Func<Transform,bool> transformConstraint;
         public HandleTransformResult Result {get;private set;}int active=-1;
         Plane plane;Vector3 startHit,startPosition,startScale,fixedCorner;Bounds startBounds;Quaternion startAxes;Vector2 heightStartPointer,heightScreenAxis;float heightStartPixels;
@@ -78,6 +80,15 @@ namespace CoralBayNext.Presentation
                 startScale = target.localScale;
                 startRotation = target.rotation;
                 Result = new HandleTransformResult { position = startPosition, scaleFactor = Vector3.one };
+                return true;
+            }
+            if (closest > 12f && centerHeight.Begin(view,Point(0),pointer))
+            {
+                active = CenterHeightHandle;
+                startPosition = target.position;
+                startScale = target.localScale;
+                startRotation = target.rotation;
+                Result = new HandleTransformResult { position=startPosition, scaleFactor=Vector3.one };
                 return true;
             }
             if (CanResizeEdges && closest > 12f)
@@ -158,7 +169,8 @@ namespace CoralBayNext.Presentation
                 Result=new HandleTransformResult{position=target.position,scaleFactor=new Vector3(target.localScale.x/startScale.x,target.localScale.y/startScale.y,target.localScale.z/startScale.z)};
                 return (target.position-startPosition).sqrMagnitude>.000001f||(target.localScale-startScale).sqrMagnitude>.000001f;
             }
-            if(active==0){var position=startPosition+delta;target.position=snapMove!=null?snapMove(position):position;}
+            if(active==CenterHeightHandle)target.position=centerHeight.Position(startPosition,pointer);
+            else if(active==0){var position=startPosition+delta;target.position=snapMove!=null?snapMove(position):position;}
             else if (IsResizingEdge)
             {
                 int edge = active - FirstEdgeHandle;
@@ -187,6 +199,7 @@ namespace CoralBayNext.Presentation
             if(Event.current.type!=EventType.Repaint||!target||!view)return;
             Refresh(view,target,scaleMode,wallsOnly,boundsFilter,transformConstraint,allowRotation,revealOnApproach);
             if(!visible)return;
+            if(active<0 || active==CenterHeightHandle)centerHeight.Draw(view,Point(0),active==CenterHeightHandle);
             var circle = CurveScreenHandles.Dot;
             var prev=GUI.color;var matrix=GUI.matrix;int[] order=EdgeCorners;
             int highlightedEdge = IsResizingEdge ? active - FirstEdgeHandle :

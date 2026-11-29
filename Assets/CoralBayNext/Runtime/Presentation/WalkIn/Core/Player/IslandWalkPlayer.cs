@@ -112,10 +112,12 @@ namespace CoralBayNext.Presentation
             if (UpdateSlide(dt)) return;
             var input=new Vector3((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),0,(k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));
             input=transform.rotation*Vector3.ClampMagnitude(input,1);
+            if(climbPhase!=0){TryClimb(false,input,0,false,dt);return;}
             if(UseSeat(k.fKey.wasPressedThisFrame, k.spaceKey.wasPressedThisFrame, input, dt)) return;
             float surface=WalkWater.PoolSurface(transform.position,out float poolSurface)?poolSurface:WalkWater.SeaHeight(transform.position,Time.time,waterLevel);
             float depth = surface - transform.position.y;
             bool swimming = WalkWater.CanSwim(depth, IsSwimming);
+            if(TryClimb(k.spaceKey.isPressed,input,surface,swimming,dt)) return;
             if (swimming)
             {
                 if (!IsDiving) diveHeadingYaw = yaw;
@@ -143,6 +145,7 @@ namespace CoralBayNext.Presentation
         {
             if (Active != this) return;
             if(!ReferenceEquals(seat,null)) LeaveSeat();
+            EndClimb();
             ReleaseSlide();
             aimedSeat=null;
             movingVessel=null;

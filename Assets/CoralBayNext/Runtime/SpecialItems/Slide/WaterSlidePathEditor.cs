@@ -28,6 +28,7 @@ namespace CoralBayNext.Presentation
         IslandBuildingEditor owner;
         int index;
         bool dragging, moved;
+        CurveScreenHandles.HeightDrag height;
         Plane plane;
         Vector3 start, hitStart, preview;
         string editingId;
@@ -101,13 +102,14 @@ namespace CoralBayNext.Presentation
         {
             if(!IsEditing)return;
             if(Keyboard.current?.escapeKey.wasPressedThisFrame==true){if(dragging){Restore();dragging=false;Refresh();}else{End();owner.RefreshSelection();}return;}
+            if(!dragging && index>=0 && slideRemove.interactable && CurveScreenHandles.DeletePressed){slideRemove.onClick.Invoke();return;}
             var mouse=Mouse.current;if(mouse==null||!owner.SelectedObject)return;
             var pointer=mouse.position.ReadValue();var ray=owner.sceneCamera.ScreenPointToRay(pointer);
             if(dragging)
             {
-                if(mouse.leftButton.isPressed&&plane.Raycast(ray,out float distance))
+                if(mouse.leftButton.isPressed && (plane.Raycast(ray,out float distance)||height.Active))
                 {
-                    preview=owner.AlignOnGround(start+ray.GetPoint(distance)-hitStart,editingId,false,Current.points.Where((_,i)=>i!=index).Select(owner.SelectedObject.TransformPoint));moved=(preview-start).sqrMagnitude>.0001f;
+                    preview=height.Active?height.Position(start,pointer):owner.AlignOnGround(start+ray.GetPoint(distance)-hitStart,editingId,false,Current.points.Where((_,i)=>i!=index).Select(owner.SelectedObject.TransformPoint));moved=(preview-start).sqrMagnitude>.0001f;
                     var data=(SlideNode)Current.Copy();data.points[index]=owner.SelectedObject.InverseTransformPoint(preview);var position=data.points[index];slideX.SetTextWithoutNotify(position.x.ToString("0.##",CultureInfo.InvariantCulture));slideY.SetTextWithoutNotify(position.y.ToString("0.##",CultureInfo.InvariantCulture));slideZ.SetTextWithoutNotify(position.z.ToString("0.##",CultureInfo.InvariantCulture));
                     owner.SelectedObject.GetComponentInChildren<WaterSlideView>().Sync(data,owner.GetComponent<SlideBuildingHandler>().slideDefinition);
                     RefreshLength();
@@ -118,8 +120,9 @@ namespace CoralBayNext.Presentation
             if(!mouse.leftButton.wasPressedThisFrame||(EventSystem.current&&EventSystem.current.IsPointerOverGameObject()))return;
             int best=-1;float near=24;
             for(int i=0;i<Current.points.Count;i++){float distance=CurveScreenHandles.Distance(owner.sceneCamera,owner.SelectedObject.TransformPoint(Current.points[i]),pointer);if(distance<near){near=distance;best=i;}}
+            if(height.Begin(owner.sceneCamera,owner.SelectedObject.TransformPoint(Current.points[index]),pointer))best=index;
             if(best<0)return;index=best;Refresh();start=owner.SelectedObject.TransformPoint(Current.points[index]);plane=new Plane(Vector3.up,start);
-            if(!plane.Raycast(ray,out float hit))return;hitStart=ray.GetPoint(hit);preview=start;moved=false;dragging=true;
+            if(!plane.Raycast(ray,out float hit) && !height.Active)return;hitStart=ray.GetPoint(hit);preview=start;moved=false;dragging=true;
         }
         void Restore()
         {
@@ -128,6 +131,7 @@ namespace CoralBayNext.Presentation
         void OnGUI()
         {
             if(Event.current.type!=EventType.Repaint||!IsEditing||!owner.sceneCamera||!owner.SelectedObject)return;
+            height.Draw(owner.sceneCamera,dragging?preview:owner.SelectedObject.TransformPoint(Current.points[index]),dragging&&height.Active);
             for(int i=0;i<Current.points.Count;i++)CurveScreenHandles.Draw(owner.sceneCamera,dragging&&i==index?preview:owner.SelectedObject.TransformPoint(Current.points[i]),i==index?new Color(1,.75f,.2f):new Color(.3f,1,.8f),10);
         }
     }

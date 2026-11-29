@@ -72,6 +72,11 @@ namespace CoralBayNext.Presentation
         public override bool ShowTransformHandles(BuildingNode node)=>!(node is HouseNode);
         public override string RedirectSelection(BuildingNode node,BuildingDocument document)
         {
+            if (node is ItemNode { IsSeaPlatform:true })
+            {
+                for(var parent=document.Find(node.parentId);parent!=null;parent=document.Find(parent.parentId))
+                    if(parent is HouseNode villa) return villa.id;
+            }
             if(!(document.Find(node.parentId) is HouseNode house))return node.id;
             if(node is HouseBlockNode)return house.id;
             return node is ItemNode item&&Owner.catalog.Find(item.itemId) is BuildingItemDefinition definition&&definition.HasTag("structure")?house.id:node.id;

@@ -115,6 +115,7 @@ namespace CoralBayNext.Presentation
             catch (InvalidOperationException exception) { owner.status.text = exception.Message; }
         }
 
+        CurveScreenHandles.HeightDrag height;
         void Update()
         {
             if (!Editing || !owner.sceneCamera || !owner.SelectedObject) return;
@@ -131,7 +132,8 @@ namespace CoralBayNext.Presentation
             var root = owner.SelectedObject;
             if (dragging)
             {
-                if (dragPlane.Raycast(ray, out float distance))
+                if (height.Active) preview = height.Position(original,pointer);
+                else if (dragPlane.Raycast(ray, out float distance))
                     preview = owner.AlignOnGround(original + ray.GetPoint(distance) - initialHit, editingId, false, Current.points.Where((_, i) => i != index).Select(root.TransformPoint));
                 if (mouse.leftButton.wasReleasedThisFrame)
                 {
@@ -153,11 +155,12 @@ namespace CoralBayNext.Presentation
                 nearest = i;
                 threshold = distance;
             }
+            if (height.Begin(owner.sceneCamera,root.TransformPoint(Current.points[index]),pointer)) nearest=index;
             if (nearest < 0) return;
             Select(nearest);
             original = preview = root.TransformPoint(Current.points[index]);
             dragPlane = new Plane(Vector3.up, original);
-            dragging = dragPlane.Raycast(ray, out float hit);
+            dragging = dragPlane.Raycast(ray, out float hit) || height.Active;
             initialHit = ray.GetPoint(hit);
         }
 
@@ -193,6 +196,7 @@ namespace CoralBayNext.Presentation
             var root = owner.SelectedObject;
             if (dragging) displayPoints[index] = root.InverseTransformPoint(preview);
             DrawPath(root);
+            height.Draw(owner.sceneCamera,dragging?preview:root.TransformPoint(Current.points[index]),dragging&&height.Active);
             for (int i = 0; i < Current.points.Length; i++)
             {
                 var point = dragging && i == index ? preview : owner.SelectedObject.TransformPoint(Current.points[i]);

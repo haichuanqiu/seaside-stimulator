@@ -285,7 +285,7 @@ namespace CoralBayNext.Presentation
             float factor = node is ItemNode item
                 ? selection.lossyScale.x / Mathf.Max(.001f, item.dimensions.x)
                 : selection.lossyScale.x;
-            scale.SetTextWithoutNotify(Number(IsWallMounted(node) ? node.transform.scale : factor));
+            scale.SetTextWithoutNotify(Number(IsWallMounted(node) || node is ItemNode { itemId: "private-pool" } ? node.transform.scale : factor));
 
             string Number(float value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
         }
@@ -310,6 +310,8 @@ namespace CoralBayNext.Presentation
             if (keyboard.ctrlKey.isPressed || keyboard.leftCommandKey.isPressed || keyboard.rightCommandKey.isPressed) return false;
             if (keyboard.eKey.wasPressedThisFrame && placeSame && placeSame.gameObject.activeSelf && placeSame.IsInteractable() && propertiesPanel.activeInHierarchy)
                 placeSame.onClick.Invoke();
+            else if (keyboard.deleteKey.wasPressedThisFrame && shapeItemId==SelectedId && poolEdit?.HasSelection==true)
+                poolEdit.DeleteSelected();
             else if (keyboard.deleteKey.wasPressedThisFrame && delete.isActiveAndEnabled && delete.IsInteractable())
                 delete.onClick.Invoke();
             else return false;

@@ -8,9 +8,7 @@ namespace CoralBayNext.Model.Buildings
         public static void Transform(BuildingDocument document,string id,WorldPose target)
         {
             if(!(document.Require(id) is HouseNode house))throw new InvalidOperationException("Target is not a house.");
-            var origin=house.transform.position;float ratio=target.Scale/house.transform.scale,delta=target.Yaw-house.transform.yaw;var rotation=Quaternion.Euler(0,delta,0);
-            foreach(var child in document.ItemsIn(id).Where(n=>n.id!=id)){child.transform.position=target.Position+rotation*((child.transform.position-origin)*ratio);child.transform.yaw=Mathf.Repeat(child.transform.yaw+delta,360);child.transform.scale*=ratio;}
-            house.transform.position=target.Position;house.transform.yaw=Mathf.Repeat(target.Yaw,360);house.transform.scale=target.Scale;
+            document.SetWorld(house.id,target);
         }
     }
     public sealed class HouseNode:SpatialNode

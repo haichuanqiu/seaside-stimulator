@@ -61,7 +61,7 @@ namespace CoralBayNext.Presentation
 
         void UpdateFacilityPrompt()
         {
-            if (!aimedSeat || seat || slide || Paused || MenuOpen || !aimedSeat.AvailableTo(this))
+            if ((!aimedSeat || !aimedSeat.AvailableTo(this)) || seat || slide || Paused || MenuOpen || climbPhase!=0)
             {
                 if (facilityPrompt) facilityPrompt.gameObject.SetActive(false);
                 return;

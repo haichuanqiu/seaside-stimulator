@@ -95,15 +95,7 @@ namespace CoralBayNext.Presentation
                 {
                     if (fitted.edgeHostId != deck.id || fitted.RibbonSide != link.side ||
                         gap.y <= fitted.edgeFrom || gap.x >= fitted.edgeTo) continue;
-                    var times = BezierPathSlice.Times(fitted.edgeFrom, fitted.edgeTo, deck.points.Count-1);
-                    float Local(float t)
-                    {
-                        float scaled = Mathf.Clamp(t,fitted.edgeFrom,fitted.edgeTo)*(deck.points.Count-1);
-                        int i = times.FindIndex(v => v >= scaled);
-                        if (i <= 0) return i == 0 ? 0 : 1;
-                        return (i-1+Mathf.InverseLerp(times[i-1],times[i],scaled))/(times.Count-1);
-                    }
-                    Cut(doc,fence,knots,Local(gap.x),Local(gap.y),resolver,gap);
+                    CutFitted(doc,fence,knots,deck.points.Count-1,gap,resolver);
                     continue;
                 }
                 // Older fitted railings have no deck reference.
@@ -228,7 +220,22 @@ namespace CoralBayNext.Presentation
             }
             return changed;
         }
-        static void Cut(BuildingDocument doc, BoardwalkNode source, List<Vector3> knots,
+        internal static List<BoardwalkNode> CutFitted(BuildingDocument doc,BoardwalkNode fence,List<Vector3> knots,
+            int spans,Vector2 gap,PathAnchorResolver resolver)
+        {
+            var fitted=(OffsetBezierPath)fence.curve;
+            var times = BezierPathSlice.Times(fitted.edgeFrom, fitted.edgeTo, spans);
+            float Local(float t)
+            {
+                float scaled = Mathf.Clamp(t,fitted.edgeFrom,fitted.edgeTo)*(spans);
+                int i = times.FindIndex(v => v >= scaled);
+                if (i <= 0) return i == 0 ? 0 : 1;
+                return (i-1+Mathf.InverseLerp(times[i-1],times[i],scaled))/(times.Count-1);
+            }
+            return Cut(doc,fence,knots,Local(gap.x),Local(gap.y),resolver,gap);
+        }
+
+        static List<BoardwalkNode> Cut(BuildingDocument doc, BoardwalkNode source, List<Vector3> knots,
             float left, float right, PathAnchorResolver resolver, Vector2? deckGap = null)
         {
             var pieces = new List<(BoardwalkNode node, List<float> times)>();
@@ -281,7 +288,9 @@ namespace CoralBayNext.Presentation
             }
             int index = doc.nodes.IndexOf(source);
             doc.nodes.RemoveAt(index);
-            doc.nodes.InsertRange(index, pieces.Select(p => p.node));
+            var remaining=pieces.Select(p => p.node).ToList();
+            doc.nodes.InsertRange(index,remaining);
+            return remaining;
         }
     }
 }

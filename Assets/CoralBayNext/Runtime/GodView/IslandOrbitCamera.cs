@@ -58,6 +58,7 @@ namespace CoralBayNext.Presentation
           private bool rightDragged;
 
           private Vector2 rightStart;
+          private Vector3? selectionPivot;
 
           private void OnValidate()
           {
@@ -168,15 +169,17 @@ namespace CoralBayNext.Presentation
 
                if (rightHeld && mouse.rightButton.isPressed)
                {
-                    if ((position - rightStart).sqrMagnitude >
+                    if (!rightDragged && !overUI && (position - rightStart).sqrMagnitude >
                         dragThreshold * dragThreshold)
                     {
                          rightDragged = true;
+                         selectionPivot = CurrentSelectionPivot();
                     }
 
-                    if (rightDragged && !overUI)
+                    if (rightDragged)
                     {
                          Vector2 delta = mouse.delta.ReadValue();
+                         Quaternion previousRotation = Quaternion.Euler(pitch, yaw, 0f);
 
                          yaw += delta.x * horizontalRotateSensitivity;
 
@@ -185,6 +188,13 @@ namespace CoralBayNext.Presentation
                              minPitch,
                              maxPitch
                          );
+                         if (selectionPivot.HasValue)
+                         {
+                              // Rotate the look point with the camera to preserve off-center framing.
+                              var pivot = selectionPivot.Value;
+                              var rotation = Quaternion.Euler(pitch, yaw, 0f) * Quaternion.Inverse(previousRotation);
+                              target = pivot + rotation * (target - pivot);
+                         }
                     }
                }
 
@@ -198,14 +208,38 @@ namespace CoralBayNext.Presentation
                {
                     float scroll = mouse.scroll.ReadValue().y;
 
-                    distance = Mathf.Clamp(
-                        distance * Mathf.Exp(
-                            -scroll / 120f * zoomSensitivity
-                        ),
-                        minDistance,
-                        maxDistance
-                    );
+                    if (scroll != 0f)
+                         Zoom(scroll, CurrentSelectionPivot());
                }
+          }
+
+          private Vector3? CurrentSelectionPivot()
+          {
+               var editor = controller.world.buildingEditor;
+               return editor && editor.TryGetOrbitPivot(out var pivot) ? pivot : (Vector3?)null;
+          }
+
+          private void Zoom(float scroll, Vector3? pivot)
+          {
+               float factor = Mathf.Exp(-scroll / 120f * zoomSensitivity);
+               if (!pivot.HasValue)
+               {
+                    distance = Mathf.Clamp(distance * factor, minDistance, maxDistance);
+                    return;
+               }
+
+               Vector3 forward = Quaternion.Euler(pitch, yaw, 0f) * Vector3.forward;
+               Vector3 offset = target - forward * distance - pivot.Value;
+               float radius = offset.magnitude;
+               if (radius < 0.0001f) return;
+
+               // Changing selection may put the camera inside or outside the zoom limits.
+               // Only limit travel in the requested direction so the first tick never jumps.
+               float nextRadius = Mathf.Clamp(radius * factor, Mathf.Min(radius, minDistance), Mathf.Max(radius, maxDistance));
+               if (nextRadius == radius) return;
+
+               distance = Mathf.Clamp(nextRadius, minDistance, maxDistance);
+               target = pivot.Value + offset * (nextRadius / radius) + forward * distance;
           }
 
           private void HandleKeyboard()
@@ -213,6 +247,10 @@ namespace CoralBayNext.Presentation
                var keyboard = Keyboard.current;
 
                if (keyboard == null)
+                    return;
+
+               var focus = EventSystem.current?.currentSelectedGameObject;
+               if (focus && focus.TryGetComponent<UnityEngine.UI.InputField>(out var field) && field.isFocused)
                     return;
 
                Vector3 move = new Vector3(
@@ -227,7 +265,7 @@ namespace CoralBayNext.Presentation
 
                target +=
                    Quaternion.Euler(0f, yaw, 0f) *
-                   move *
+                   move.normalized *
                    Time.deltaTime *
                    distance *
                    panSensitivity;

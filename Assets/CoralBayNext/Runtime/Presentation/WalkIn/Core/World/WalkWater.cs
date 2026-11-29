@@ -30,6 +30,12 @@ namespace CoralBayNext.Presentation
         internal static bool CanSwim(float depth, bool alreadySwimming) =>
             depth >= (alreadySwimming ? SwimExitDepth : SwimEntryDepth);
 
+        internal CurvedPool pool;
+        bool Contains(Vector3 world)
+        {
+            if(pool)return pool.Contains(world);
+            var p=transform.InverseTransformPoint(world);return Mathf.Abs(p.x)<=.5f && Mathf.Abs(p.z)<=.5f;
+        }
         public float depth=2.4f;
         static readonly HashSet<WalkWater> surfaces=new HashSet<WalkWater>();
         void OnEnable()=>surfaces.Add(this);
@@ -38,9 +44,9 @@ namespace CoralBayNext.Presentation
         {
             foreach(var water in surfaces)
             {
-                var local=water.transform.InverseTransformPoint(world);height=water.transform.position.y;
+                height=water.transform.position.y;
                 float scale=water.transform.parent?Mathf.Abs(water.transform.parent.lossyScale.y):1f;
-                if(Mathf.Abs(local.x)<.5f&&Mathf.Abs(local.z)<.5f&&world.y<height&&world.y>height-water.depth*scale)return true;
+                if(water.Contains(world)&&world.y<height&&world.y>height-water.depth*scale)return true;
             }
             height=0;return false;
         }
@@ -48,8 +54,9 @@ namespace CoralBayNext.Presentation
         {
             foreach(var water in surfaces)
             {
-                var origin=water.transform.InverseTransformPoint(home);
-                if(Mathf.Abs(origin.x)>.5f||Mathf.Abs(origin.z)>.5f)continue;
+
+                if(!water.Contains(home))continue;
+                if(water.pool){position=water.pool.Constrain(home,position,radius);return true;}
                 var local=water.transform.InverseTransformPoint(position);
                 float rx=radius/Mathf.Max(.001f,Mathf.Abs(water.transform.lossyScale.x));
                 float rz=radius/Mathf.Max(.001f,Mathf.Abs(water.transform.lossyScale.z));
@@ -77,8 +84,8 @@ namespace CoralBayNext.Presentation
             {
                 var plane=new Plane(water.transform.up,water.transform.position);
                 if(!plane.Raycast(ray,out float d)||d>distance)continue;
-                var candidate=ray.GetPoint(d);var local=water.transform.InverseTransformPoint(candidate);
-                if(Mathf.Abs(local.x)>.5f||Mathf.Abs(local.z)>.5f)continue;
+                var candidate=ray.GetPoint(d);
+                if(!water.Contains(candidate))continue;
                 surface=water.transform;point=candidate;distance=d;found=true;
             }
             var sea=new Plane(Vector3.up,Vector3.up * MeanSeaLevel);

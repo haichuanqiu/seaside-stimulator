@@ -169,7 +169,15 @@ namespace CoralBayNext.Presentation
 
         void OnGUI()
         {
+            DrawItemShape();
             DrawChairHandles();
+            if(Event.current.type==EventType.Repaint && sceneCamera && TryGetHouseCenter(out var houseCenter))
+            {
+                CurveScreenHandles.Draw(sceneCamera,houseCenter,new Color(1f,.75f,.2f),10f);
+                objectHeight.Draw(sceneCamera,houseCenter,dragging && raisingObject);
+            }
+            if(editing && !placing && sceneCamera && groupHandle && Event.current.type==EventType.Repaint)
+                objectHeight.Draw(sceneCamera,groupHandle.transform.position+Vector3.up*.2f,dragging && raisingObject);
             DrawHammockHandles();
             if (!editing || !AutoAlignmentEnabled || !sceneCamera || Time.unscaledTime > guideExpires ||
                 Event.current.type != EventType.Repaint) return;

@@ -29,6 +29,7 @@ namespace CoralBayNext.Presentation
             var chair = SelectedChair();
             if (!chair) return;
             CurveScreenHandles.Draw(sceneCamera, chair.Anchor, new Color(.3f, 1f, .8f), 9f);
+            objectHeight.Draw(sceneCamera,chair.Seat,dragging && raisingObject);
             CurveScreenHandles.Draw(sceneCamera, chair.Seat, new Color(1f, .75f, .2f), 9f);
         }
 

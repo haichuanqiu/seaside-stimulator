@@ -3,6 +3,68 @@ namespace CoralBayNext.Presentation
 {
     public static class CurveScreenHandles
     {
+        internal static bool DeletePressed
+        {
+            get
+            {
+                if(UnityEngine.InputSystem.Keyboard.current?.deleteKey.wasPressedThisFrame!=true) return false;
+                var focus=UnityEngine.EventSystems.EventSystem.current?.currentSelectedGameObject;
+                return !focus || !focus.TryGetComponent<UnityEngine.UI.InputField>(out var field) || !field.isFocused;
+            }
+        }
+        internal struct HeightDrag
+        {
+            const float ArrowLift = 9f;
+            float startY, unitsPerPixel, amount;
+            public bool Active { get; private set; }
+
+            bool HitsArrow(Camera camera, Vector3 point, Vector2 pointer)
+            {
+                var screen = camera.WorldToScreenPoint(point);
+                var delta = pointer - (Vector2)screen;
+                delta.y -= ArrowLift;
+                float scale = Mathf.Lerp(.45f,1f,amount);
+                return screen.z > 0 && Mathf.Abs(delta.x) <= 12*scale &&
+                    delta.y >= Mathf.Max(12,13*scale) && delta.y <= 49*scale;
+            }
+
+            public bool Begin(Camera camera, Vector3 point, Vector2 pointer, bool force = false)
+            {
+                Active = force || (amount > .05f && HitsArrow(camera,point,pointer));
+                if (!Active) return false;
+                startY = pointer.y;
+                var screen = camera.WorldToScreenPoint(point);
+                unitsPerPixel = Vector3.Distance(point, camera.ScreenToWorldPoint(screen + Vector3.up));
+                return true;
+            }
+
+            public Vector3 Position(Vector3 start, Vector2 pointer) =>
+                start + Vector3.up * ((pointer.y - startY) * unitsPerPixel);
+
+            public void Draw(Camera camera, Vector3 point, bool held)
+            {
+                var mouse = UnityEngine.InputSystem.Mouse.current;
+
+                var p = camera.WorldToScreenPoint(point);
+                if (p.z <= 0) return;
+                var delta = mouse == null ? new Vector2(1000f,0) : mouse.position.ReadValue() - (Vector2)p;
+                delta.y -= Mathf.Clamp(delta.y, 0, 45 + ArrowLift);
+                float target = held ? 1f : 1f - Mathf.SmoothStep(0,1,Mathf.InverseLerp(10,48,delta.magnitude));
+                amount = Mathf.MoveTowards(amount,target,Time.unscaledDeltaTime*10f);
+                if(amount < .01f) return;
+                float y = Screen.height - p.y - ArrowLift;
+                var matrix = GUI.matrix;
+                GUIUtility.ScaleAroundPivot(Vector2.one*Mathf.Lerp(.45f,1f,amount),new Vector2(p.x,y));
+                var old = GUI.color;
+                GUI.color = held ? new Color(1,1,1,amount) : new Color(1f,.78f,.26f,amount);
+                GUI.DrawTexture(new Rect(p.x-2,y-36,4,23),Texture2D.whiteTexture);
+                for (int i=0;i<10;i++)
+                    GUI.DrawTexture(new Rect(p.x-i*.8f-1,y-45+i,2+i*1.6f,1),Texture2D.whiteTexture);
+                GUI.color = old;
+                GUI.matrix = matrix;
+            }
+        }
+
         static Texture2D dot;
         internal static Texture2D Dot
         {

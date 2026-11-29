@@ -44,6 +44,10 @@ namespace CoralBayNext.Presentation
         string networkSelection;
         readonly List<BoardwalkNode> connectedPaths = new List<BoardwalkNode>();
         string editingId;int index;bool dragging,moved,placingEndpoint;Plane plane;Vector3 start,hitStart,preview;[NonSerialized] PathAnchorReference pendingAnchor;
+        CurveScreenHandles.HeightDrag pointHeight;
+        bool raisingPoint;
+        bool CanRaisePoint => index>=0 && index<Current.points.Count && !BoundPoint &&
+            !owner.Anchors.IsFlagstone(Current) && Current.curve is not OffsetBezierPath { fittedToEdge:true };
         bool houseMenuOpen;
         BuildingDocument previewDocument;
         public bool PlacingEndpoint => placingEndpoint;
@@ -428,6 +432,7 @@ namespace CoralBayNext.Presentation
         void Update()
         {
             if(!IsEditing||Current==null||openedFrame==Time.frameCount)return;var mouse=Mouse.current;if(Keyboard.current?.escapeKey.wasPressedThisFrame==true){if(adjustingWidth)CancelWidthAdjustment();else if(dragging)CancelDrag();else if(selectingPath && pickedPathId!=null){pickedPathId=null;Refresh();}else if(addingPoints||selectingPath)SetAddPoints(false);else if(houseMenuOpen)CloseHouseMenu();else owner.GetComponent<BoardwalkBuildingHandler>().PausePointEditing();return;}if(mouse==null||adjustingWidth)return;
+            if(!selectingPath && !dragging && index>=0 && Current.points.Count>2 && CurveScreenHandles.DeletePressed){Run(Remove);return;}
             var pointer = mouse.position.ReadValue();
             var ray = owner.sceneCamera.ScreenPointToRay(pointer);
             bool overUI = EventSystem.current && EventSystem.current.IsPointerOverGameObject();
@@ -446,7 +451,19 @@ namespace CoralBayNext.Presentation
             if (dragging)
             {
                 if (placingEndpoint || mouse.leftButton.isPressed || (insertedPoint != null && mouse.leftButton.wasReleasedThisFrame))
-                    UpdateEndpointPreview(ray);
+                {
+                    if(raisingPoint)
+                    {
+                        var position=pointHeight.Position(start,pointer);
+                        if(BoardwalkNode.WithinPathBounds(owner.SelectedObject.InverseTransformPoint(position)))
+                        {
+                            newPreviewInput |= position!=preview;
+                            preview=position;
+                            moved=(preview-start).sqrMagnitude>.0001f;
+                        }
+                    }
+                    else UpdateEndpointPreview(ray);
+                }
                 bool confirm = placingEndpoint
                     ? mouse.leftButton.wasPressedThisFrame && !(EventSystem.current && EventSystem.current.IsPointerOverGameObject())
                     : mouse.leftButton.wasReleasedThisFrame;
@@ -466,6 +483,19 @@ namespace CoralBayNext.Presentation
                 return;
             }
             if (!mouse.leftButton.wasPressedThisFrame || overUI) return;
+            if(!addingPoints && CanRaisePoint)
+            {
+                var point=owner.SelectedObject.TransformPoint(owner.Anchors.LocalPoints(Current)[index]);
+                if(pointHeight.Begin(owner.sceneCamera,point,pointer))
+                {
+                    start=preview=point;
+                    pendingAnchor=null;
+                    previewDocument=null;
+                    moved=false;
+                    dragging=raisingPoint=true;
+                    return;
+                }
+            }
             if (hoveredPointPath == null)
             {
                 if (addingPoints) BeginInsertDrag(ray, pointer);
@@ -658,6 +688,7 @@ namespace CoralBayNext.Presentation
         }
         void FinishDrag()
         {
+            raisingPoint=false;
             if (insertedPoint != null) { FinishInsert(); return; }
             placingEndpoint = dragging = false;
             previewDocument = null;
@@ -704,6 +735,7 @@ namespace CoralBayNext.Presentation
             owner.PreviewBoardwalks(document,paths);
         }
         void CancelDrag(){
+            raisingPoint=false;
             placementRailing = null;
             var cut = branchAwaitingCut;
             branchAwaitingCut = null;
@@ -843,7 +875,10 @@ namespace CoralBayNext.Presentation
                     bool active = member.id == editingId && i == (insertedPoint != null && previewDocument != null
                         ? insertionSegment + 1 : index);
                     var color = active ? new Color(1, .75f, .2f) : new Color(.3f, 1, .8f);
-                    CurveScreenHandles.Draw(owner.sceneCamera, root.transform.TransformPoint(HandlePosition(resolver,current,points,i)), color, active ? 10f : 8f);
+                    var world=root.transform.TransformPoint(HandlePosition(resolver,current,points,i));
+                    CurveScreenHandles.Draw(owner.sceneCamera,world,color,active ? 10f : 8f);
+                    if(active && !addingPoints && !placingEndpoint && CanRaisePoint && (!dragging || raisingPoint))
+                        pointHeight.Draw(owner.sceneCamera,world,raisingPoint);
                 }
             }
             if (!dragging && hoveredPointPath != null)
