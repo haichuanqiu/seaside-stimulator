@@ -24,7 +24,7 @@ namespace CoralBayNext.Presentation
         public Button enterBuildingMode,exitBuildingMode,addStructure,adjustTab,replaceTab,selectStructure;
         public Button stackFloor;
         [SerializeField] Button turnOrientation;
-        Button editPlatformOutline, deleteStructure, structureIndex, extendPlatform;
+        Button deleteOutlineNode, editPlatformOutline, deleteStructure, structureIndex, extendPlatform;
         readonly List<HandbookShortcut> categoryButtons = new();
 
         RectTransform sceneMenu;
@@ -174,6 +174,11 @@ namespace CoralBayNext.Presentation
         public override void Bind(IslandBuildingEditor owner,SpecialBuildingHandler handler)
         {
             this.owner=owner;houseHandler=(HouseBuildingHandler)handler;navigation=houseHandler.houseNavigation;
+            owner.RegisterRightPanel(floorBar,BuildingPanelRow.Navigation);
+            owner.RegisterRightPanel(floorActions,BuildingPanelRow.Actions);
+            owner.RegisterRightPanel(structurePanel,BuildingPanelRow.Inspector);
+            owner.RegisterRightPanel(replacementPanel,BuildingPanelRow.Inspector);
+            owner.RegisterRightPanel(additionPanel,BuildingPanelRow.Inspector);
             navigation.bar=floorBar;navigation.houseLabel=houseLabel;navigation.currentFloorLabel=currentFloorLabel;
             navigation.selectHouse=selectHouse;navigation.nextFloor=nextFloor;navigation.toggleObstructingWalls=toggleObstructingWalls;navigation.BindUI();
             structurePanel.SetActive(false);structureRowTemplate.gameObject.SetActive(false);replacementPanel.SetActive(false);replacementRowTemplate.gameObject.SetActive(false);additionPanel.SetActive(false);additionRowTemplate.gameObject.SetActive(false);
@@ -197,7 +202,6 @@ namespace CoralBayNext.Presentation
             indexRect.anchorMin=inspectorRect.anchorMin;
             indexRect.anchorMax=inspectorRect.anchorMax;
             indexRect.pivot=inspectorRect.pivot;
-            indexRect.anchoredPosition=inspectorRect.anchoredPosition;
             foreach(var label in structurePanel.GetComponentsInChildren<Text>(true))
                 if(label.transform.parent==indexRect && label!=structureTitle)label.gameObject.SetActive(false);
             structureIndex=IslandBuildingEditor.PaperButton(selectStructure,inspectorRect,"房屋结构",() =>
@@ -222,6 +226,10 @@ namespace CoralBayNext.Presentation
             IslandBuildingEditor.Caption(addStructure,"新增体块");
             addStructure.onClick.AddListener(()=>{pendingDefinition=DefaultBlock()?.id;eaveMode=treeOpen=false;activeTab=ActionTab.Add;owner.status.text="选择体块类型，然后点击平台或现有体块顶部放置。Esc 返回选择。";RefreshBuildingMode();});
             editPlatformOutline=Instantiate(turnOrientation,turnOrientation.transform.parent,false);
+            deleteOutlineNode=IslandBuildingEditor.PaperButton(selectStructure,editPlatformOutline.transform.parent,"删除节点",()=>outlineTool?.DeleteSelected());
+            IslandBuildingEditor.TopLeft(deleteOutlineNode,202,65,145,36);
+            StyleRemove(deleteOutlineNode);
+            deleteOutlineNode.gameObject.SetActive(false);
             editPlatformOutline.name="Edit platform outline";
             editPlatformOutline.onClick.AddListener(ToggleOutline);
             editPlatformOutline.gameObject.SetActive(false);
@@ -375,6 +383,8 @@ namespace CoralBayNext.Presentation
             var stackDefinition=stackBlock!=null?owner.FindDefinition(stackBlock.definitionId) as HouseBlockDefinition:null;
             bool editingPlatform=activeTab==ActionTab.Edit && IsHousePlatform(selected);
             editPlatformOutline.gameObject.SetActive(editingPlatform);
+            deleteOutlineNode.gameObject.SetActive(editingPlatform && outlining);
+            deleteOutlineNode.interactable=outlineTool?.CanDeleteSelection==true;
             bool full = measurementsOpen || activeTab == ActionTab.Replace;
             bool canRemove=!outlining && (stackBlock!=null || IsHousePlatform(selected));
             deleteStructure.gameObject.SetActive(canRemove);
@@ -535,11 +545,6 @@ namespace CoralBayNext.Presentation
             return house.transform.position + rotation * local;
         }
 
-        void RefitPlatformRails(BuildingDocument doc, ItemNode platform)
-        {
-            var hosts=new HashSet<string>(doc.PlatformDescendants(platform.id).Concat(doc.PlatformChain(platform.id)).Select(p=>p.id));
-            owner.RefitEdgeAttachments(doc,hosts);
-        }
 
         void AddChildPlatform()
         {
@@ -560,7 +565,6 @@ namespace CoralBayNext.Presentation
                 };
                 child.transform.position = new Vector3(edge.x,parent.transform.position.y-.5f,edge.z);
                 doc.nodes.Add(child);
-                RefitPlatformRails(doc,child);
             });
             SelectAfterEdit(before,id);
         }
@@ -655,7 +659,6 @@ namespace CoralBayNext.Presentation
                     var item = (ItemNode)doc.Require(id);
                     doc.SetWorld(item.id,new WorldPose(new Vector3(values[0],values[1],values[2]),values[3],values[4]));
                     item.dimensions = dimensions;
-                    RefitPlatformRails(doc,item);
                 });
                 houseHandler.RefreshFloorCuts(houseId,0);owner.status.text="已更新海上平台，请保存布局。";RefreshBuildingMode();
             }
@@ -874,7 +877,6 @@ namespace CoralBayNext.Presentation
                         doc.SetWorld(item.id,new WorldPose(position,yaw,item.transform.scale));
                         var platform=(ItemNode)doc.Require(item.id);
                         platform.dimensions = Vector3.Scale(item.dimensions, factor);
-                        RefitPlatformRails(doc,platform);
                     });
                     houseHandler.RefreshFloorCuts(houseId, 0);
                 }

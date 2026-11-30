@@ -80,7 +80,7 @@ namespace CoralBayNext.Presentation
             float bed = Physics.Raycast(origin, Vector3.down, out groundHit, origin.y - waterSurface + 3f,
                 Physics.DefaultRaycastLayers & ~(1 << 4), QueryTriggerInteraction.Ignore)
                 ? groundHit.point.y : Mathf.Min(p.y, waterSurface - 3f);
-            waterDepth = waterSurface - bed;
+            waterDepth = WalkWater.DepthAt(gameObject.scene,p,waterSurface,bed);
             Swimming = WalkWater.CanSwim(waterDepth, Swimming);
         }
 

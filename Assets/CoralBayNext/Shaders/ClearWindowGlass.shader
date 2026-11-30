@@ -7,6 +7,12 @@ Shader "Resort/Clear Window Glass"
         _CoatingColor ("Exterior coating", Color) = (0.10, 0.44, 0.43, 1)
         [PerRendererData] _ExteriorCoating ("Exterior coating enabled", Float) = 0
         _Roughness ("Reflection roughness", Range(0, 1)) = 0.12
+        [Toggle(_DEPTH_BLUE)] _DepthBlue ("Submerged viewing glass", Float) = 0
+        _DepthBlueColor ("Distant water blue", Color) = (0.035,0.43,0.74,1)
+        _DepthBlueStart ("Clear distance (m)", Float) = 4
+        _DepthBlueEnd ("Full tint distance (m)", Float) = 30
+        _DepthBlueStrength ("Maximum tint", Range(0,1)) = 1
+        _InteriorOrigin ("Interior point (local)", Vector) = (0,0,0,1)
     }
     SubShader
     {
@@ -21,8 +27,15 @@ Shader "Resort/Clear Window Glass"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma shader_feature_local_fragment _DEPTH_BLUE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
+            #if defined(_DEPTH_BLUE)
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            float4 _CoralBayDaylight, _CoralBaySunDirection;
+            #include "WaterLightShafts.hlsl"
+            float4 _GWGlassView; // Dry camera flag and sea level.
+            #endif
 
             CBUFFER_START(UnityPerMaterial)
                 half _FaceReflection;
@@ -30,6 +43,10 @@ Shader "Resort/Clear Window Glass"
                 half _Roughness;
                 half4 _CoatingColor;
                 half _ExteriorCoating;
+                half4 _DepthBlueColor;
+                float _DepthBlueStart, _DepthBlueEnd;
+                half _DepthBlueStrength;
+                float4 _InteriorOrigin;
             CBUFFER_END
 
             struct Varyings
@@ -76,6 +93,29 @@ Shader "Resort/Clear Window Glass"
                 }
 
                 // The unreflected fraction transmits the scene already drawn behind the pane.
+                #if defined(_DEPTH_BLUE)
+                float3 radial = input.positionWS - TransformObjectToWorld(_InteriorOrigin.xyz);
+                if (_GWGlassView.x > .5 && dot(normal, radial) < 0 && input.positionWS.y < _GWGlassView.y)
+                {
+                    float raw = SampleSceneDepth(screenUV);
+                    float path = max(_DepthBlueEnd, _DepthBlueStart + .01);
+                    if (raw != UNITY_RAW_FAR_CLIP_VALUE)
+                    {
+                        #if !UNITY_REVERSED_Z
+                        raw = lerp(UNITY_NEAR_CLIP_VALUE, 1, raw);
+                        #endif
+                        float3 hit = ComputeWorldSpacePosition(screenUV, raw, UNITY_MATRIX_I_VP);
+                        path = max(0, dot(hit - input.positionWS, -view));
+                    }
+                    // Upward rays leave the water at the surface even when the sampled depth is sky.
+                    if (view.y < -.0001)
+                        path = min(path, (_GWGlassView.y - input.positionWS.y) / -view.y);
+                    half tint = (1 - reflectance) * _DepthBlueStrength *
+                        smoothstep(_DepthBlueStart, max(_DepthBlueEnd, _DepthBlueStart + .01), path);
+                    float3 shafts = WaterLightShafts(input.positionWS, -view, path, GetMainLight(), _GWGlassView.y, _GWGlassView.z);
+                    return half4(environment * reflectance + _DepthBlueColor.rgb * tint + shafts * (1 - reflectance), reflectance + tint);
+                }
+                #endif
                 return half4(environment * reflectance, reflectance);
             }
             ENDHLSL

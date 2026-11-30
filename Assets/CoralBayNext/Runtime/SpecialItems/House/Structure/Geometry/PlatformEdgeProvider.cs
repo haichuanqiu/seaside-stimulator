@@ -11,14 +11,6 @@ namespace CoralBayNext.Presentation
 
         public override IEnumerable<SnapCurveEdge> Edges(BuildingDocument document,BuildingNode host,BuildingDefinition hostType,PathAnchorResolver resolver)
         {
-            return PlatformEdges(document, host, false);
-        }
-
-        public override IEnumerable<SnapCurveEdge> AttachmentEdges(BuildingDocument document, BuildingNode host,
-            BuildingDefinition hostType, PathAnchorResolver resolver) => PlatformEdges(document, host, true);
-
-        IEnumerable<SnapCurveEdge> PlatformEdges(BuildingDocument document, BuildingNode host, bool includeInsets)
-        {
             if (host is not ItemNode { HasEditableOutline:true } platform) yield break;
             var deck=deckTemplate.transform;
             var deckToItem=platform.IsSeaPlatform ? deck.root.worldToLocalMatrix*deck.localToWorldMatrix :
@@ -42,7 +34,7 @@ namespace CoralBayNext.Presentation
                 }).ToList());
             }
             for(int side=0;side<4;side++) yield return new Edge(platform,shape,side,local,world,cuts);
-            if (!includeInsets || children.Count == 0) yield break;
+            if (children.Count == 0) yield break;
             var boundary = shape.Sample();
             for (int i = 0; i < children.Count; i++)
             {
@@ -95,12 +87,20 @@ namespace CoralBayNext.Presentation
                 for(int i=0;i<=SpanCount;i++)
                 {
                     var k=outline.At(side,i);
-                    var p=BoardwalkPointData.Free(local.MultiplyPoint3x4(Top(k.point)));
-                    p.incoming=local.MultiplyVector(new Vector3(k.incoming.x,0,k.incoming.y));
-                    p.outgoing=local.MultiplyVector(new Vector3(k.outgoing.x,0,k.outgoing.y));
+                    var p=BoardwalkPointData.Free(local.MultiplyPoint3x4(Top(Point((float)i/SpanCount))));
+                    p.incoming=GuideHandle(k.incoming);
+                    p.outgoing=GuideHandle(k.outgoing);
                     knots.Add(p);
                 }
                 return knots;
+            }
+
+            Vector3 GuideHandle(Vector2 handle)
+            {
+                var v=new Vector3(handle.x,0,handle.y);
+                if(boundary!=null)v=toParent.MultiplyVector(v);
+                v.y=0;
+                return local.MultiplyVector(v);
             }
 
             // Intersect the same sampled boundary segments used to cut the platform mesh.

@@ -9,13 +9,13 @@ namespace CoralBayNext.Model.Buildings
     [Preserve] public sealed class BoardwalkNodeCodec:SpecialNodeCodec
     {
         public override string Type => BoardwalkNode.Kind;
-        public override string[] Fields=>new[]{"definitionId","curveKind","width","lateralOffset","fittedToEdge","fittedToDeck","edgeHostId","deckId","edgeKey","deckSide","edgeFrom","deckFrom","edgeTo","deckTo","points","anchorsFromEnd","anchorPhase"};
-        public override string[] OptionalFields=>new[]{"curveKind","lateralOffset","fittedToEdge","fittedToDeck","edgeHostId","deckId","edgeKey","deckSide","edgeFrom","deckFrom","edgeTo","deckTo","anchorsFromEnd","anchorPhase"};
+        public override string[] Fields=>new[]{"definitionId","curveKind","width","lateralOffset","keepElevation","fittedToEdge","edgeHostId","edgeKey","edgeFrom","edgeTo","points","anchorsFromEnd","anchorPhase"};
+        public override string[] OptionalFields=>new[]{"lateralOffset","keepElevation","fittedToEdge","edgeHostId","edgeKey","edgeFrom","edgeTo","anchorsFromEnd","anchorPhase"};
         public override BuildingNode Create()=>new BoardwalkNode();
         public override void Validate(BuildingNode node,BuildingDocument document,Func<string,bool> definitionExists){var path=(BoardwalkNode)node;if(string.IsNullOrEmpty(path.definitionId)||!definitionExists(path.definitionId))throw new InvalidOperationException("栈道定义不存在。");path.Validate();}
         public override void Write(JsonWriter writer,BuildingNode node)
         {
-            var path=(BoardwalkNode)node;writer.WritePropertyName("definitionId");writer.WriteValue(path.definitionId);writer.WritePropertyName("curveKind");writer.WriteValue(path.curve.Kind.ToString());writer.WritePropertyName("width");writer.WriteValue(path.width);if(path.IsRailing){writer.WritePropertyName("lateralOffset");writer.WriteValue(path.lateralOffset);if (((OffsetBezierPath)path.curve).fittedToEdge){writer.WritePropertyName("fittedToEdge");writer.WriteValue(true);
+            var path=(BoardwalkNode)node;writer.WritePropertyName("definitionId");writer.WriteValue(path.definitionId);writer.WritePropertyName("curveKind");writer.WriteValue(path.curve.Kind.ToString());writer.WritePropertyName("width");writer.WriteValue(path.width);if(path.IsRailing){if(((OffsetBezierPath)path.curve).keepElevation){writer.WritePropertyName("keepElevation");writer.WriteValue(true);}writer.WritePropertyName("lateralOffset");writer.WriteValue(path.lateralOffset);if (((OffsetBezierPath)path.curve).fittedToEdge){writer.WritePropertyName("fittedToEdge");writer.WriteValue(true);
                 var fit = (OffsetBezierPath)path.curve;
                 if (!string.IsNullOrEmpty(fit.edgeHostId))
                 {
@@ -45,17 +45,16 @@ namespace CoralBayNext.Model.Buildings
         public override void Read(JObject data,BuildingNode node)
         {
             var path=(BoardwalkNode)node;path.definitionId=(string)data["definitionId"];
-            var kind = data["curveKind"] == null
-                ? (path.definitionId == BoardwalkNode.RailingId ? BezierPathKind.Offset : BezierPathKind.Ribbon)
-                : (BezierPathKind)Enum.Parse(typeof(BezierPathKind), (string)data["curveKind"]);
+            var kind = (BezierPathKind)Enum.Parse(typeof(BezierPathKind), (string)data["curveKind"]);
             path.curve = BezierPath.Create(kind);
             if (path.curve is OffsetBezierPath offset)
             {
-                offset.fittedToEdge = (bool?)(data["fittedToEdge"] ?? data["fittedToDeck"]) ?? false;
-                offset.edgeHostId = (string)(data["edgeHostId"] ?? data["deckId"]);
-                offset.edgeKey = (string)data["edgeKey"] ?? ((int?)data["deckSide"] switch { -1 => "left", 1 => "right", _ => null });
-                offset.edgeFrom = (float?)(data["edgeFrom"] ?? data["deckFrom"]) ?? 0f;
-                offset.edgeTo = (float?)(data["edgeTo"] ?? data["deckTo"]) ?? 1f;
+                offset.keepElevation=(bool?)data["keepElevation"]??false;
+                offset.fittedToEdge = (bool?)data["fittedToEdge"] ?? false;
+                offset.edgeHostId = (string)data["edgeHostId"];
+                offset.edgeKey = (string)data["edgeKey"];
+                offset.edgeFrom = (float?)data["edgeFrom"] ?? 0f;
+                offset.edgeTo = (float?)data["edgeTo"] ?? 1f;
             }
             path.PathAdjustment = path.IsRailing ? (float?)data["lateralOffset"] ?? 0f : (float)data["width"];
             path.anchorsFromEnd=(bool?)data["anchorsFromEnd"]??false;path.anchorPhase=(float?)data["anchorPhase"]??.5f;

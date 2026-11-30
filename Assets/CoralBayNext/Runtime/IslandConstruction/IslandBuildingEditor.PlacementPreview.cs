@@ -66,14 +66,13 @@ namespace CoralBayNext.Presentation
             if (fromBook && TryPlacementHit(sceneCamera.ScreenPointToRay(pointer),out var hit) &&
                 hit.collider.GetComponentInParent<NodeView>() is NodeView view &&
                 view.Definition && view.Definition.edgeProvider &&
-                Session.Document.Find(view.Id) is BoardwalkNode { IsRailing:false })
+                Session.Document.Find(view.Id) is (BoardwalkNode { IsRailing:false } or BezierStairNode or ItemNode { IsSeaPlatform:true }))
             {
                 hitDeck = view.Id;
                 nearestSquared = float.PositiveInfinity;
             }
             bool picked = TryPickCurveEdge(pointer, hitDeck, nearestSquared, out host, out edge, out range, out float parameter);
-            return picked && (fromBook || railingMode != RailingPlacement.AlongEdges ||
-                TryOpenRailingRange(Session.Document,host.id,edge.Key,parameter,ref range));
+            return picked && TryOpenRailingRange(Session.Document,host.id,edge.Key,parameter,ref range);
         }
 
         internal bool TryPickCurveEdge(Vector2 pointer, string hitDeck, float nearestSquared,
@@ -91,7 +90,7 @@ namespace CoralBayNext.Presentation
                 if (!definition || !definition.edgeProvider) continue;
                 var provider = definition.edgeProvider;
                 var edges = attachment ? provider.AttachmentEdges(Session.Document,node,definition,Anchors)
-                    : provider.Edges(Session.Document,node,definition,Anchors);
+                    : provider.RailingEdges(Session.Document,node,definition,Anchors);
                 foreach (var candidate in edges)
                 {
                     var viewCamera = camera ? camera : sceneCamera;

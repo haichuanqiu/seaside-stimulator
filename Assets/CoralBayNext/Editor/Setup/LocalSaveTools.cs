@@ -7,7 +7,7 @@ namespace CoralBayNext.Editor
 {
     public static class LocalSaveTools
     {
-        [MenuItem("Tools/Coral Bay/清除全部本地存档")]
+        [MenuItem("Tools/Coral Bay/删除所有游戏存档")]
         static void ClearLocalSaves()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -24,16 +24,13 @@ namespace CoralBayNext.Editor
             }
 
             if (!EditorUtility.DisplayDialog("清除全部本地存档？",
-                "将删除此项目的全部本地存档文件、照片和 PlayerPrefs，无法撤销。\n\n存档目录：\n" + directory,
+
+                "将删除所有槽位的游戏进度、建筑布局、照片、备份、草地笔刷存档，并重置本项目的 PlayerPrefs。此操作无法撤销。\n\n存档目录：" + Path.Combine(directory, "CoralBayNext"),
                 "删除全部", "取消")) return;
 
             try
             {
-                if (Directory.Exists(directory))
-                {
-                    foreach (var file in Directory.GetFiles(directory)) File.Delete(file);
-                    foreach (var subdirectory in Directory.GetDirectories(directory)) Directory.Delete(subdirectory, true);
-                }
+                DeleteSaveFiles(directory);
                 PlayerPrefs.DeleteAll();
                 PlayerPrefs.Save();
                 EditorUtility.DisplayDialog("已清除本地存档", "本项目的本地存档和 PlayerPrefs 已清除。", "确定");
@@ -43,6 +40,13 @@ namespace CoralBayNext.Editor
                 Debug.LogException(error);
                 EditorUtility.DisplayDialog("清除未完成", "部分数据可能已被删除。\n" + error.Message, "确定");
             }
+        }
+
+        static void DeleteSaveFiles(string persistentDirectory)
+        {
+            var slots = Path.Combine(persistentDirectory, "CoralBayNext");
+            if (Directory.Exists(slots)) Directory.Delete(slots, true);
+            File.Delete(Path.Combine(persistentDirectory, "goodwater-meadow-v1.bin"));
         }
     }
 }

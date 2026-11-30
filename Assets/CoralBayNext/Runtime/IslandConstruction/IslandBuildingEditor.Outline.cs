@@ -7,6 +7,7 @@ namespace CoralBayNext.Presentation
     public sealed partial class IslandBuildingEditor
     {
         readonly List<MeshFilter> outlinedMeshes = new List<MeshFilter>();
+        readonly List<Material> outlinedMaterials = new();
         Material selectionOutline;
 
 
@@ -25,7 +26,7 @@ namespace CoralBayNext.Presentation
             }
             UpdatePlacementPreview();
             if (!editing || !sceneCamera || (dragging && dragPreviewStarted)) return;
-            if (boardwalk && boardwalk.IsEditing && !boardwalk.boardwalkEditor.HighlightWholePath) return;
+            if (ActiveCurve is CurvePathBuildingHandler path && !path.Tool.HighlightWholePath) return;
             if (IsChair(Session?.Document.Find(SelectedId)) || IsHammock(Session?.Document.Find(SelectedId))) return;
             var selection = SelectedObject;
             var house = GetComponent<HouseBuildingHandler>();
@@ -76,8 +77,14 @@ namespace CoralBayNext.Presentation
                 var mesh = filter.sharedMesh;
                 var renderer = filter.GetComponent<MeshRenderer>();
                 if (!mesh || !renderer || !renderer.enabled || renderer.forceRenderingOff) continue;
-                for (int i = 0; i < mesh.subMeshCount; i++)
-                    DrawSelectionMesh(mesh, renderer, i, material);
+                renderer.GetSharedMaterials(outlinedMaterials);
+                for (int i = 0; i < mesh.subMeshCount && i < outlinedMaterials.Count; i++)
+                {
+                    var surface = outlinedMaterials[i];
+                    // Transparent surfaces do not occlude the back faces of the outline mesh.
+                    if (surface && surface.renderQueue <= (int)RenderQueue.GeometryLast)
+                        DrawSelectionMesh(mesh, renderer, i, material);
+                }
             }
         }
 

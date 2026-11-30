@@ -107,7 +107,7 @@ namespace CoralBayNext.Presentation
                 return HouseWallPlacement.TryResolve(Owner,definition,parentId,hit,ref position,ref yaw,out reason);
             var document=Owner.Session.Document;
             var floor=document.Find(parentId) as HouseFloorNode;
-            if (floor == null && definition.HasTag("bezier-stairs"))
+            if ((floor == null || floor.index < 0) && definition.HasTag("bezier-stairs"))
             {
                 reason = null;
                 return true;
@@ -221,6 +221,7 @@ namespace CoralBayNext.Presentation
 
         public bool CanAttachToBoardwalk(BuildingDefinition definition)
         {
+            if (definition is BuildingItemDefinition item) return DestinationEntrance(item);
             return definition is HouseDefinition house &&
                 TryResolveEntrance(HouseAssembly.Read(house), out _, out _, out _);
         }
@@ -255,15 +256,42 @@ namespace CoralBayNext.Presentation
             return localForward.sqrMagnitude >= .00001f;
         }
 
-        public string AttachHouseToBoardwalk(HouseDefinition definition, string pathId, int index)
+        static IslandAnchorSocket DestinationEntrance(BuildingItemDefinition item)
         {
-            var assembly = HouseAssembly.Read(definition);
-            if (!TryResolveEntrance(assembly, out var entrance, out var entrancePosition, out var entranceForward))
-                throw new InvalidOperationException("The house preset requires one registered entrance socket.");
+            if (!item.HasTag("boardwalk-destination") || !item.prefab) return null;
+            if (item.prefab.TryGetComponent<FurnishedBuildingPreset>(out var preset)) return preset.entrance;
+            var sockets=item.prefab.GetComponentsInChildren<IslandAnchorSocket>(true);
+            return sockets.Length==1 && !string.IsNullOrWhiteSpace(sockets[0].anchorId) ? sockets[0] : null;
+        }
 
-            var core = CoreDefinition(definition);
-            string houseId = null;
-            Owner.Session.Execute("Attach house to boardwalk", doc =>
+        public string AttachBuildingToBoardwalk(BuildingDefinition definition, string pathId, int index)
+        {
+            var house=definition as HouseDefinition;
+            var item=definition as BuildingItemDefinition;
+            HouseAssembly assembly=null;
+            HouseAssemblyPart entrance=null;
+            Vector3 entrancePosition, entranceForward;
+            string socketId;
+            if (house)
+            {
+                assembly=HouseAssembly.Read(house);
+                if (!TryResolveEntrance(assembly,out entrance,out entrancePosition,out entranceForward))
+                    throw new InvalidOperationException("The house preset requires one registered entrance socket.");
+                socketId=entrance.entranceAnchorId;
+            }
+            else
+            {
+                var socket=item ? DestinationEntrance(item) : null;
+                if (!socket) throw new InvalidOperationException("The item requires a registered boardwalk entrance.");
+                var root=item.prefab.transform;
+                entrancePosition=root.InverseTransformPoint(socket.transform.position);
+                entranceForward=Vector3.ProjectOnPlane(root.InverseTransformDirection(socket.transform.forward),Vector3.up);
+                if (entranceForward.sqrMagnitude<.00001f) throw new InvalidOperationException("Invalid entrance direction.");
+                socketId=socket.anchorId;
+            }
+
+            string buildingId = null;
+            Owner.Session.Execute("Attach building to boardwalk", doc =>
             {
                 var path = (BoardwalkNode)doc.Require(pathId);
                 if (index != 0 && index != path.points.Count - 1)
@@ -283,13 +311,17 @@ namespace CoralBayNext.Presentation
                 var rotation = Quaternion.LookRotation(-outward) * Quaternion.Inverse(Quaternion.LookRotation(entranceForward));
                 var deckPoint = endpoint + Vector3.up * (BoardwalkViewCurrent.DeckHeight * path.transform.scale);
                 var position = deckPoint - rotation * entrancePosition;
-                houseId = Build(doc, definition, core, assembly, path.parentId, position, rotation, entrance, out var entranceId);
+                string entranceId;
+                if (house)
+                    buildingId=Build(doc,house,CoreDefinition(house),assembly,path.parentId,position,rotation,entrance,out entranceId);
+                else
+                    buildingId=Owner.Layout.AddAttachedItem(doc,item,path.parentId,position,rotation.eulerAngles.y,out entranceId);
                 path.points[index].target = new PathAnchorReference
                 {
-                    targetId = entranceId, anchor = "socket", pointId = entrance.entranceAnchorId
+                    targetId = entranceId, anchor = "socket", pointId = socketId
                 };
             });
-            return houseId;
+            return buildingId;
         }
     }
 }

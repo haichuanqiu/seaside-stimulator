@@ -8,6 +8,14 @@ namespace CoralBayNext.Presentation
     {
         public override IEnumerable<SnapCurveEdge> Edges(BuildingDocument document, BuildingNode host, BuildingDefinition hostType, PathAnchorResolver resolver)
         {
+            if(host is BezierStairNode stair)
+            {
+                var path=new RibbonBezierPath();
+                path.SetControlPoints(resolver.StairControls(stair));
+                yield return new StairEdge(stair,path,-1);
+                yield return new StairEdge(stair,path,1);
+                yield break;
+            }
             if (host is not BoardwalkNode deck || deck.IsRailing || deck.points.Count < 2) yield break;
             var knots = resolver.LocalPoints(deck);
             yield return new RibbonEdge(document, deck, resolver, knots, -1);
@@ -16,6 +24,35 @@ namespace CoralBayNext.Presentation
 
         public override void AfterPlacement(BuildingDocument document, PathAnchorResolver resolver) =>
             BoardwalkRailingCut.ConnectCornerPosts(document, resolver);
+
+        public override IEnumerable<SnapCurveEdge> AttachmentEdges(BuildingDocument doc,BuildingNode host,
+            BuildingDefinition type,PathAnchorResolver resolver) =>
+            host is BezierStairNode ? System.Array.Empty<SnapCurveEdge>() : Edges(doc,host,type,resolver);
+
+        sealed class StairEdge : SnapCurveEdge
+        {
+            readonly BezierStairNode stair;
+            readonly RibbonBezierPath path;
+            readonly BezierPath.ResolvedKnots knots;
+            readonly int side;
+            public StairEdge(BezierStairNode stair,RibbonBezierPath path,int side)
+            {
+                this.stair=stair;this.path=path;this.side=side;
+                knots=new BezierPath.ResolvedKnots(path.Points);
+                foreach(var point in path.Points)knots.Add(point.position);
+            }
+            public override string Key=>side<0?"left":"right";
+            public override NodeTransform Frame=>stair.transform;
+            public override int SpanCount=>knots.Count-1;
+            public override float LateralOffset=>side*stair.width*Frame.scale*.5f;
+            public override Vector3 WorldPoint(float t)
+            {
+                var tangent=BezierPath.Evaluate(knots,Mathf.Min(1,t+.001f))-BezierPath.Evaluate(knots,Mathf.Max(0,t-.001f));
+                var point=BezierPath.Evaluate(knots,t)*Frame.scale+Vector3.Cross(Vector3.up,tangent).normalized*LateralOffset;
+                return Frame.position+Quaternion.Euler(0,Frame.yaw,0)*point;
+            }
+            protected override List<BoardwalkPointData> CreateGuide()=>path.Points.ConvertAll(p=>p.Copy());
+        }
 
         sealed class RibbonEdge : SnapCurveEdge
         {

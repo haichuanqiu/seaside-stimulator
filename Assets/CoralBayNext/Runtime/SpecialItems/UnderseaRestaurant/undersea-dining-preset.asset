@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b616d14a7032f174e912706618ad061a, type: 3}
+  m_Name: undersea-dining-preset
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
+  id: undersea-dining-preset
+  displayName: "\u6C34\u4E0B\u9910\u5385"
+  constructionPrice: 1800
+  requiresConstruction: 1
+  icon: {fileID: 21300000, guid: f70e509661691a342949fa4b29543522, type: 3}
+  edgeProvider: {fileID: 0}
+  itemType: undersea-dining-preset
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
+  tags:
+  - buildings-and-platforms
+  - pools-and-facilities
+  - water-surface
+  - boardwalk-destination
+  shortcutTags:
+  - architecture
+  - poolside
+  prefab: {fileID: 4846876193945113885, guid: 0a80fa4ee634ebb49b6ab4942bcca063, type: 3}
+  walkPlacementYawOffset: 0
+  supportsStructuralPlacement: 0

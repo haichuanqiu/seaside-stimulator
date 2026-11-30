@@ -1,0 +1,124 @@
+using System.Linq;
+using CoralBayNext.Model;
+using CoralBayNext.Model.Buildings;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+
+namespace CoralBayNext.Presentation
+{
+    public sealed partial class IslandBuildingEditor
+    {
+        PassageLandings SelectedPassage(out ItemNode host)
+        {
+            host = Session?.Document.Find(SelectedId) as ItemNode;
+            return editing && !placing && host != null && DefinitionForNode(host) is PassageDefinition definition
+                ? definition.edgeProvider as PassageLandings : null;
+        }
+
+        void DrawPassageLandings()
+        {
+            if (Event.current.type != EventType.Repaint || !sceneCamera) return;
+            var anchors = SelectedPassage(out var host);
+            if (!anchors) return;
+            foreach (var key in PassageLandings.Keys)
+                CurveScreenHandles.Draw(sceneCamera,anchors.Position(host,key),new Color(.2f,1f,.8f),8,true);
+        }
+
+        bool PickPassageLanding()
+        {
+            var mouse = Mouse.current;
+            if (mouse == null || !mouse.leftButton.wasPressedThisFrame || transformHandlesDragging ||
+                (EventSystem.current && EventSystem.current.IsPointerOverGameObject())) return false;
+            var anchors = SelectedPassage(out var host);
+            if (!anchors) return false;
+            var pointer = mouse.position.ReadValue();
+            var key = PassageLandings.Keys.OrderBy(k=>CurveScreenHandles.Distance(sceneCamera,anchors.Position(host,k),pointer)).First();
+            if (CurveScreenHandles.Distance(sceneCamera,anchors.Position(host,key),pointer)>12f) return false;
+            if(key=="upper")
+            {
+                CloseInventoryPanels();
+                inventoryPanel.SetActive(true);
+                ShowInventoryChoices(IsPassageCurve,d=>Run(()=>InstallPassageCurve(host.id,d)));
+                status.text="选择连接廊道上下端的曲线物品（替换现有通行面）";
+                return true;
+            }
+            var occupied = Session.Document.LandingOccupant(host.id,key);
+            if (occupied != null) { SelectNode(occupied.id); return true; }
+            CloseInventoryPanels();
+            inventoryPanel.SetActive(true);
+            ShowInventoryChoices(d=>d is UnderwaterBuildingDefinition && d.HasTag("underwater-buildings"),
+                d=>Run(()=>AttachAtLanding(host.id,key,(UnderwaterBuildingDefinition)d)));
+            status.text = (key=="upper" ? "上端" : "下端")+" · 选择要连接的水下建筑";
+            return true;
+        }
+
+        static bool IsPassageCurve(BuildingDefinition d)=>d is BezierStairDefinition ||
+            d is BoardwalkDefinition {curveKind:BezierPathKind.Ribbon,heightMode:PathHeightMode.FixedHeight} deck &&
+            !deck.placementRailing && !deck.placementDeck;
+
+        void InstallPassageCurve(string hostId,BuildingDefinition definition)
+        {
+            if(!IsPassageCurve(definition))return;
+            Session.Execute("设置廊道通行面",doc=>
+            {
+                var host=(ItemNode)doc.Require(hostId);
+                var landings=(PassageLandings)DefinitionForNode(host).edgeProvider;
+                foreach(var old in doc.Children(hostId).Where(n=>n is BezierStairNode || n is BoardwalkNode {IsRailing:false}).ToArray())
+                    Layout.RemoveFromDocument(doc,old.id);
+                var start=landings.Position(host,"lower");
+                var end=landings.Position(host,"upper");
+                var pose=new NodeTransform{position=start};
+                string id=System.Guid.NewGuid().ToString("N");
+                if(definition is BezierStairDefinition)
+                {
+                    var stair=new BezierStairNode{id=id,parentId=hostId,name=definition.displayName,transform=pose,
+                        startAnchor=new StairEdgeAnchor{hostId=hostId,edgeKey="lower"},
+                        endAnchor=new StairEdgeAnchor{hostId=hostId,edgeKey="upper"}};
+                    var span=end-start;
+                    stair.path.SetControlPoints(new[]{Vector3.zero,span/3,2*span/3,span});
+                    doc.nodes.Add(stair);
+                }
+                else if(definition is BoardwalkDefinition type)
+                {
+
+                    var deck=new BoardwalkNode{id=id,parentId=hostId,name=type.displayName,definitionId=type.id,transform=pose};
+                    deck.points[0].target=new PathAnchorReference{anchor="socket",targetId=hostId,pointId="passage-lower"};
+                    deck.points[1].target=new PathAnchorReference{anchor="socket",targetId=hostId,pointId="passage-upper"};
+                    doc.nodes.Add(deck);
+                    FitPassageWidth(deck,host,landings);
+
+                }
+            });
+            CloseInventoryPanels();
+            SelectNode(hostId);
+        }
+
+        static void FitPassageWidth(SpatialNode curve,ItemNode host,PassageLandings landings)
+        {
+            float width=landings.clearWidth*host.dimensions.x*host.transform.scale;
+            float local=Mathf.Clamp(width/host.transform.scale,.8f,5f);
+            curve.transform.scale=width/local;
+            if(curve is BezierStairNode stair)stair.width=local;
+            else ((BoardwalkNode)curve).PathAdjustment=local;
+        }
+
+        void AttachAtLanding(string hostId,string key,UnderwaterBuildingDefinition definition)
+        {
+            string id=null;
+            Session.Execute("连接水下建筑",doc=>
+            {
+                var host=(ItemNode)doc.Require(hostId);
+                if (doc.LandingOccupant(hostId,key)!=null)
+                    throw new System.InvalidOperationException("这个端点已有水下建筑。");
+                var anchors=(PassageLandings)DefinitionForNode(host).edgeProvider;
+                var yaw=host.transform.yaw+(key=="upper"?180f:0f);
+                var position=anchors.Position(host,key)-Quaternion.Euler(0,yaw,0)*definition.entranceLocal;
+                id=Layout.AddAttachedItem(doc,definition,host.parentId,position,yaw,out var entrance);
+                ((ItemNode)doc.Require(entrance)).landing=new PassageLandingLink(hostId,key);
+            });
+            CloseInventoryPanels();
+            SelectNode(id);
+        }
+    }
+}

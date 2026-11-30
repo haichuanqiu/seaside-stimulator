@@ -24,20 +24,87 @@ namespace CoralBayNext.Presentation
                 }
             }
             float start=0;
-            foreach(var range in edge.Ranges){CutGap(start,range.x);start=range.y;}
+            foreach(var range in edge.RailingRanges){CutGap(start,range.x);start=range.y;}
             CutGap(start,1);
             return pieces;
         }
 
-        void RefitChangedEdges(BuildingDocument candidate)
+        internal void TranslateSocketOwner(BuildingDocument doc,string socketId,Vector3 delta)
         {
+            var target=doc.Require(socketId);
+            for(var node=target;node!=null;node=doc.Find(node.parentId))
+                if(node is HouseNode or AreaNode){target=node;break;}
+            if(target is AreaNode)doc.TransformGroup(target.id,doc.Center(target.id)+delta,0,1);
+            else
+            {
+                var pose=doc.World(target.id);
+                ApplyPose(doc,target,new(pose.Position+delta,pose.Yaw,pose.Scale));
+            }
+        }
+
+        internal void ShowSocketMove(BuildingDocument preview,bool restore,HashSet<BoardwalkViewCurrent> dragViews=null,BuildingDocument previousPreview=null)
+        {
+            var moved=new HashSet<string>();
+            foreach(var item in preview.nodes.OfType<SpatialNode>())
+                if((previousPreview ?? Session.Document).Find(item.id) is SpatialNode original && original.transform.position!=item.transform.position)
+                    moved.Add(item.id);
+            foreach(var id in moved.OrderBy(id=>Depth(preview,preview.Require(id))))
+                if(objects.TryGetValue(id,out var root))
+                    root.transform.position=(restore?Session.Document:preview).World(id).Position;
+            var doc=restore?Session.Document:preview;
+            var resolver=CreateAnchorResolver(doc);
+            var paths=doc.nodes.OfType<BoardwalkNode>().ToArray();
+            var following=PathsFollowing(paths,moved);
+            var affected=paths.Where(p=>following.Contains(p.id) || moved.Contains(p.id));
+            if (dragViews==null) PreviewBoardwalks(doc,affected);
+            else foreach (var path in affected)
+            {
+                if (!objects.TryGetValue(path.id,out var root)) continue;
+                var view=root.GetComponentInChildren<BoardwalkViewCurrent>(true);
+                if (!view) continue;
+                dragViews.Add(view);
+                view.PreviewMove(path,resolver);
+            }
+            foreach(var stair in doc.nodes.OfType<BezierStairNode>())
+                if((moved.Contains(stair.id) || moved.Contains(stair.startAnchor?.hostId) || moved.Contains(stair.endAnchor?.hostId)) &&
+                    objects.TryGetValue(stair.id,out var root))HandlerFor(stair)?.SyncView(stair,root,doc,resolver);
+        }
+
+        internal void PreviewSocketMove(BuildingDocument preview)
+        {
+            ResolveBuildingConnections(preview);
+            ShowSocketMove(preview,false);
+        }
+
+        void ResolveBuildingConnections(BuildingDocument candidate)
+        {
+            PassageConnections.Resolve(Session.Document,candidate,DefinitionForNode);
             var hosts=new HashSet<string>();
+            foreach(var curve in candidate.nodes.OfType<SpatialNode>())
+            {
+                if(!(curve is BezierStairNode || curve is BoardwalkNode {IsRailing:false}) ||
+                    candidate.Find(curve.parentId) is not ItemNode host ||
+                    DefinitionForNode(host)?.edgeProvider is not PassageLandings landings)continue;
+                if(curve is BezierStairNode stair && stair.startAnchor?.hostId!=host.id && stair.endAnchor?.hostId!=host.id)continue;
+                if(curve is BoardwalkNode path && !path.points.Any(p=>p.target?.targetId==host.id))continue;
+                FitPassageWidth(curve,host,landings);
+                if(curve is BoardwalkNode deck && Session.Document.Find(deck.id) is BoardwalkNode oldDeck && oldDeck.width!=deck.width)hosts.Add(deck.id);
+            }
+            CollectChangedPlatformEdges(Session.Document,candidate,hosts);
             foreach(var block in candidate.nodes.OfType<HouseBlockNode>())
             {
                 if(Session.Document.Find(block.id) is not HouseBlockNode old)continue;
                 if(old.dimensions!=block.dimensions || old.frontEave!=block.frontEave || old.backEave!=block.backEave ||
                     old.transform.position!=block.transform.position || old.transform.yaw!=block.transform.yaw ||
                     old.transform.scale!=block.transform.scale)hosts.Add(block.id);
+            }
+            foreach(var rail in candidate.nodes.OfType<BoardwalkNode>())
+                if(rail.curve is OffsetBezierPath {fittedToEdge:true} fit && candidate.Find(fit.edgeHostId) is BezierStairNode)
+                    hosts.Add(fit.edgeHostId);
+            foreach(var stair in candidate.nodes.OfType<BezierStairNode>())
+            {
+                if(stair.startAnchor!=null)hosts.Add(stair.startAnchor.hostId);
+                if(stair.endAnchor!=null)hosts.Add(stair.endAnchor.hostId);
             }
             if(hosts.Count>0)RefitEdgeAttachments(candidate,hosts);
 
@@ -64,6 +131,23 @@ namespace CoralBayNext.Presentation
                 guide.Apply(candidate,resolver);
         }
 
+        static void CollectChangedPlatformEdges(BuildingDocument before,BuildingDocument after,HashSet<string> hosts)
+        {
+            foreach (var platform in after.nodes.OfType<ItemNode>().Where(p=>p.HasEditableOutline))
+            {
+                var old=before.Find(platform.id) as ItemNode;
+                if (old!=null && old.parentId==platform.parentId && old.transform.position==platform.transform.position &&
+                    old.transform.yaw==platform.transform.yaw && old.transform.scale==platform.transform.scale &&
+                    old.dimensions==platform.dimensions && PlatformOutline.SameShape(old.platformOutline,platform.platformOutline)) continue;
+                hosts.Add(platform.id);
+                foreach (var ancestor in after.PlatformChain(platform.id)) hosts.Add(ancestor.id);
+                foreach (var child in after.PlatformDescendants(platform.id)) hosts.Add(child.id);
+            }
+            foreach (var old in before.nodes.OfType<ItemNode>().Where(p=>p.IsSeaPlatform))
+                if (after.Find(old.id)?.parentId!=old.parentId)
+                    foreach (var ancestor in after.PlatformChain(old.parentId)) hosts.Add(ancestor.id);
+        }
+
         static HashSet<string> PathsFollowing(BoardwalkNode[] paths,HashSet<string> moved)
         {
             var affected = new HashSet<string>();
@@ -75,7 +159,7 @@ namespace CoralBayNext.Presentation
                 {
                     bool anchored = path.points.Any(p => p.target != null &&
                         (moved.Contains(path.id) || moved.Contains(p.target.targetId) || affected.Contains(p.target.targetId)));
-                    bool fitted = path.curve is OffsetBezierPath { fittedToEdge:true } fit && affected.Contains(fit.edgeHostId);
+                    bool fitted = path.curve is OffsetBezierPath { fittedToEdge:true } fit && (affected.Contains(fit.edgeHostId) || moved.Contains(fit.edgeHostId));
                     if (anchored || fitted) added |= affected.Add(path.id);
                 }
             } while (added);
@@ -90,28 +174,6 @@ namespace CoralBayNext.Presentation
             public BoardwalkDefinition deckType;
             public BuildingDefinition style;
             public BoardwalkNode originalGuide;
-            public bool useGeneratedGuide;
-
-            // Older layouts may contain the generated rail from before the house moved.
-            // Recognize a full, unedited guide from its plan and its own automatic handles.
-            public bool IsGeneratedGuide(BoardwalkNode deck)
-            {
-                var fitting = (OffsetBezierPath)authored.curve;
-                var points = authored.points;
-                if (fitting.edgeFrom != 0 || fitting.edgeTo != 1 || points.Count != deck.points.Count ||
-                    points.Count != originalGuide.points.Count) return false;
-                for (int i=0;i<points.Count;i++)
-                {
-                    var point = points[i];
-                    var difference = point.position-originalGuide.points[i].position;
-                    if (point.target != null || difference.x*difference.x+difference.z*difference.z > 1e-8f) return false;
-                    var tangent = (points[Mathf.Min(i+1,points.Count-1)].position-points[Mathf.Max(i-1,0)].position)/6f;
-                    if (i>0 && point.incoming != (deck.points[i].incoming ?? -tangent)) return false;
-                    if (i+1<points.Count && point.outgoing != (deck.points[i].outgoing ?? tangent)) return false;
-                }
-                return true;
-            }
-
             public BoardwalkNode Guide(BuildingDocument doc, PathAnchorResolver resolver)
             {
                 var fit = (OffsetBezierPath)rail.curve;
@@ -124,7 +186,7 @@ namespace CoralBayNext.Presentation
             {
                 var next = Guide(doc,resolver);
                 if (next.points.Count != originalGuide.points.Count) return;
-                if (!useGeneratedGuide) PreserveKnotEdits(authored,originalGuide,next);
+                PreserveKnotEdits(authored,originalGuide,next);
                 for (int i=0;i<next.points.Count;i++)
                     next.points[i].id = authored.points[i].id;
                 rail.points = next.points;
@@ -140,11 +202,10 @@ namespace CoralBayNext.Presentation
             {
                 if (rail.curve is not OffsetBezierPath { fittedToEdge:true } fit || !affected.Contains(fit.edgeHostId) ||
                     doc.Find(fit.edgeHostId) is not BoardwalkNode deck || deck.IsRailing ||
-                    before.Find(rail.id) is not BoardwalkNode previous || before.Find(deck.id) is not BoardwalkNode oldDeck) continue;
+                    before.Find(rail.id) is not BoardwalkNode previous || before.Find(deck.id) is not BoardwalkNode) continue;
                 var guide = new MovingRailGuide { rail=rail, authored=previous,
                     deckType=(BoardwalkDefinition)FindDefinition(deck.definitionId), style=FindDefinition(rail.definitionId) };
                 guide.originalGuide = guide.Guide(before,resolver);
-                guide.useGeneratedGuide = guide.IsGeneratedGuide(oldDeck);
                 yield return guide;
             }
         }
@@ -201,7 +262,12 @@ namespace CoralBayNext.Presentation
                 var range = new Vector2(fit.edgeFrom,fit.edgeTo);
                 var hostType=DefinitionForNode(host);
                 var provider = hostType.edgeProvider;
-                var edge = provider.Edges(doc,host,hostType,resolver).First(e => e.Key == fit.edgeKey);
+                var edge = provider.RailingEdges(doc,host,hostType,resolver).FirstOrDefault(e => e.Key == fit.edgeKey);
+                if(edge==null)
+                {
+                    Layout.RemoveFromDocument(doc,rail.id);
+                    continue;
+                }
                 SnapCurveEdge previous = null;
                 if (before.Find(host.id) is BuildingNode oldHost)
                     previous = provider.Edges(before,oldHost,hostType,oldResolver).FirstOrDefault(e => e.Key == fit.edgeKey);
@@ -241,7 +307,7 @@ namespace CoralBayNext.Presentation
                 }
                 rail.curve = updated.curve;
                 rail.transform = updated.transform;
-                if(host is ItemNode { IsSeaPlatform:true })
+                if(host is ItemNode { IsSeaPlatform:true } || edge.RailingRanges!=edge.Ranges)
                     changed.AddRange(ClipPlatformRail(doc,rail,edge,resolver));
                 else changed.Add(rail);
                 providers.Add(provider);

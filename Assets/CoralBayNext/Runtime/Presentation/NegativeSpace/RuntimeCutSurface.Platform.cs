@@ -14,6 +14,7 @@ namespace CoralBayNext.Presentation
         Path64 outline;
         internal void SetOutline(CoralBayNext.Model.Buildings.PlatformOutline shape)
         {
+            GetComponentInParent<GroundedPosts>()?.SetFootprint(transform,shape);
             var contour = shape == null ? null : Path(shape.Sample());
             if (outline == null ? contour == null : contour != null && outline.SequenceEqual(contour)) return;
             outline = contour;

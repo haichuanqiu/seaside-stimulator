@@ -209,6 +209,7 @@ Shader "GoodWater/Physical Lagoon"
             }
             #include "GoodWaterFocusedSun.hlsl"
             #include "GoodWaterDiveOptics.hlsl"
+            #include "GoodWaterCutouts.hlsl"
             float _ScatterSamples;
             // A short screen-space trace gives the underside a reflection of nearby
             // submerged objects. Off-screen rays see the same water as the horizon.
@@ -263,8 +264,6 @@ Shader "GoodWater/Physical Lagoon"
                 else if (raw == UNITY_RAW_FAR_CLIP_VALUE && max(_HasWaterPanorama,_HasDayNightSky) < .5)
                     sky = SampleSceneColor(sampleUV);
                 Light sun = GetMainLight();
-                float depth = max(0, _DiveCameraLevel - _WorldSpaceCameraPos.y);
-                float3 waterLight = DiveWaterLight(ray, depth, sun);
                 float3 bounce = reflect(ray,n);
                 float transmission = (1 - smoothstep(.92, 1, sin2Air)) * .98;
                 float3 reflected = DiveWaterLight(bounce, 1, sun);
@@ -272,15 +271,42 @@ Shader "GoodWater/Physical Lagoon"
                     reflected = DiveReflection(i.world, bounce, reflected);
                 float3 exitLight = lerp(reflected, sky, transmission);
                 float path = distance(i.world, _WorldSpaceCameraPos);
-                return half4(DiveTransmit(exitLight, waterLight, path) + DiveLightShafts(_WorldSpaceCameraPos,ray,path,sun), 1);
+                float3 waterEntry = _WorldSpaceCameraPos;
+                if (_GWCutCount > 0) path = WaterPathFromEye(waterEntry, ray, path);
+                float3 waterLight = DiveWaterLight(ray, max(0, _DiveCameraLevel - waterEntry.y), sun);
+                return half4(DiveTransmit(exitLight, waterLight, path) + DiveLightShafts(waterEntry,ray,path,sun), 1);
             }
 
             half4 Frag(Varyings i):SV_Target
             {
+                const float contactBand = 0.34;
+                float gap = WaterCutEdgeDistance(i.world, contactBand);
+                if (gap <= 0) discard;
+                float cutFoam = 0;
+                if (gap < contactBand)
+                {
+                    float2 p = i.world.xz + _GWTime * float2(.075, -.046);
+                    float swell = QuietHeight(i.rest, _GWTime) - QuietHeight(i.rest, _GWTime - .75);
+                    float load = saturate(_WaveScale * (smoothstep(-.006, .01, swell) * (1-i.coast.x) + i.coast.z));
+                    float2 warp = float2(FoamNoise(p*1.8), FoamNoise(p*1.6+12));
+                    float patch = FoamNoise(p*1.15 + warp);
+                    float eddy = FoamNoise(p*6 + 2.4*warp);
+                    float reach = (.06 + .28*load) * (.45 + .55*patch);
+                    float band = 1-smoothstep(0, reach, gap);
+                    // Detached curls with clear water between them, even at the wall.
+                    float lace = 1-smoothstep(.035,.17,abs(eddy-.54));
+                    cutFoam = band * smoothstep(.44,.72,patch) * (.10+.90*lace) * (.22+.66*load);
+                }
                 float2 uv=GetNormalizedScreenSpaceUV(i.positionCS);
                 float3 view=GetWorldSpaceNormalizeViewDir(i.world);
                 if (dot(view, i.normal) < 0)
-                    return WaterUnderside(i, uv, view);
+                {
+                    half4 underside = WaterUnderside(i, uv, view);
+                    Light light = GetMainLight();
+                    half3 foamLight = max(SampleSH(float3(0,1,0)), 0) + light.color * saturate(light.direction.y);
+                    underside.rgb = lerp(underside.rgb, half3(.56,.78,.8) * foamLight, saturate(cutFoam * _FoamStrength * .65));
+                    return underside;
+                }
                 float raw=SampleSceneDepth(uv);
                 float3 bottom=WorldAt(uv,raw);
                 float shallowOptics = smoothstep(0.01, 0.22, max(0, i.world.y - bottom.y));
@@ -396,7 +422,7 @@ Shader "GoodWater/Physical Lagoon"
                 float2 foam=0;
                 if (_FoamRelief>0) foam.x=CloudWash(i.world.xz-_BeachOrigin.xy,foamDepth,_FoamWidth,i.coast,_WaveScale);
                 else foam=LagoonFoam(i,foamDepth);
-                float contact=interaction.x;
+                float contact=max(interaction.x,cutFoam);
                 float coverage=saturate(_FoamStrength*max(foam.x,contact));
                 float3 color=lerp(transmitted,reflection,fresnel*shallowOptics)+specular*shallowOptics;
                 float lightSide=saturate(foam.y+0.16*dot(macro,sun.direction));
@@ -443,6 +469,7 @@ Shader "GoodWater/Physical Lagoon"
             #include "GoodWaterFocusedSun.hlsl"
             float4 _CoralBayDaylight, _CoralBaySunDirection;
             #include "GoodWaterDiveOptics.hlsl"
+            #include "GoodWaterCutouts.hlsl"
 
             float4 DiveVertex(uint vertex : SV_VertexID) : SV_POSITION
             {
@@ -463,14 +490,19 @@ Shader "GoodWater/Physical Lagoon"
                 float immersion = _DiveCameraLevel - eye.y;
                 float nearDistance = _ProjectionParams.y / max(.01, -mul((float3x3)UNITY_MATRIX_V,ray).z);
                 float wet = smoothstep(-.018,.018,immersion - ray.y * nearDistance);
-                clip(wet - .001);
                 float distanceInWater = distance(receiver,eye);
+                clip(wet - .001);
                 if (ray.y > .0001) distanceInWater = min(distanceInWater, max(0,immersion) / ray.y);
+                if (_GWCutCount > 0)
+                {
+                    distanceInWater = WaterPathFromEye(eye,ray,distanceInWater);
+                    clip(distanceInWater-.001);
+                }
                 Light sun = GetMainLight();
-                float3 waterLight = DiveWaterLight(ray, max(0,immersion), sun);
+                float3 waterLight = DiveWaterLight(ray, max(0, _DiveCameraLevel - eye.y), sun);
                 float3 scene = SampleSceneColor(uv);
                 float3 lighting = 1;
-                if (raw != UNITY_RAW_FAR_CLIP_VALUE && receiver.y < _SeaLevel)
+                if (raw != UNITY_RAW_FAR_CLIP_VALUE && receiver.y < _SeaLevel && !WaterCutContains(receiver))
                 {
                     float below = _SeaLevel - receiver.y;
                     float daylight = DiveDaylight(sun);

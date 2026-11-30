@@ -9,7 +9,7 @@ namespace CoralBayNext.Presentation
     public sealed partial class IslandBuildingEditor
     {
         internal bool HandbookOpen => bookScope != null && inventoryPanel.activeSelf;
-        BoardwalkPathEditor.SelectionBookmark returnPath;
+        CurvePathTool.SelectionBookmark returnPath;
         string returnStructure;
 
         Button handbook, sections, recentPage, options, returnFromDetail;
@@ -56,10 +56,10 @@ namespace CoralBayNext.Presentation
         int indexedCatalogVersion = -1;
         HashSet<string> AvailableShortcutSections(HouseFloorNode floor)
         {
-            // A guide can change a live predicate without changing its delegate.
+
             HashSet<string> Collect() => new HashSet<string>(BookDefinitions(floor)
                 .SelectMany(definition => definition.tags ?? System.Array.Empty<string>()));
-            if (CatalogFilter != null) return Collect();
+
             if (indexedCatalogVersion != catalog.Version)
             {
                 shortcutSections.Clear();
@@ -77,6 +77,7 @@ namespace CoralBayNext.Presentation
             var tags = ShortcutTags(node,floor);
             string fallback = node == null ? "architecture" : floor != null && floor.index >= 0 ? "interior" : "terrace";
             var categories = categorySidebar.Shortcuts(tags,available).ToList();
+            if (categories.Count == 0 && areaIndoors) categories.AddRange(categorySidebar.Shortcuts(new[] { "interior" },available));
             if (categories.Count == 0) categories.AddRange(categorySidebar.Shortcuts(new[] { fallback },available));
             if (categories.Count == 0 && categorySidebar.FirstAvailable(available,"buildings-and-platforms") is string first)
                 categories.Add(first);
@@ -128,8 +129,8 @@ namespace CoralBayNext.Presentation
         void StartBook(string scope)
         {
             returnSelection = SelectedId;
-            var path = GetComponent<BoardwalkBuildingHandler>()?.boardwalkEditor;
-            returnPath = path && path.CanUsePathActions ? new BoardwalkPathEditor.SelectionBookmark(path) : default;
+            var path = ActiveCurve?.Tool;
+            returnPath = path && path.CanUsePathActions ? new CurvePathTool.SelectionBookmark(path) : default;
             returnStructure = null;
             bookScope = scope ?? "";
             if (!bookTrails.TryGetValue(bookScope,out trail)) bookTrails[bookScope]=trail=new List<BookPage>();
@@ -185,7 +186,7 @@ namespace CoralBayNext.Presentation
             ReadPage(new BookPage { category=tag,index=index,recent=recent,scroll=1 });
         }
 
-        string DefaultBookScope() => Session.Document.Find(SelectedId) is HouseNode ? null : ToolFloor()?.id;
+        string DefaultBookScope() => ActiveAreaLayer()?.id ?? (Session.Document.Find(SelectedId) is HouseNode ? null : ToolFloor()?.id);
 
         void OpenScopedBook(BuildingNode node)
         {
@@ -234,7 +235,7 @@ namespace CoralBayNext.Presentation
             Refresh();
             if (restore)
             {
-                returnPath.Restore(GetComponent<BoardwalkBuildingHandler>()?.boardwalkEditor);
+                returnPath.Restore(ActiveCurve?.Tool);
                 if (Session.Document.Find(returnStructure) != null && GetComponent<HouseBuildingHandler>()?.UI is HouseEditorUI house)
                     house.ResumeStructure(returnStructure);
             }
@@ -273,16 +274,25 @@ namespace CoralBayNext.Presentation
             rect.sizeDelta = new Vector2(width, height);
         }
 
+        BuildingRightPanelStack rightPanels;
+
+        internal void RegisterRightPanel(GameObject view, BuildingPanelRow row, int order = 0)
+        {
+            if (!rightPanels)
+                rightPanels = panel.GetComponent<BuildingRightPanelStack>() ?? panel.AddComponent<BuildingRightPanelStack>();
+            rightPanels.Register((RectTransform)view.transform,row,order);
+        }
+
         void BindHandbook()
         {
             var header = (RectTransform)close.transform.parent;
+            RegisterRightPanel(header.gameObject,BuildingPanelRow.Commands);
             Caption(close,"完成布置");
             returnFromDetail = PaperButton(close,header,"返回整屋",() =>
             {
                 var house = GetComponent<HouseBuildingHandler>()?.UI as HouseEditorUI;
-                if (house && house.BuildingMode) house.ReturnToWholeHouse();
-                else if(GetComponent<BoardwalkBuildingHandler>() is BoardwalkBuildingHandler path && path.IsEditing)
-                    path.PausePointEditing();
+                if (ActiveCurve is CurvePathBuildingHandler path) path.PausePointEditing();
+                else if (house && house.BuildingMode) house.ReturnToWholeHouse();
             });
             returnFromDetail.gameObject.SetActive(false);
             options = PaperButton(undo, header, "建造选项", () => SetBuildOptions(!optionsOpen));
@@ -375,7 +385,7 @@ namespace CoralBayNext.Presentation
                 (optionsOpen ? 716 : 406) - (special && !showReturn ? 206 : 0));
         }
 
-        internal void RefreshPathShortcuts(BoardwalkPathEditor path)
+        internal void RefreshPathShortcuts(CurvePathTool path)
         {
             if (handbook && path.IsEditing && !placing) PresentHandbook();
         }
@@ -386,8 +396,8 @@ namespace CoralBayNext.Presentation
             var interaction = Interaction;
             bool structure = interaction == BuildInteraction.Structure;
             bool special = interaction == BuildInteraction.Path || structure;
-            bool pathEditing=interaction==BuildInteraction.Path && GetComponent<BoardwalkBuildingHandler>()?.IsEditing==true;
-            PresentBuildHeader(special,structure ? "返回整屋" : pathEditing ? "返回布置" : null);
+            var path = ActiveCurve?.Tool;
+            PresentBuildHeader(special,structure ? "返回整屋" : path ? "返回布置" : null);
             handbook.gameObject.SetActive(!special);
             bool holdingRail = HoldingRailing;
             Caption(handbook, inventoryPanel.activeSelf ? "合上手册" : "建造手册");
@@ -395,9 +405,8 @@ namespace CoralBayNext.Presentation
             previous.gameObject.SetActive(browsing && trail.Count>0);
             var doc = Session.Document;
             var node = doc.Find(browsing ? returnStructure ?? returnSelection : SelectedId);
-            var boardwalk = pathEditing ? GetComponent<BoardwalkBuildingHandler>().boardwalkEditor : null;
             bool shortcuts = !structure && !placing && !replacingFromCatalog &&
-                (!inventoryPanel.activeSelf || browsing) && (!boardwalk || boardwalk.CanUsePathActions || browsing);
+                (!inventoryPanel.activeSelf || browsing) && (!path || path.CanUsePathActions || browsing);
             bool railModes = holdingRail;
             continuousRail.gameObject.SetActive(railModes);
             freeRail.gameObject.SetActive(railModes);
@@ -430,3 +439,4 @@ namespace CoralBayNext.Presentation
         }
     }
 }
+

@@ -44,7 +44,7 @@ namespace CoralBayNext.Presentation
         bool BoundsFor(Transform root,out Bounds result,out Quaternion rotation)
         {
             rotation=Quaternion.Euler(0,root.eulerAngles.y,0);var inverse=Quaternion.Inverse(rotation);result=new Bounds();bool found=false;
-            wallVolume=wallsOnly;
+            wallVolume=wallsOnly || scaleMode==HandleScaleMode.Volume;
             var block=wallsOnly?root.GetComponentInChildren<HouseBlockView>(true):null;
             if(block)
             {
@@ -112,8 +112,32 @@ namespace CoralBayNext.Presentation
                     return true;
                 }
             }
-            if(chosen<0)return false;var normal=scaleMode==HandleScaleMode.Wall?axes*Vector3.forward:chosen>=5?Vector3.ProjectOnPlane(view.transform.forward,Vector3.up).normalized:Vector3.up;if(normal.sqrMagnitude<.001f)normal=Vector3.forward;plane=new Plane(normal,Point(chosen>=5?chosen:0));var ray=view.ScreenPointToRay(pointer);if(!plane.Raycast(ray,out float distance))return false;
-            startRotation=target.rotation; active=chosen;Result=new HandleTransformResult{position=target.position,scaleFactor=Vector3.one};startHit=ray.GetPoint(distance);startPosition=target.position;startScale=target.localScale;startBounds=bounds;startAxes=axes;if(chosen>=5){var top=view.WorldToScreenPoint(Point(chosen));var basePoint=Point(chosen);basePoint.y=bounds.center.y;var bottom=view.WorldToScreenPoint(basePoint);var projected=new Vector2(top.x-bottom.x,top.y-bottom.y);heightStartPixels=projected.magnitude;if(heightStartPixels<4){active=-1;return false;}heightScreenAxis=projected/heightStartPixels;heightStartPointer=pointer;}if(active>0&&active<5)fixedCorner=Point(((active-1)^3)+1);return true;
+            if (chosen < 0) return false;
+            if (chosen >= 5)
+            {
+                var projected = screen[chosen] - screen[chosen - 4];
+                heightStartPixels = projected.magnitude;
+                if (heightStartPixels < 4f) return false;
+                heightScreenAxis = projected / heightStartPixels;
+                heightStartPointer = pointer;
+            }
+            else
+            {
+                var normal = scaleMode == HandleScaleMode.Wall ? axes * Vector3.forward : Vector3.up;
+                plane = new Plane(normal, Point(0));
+                var ray = view.ScreenPointToRay(pointer);
+                if (!plane.Raycast(ray, out float distance)) return false;
+                startHit = ray.GetPoint(distance);
+                if (chosen > 0) fixedCorner = Point(((chosen - 1) ^ 3) + 1);
+            }
+            active = chosen;
+            startPosition = target.position;
+            startRotation = target.rotation;
+            startScale = target.localScale;
+            startBounds = bounds;
+            startAxes = axes;
+            Result = new HandleTransformResult { position=startPosition, scaleFactor=Vector3.one };
+            return true;
         }
         int PickEdge(Vector2 pointer)
         {
@@ -188,7 +212,15 @@ namespace CoralBayNext.Presentation
                 target.position = startAxes * (fixedEdge + Vector3.Scale(localPosition - fixedEdge, factor));
                 target.localScale = Vector3.Scale(startScale, factor);
             }
-            else if(active>=5){float factor=Mathf.Clamp(1+Vector2.Dot(pointer-heightStartPointer,heightScreenAxis)/heightStartPixels,.2f,4f);target.localScale=Vector3.Scale(startScale,new Vector3(1,factor,1));}
+            else if (active >= 5)
+            {
+                float heightDelta = Vector2.Dot(pointer - heightStartPointer, heightScreenAxis);
+                float factor = Mathf.Clamp(1f + heightDelta / heightStartPixels, .2f, 4f);
+                target.localScale = new Vector3(startScale.x, startScale.y * factor, startScale.z);
+                // A freestanding volume can have its origin above the bottom of its geometry.
+                if (!wallsOnly)
+                    target.position = startPosition + Vector3.up * ((startPosition.y - startBounds.center.y) * (factor - 1f));
+            }
             else{var local=Quaternion.Inverse(startAxes)*delta;int corner=active-1;float sx=(corner&1)==0?-1:1,sy=(corner&2)==0?-1:1;float rx=Mathf.Clamp(1+sx*local.x/startBounds.size.x,.2f,4f);var offset=Quaternion.Inverse(startAxes)*(startPosition-fixedCorner);if(scaleMode==HandleScaleMode.Wall){float ry=Mathf.Clamp(1+sy*local.y/startBounds.size.y,.2f,4f);var factor=new Vector3(rx,ry,1);target.position=fixedCorner+startAxes*Vector3.Scale(offset,factor);target.localScale=Vector3.Scale(startScale,factor);}else{float rz=Mathf.Clamp(1+sy*local.z/startBounds.size.z,.2f,4f);if(scaleMode!=HandleScaleMode.Uniform){target.position=fixedCorner+startAxes*Vector3.Scale(offset,new Vector3(rx,1,rz));target.localScale=Vector3.Scale(startScale,new Vector3(rx,1,rz));}else{float factor=(rx+rz)*.5f;target.position=fixedCorner+startAxes*(offset*factor);target.localScale=startScale*factor;}}}
             if(transformConstraint!=null&&!transformConstraint(target)){target.SetPositionAndRotation(oldPosition,oldRotation);target.localScale=oldScale;}
             Result=new HandleTransformResult{position=target.position,scaleFactor=new Vector3(target.localScale.x/startScale.x,target.localScale.y/startScale.y,target.localScale.z/startScale.z)};

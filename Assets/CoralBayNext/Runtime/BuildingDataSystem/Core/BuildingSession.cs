@@ -207,12 +207,14 @@ namespace CoralBayNext.Model.Buildings
         {string id=Guid.NewGuid().ToString("N");Execute("添加物品",d=>{d.nodes.Add(new ItemNode{id=id,parentId=parent??"",name=name,itemId=itemId});d.SetWorld(id,new WorldPose(position,0,1));});return id;}
         public string Group(string id)
         {string group=Guid.NewGuid().ToString("N");Execute("创建层级",d=>{var node=d.Require(id);d.nodes.Add(new GroupNode{id=group,parentId=node.parentId,name="普通层级"});d.Reparent(id,group);});return group;}
-        public void Ungroup(string id)=>Execute("解散层级",d=>{var group=d.Require(id);if(!(group is GroupNode))throw new InvalidOperationException("只能解散普通层级。");foreach(var n in d.Children(id).ToArray())d.Reparent(n.id,group.parentId);d.nodes.Remove(group);});
-        public void Delete(string id)=>Execute("删除",d=>{var removed=new HashSet<string>{id};bool changed;do{changed=false;foreach(var n in d.nodes)if((removed.Contains(n.parentId??""))&&removed.Add(n.id))changed=true;}while(changed);d.nodes.RemoveAll(n=>removed.Contains(n.id));});
+        public void Ungroup(string id)=>Execute("解散层级",d=>{var group=d.Require(id);if(group.GetType()!=typeof(GroupNode))throw new InvalidOperationException("只能解散普通层级。");foreach(var n in d.Children(id).ToArray())d.Reparent(n.id,group.parentId);d.nodes.Remove(group);});
+        public void Delete(string id)=>Execute("删除",d=>{var removed=new HashSet<string>{id};bool changed;do{changed=false;foreach(var n in d.nodes)if((removed.Contains(n.parentId??""))&&removed.Add(n.id))changed=true;}while(changed);d.RemoveNodes(removed);});
         public string Duplicate(string id)
         {
             string result=null;Execute("复制",d=>{var ids=new HashSet<string>{id};bool changed;do{changed=false;foreach(var n in d.nodes)if(ids.Contains(n.parentId??"")&&ids.Add(n.id))changed=true;}while(changed);
                 var source=d.nodes.Where(n=>ids.Contains(n.id)).ToArray();var map=source.ToDictionary(n=>n.id,n=>Guid.NewGuid().ToString("N"));foreach(var n in source){var copy=n.Copy();copy.id=map[n.id];if(map.TryGetValue(n.parentId??"",out var parent))copy.parentId=parent;SpecialNodeCodecs.Find(copy.Type)?.RemapCopiedReferences(copy,map);
+                    if (copy is ItemNode item && item.landing is {} link)
+                        item.landing = map.TryGetValue(link.hostId,out var hostId) ? new PassageLandingLink(hostId,link.key) : null;
                     if (copy is ItemNode bed && bed.hammockEnds != null)
                     {
                         for (int end = 0; end < bed.hammockEnds.Length; end++)
@@ -220,8 +222,12 @@ namespace CoralBayNext.Model.Buildings
                                 bed.hammockEnds[end].nodeId = newSupport;
                     }
                     if (copy is BoardwalkNode { curve: OffsetBezierPath fitted } && fitted.edgeHostId != null)
-                        fitted.edgeHostId = map.TryGetValue(fitted.edgeHostId, out var copiedDeck) ? copiedDeck : null;
+                        {
+                            fitted.fittedToEdge = map.TryGetValue(fitted.edgeHostId,out var copiedDeck);
+                            fitted.edgeHostId = copiedDeck;
+                        }
                     if(copy is BoardwalkNode boardwalk)foreach(var point in boardwalk.points)if(point.target!=null&&map.TryGetValue(point.target.targetId,out var targetId))point.target.targetId=targetId;d.nodes.Add(copy);}result=map[id];var offset=new Vector3(2,0,2);if(d.Require(result) is GroupNode||(SpecialNodeCodecs.Find(d.Require(result).Type)?.MoveDescendantsWhenDuplicated(d.Require(result))??false)){foreach(var item in d.ItemsIn(result))item.transform.position+=offset;}else{var pose=d.World(result);d.SetWorld(result,new WorldPose(pose.Position+offset,pose.Yaw,pose.Scale));}});return result;
         }
     }
 }
+

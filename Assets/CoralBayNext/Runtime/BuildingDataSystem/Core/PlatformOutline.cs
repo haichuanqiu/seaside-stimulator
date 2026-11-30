@@ -25,6 +25,21 @@ namespace CoralBayNext.Model.Buildings
                     outgoing=(corners[(i+1)%4]-corners[i])/3 });
             return shape;
         }
+        public static bool SameShape(PlatformOutline a, PlatformOutline b)
+        {
+            if (ReferenceEquals(a,b)) return true;
+            if (a==null || b==null) return false;
+            for (int side=0; side<a.sides.Length; side++)
+            {
+                var left=a.sides[side];
+                var right=b.sides[side];
+                if (left.Count!=right.Count) return false;
+                for (int i=0; i<left.Count; i++)
+                    if (!left[i].point.Equals(right[i].point) || !left[i].incoming.Equals(right[i].incoming) ||
+                        !left[i].outgoing.Equals(right[i].outgoing)) return false;
+            }
+            return true;
+        }
         public PlatformOutline Copy()
         {
             var copy=new PlatformOutline();

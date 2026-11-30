@@ -380,7 +380,31 @@ namespace CoralBayNext.Presentation
                     }
                     else if(!(t==0 && sharedStart || t==1 && sharedEnd))
                         Box(foot + Vector3.up * (PostHeight * .5f), new Vector3(PostHalfWidth, PostHeight * .5f, PostHalfWidth), 0);
-                    if (railingPosts.Count > 0) Rope(railingPosts[railingPosts.Count - 1].foot, foot);
+                    if (railingPosts.Count > 0)
+                    {
+                        var previous=railingPosts[railingPosts.Count-1];
+                        if (definition && definition.solidWoodRail)
+                        {
+                            int count=Mathf.Max(1,Mathf.CeilToInt(Vector3.Distance(previous.foot,foot)/.11f));
+                            var a=previous.foot;
+                            for(int i=1;i<=count;i++)
+                            {
+                                float u=Mathf.Lerp(previous.parameter,t,(float)i/count);
+                                var b=i==count?foot:resolver.SurfacePoint(node,points,u);
+                                var edge=Vector3.Cross(b-a,Vector3.up).normalized*.045f;
+                                var top=Vector3.up*(PostHeight+.12f);
+                                int shade=(i*13+railingPosts.Count)%woodCount;
+                                Quad(a-edge,a-edge+top,b-edge+top,b-edge,shade);
+                                Quad(b+edge,b+edge+top,a+edge+top,a+edge,shade);
+                                Quad(a-edge+top,a+edge+top,b+edge+top,b-edge+top,shade);
+                                Quad(a+edge,a+edge+top,a-edge+top,a-edge,shade);
+                                Quad(b-edge,b-edge+top,b+edge+top,b+edge,shade);
+                                Quad(a-edge,b-edge,b+edge,a+edge,shade);
+                                a=b;
+                            }
+                        }
+                        else Rope(previous.foot,foot);
+                    }
                     railingPosts.Add((foot, t, sharedPostOwner != null || t==0 && sharedStart || t==1 && sharedEnd));
                 }
                 var endTarget = node.points[node.points.Count-1].target;

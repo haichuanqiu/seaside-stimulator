@@ -39,15 +39,7 @@ namespace CoralBayNext.Presentation
             return true;
         }
 
-        bool DeleteRect(PlatformOutline shape,out Rect rect)
-        {
-            rect=default;
-            if(!HasSelection || Dragging || selectionState!=owner.Session.StateId || selectedIndex>=shape.sides[selectedSide].Count)return false;
-            var p=owner.sceneCamera.WorldToScreenPoint(OutlineWorld(shape.At(selectedSide,selectedIndex).point));
-            if(p.z<=0)return false;
-            rect=new Rect(Mathf.Clamp(p.x+14,0,Screen.width-82),Mathf.Clamp(Screen.height-p.y-30,0,Screen.height-25),82,25);
-            return true;
-        }
+        internal bool CanDeleteSelection => HasSelection && !Dragging && selectionState == owner.Session.StateId;
         Vector2 dragOffset;
         bool hoverKnot,changedOutline;
         internal OutlineEditTool(IslandBuildingEditor editor,string id,Transform frame,Action<ItemNode,PlatformOutline> preview,Action<ItemNode,PlatformOutline> commit)
@@ -113,8 +105,6 @@ namespace CoralBayNext.Presentation
             {
                 if(EventSystem.current && EventSystem.current.IsPointerOverGameObject()) {hoverSide=-1;return modal;}
                 var shape=item.platformOutline ?? PlatformOutline.Rectangle();
-                if(mouse.leftButton.wasPressedThisFrame && DeleteRect(shape,out var rect) && rect.Contains(new Vector2(pointer.x,Screen.height-pointer.y)))
-                    return DeleteSelected();
                 PickOutline(shape,pointer);
                 if(mouse.leftButton.wasPressedThisFrame && hoverSide<0)selectedSide=-1;
                 if(!mouse.leftButton.wasPressedThisFrame || hoverSide<0 || !OutlinePointer(pointer,out var local)) return modal;
@@ -189,7 +179,6 @@ namespace CoralBayNext.Presentation
             for(int s=0;s<4;s++)
                 for(int i=0;i<shape.sides[s].Count;i++)
                     CurveScreenHandles.Draw(camera,OutlineWorld(shape.At(s,i).point),s==selectedSide && i==selectedIndex && selectionState==owner.Session.StateId ? accent : edge,6);
-            if(DeleteRect(shape,out var button))GUI.Box(button,"删除节点");
             if(workingOutline==null && !hoverKnot && hoverSide>=0 && hoverSpan<shape.sides[hoverSide].Count)
                 CurveScreenHandles.Draw(camera,OutlineWorld(shape.Evaluate(hoverSide,hoverSpan,hoverT)),accent,9,true);
             return true;

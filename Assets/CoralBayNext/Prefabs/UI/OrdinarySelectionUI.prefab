@@ -1719,6 +1719,7 @@ GameObject:
   - component: {fileID: 9160759628638189614}
   - component: {fileID: 6047169026252724117}
   - component: {fileID: 6424912437921786449}
+  - component: {fileID: 5312786033172529945}
   m_Layer: 0
   m_Name: OrdinarySelectionUI
   m_TagString: Untagged
@@ -3253,3 +3254,15 @@ MonoBehaviour:
   m_CaretWidth: 1
   m_ReadOnly: 0
   m_ShouldActivateOnSelect: 1
+--- !u!225 &5312786033172529945
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5928716384154528035}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0

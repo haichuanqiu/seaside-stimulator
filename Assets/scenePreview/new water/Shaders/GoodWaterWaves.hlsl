@@ -83,11 +83,50 @@ float4 ContactWave(float2 p)
     return result;
 }
 #include "GoodWaterFoamFilm.hlsl"
+#include "GoodWaterCutouts.hlsl"
+
+// A standing ripple on the intersection of the hull and the water plane.
+// Measure falloff horizontally so a shallow glass roof cannot spread it offshore.
+float3 StructureSwell(float3 p)
+{
+    const float width = 1.5;
+    float nearest = width;
+    float2 outward = 0;
+    [loop] for (int i=0; i<_GWCutCount; i++)
+    {
+        float4 lo = CutData(i,0);
+        float3 hi = CutData(i,1).xyz;
+        if (p.y < lo.y || p.y > hi.y || any(p.xz < lo.xz-width) || any(p.xz > hi.xz+width)) continue;
+        float gap = 0;
+        float2 direction = 0;
+        [loop] for (int k=0; k<(int)lo.w; k++)
+        {
+            float4 plane = CutData(i,k+2);
+            float inverseLength = rsqrt(max(dot(plane.xz,plane.xz),1e-12));
+            float d = dot(plane,float4(p,1))*inverseLength;
+            if (d > gap) { gap = d; direction = plane.xz*inverseLength; }
+            if (gap >= nearest) break;
+        }
+        if (gap < nearest) { nearest = gap; outward = direction; }
+        if (nearest == 0) break;
+    }
+    if (nearest >= width) return 0;
+    float u = nearest/width;
+    float envelope = 1-smoothstep(0,1,u);
+    float2 axis = float2(.52,.82);
+    float s,c;
+    sincos(dot(p.xz,axis)+.48*sin(.91*_GWTime),s,c);
+    float amplitude = .18*_WaveScale*cos(1.14*_GWTime);
+    float2 slope = c*axis*envelope - s*outward*(6*u*(1-u)/width);
+    return amplitude*float3(s*envelope,slope);
+}
 
 Varyings WaterSurfaceAt(float3 p)
 {
     Varyings o = (Varyings)0;
     float2 rest=p.xz;
+    float3 lap=StructureSwell(float3(rest.x,_SeaLevel,rest.y));
+    p.y+=lap.x;
     if (_TerrainDrivenShore > .5)
     {
         float2 local=rest-_BeachOrigin.xy;
@@ -97,7 +136,7 @@ Varyings WaterSurfaceAt(float3 p)
         float crest=sin(phase);
         float height=_WaveScale*lerp(QuietHeight(rest,_GWTime),(.22+_Runup*.48)*crest+.065*sin(2*phase-.6),coast);
         p.y+=height+ContactWave(rest).x;
-        o.normal=normalize(float3(-.052,0,-.023)*coast*_WaveScale*(.22+_Runup*.48)*cos(phase)+float3(0,1,0));
+        o.normal=normalize(float3(-.052,0,-.023)*coast*_WaveScale*(.22+_Runup*.48)*cos(phase)+float3(-lap.y,1,-lap.z));
         o.coast=float3(coast,height,coast*(.5+.5*crest));
         o.incoming=float2(0,0);
         o.world=p; o.rest=rest; o.positionCS=TransformWorldToHClip(p); o.fog=ComputeFogFactor(o.positionCS.z);
@@ -140,7 +179,7 @@ Varyings WaterSurfaceAt(float3 p)
     wash*=saturate(totalWeight);
     p.y+=elevation+_Runup*wash*(1.3*lead*lead-0.3);
     p.y+=_WaveScale*(1-coast)*QuietHeight(rest,_GWTime)+ContactWave(p.xz).x;
-    o.normal=normalize(float3(-slope.x,1,-slope.y));
+    o.normal=normalize(float3(-slope.x-lap.y,1,-slope.y-lap.z));
     o.coast=float3(coast,elevation,lead*saturate(totalWeight));
     o.incoming=incoming/max(length(incoming),0.001);
     o.world=p; o.rest=rest;

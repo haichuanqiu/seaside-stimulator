@@ -33,6 +33,7 @@ namespace CoralBayNext.Presentation
         public BoardwalkDefinition placementDeck;
         public BoardwalkDefinition placementRailing;
         public bool rigidRail;
+        public bool solidWoodRail;
         public BoardwalkViewCurrent basePrefab;
         [Min(0)] public float incomePerMinute;
         public override float IncomePerMinute=>incomePerMinute;

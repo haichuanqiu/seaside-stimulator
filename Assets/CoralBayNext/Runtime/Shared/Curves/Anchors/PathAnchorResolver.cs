@@ -16,6 +16,40 @@ namespace CoralBayNext.Presentation
 
         // During a layout edit both snapshots share the same scene objects. Resolve the
         // socket in its prefab frame, then apply the entrance pose from this snapshot.
+        internal SnapCurveEdge ResolveStairAnchor(StairEdgeAnchor anchor)
+        {
+            if (anchor == null || document.Find(anchor.hostId) is not BuildingNode host) return null;
+            var type = definition(host.AssetId);
+            if (!type || !type.edgeProvider) return null;
+            return type.edgeProvider.AttachmentEdges(document, host, type, this).FirstOrDefault(edge => edge.Key == anchor.edgeKey);
+        }
+
+        internal Vector3[] StairControls(BezierStairNode stair)
+        {
+            var points = stair.path.GetControlPoints();
+            if (stair.startAnchor == null && stair.endAnchor == null) return points;
+            var pose = stair.transform;
+            var local = Matrix4x4.TRS(pose.position, Quaternion.Euler(0, pose.yaw, 0), Vector3.one * pose.scale).inverse;
+            void ResolveEnd(int end, int handle, StairEdgeAnchor anchor)
+            {
+                var edge = ResolveStairAnchor(anchor);
+                if (edge == null) return;
+                var point = local.MultiplyPoint3x4(edge.WorldPoint(anchor.t));
+                points[handle] += point - points[end];
+                points[end] = point;
+            }
+            ResolveEnd(0, 1, stair.startAnchor);
+            ResolveEnd(points.Length - 1, points.Length - 2, stair.endAnchor);
+            if(stair.startAnchor?.hostId is string hostId && stair.endAnchor?.hostId==hostId &&
+                stair.startAnchor.edgeKey!=stair.endAnchor.edgeKey &&
+                definition(document.Find(hostId)?.AssetId)?.edgeProvider is PassageLandings)
+            {
+                for(int i=1;i<points.Length-1;i++)
+                    points[i]=Vector3.Lerp(points[0],points[points.Length-1],(float)i/(points.Length-1));
+            }
+            return points;
+        }
+
         Vector3 SocketPoint(PathAnchorReference target)
         {
             if (sockets != null)
@@ -35,8 +69,11 @@ namespace CoralBayNext.Presentation
                 }
                 if (socket)
                 {
-                    var local = Vector3.Scale(socket.TransformPoint(target.offset),item.dimensions);
-                    return item.transform.position + Quaternion.Euler(0,item.transform.yaw,0) * (local * item.transform.scale);
+                    var point = socket.TransformPoint(target.offset);
+                    var scale = item.dimensions * item.transform.scale;
+                    var frame = socket.GetComponentInParent<PassageLandingFrame>();
+                    var local = frame ? frame.ScaledSocketPoint(point, scale) : Vector3.Scale(point, scale);
+                    return item.transform.position + Quaternion.Euler(0,item.transform.yaw,0) * local;
                 }
             }
             throw new InvalidOperationException("Missing path socket: " + target.pointId);
@@ -65,7 +102,7 @@ namespace CoralBayNext.Presentation
         public bool FollowsSurface(BoardwalkNode node)
         {
             if(document.Find(node.parentId) is HouseBlockNode)return false;
-            if (node.curve is OffsetBezierPath { fittedToEdge: true }) return false;
+            if (node.curve is OffsetBezierPath { fittedToEdge: true } or OffsetBezierPath {keepElevation:true}) return false;
             if (!heightModes.TryGetValue(node.definitionId, out var mode))
             {
                 mode = ((BoardwalkDefinition)definition(node.definitionId)).heightMode;

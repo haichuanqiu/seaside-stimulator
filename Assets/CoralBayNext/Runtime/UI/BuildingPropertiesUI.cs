@@ -16,31 +16,30 @@ namespace CoralBayNext.Presentation
         public bool HasActionDock => catalogAction;
         [SerializeField] float collapsedHeight = 106;
         string showingId;
-        bool showingPool;
-        Button more, shape, resize;
+        bool hasOutline;
+        Button more, shape, resize, deleteOutlineNode;
         bool resizing;
         public bool ResizeHandles => !HasActionDock || resizing;
         bool expandedActions, shaping;
-        public bool PoolDetailsOpen => showingPool && shaping;
+        public bool OutlineEditorOpen => hasOutline && shaping;
         IslandBuildingEditor owner;
         CanvasGroup tagVisibility;
-        Canvas canvas;
 
         void PresentActions()
         {
             if (!more) return;
             foreach (var action in new[]{ duplicate, delete, catalogAction, hierarchyAction, detailsToggle })
                 action.gameObject.SetActive(expandedActions);
-            shape.gameObject.SetActive(showingPool);
-            resize.gameObject.SetActive(!showingPool && (expandedActions || resizing));
+            shape.gameObject.SetActive(hasOutline);
+            deleteOutlineNode.gameObject.SetActive(hasOutline && shaping);
+            resize.gameObject.SetActive(!hasOutline && (expandedActions || resizing));
             IslandBuildingEditor.Caption(resize,resizing ? "完成缩放" : "调整大小");
-            IslandBuildingEditor.Caption(shape, shaping ? "完成池形" : "改池形");
+            IslandBuildingEditor.Caption(shape, shaping ? "完成轮廓" : "改轮廓");
             IslandBuildingEditor.Caption(more, expandedActions ? "收起" : "更多");
             var rect = (RectTransform)transform;
-            float width = expandedActions ? 400 : showingPool || resizing ? 304 : 256;
+            float width = expandedActions || shaping ? 400 : hasOutline || resizing ? 304 : 256;
             rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,width);
             IslandBuildingEditor.TopLeft(more,width-86,55,72,33);
-            if (expandedActions) rect.anchoredPosition = new Vector2(-28,-148);
             ((RectTransform)transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
                 (expandedActions ? 151 : 99) + (details.gameObject.activeSelf ? details.rect.height : 0));
         }
@@ -48,7 +47,7 @@ namespace CoralBayNext.Presentation
         internal bool CloseLayer(IslandBuildingEditor editor)
         {
             if (!gameObject.activeInHierarchy) return false;
-            if (shaping) { shaping = false; editor.RefreshPoolEditMode(); }
+            if (shaping) { shaping = false; editor.RefreshOutlineEditMode(); }
             else if (resizing) { resizing=false; editor.RefreshSelection(); }
             else if (details && details.gameObject.activeSelf) SetDetails(false);
             else if (expandedActions) expandedActions = false;
@@ -60,28 +59,18 @@ namespace CoralBayNext.Presentation
         void LateUpdate()
         {
             if (!owner || !more) return;
+            if (deleteOutlineNode && shaping) deleteOutlineNode.interactable = owner.ItemOutlineTool?.CanDeleteSelection == true;
+            if (!tagVisibility && !TryGetComponent(out tagVisibility))
+                tagVisibility = gameObject.AddComponent<CanvasGroup>();
             bool hide = owner.HasActivePreview || UnityEngine.InputSystem.Mouse.current?.rightButton.isPressed == true;
             tagVisibility.alpha = Mathf.MoveTowards(tagVisibility.alpha,hide ? 0 : 1,Time.unscaledDeltaTime * 12);
             tagVisibility.blocksRaycasts = !hide;
-            if (expandedActions || !owner.SelectedObject || !owner.sceneCamera) return;
-            var rect = (RectTransform)transform;
-            var parent = (RectTransform)rect.parent;
-            var screen = owner.sceneCamera.WorldToScreenPoint(owner.SelectedObject.position);
-            if (screen.z <= 0 || !owner.sceneCamera.pixelRect.Contains(screen))
-            { rect.anchoredPosition = new Vector2(-28,-148); return; }
-            if (!canvas) canvas = GetComponentInParent<Canvas>();
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screen,
-                canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera, out var local);
-            var area = parent.rect;
-            rect.anchoredPosition = new Vector2(
-                Mathf.Clamp(local.x + rect.rect.width * .5f, area.xMin + rect.rect.width + 12, area.xMax - 12) - area.xMax,
-                Mathf.Clamp(local.y - 44, area.yMin + rect.rect.height + 110, area.yMax - 140) - area.yMax);
         }
 
         public void Bind(IslandBuildingEditor editor)
         {
             owner = editor;
-            tagVisibility = GetComponent<CanvasGroup>() ?? gameObject.AddComponent<CanvasGroup>();
+            editor.RegisterRightPanel(gameObject,BuildingPanelRow.Inspector);
             duplicate.onClick.AddListener(editor.DuplicateSelection);
             delete.onClick.AddListener(editor.DeleteSelection);
             foreach (var field in new[]{nameField,x,y,z,yaw,scale})
@@ -98,13 +87,15 @@ namespace CoralBayNext.Presentation
                 shape = IslandBuildingEditor.PaperButton(detailsToggle,transform,"改池形",() =>
                 {
                     shaping = !shaping;
-                    editor.RefreshPoolEditMode();
+                    editor.RefreshOutlineEditMode();
                     PresentActions();
                 });
                 resize = IslandBuildingEditor.PaperButton(detailsToggle,transform,"调整大小",() =>
                 { resizing = !resizing; expandedActions = false; SetDetails(false); editor.RefreshSelection(); });
                 IslandBuildingEditor.TopLeft(resize,110,55,110,33);
                 IslandBuildingEditor.TopLeft(more,288,55,96,33);
+                deleteOutlineNode = IslandBuildingEditor.PaperButton(detailsToggle,transform,"删除节点",() => editor.ItemOutlineTool?.DeleteSelected());
+                IslandBuildingEditor.TopLeft(deleteOutlineNode,212,55,94,33);
                 IslandBuildingEditor.TopLeft(shape,110,55,96,33);
                 IslandBuildingEditor.TopLeft(repeatAction,14,55,90,33);
                 IslandBuildingEditor.TopLeft(detailsToggle,288,12,96,33);
@@ -144,11 +135,11 @@ namespace CoralBayNext.Presentation
 
         public void Present(IslandBuildingEditor editor)
         {
-            bool pool = editor.Session?.Document.Find(editor.SelectedId) is CoralBayNext.Model.Buildings.ItemNode { itemId: "private-pool" };
-            if (details && (showingId != editor.SelectedId || showingPool != pool))
+            bool pool = editor.Session?.Document.Find(editor.SelectedId) is CoralBayNext.Model.Buildings.ItemNode { HasEditableOutline: true };
+            if (details && (showingId != editor.SelectedId || hasOutline != pool))
             {
                 expandedActions = shaping = resizing = false;
-                showingPool = pool;
+                hasOutline = pool;
                 SetDetails(false);
             }
             showingId = editor.SelectedId;

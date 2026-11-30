@@ -8,7 +8,8 @@ namespace CoralBayNext.Presentation
     public sealed partial class IslandBuildingEditor
     {
         string shapeItemId;
-        OutlineEditTool poolEdit;
+        internal OutlineEditTool ItemOutlineTool => itemOutlineTool;
+        OutlineEditTool itemOutlineTool;
         WalkLadder ladderEdit;
         int ladderHandle;
         Vector3 ladderA,ladderB,grabPosition,grabWorld;
@@ -19,17 +20,18 @@ namespace CoralBayNext.Presentation
         void ResetItemShape()
         {
             CancelItemShapeDrag();
-            poolEdit=null;ladderEdit=null;shapeItemId=null;selectedLadderHandle=0;
+            itemOutlineTool=null;ladderEdit=null;shapeItemId=null;selectedLadderHandle=0;
         }
         bool CancelItemShapeDrag()
         {
-            if(poolEdit?.Dragging==true){poolEdit.Cancel();return true;}
+            if(CancelPlatformAir())return true;
+            if(itemOutlineTool?.Dragging==true){itemOutlineTool.Cancel();return true;}
             if(ladderHandle==0)return false;
             ladderHandle=0;
             if(ladderEdit && Session?.Document.Find(shapeItemId) is ItemNode item)ladderEdit.Apply(item.ladderStart,item.ladderLanding);
             return true;
         }
-        internal void RefreshPoolEditMode()
+        internal void RefreshOutlineEditMode()
         {
             ResetItemShape();
             ClearSelectionHandles();
@@ -44,15 +46,29 @@ namespace CoralBayNext.Presentation
                 shapeItemId=SelectedId;
                 if(Session.Document.Find(SelectedId) is ItemNode item && SelectedObject)
                 {
-                    if(item.itemId=="private-pool" && ordinaryProperties.PoolDetailsOpen)
+                    if(item.itemId=="private-pool" && ordinaryProperties.OutlineEditorOpen)
                     {
                         status.text="拖动圆点调整池边，点击边缘的加号插入节点；选中节点后可按 Delete 删除。";
                         var pool=SelectedObject.GetComponentInChildren<CurvedPool>();
-                        if(pool)poolEdit=new OutlineEditTool(this,item.id,pool.Frame,
+                        if(pool)itemOutlineTool=new OutlineEditTool(this,item.id,pool.Frame,
                             (n,shape)=>{pool.Apply(shape);RefreshNegativeSpaces();},
                             (n,shape)=>Session.Execute("调整泳池轮廓",doc=>{
                                 ((ItemNode)doc.Require(n.id)).platformOutline=shape;
-                                RefitEdgeAttachments(doc,new System.Collections.Generic.HashSet<string>{n.id});
+                            }));
+                    }
+                    if(item.IsSeaPlatform && ordinaryProperties.OutlineEditorOpen)
+                    {
+                        var deck=SelectedObject.GetComponentInChildren<RuntimeCutSurface>();
+                        if(deck) itemOutlineTool=new OutlineEditTool(this,item.id,deck.transform,
+                            (n,shape)=>
+                            {
+                                deck.SetOutline(shape);
+                                SyncPlatformChain(Session.Document,n.id);
+                                deck.GetComponent<PlatformAir>()?.Apply(shape,n.dryHeight);
+                            },
+                            (n,shape)=>Session.Execute("编辑平台轮廓",doc=>
+                            {
+                                ((ItemNode)doc.Require(n.id)).platformOutline=shape;
                             }));
                     }
                     if(item.itemId=="ladder")
@@ -62,7 +78,7 @@ namespace CoralBayNext.Presentation
                     }
                 }
             }
-            if(poolEdit!=null)return poolEdit.UpdateOutline(false);
+            if(itemOutlineTool!=null)return itemOutlineTool.UpdateOutline(false);
             if(!ladderEdit || Session.Document.Find(shapeItemId) is not ItemNode ladder)return false;
             var mouse=Mouse.current;var pointer=mouse.position.ReadValue();
             if(ladderHandle==0)
@@ -106,7 +122,7 @@ namespace CoralBayNext.Presentation
         void DrawItemShape()
         {
             if(!editing || placing || !sceneCamera || !SelectedObject || shapeItemId!=SelectedId || Event.current.type!=EventType.Repaint)return;
-            poolEdit?.DrawOutline();
+            itemOutlineTool?.DrawOutline();
             if(!ladderEdit)return;
             void Mark(Vector3 p,string name,Color c)
             {

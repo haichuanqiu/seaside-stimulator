@@ -3,12 +3,12 @@ using UnityEngine.UI;
 
 namespace CoralBayNext.Presentation
 {
-    public sealed class BoardwalkEditorUI : SpecialEditorUIView
+    public sealed class CurvePathEditorUI : SpecialEditorUIView
     {
         public Button editPath,remove,detach;
         public Button addPointsTool, editPointsTool, selectPathTool, deletePath;
         public GameObject pathActions;
-        public BoardwalkWidthSlider pathWidth;
+        public CurveWidthSlider pathWidth;
         public Text widthValue, adjustmentCaption;
         public Text pointLabel;
         public GameObject pathPanel;
@@ -25,10 +25,16 @@ namespace CoralBayNext.Presentation
         [SerializeField] Color activeInk = new Color32(47, 52, 39, 255);
         readonly Color[] restingFill = new Color[3], restingInk = new Color[3];
         Button[] modes;
-        [UnityEngine.Serialization.FormerlySerializedAs("close")]
         [SerializeField] Button moreTools;
         bool toolsOpen;
-        BoardwalkPathEditor pathEditor;
+        CurvePathTool tool;
+        string Hint(bool selecting, bool adding, bool placing)
+        {
+            if (tool.EditingRailing && !adding)
+                return placing ? "点击终点 · Esc 取消这段栏杆" : selecting ? "点选栏杆，调整偏移或删除" : "拖动节点调形 · 靠近立柱上的加号接长分支";
+            return placing ? placeHint : selecting ? selectHint : adding ? addHint : tool.EditHint ?? editHint;
+        }
+
         bool selectingNow,addingNow,placingNow,attachNow;
         Text[] captions;
 
@@ -47,24 +53,31 @@ namespace CoralBayNext.Presentation
             pathTools.SetActive(!placing && (toolsOpen || selecting || adding));
             if (placing) toolsOpen = false;
             moreTools.gameObject.SetActive(!placing);
-            bool rail = pathEditor.EditingRailing;
-            heading.text = rail ? "栏杆编辑" : "路径编辑";
-            deletePath.gameObject.SetActive(!placing && pathEditor.HasPathTarget);
-            deletePath.interactable = pathEditor.CanUsePathActions;
-            IslandBuildingEditor.Caption(deletePath,rail ? "拆除栏杆" : "拆除路径");
+            heading.text = tool.EditingRailing ? "栏杆编辑" : "路径编辑";
+            deletePath.gameObject.SetActive(!placing && tool.HasPathTarget);
+            deletePath.interactable = tool.CanUsePathActions;
+            IslandBuildingEditor.Caption(deletePath,tool.EditingRailing ? "拆除栏杆" : "拆除路径");
             IslandBuildingEditor.Caption(moreTools,toolsOpen ? "收起工具" : "路径工具");
             selectMark.SetActive(selecting);
             addMark.SetActive(adding);
             editMark.SetActive(!selecting && !adding);
-            guidance.text = pathEditor.EditingRailing && !adding
-                ? placing ? "点击终点 · Esc 取消这段栏杆" : selecting ? "点选栏杆，调整偏移或拆除" : "拖动节点调弯 · 点柱子上的加号接出分支"
-                : placing ? placeHint : selecting ? selectHint : adding ? addHint : editHint;
+            guidance.text = Hint(selecting,adding,placing);
             attachHouse.gameObject.SetActive(attach);
             nodeActions.SetActive(!selecting && (pointLabel.gameObject.activeSelf || attach ||
                 remove.gameObject.activeSelf || detach.gameObject.activeSelf));
         }
-        public override void Bind(IslandBuildingEditor owner,SpecialBuildingHandler handler)
+        public override void SetSelected(bool selected)
         {
+            base.SetSelected(selected);
+            editPath.gameObject.SetActive(selected);
+        }
+
+        public override void Bind(IslandBuildingEditor owner, SpecialBuildingHandler handler)
+        {
+            owner.RegisterRightPanel(pathPanel,BuildingPanelRow.Inspector);
+            var path = (CurvePathBuildingHandler)handler;
+            tool = path.BindTool(this);
+            tool.Bind(owner,path,this);
             moreTools.onClick.AddListener(() =>
             {
                 toolsOpen=!toolsOpen;
@@ -78,19 +91,6 @@ namespace CoralBayNext.Presentation
                 restingInk[i] = captions[i].color;
                 restingFill[i] = modes[i].image.color;
             }
-            var boardwalk=(BoardwalkBuildingHandler)handler;
-            boardwalk.editBoardwalk=editPath;
-            var editor=boardwalk.boardwalkEditor;
-            pathEditor=editor;
-            editor.view=this;
-            attachHouse.onClick.AddListener(editor.ToggleHouseMenu);
-            editor.panel=pathPanel;
-            editor.remove=remove;editor.detach=detach;
-            editor.width=pathWidth;editor.widthValue=widthValue;editor.pointLabel=pointLabel;
-            editor.addPointsTool=addPointsTool;editor.editPointsTool=editPointsTool;
-            editor.selectPathTool=selectPathTool;editor.deletePath=deletePath;editor.pathActions=pathActions;
-            editor.BindUI();
-            editPath.onClick.AddListener(boardwalk.ResumePointEditing);
         }
     }
 }

@@ -20,9 +20,6 @@ namespace CoralBayNext.Presentation
 
         IslandBuildingEditor build;
         IslandWalkMode walk;
-        UnityEngine.UI.Button visitSite;
-        float visitUntil;
-        Vector3 visitPoint;
         IslandMapPanel localMap;
         InspirationPanel photos;
         ArrivalStationery view;
@@ -81,13 +78,6 @@ namespace CoralBayNext.Presentation
             view.Bind(AcceptLetter,ToggleBook,OpenBuild,EnterWalk,OpenMap,OpenAtlas,CollectIncome,CloseReport);
             var walkDrag = view.WalkButton.gameObject.AddComponent<WalkSpawnDrag>();
             walkDrag.Drop = point => { if (CanReturnToWalk && walk.TryEnterAt(point)) RefreshHud(); };
-            visitSite = IslandBuildingEditor.PaperButton(build.close,view.transform,"到这里看看",VisitSite);
-            var visitRect = (RectTransform)visitSite.transform;
-            visitRect.anchorMin = visitRect.anchorMax = visitRect.pivot = new Vector2(.5f,0);
-            visitRect.anchoredPosition = new Vector2(0,116);
-            visitRect.sizeDelta = new Vector2(160,42);
-            visitSite.gameObject.SetActive(false);
-            build.VisitOffered += OfferVisit;
             view.BindPresets(() => OpenPresets(false), ClosePresets);
             book=view.notebook;
             book.Bind(CloseBook,StartPhoto,entry=>photos.IsCompleted(entry.id),CanPhotograph,photos.LoadPhotograph);
@@ -99,7 +89,7 @@ namespace CoralBayNext.Presentation
             view.ShowMapTabs(false,false);
             construction=build.navigation.RootFor(IslandUINavigation.Section.Browse).GetComponentInChildren<ConstructionListPanel>(true);
             view.queue.onClick.AddListener(ToggleConstruction);
-            if(Guide)build.CatalogFilter=Guide.AllowItem;
+
             localMap.CanOpen=()=>ready&&Expanded&&!Modal&&!photos.Busy&&!build.IsEditing;
             flow.EntryFinished+=Entered;photos.Submitted+=Submitted;
             photos.EditRequested+=OpenBuild;
@@ -176,7 +166,7 @@ namespace CoralBayNext.Presentation
             if(!item.owned && flow.Economy.Wallet<item.price)return;
             launching=true;atlas.SetBusy();RefreshHud();flow.TravelTo(index);
         }
-        void Leaving(){visitUntil=0;pendingPublication=null;ready=false;view.HideBanner();view.Invite(false);view.ClosePresets();view.CloseReport();book.gameObject.SetActive(false);RefreshHud();}
+        void Leaving(){pendingPublication=null;ready=false;view.HideBanner();view.Invite(false);view.ClosePresets();view.CloseReport();book.gameObject.SetActive(false);RefreshHud();}
         void Entered(bool success)
         {
             launching=false;
@@ -247,13 +237,6 @@ namespace CoralBayNext.Presentation
         void LateUpdate()
         {
             if (!view || !book) return;
-            bool showVisit = visitUntil > Time.unscaledTime && CanReturnToWalk && GameplayVisible;
-            if (showVisit)
-            {
-                var screen = walk.sceneCamera.WorldToScreenPoint(visitPoint);
-                showVisit = screen.z > 0 && walk.sceneCamera.pixelRect.Contains(screen);
-            }
-            if (visitSite.gameObject.activeSelf != showVisit) visitSite.gameObject.SetActive(showVisit);
             bool browse = !launching && GameplayVisible && Notebook && build.navigation.Current == IslandUINavigation.Section.Browse;
             foreach (var marker in GodViewMarker.Live)
                 marker.Present(browse && flow.islandWorld.worldRoot && marker.transform.IsChildOf(flow.islandWorld.worldRoot.transform),
@@ -360,22 +343,6 @@ namespace CoralBayNext.Presentation
             Guide?.BuildOpened();view.HideBanner();
             build.BeginEditing();RefreshHud();
         }
-        void OfferVisit(Vector3 point)
-        {
-            visitPoint = point;
-            visitUntil = Time.unscaledTime + 12;
-        }
-
-        void VisitSite()
-        {
-            var screen = walk.sceneCamera.WorldToScreenPoint(visitPoint);
-            if (CanReturnToWalk && screen.z > 0 && walk.TryEnterAt(screen))
-            {
-                visitUntil = 0;
-                RefreshHud();
-            }
-        }
-
         void EnterWalk(){if(CanReturnToWalk)walk.Enter();RefreshHud();}
         void OpenMap(){if(ready&&Expanded&&!Modal&&!photos.Busy)localMap.Open();RefreshHud();}
         bool CanPhotograph(InspirationDefinition entry) => Guide == null || Guide.AllowPhotography(entry);
@@ -436,10 +403,9 @@ namespace CoralBayNext.Presentation
         public void Notify(string line,string title){view.Banner(line,title);bannerUntil=Time.unscaledTime+3.5f;}
         void OnDestroy()
         {
-            if (build) build.VisitOffered -= OfferVisit;
             if(flow){flow.EntryFinished-=Entered;if(flow.islandController)flow.islandController.IslandClosed-=Leaving;}
             if(photos){photos.Submitted-=Submitted;photos.EditRequested-=OpenBuild;}
-            if(build){build.CatalogFilter=null;if(build.navigation)build.navigation.SectionChanged-=SectionChanged;}
+            if(build && build.navigation)build.navigation.SectionChanged-=SectionChanged;
             if(localMap)localMap.CanOpen=null;
         }
     }

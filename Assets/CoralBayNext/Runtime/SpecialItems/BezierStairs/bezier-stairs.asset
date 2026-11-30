@@ -16,10 +16,11 @@ MonoBehaviour:
   displayName: "\u8D1D\u585E\u5C14\u66F2\u7EBF\u697C\u68AF"
   constructionPrice: 100
   icon: {fileID: -8235805693483525568, guid: d918ffaf56a243c44a1f803a101e0c85, type: 3}
+  edgeProvider: {fileID: 11400000, guid: 7fa4749f4f39413d8cd0a430c409fa0d, type: 2}
   itemType: bezier-stairs
   canCreateDirectly: 1
   editorFactoryPrefab: {fileID: 102, guid: 9c0cb56606e84720a4dff5c10878fac1, type: 3}
-  editorUIPrefab: {fileID: 2355686103708673744, guid: e4334fbc01e243c7acefc53da1d1391a, type: 3}
+  editorUIPrefab: {fileID: 6075118292588457849, guid: 92c04a7862008ad4b8f318a90969a9dd, type: 3}
   adjustmentPanelPrefab: {fileID: 0}
   shortcutTags:
   - room

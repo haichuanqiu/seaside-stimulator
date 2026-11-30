@@ -11,7 +11,7 @@ namespace CoralBayNext.Presentation
         public virtual bool NewPreset(BuildingDefinition item) => false;
         public virtual bool InventoryAvailable => true;
         public abstract bool BuildingAvailable { get; }
-        public abstract bool AllowItem(BuildingDefinition item);
+
         public abstract bool AllowIsland(ArrivalIslandDefinition island);
         public virtual bool AllowPhotography(InspirationDefinition entry) => true;
         public abstract bool AllowPage(InspirationDefinition entry);

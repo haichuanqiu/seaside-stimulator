@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b616d14a7032f174e912706618ad061a, type: 3}
+  m_Name: restaurant-chair
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
+  id: restaurant-chair
+  displayName: "\u9910\u6905"
+  constructionPrice: 25
+  requiresConstruction: 1
+  icon: {fileID: 21300000, guid: a9ef492fe5790734e94805e7bfe1335b, type: 3}
+  edgeProvider: {fileID: 0}
+  itemType: restaurant-chair
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
+  tags:
+  - indoor-furniture
+  shortcutTags:
+  - room
+  prefab: {fileID: 9190543654772719613, guid: a97db7f7debf213409a9573b027bc5bf, type: 3}
+  walkPlacementYawOffset: 0
+  supportsStructuralPlacement: 0

@@ -1,0 +1,138 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &6666711379335686009
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2167061152069550160}
+  - component: {fileID: 2633981858432533260}
+  m_Layer: 0
+  m_Name: SteppedDivePassage
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2167061152069550160
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6666711379335686009}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2737116105122281903}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2633981858432533260
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6666711379335686009}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6b835735e5119942b2af654db8fa5bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.FurnishedBuildingPreset
+  rootKind: 1
+  passagePart: {fileID: 2737116105122281903}
+  lowerLandingPart: {fileID: 0}
+  perimeterDeck: {fileID: 0}
+  parts:
+  - definition: {fileID: 11400000, guid: fd88bb64b3a661b4facfc65b4f0e8e8a, type: 2}
+    instance: {fileID: 2737116105122281903}
+    layer: 0
+  entrance: {fileID: 5924198059704888906}
+  stairDefinition: {fileID: 11400000, guid: d5aea8bb10124ab29578d114c35354a0, type: 2}
+  stairPoints:
+  - {x: 0, y: -5.918, z: -8.712}
+  - {x: 0, y: -3.762, z: -12.654401}
+  - {x: 0, y: -1.606, z: -16.596802}
+  - {x: 0, y: 0.5500001, z: -20.539202}
+  stairWidth: 3.0624
+  perimeterRail: {fileID: 0}
+  diningRadius: 0
+--- !u!1001 &8765086754599596411
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2167061152069550160}
+    m_Modifications:
+    - target: {fileID: 3284049129648535486, guid: c1e822b34e40bcb489486e83269e6844, type: 3}
+      propertyPath: m_Name
+      value: RestaurantDeck
+      objectReference: {fileID: 0}
+    - target: {fileID: 6656293235045140692, guid: c1e822b34e40bcb489486e83269e6844, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6656293235045140692, guid: c1e822b34e40bcb489486e83269e6844, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6656293235045140692, guid: c1e822b34e40bcb489486e83269e6844, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6656293235045140692, guid: c1e822b34e40bcb489486e83269e6844, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6656293235045140692, guid: c1e822b34e40bcb489486e83269e6844, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6656293235045140692, guid: c1e822b34e40bcb489486e83269e6844, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6656293235045140692, guid: c1e822b34e40bcb489486e83269e6844, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6656293235045140692, guid: c1e822b34e40bcb489486e83269e6844, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6656293235045140692, guid: c1e822b34e40bcb489486e83269e6844, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6656293235045140692, guid: c1e822b34e40bcb489486e83269e6844, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: c1e822b34e40bcb489486e83269e6844, type: 3}
+--- !u!4 &2737116105122281903 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6656293235045140692, guid: c1e822b34e40bcb489486e83269e6844, type: 3}
+  m_PrefabInstance: {fileID: 8765086754599596411}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &5924198059704888906 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3140466109378420529, guid: c1e822b34e40bcb489486e83269e6844, type: 3}
+  m_PrefabInstance: {fileID: 8765086754599596411}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b0024b49e413944fb3aabc071e5e899, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.IslandAnchorSocket

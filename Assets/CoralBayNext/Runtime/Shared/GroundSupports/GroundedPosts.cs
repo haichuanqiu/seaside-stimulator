@@ -18,6 +18,31 @@ namespace CoralBayNext.Presentation
         readonly List<Post> posts = new();
         RuntimeCutSurface[] descendantDecks=Array.Empty<RuntimeCutSurface>();
         readonly HashSet<GroundedPosts> descendantSupports=new();
+        Transform deckFrame;
+        CoralBayNext.Model.Buildings.PlatformOutline footprint;
+        internal void SetFootprint(Transform deck,CoralBayNext.Model.Buildings.PlatformOutline shape)
+        {
+            deckFrame=deck; footprint=shape; dirty=true;
+        }
+
+        Vector3 Anchor(Post post)
+        {
+            if(!deckFrame || footprint==null)return post.position;
+            var local=deckFrame.InverseTransformPoint(post.part.parent.TransformPoint(post.position));
+            float u=Mathf.Clamp01(local.x+.5f),v=Mathf.Clamp01(local.z+.5f);
+            Vector2 Edge(int side,float t)
+            {
+                int spans=footprint.sides[side].Count;
+                float x=t*spans;
+                int span=Mathf.Min((int)x,spans-1);
+                return footprint.Evaluate(side,span,x-span);
+            }
+            var bottom=Vector2.Lerp(Edge(0,0),Edge(0,1),u);
+            var top=Vector2.Lerp(Edge(2,1),Edge(2,0),u);
+            var anchor=Vector2.Lerp(Edge(0,u),Edge(2,1-u),v)
+                +Vector2.Lerp(Edge(3,1-v),Edge(1,v),u)-Vector2.Lerp(bottom,top,v);
+            return post.part.parent.InverseTransformPoint(deckFrame.TransformPoint(new Vector3(anchor.x,local.y,anchor.y)));
+        }
         bool fromFoot, dirty;
         Matrix4x4 lastPose;
 
@@ -55,7 +80,8 @@ namespace CoralBayNext.Presentation
             foreach (var post in posts)
             {
                 var part = post.part;
-                var rest = part.parent.localToWorldMatrix * Matrix4x4.TRS(post.position, part.localRotation, post.scale);
+                var anchor=Anchor(post);
+                var rest = part.parent.localToWorldMatrix * Matrix4x4.TRS(anchor, part.localRotation, post.scale);
                 var bounds=post.bounds;
                 var top=rest.MultiplyPoint3x4(new Vector3(bounds.center.x,bounds.max.y,bounds.center.z));
                 float topY=top.y;
@@ -66,7 +92,7 @@ namespace CoralBayNext.Presentation
                 float dropFraction=height>.001f ? (top.y-topY)/height : 0;
                 float ratio=Fit(rest,bounds,fromFoot,transform,top.y-topY,descendantSupports);
                 part.localScale = new Vector3(post.scale.x, post.scale.y * ratio, post.scale.z);
-                part.localPosition = post.position + part.localRotation * (Vector3.up * (post.scale.y * (post.bounds.max.y * (1f-ratio) - post.bounds.size.y*dropFraction)));
+                part.localPosition = anchor + part.localRotation * (Vector3.up * (post.scale.y * (post.bounds.max.y * (1f-ratio) - post.bounds.size.y*dropFraction)));
             }
         }
 

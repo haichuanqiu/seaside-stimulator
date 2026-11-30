@@ -24,7 +24,6 @@ namespace CoralBayNext.Presentation
                     owner.Session.Execute("调整平台轮廓",doc=>{
                         var platform=(ItemNode)doc.Require(item.id);
                         platform.platformOutline=result;
-                        RefitPlatformRails(doc,platform);
                     }));
                 owner.status.text="拖动圆点调整平台轮廓，点击边缘的加号插入节点。选中节点后按 Delete 删除，Esc 退出。";
             }
@@ -46,7 +45,12 @@ namespace CoralBayNext.Presentation
             owner.SyncPlatformChain(owner.Session.Document,item.id);
         }
 
-        bool UpdateOutline()=>outlineTool.UpdateOutline();
+        bool UpdateOutline()
+        {
+            bool handled=outlineTool.UpdateOutline();
+            deleteOutlineNode.interactable=outlineTool?.CanDeleteSelection==true;
+            return handled;
+        }
         bool DrawOutline()=>outlineTool?.DrawOutline()==true;
     }
 }

@@ -49,8 +49,63 @@ namespace CoralBayNext.Model.Buildings
         {
             Vector3 handleA = start + (outgoing ?? (end - previous) / 6f);
             Vector3 handleB = end + (incoming ?? (start - next) / 6f);
+            return EvaluateCubic(start, handleA, handleB, end, t);
+        }
+
+        public static Vector3 EvaluateCubic(Vector3 start, Vector3 handleA, Vector3 handleB, Vector3 end, float t)
+        {
             float u = 1f - t;
             return u*u*u*start + 3f*u*u*t*handleA + 3f*u*t*t*handleB + t*t*t*end;
+        }
+
+        // Consecutive cubic spans share one endpoint: knot, handle, handle, knot, ...
+        public Vector3[] GetControlPoints()
+        {
+            var controls = new Vector3[3 * (Points.Count - 1) + 1];
+            controls[0] = Points[0].position;
+            for (int i = 0; i + 1 < Points.Count; i++)
+            {
+                var a = Points[i];
+                var b = Points[i + 1];
+                controls[3*i+1] = a.position + (a.outgoing ?? (b.position - Points[Math.Max(0,i-1)].position) / 6f);
+                controls[3*i+2] = b.position + (b.incoming ?? (a.position - Points[Math.Min(Points.Count-1,i+2)].position) / 6f);
+                controls[3*i+3] = b.position;
+            }
+            return controls;
+        }
+
+        public void SetControlPoints(Vector3[] controls)
+        {
+            if (controls == null || controls.Length < 4 || (controls.Length - 1) % 3 != 0)
+                throw new InvalidOperationException("贝塞尔路径的控制点不完整。");
+            int count = 1 + controls.Length / 3;
+            if (Points.Count != count)
+                Points = Enumerable.Range(0,count).Select(i => BoardwalkPointData.Free(controls[3*i])).ToList();
+            for (int i = 0; i < count; i++)
+            {
+                var knot = Points[i];
+                knot.position = controls[3*i];
+                knot.incoming = i > 0 ? controls[3*i-1] - knot.position : null;
+                knot.outgoing = i+1 < count ? controls[3*i+1] - knot.position : null;
+            }
+        }
+
+        public void SplitSpan(int span, float t)
+        {
+            var controls = GetControlPoints();
+            int k = 3 * span;
+            var a = Vector3.Lerp(controls[k], controls[k+1], t);
+            var b = Vector3.Lerp(controls[k+1], controls[k+2], t);
+            var c = Vector3.Lerp(controls[k+2], controls[k+3], t);
+            var d = Vector3.Lerp(a,b,t);
+            var e = Vector3.Lerp(b,c,t);
+            var knot = BoardwalkPointData.Free(Vector3.Lerp(d,e,t));
+            SetControlPoints(controls);
+            Points[span].outgoing = a - controls[k];
+            Points[span+1].incoming = c - controls[k+3];
+            knot.incoming = d - knot.position;
+            knot.outgoing = e - knot.position;
+            Points.Insert(span+1,knot);
         }
 
         public static Vector3 Evaluate(IReadOnlyList<Vector3> knots, float t)
@@ -78,7 +133,7 @@ namespace CoralBayNext.Model.Buildings
 
     public sealed class OffsetBezierPath : BezierPath
     {
-        public bool fittedToEdge;
+        public bool fittedToEdge,keepElevation;
         public string edgeHostId;
         public string edgeKey;
         public int RibbonSide => edgeKey == "left" ? -1 : edgeKey == "right" ? 1 : 0;

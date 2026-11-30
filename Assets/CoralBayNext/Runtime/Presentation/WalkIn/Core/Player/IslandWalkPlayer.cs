@@ -115,7 +115,7 @@ namespace CoralBayNext.Presentation
             if(climbPhase!=0){TryClimb(false,input,0,false,dt);return;}
             if(UseSeat(k.fKey.wasPressedThisFrame, k.spaceKey.wasPressedThisFrame, input, dt)) return;
             float surface=WalkWater.PoolSurface(transform.position,out float poolSurface)?poolSurface:WalkWater.SeaHeight(transform.position,Time.time,waterLevel);
-            float depth = surface - transform.position.y;
+            float depth = WalkWater.DepthAt(gameObject.scene,transform.position,surface,transform.position.y);
             bool swimming = WalkWater.CanSwim(depth, IsSwimming);
             if(TryClimb(k.spaceKey.isPressed,input,surface,swimming,dt)) return;
             if (swimming)

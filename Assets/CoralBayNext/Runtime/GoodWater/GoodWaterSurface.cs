@@ -117,6 +117,7 @@ namespace GoodWater
         bool searchedForSand;
         internal Camera PreviewCamera { get; set; }
         Camera walkingCamera;
+        GoodWaterCutouts cutouts;
         GoodWaterDivePass divePass;
         Material diveMaterial;
         CharacterController resortWalker;
@@ -179,7 +180,8 @@ namespace GoodWater
             foreach (var atlas in footprintAtlases.Values)
                 atlas.Display(Time.time,Mathf.Max(.1f,footprintLifetime),SandDryTimes);
         }
-        struct CameraState { public UniversalAdditionalCameraData data; public CameraOverrideOption depth, color; }
+        static readonly int GlassView = Shader.PropertyToID("_GWGlassView");
+        struct CameraState { public UniversalAdditionalCameraData data; public CameraOverrideOption depth, color; public Vector4 previousGlassView; }
         readonly Dictionary<Camera, CameraState> cameraStates = new Dictionary<Camera, CameraState>();
         public float WaveTime {
             get {
@@ -216,6 +218,8 @@ namespace GoodWater
         {
             EndWalk();
             ReleaseFootprints();
+            cutouts?.Release();
+            cutouts=null;
             divePass = null;
             diveMaterial = null;
             caustics?.Release();
@@ -254,6 +258,7 @@ namespace GoodWater
 
         static void Restore(CameraState state)
         {
+            Shader.SetGlobalVector(GlassView, state.previousGlassView);
             if (!state.data) return;
             state.data.requiresDepthOption = state.depth;
             state.data.requiresColorOption = state.color;
@@ -276,7 +281,8 @@ namespace GoodWater
             var data = camera.GetComponent<UniversalAdditionalCameraData>();
             if (data && !cameraStates.ContainsKey(camera))
             {
-                cameraStates.Add(camera, new CameraState { data = data, depth = data.requiresDepthOption, color = data.requiresColorOption });
+                cameraStates.Add(camera, new CameraState { data = data, depth = data.requiresDepthOption, color = data.requiresColorOption,
+                    previousGlassView = Shader.GetGlobalVector(GlassView) });
                 data.requiresDepthOption = CameraOverrideOption.On;
                 data.requiresColorOption = CameraOverrideOption.On;
             }
@@ -285,8 +291,10 @@ namespace GoodWater
                 var p = transform.position;
                 var center = (transform.parent ? transform.parent.position : Vector3.zero) + Vector3.forward*32f;
                 var offset = camera.transform.position-center;
-                p.x = Mathf.Floor((center.x+offset.x-Mathf.Clamp(offset.x,-110f,110f))/2f)*2f;
-                p.z = Mathf.Floor((center.z+offset.z-Mathf.Clamp(offset.z,-110f,110f))/2f)*2f;
+                // Keep the finely spaced grid under nearby glazing even far from the island.
+                float margin = HullDistance(camera.transform.position, 16f) < 16f ? 0f : 110f;
+                p.x = Mathf.Floor((center.x+offset.x-Mathf.Clamp(offset.x,-margin,margin))/2f)*2f;
+                p.z = Mathf.Floor((center.z+offset.z-Mathf.Clamp(offset.z,-margin,margin))/2f)*2f;
                 transform.position = p;
             }
             surface.GetPropertyBlock(block);
@@ -317,6 +325,16 @@ namespace GoodWater
             var eye = camera.transform.position;
             bool nearWater = !camera.orthographic && eye.y < MeanSeaLevel + 2 + camera.nearClipPlane;
             float eyeWaterLevel = nearWater ? SampleHeight(eye) : MeanSeaLevel;
+            var scene = gameObject.scene;
+            var volumes = CoralBayNext.Presentation.WalkDryVolume.InScene(scene);
+            if (volumes.Count > 0)
+                (cutouts ??= new GoodWaterCutouts()).Bind(volumes, block);
+            else if (cutouts != null)
+            {
+                block.SetInt("_GWCutCount", 0);
+                cutouts.Release();
+                cutouts = null;
+            }
             block.SetFloat("_DiveCameraLevel", eyeWaterLevel);
             block.SetInt("_ContactCount", 0);
             contacts?.Bind(block);
@@ -413,7 +431,10 @@ namespace GoodWater
                 block.SetFloat("_HasReflection", 1);
             }
             surface.SetPropertyBlock(block);
-            if (nearWater && eye.y < eyeWaterLevel + camera.nearClipPlane * 2 && data &&
+            bool dryView = volumes.Count > 0 && (CoralBayNext.Presentation.WalkDryVolume.Contains(scene, eye) ||
+                (camera == walkingCamera && resortWalker && CoralBayNext.Presentation.WalkDryVolume.Contains(scene, resortWalker.transform.position)));
+            if (data) Shader.SetGlobalVector(GlassView, new Vector4(dryView ? 1 : 0, MeanSeaLevel, WaveTime, 0));
+            if (!dryView && nearWater && eye.y < eyeWaterLevel + camera.nearClipPlane * 2 && data &&
                 data.renderType == CameraRenderType.Base && data.scriptableRenderer != null)
             {
                 if (divePass == null || diveMaterial != surface.sharedMaterial)
@@ -499,6 +520,17 @@ namespace GoodWater
         {
             var target = new Vector2(worldPosition.x, worldPosition.z);
             float time = WaveTime;
+            float lap = 0;
+            var volumes = CoralBayNext.Presentation.WalkDryVolume.InScene(gameObject.scene);
+            if (volumes.Count > 0)
+            {
+                const float width = 1.5f;
+                float gap = (cutouts ??= new GoodWaterCutouts()).WaterlineDistance(volumes,
+                    new Vector3(target.x, MeanSeaLevel, target.y), width);
+                if (gap < width)
+                    lap = .18f*EffectiveWaveScale*(1-Ramp(0,width,gap))*Mathf.Cos(1.14f*time) *
+                        Mathf.Sin(.52f*target.x+.82f*target.y+.48f*Mathf.Sin(.91f*time));
+            }
             var anchor = transform.parent ? transform.parent.position : Vector3.zero;
             var origin = new Vector2(anchor.x,anchor.z);
             var mapping=ShoreMapping(anchor);
@@ -509,7 +541,7 @@ namespace GoodWater
                     ((p.y-mapping.y)*mapping.w+32)/128).r;
                 float coast=Ramp(-4,-.6f,h)*(1-Ramp(.6f,2,h));
                 float phase=h*2.3f+.052f*p.x+.023f*p.y-1.48f*time+.65f*Mathf.Sin(.071f*p.y);
-                return transform.position.y+EffectiveWaveScale*Mathf.Lerp(QuietHeight(target,time),
+                return transform.position.y+lap+EffectiveWaveScale*Mathf.Lerp(QuietHeight(target,time),
                     (.22f+shoreRunup*.48f)*Mathf.Sin(phase)+.065f*Mathf.Sin(2*phase-.6f),coast);
             }
             var rest=target;
@@ -519,7 +551,19 @@ namespace GoodWater
                 SwellHeight(rest,origin,mapping,time,out var shift);
                 rest=target-shift;
             }
-            return transform.position.y+SwellHeight(rest,origin,mapping,time,out _);
+            return transform.position.y+lap+SwellHeight(rest,origin,mapping,time,out _);
+        }
+
+        float HullDistance(Vector3 point, float range)
+        {
+            float squared = range*range;
+            var volumes = CoralBayNext.Presentation.WalkDryVolume.InScene(gameObject.scene);
+            for (int i=0; i<volumes.Count; i++)
+            {
+                if (volumes[i].TryGetWorldBounds(out var bounds))
+                    squared = Mathf.Min(squared, bounds.SqrDistance(point));
+            }
+            return Mathf.Sqrt(squared);
         }
 
         float SwellHeight(Vector2 rest,Vector2 origin,Vector4 mapping,float time,out Vector2 shift)

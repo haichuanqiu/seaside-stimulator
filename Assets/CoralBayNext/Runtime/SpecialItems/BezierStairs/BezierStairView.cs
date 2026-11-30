@@ -16,23 +16,21 @@ namespace CoralBayNext.Presentation
         const float SideClearance = .40f;
         const float MaxStepRise = .28f;
 
-        internal static Vector3 Evaluate(Vector3[] p, float t)
+        internal static Vector3 EvaluateSpan(Vector3[] controls, int span, float t)
         {
-            var a = Vector3.Lerp(p[0], p[1], t);
-            var b = Vector3.Lerp(p[1], p[2], t);
-            var c = Vector3.Lerp(p[2], p[3], t);
-            return Vector3.Lerp(Vector3.Lerp(a, b, t), Vector3.Lerp(b, c, t), t);
+            int i = 3 * span;
+            return BezierPath.EvaluateCubic(controls[i], controls[i+1], controls[i+2], controls[i+3], t);
         }
 
         bool indoor;
-        public void Present(BezierStairNode stair, Material material, Vector3[] resolved, bool inside)
+        public void Present(float stairWidth, Material material, Vector3[] resolved, bool inside)
         {
             float scale = Mathf.Max(.001f, Mathf.Abs(transform.lossyScale.y));
-            if (points != null && width == stair.width && geometryScale == scale && indoor == inside && points.SequenceEqual(resolved)) return;
+            if (points != null && width == stairWidth && geometryScale == scale && indoor == inside && points.SequenceEqual(resolved)) return;
             geometryScale = scale;
             indoor = inside;
             points = (Vector3[])resolved.Clone();
-            width = stair.width;
+            width = stairWidth;
             if (geometry)
             {
                 geometry.SetActive(false);
@@ -51,7 +49,7 @@ namespace CoralBayNext.Presentation
                 step.transform.localRotation = Quaternion.LookRotation(run);
                 step.transform.localScale = new Vector3(width, .2f, run.magnitude + .06f);
                 step.GetComponent<Renderer>().sharedMaterial = material;
-                if (inside && points[3].y > points[0].y) AddClearance(start, end, run, last);
+                if (inside && points[^1].y > points[0].y) AddClearance(start, end, run, last);
             });
         }
 
@@ -61,40 +59,43 @@ namespace CoralBayNext.Presentation
         internal static void ForEachTread(Vector3[] points, float scale, bool inside,
             System.Action<Vector3, Vector3, Vector3, bool> visit)
         {
-            float length = Vector3.Distance(points[0], points[1]) + Vector3.Distance(points[1], points[2])
-                + Vector3.Distance(points[2], points[3]);
-            float maxVerticalDerivative = 3f * Mathf.Max(
-                Mathf.Abs(points[1].y - points[0].y),
-                Mathf.Max(Mathf.Abs(points[2].y - points[1].y), Mathf.Abs(points[3].y - points[2].y)));
-            float rise = points[3].y - points[0].y;
-            bool monotone = true;
-            for (int i = 1; i < points.Length; i++)
-                monotone &= (points[i].y - points[i - 1].y) * Mathf.Sign(rise) >= 0f;
-            int steps = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max(inside ? length / .3f : 0f,
-                (!inside && monotone ? Mathf.Abs(rise) : maxVerticalDerivative) * scale / MaxStepRise)), 1, 128);
-            var start = points[0];
-            for (int i = 1; i <= steps; i++)
+            for (int span = 0; span < (points.Length - 1) / 3; span++)
             {
-                float t = i / (float)steps;
-                if (!inside && monotone && i < steps && Mathf.Abs(rise) > .0001f)
+                int k = span * 3;
+                var a = points[k];
+                var b = points[k+1];
+                var c = points[k+2];
+                var d = points[k+3];
+                float length = Vector3.Distance(a,b) + Vector3.Distance(b,c) + Vector3.Distance(c,d);
+                float rise = d.y - a.y;
+                float maxSlope = 3f * Mathf.Max(Mathf.Abs(b.y-a.y), Mathf.Max(Mathf.Abs(c.y-b.y), Mathf.Abs(d.y-c.y)));
+                bool monotone = (b.y-a.y)*rise >= 0 && (c.y-b.y)*rise >= 0 && (d.y-c.y)*rise >= 0 && (rise != 0 || maxSlope == 0);
+                float verticalSteps = (!inside && monotone ? Mathf.Abs(rise) : maxSlope) * scale / MaxStepRise;
+                // A flat curved run still needs treads that follow its bends.
+                bool curved = length - Vector3.Distance(a,d) > .01f;
+                int steps = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max(inside || curved ? length / .3f : 0, verticalSteps)),1,128);
+                var start = a;
+                for (int i = 1; i <= steps; i++)
                 {
-                    float level = Mathf.Lerp(points[0].y, points[3].y, t);
-                    float low = 0f, high = 1f;
-                    for (int pass = 0; pass < 16; pass++)
+                    float t = i / (float)steps;
+                    if (!inside && monotone && i < steps && Mathf.Abs(rise) > .0001f)
                     {
-                        float middle = (low + high) * .5f;
-                        if ((Evaluate(points, middle).y - level) * rise < 0f) low = middle;
-                        else high = middle;
+                        float level = Mathf.Lerp(a.y,d.y,t);
+                        float low = 0f, high = 1f;
+                        for (int pass = 0; pass < 16; pass++)
+                        {
+                            float middle = (low + high) * .5f;
+                            if ((EvaluateSpan(points,span,middle).y - level) * rise < 0f) low = middle;
+                            else high = middle;
+                        }
+                        t = (low + high) * .5f;
                     }
-                    t = (low + high) * .5f;
+                    var end = EvaluateSpan(points,span,t);
+                    var run = Vector3.ProjectOnPlane(end - start, Vector3.up);
+                    if (run.sqrMagnitude > .000001f) visit(start,end,run,i == steps && k+3 == points.Length-1);
+                    start = end;
                 }
-                var end = Evaluate(points, t);
-                var run = Vector3.ProjectOnPlane(end - start, Vector3.up);
-                if (run.sqrMagnitude > .000001f)
-                    visit(start, end, run, i == steps);
-                start = end;
             }
-
         }
 
         void AddClearance(Vector3 start, Vector3 end, Vector3 run, bool atLanding)

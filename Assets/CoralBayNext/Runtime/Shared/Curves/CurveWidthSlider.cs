@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace CoralBayNext.Presentation
 {
-    public sealed class BoardwalkWidthSlider : Slider
+    public sealed class CurveWidthSlider : Slider
     {
         public event Action BeginAdjustment;
         public event Action EndAdjustment;

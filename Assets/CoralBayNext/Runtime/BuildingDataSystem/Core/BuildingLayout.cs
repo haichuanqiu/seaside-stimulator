@@ -52,28 +52,40 @@ namespace CoralBayNext.Model.Buildings
         };
     }
 
+    public sealed class PassageLandingLink
+    {
+        public readonly string hostId, key;
+        public PassageLandingLink(string hostId,string key) { this.hostId=hostId; this.key=key; }
+    }
+
     public sealed class ItemNode:SpatialNode
     {
         public const string Kind = "item";
         public string itemId;
+        public PassageLandingLink landing;
         public override string AssetId => itemId;
         public HammockEnd[] hammockEnds;
         public Opening[] openings = Array.Empty<Opening>();
         public const string SeaPlatformId = "sea-platform";
+        public float dryHeight=2f;
+        public const string UnderseaPlatformId="undersea-platform";
         public PlatformOutline platformOutline;
         public Vector3 ladderStart=Vector3.zero,ladderLanding=new Vector3(0,2.4f,.9f);
         public bool HasEditableOutline => IsSeaPlatform || itemId=="private-pool";
-        public bool IsSeaPlatform => itemId == SeaPlatformId;
+        public bool IsSeaPlatform => itemId == SeaPlatformId || itemId == UnderseaPlatformId;
+        public bool HasDryVolume => DrainsPlatform || itemId=="house-entrance";
+        public bool DrainsPlatform => itemId==UnderseaPlatformId;
         public Vector3 dimensions=Vector3.one;
         public override string Type => ItemNode.Kind;
-        public override BuildingNode Copy()=>new ItemNode{id=id,parentId=parentId,name=name,transform=transform.Copy(),itemId=itemId,ladderStart=ladderStart,ladderLanding=ladderLanding,platformOutline=platformOutline?.Copy(),dimensions=dimensions,hammockEnds=(HammockEnd[])hammockEnds?.Clone(),openings=openings.Select(o=>new Opening{center=o.center,size=o.size}).ToArray()};
+        public override BuildingNode Copy()=>new ItemNode{id=id,parentId=parentId,name=name,transform=transform.Copy(),itemId=itemId,landing=landing,dryHeight=dryHeight,ladderStart=ladderStart,ladderLanding=ladderLanding,platformOutline=platformOutline?.Copy(),dimensions=dimensions,hammockEnds=(HammockEnd[])hammockEnds?.Clone(),openings=openings.Select(o=>new Opening{center=o.center,size=o.size}).ToArray()};
     }
-    public sealed class GroupNode:BuildingNode
+    public class GroupNode:BuildingNode
     {
         public const string Kind = "group";
+        public string presetId;
         public string[] shortcutTags = Array.Empty<string>();
         public override string Type => GroupNode.Kind;
-        public override BuildingNode Copy()=>new GroupNode{id=id,parentId=parentId,name=name,shortcutTags=shortcutTags.ToArray()};
+        public override BuildingNode Copy()=>new GroupNode{id=id,parentId=parentId,name=name,presetId=presetId,shortcutTags=shortcutTags.ToArray()};
     }
     public sealed class BuildingNodeConverter:JsonConverter
     {
@@ -85,12 +97,16 @@ namespace CoralBayNext.Model.Buildings
             writer.WriteStartObject();writer.WritePropertyName("type");writer.WriteValue(node.Type);
             writer.WritePropertyName("id");writer.WriteValue(node.id);writer.WritePropertyName("parentId");writer.WriteValue(node.parentId??"");writer.WritePropertyName("name");writer.WriteValue(node.name);
             if(node is SpatialNode spatial){writer.WritePropertyName("transform");writer.WriteStartObject();writer.WritePropertyName("position");SpecialNodeCodec.WriteVector(writer,spatial.transform.position);writer.WritePropertyName("yaw");writer.WriteValue(spatial.transform.yaw);writer.WritePropertyName("scale");writer.WriteValue(spatial.transform.scale);writer.WriteEndObject();}
-            if(node is ItemNode item){writer.WritePropertyName("itemId");writer.WriteValue(item.itemId);if(item.itemId=="ladder"){writer.WritePropertyName("ladderStart");SpecialNodeCodec.WriteVector(writer,item.ladderStart);writer.WritePropertyName("ladderLanding");SpecialNodeCodec.WriteVector(writer,item.ladderLanding);}if(item.platformOutline!=null){writer.WritePropertyName("platformOutline");item.platformOutline.Encode().WriteTo(writer);}if(item.dimensions!=Vector3.one){writer.WritePropertyName("dimensions");SpecialNodeCodec.WriteVector(writer,item.dimensions);}if(item.openings.Length>0){writer.WritePropertyName("openings");writer.WriteStartArray();foreach(var opening in item.openings){writer.WriteStartObject();writer.WritePropertyName("center");SpecialNodeCodec.WriteVector(writer,opening.center);writer.WritePropertyName("size");SpecialNodeCodec.WriteVector(writer,opening.size);writer.WriteEndObject();}writer.WriteEndArray();}}
+            if(node is ItemNode item){writer.WritePropertyName("itemId");writer.WriteValue(item.itemId);if(item.HasDryVolume){writer.WritePropertyName("dryHeight");writer.WriteValue(item.dryHeight);}if(item.landing!=null){writer.WritePropertyName("landing");new JObject { ["hostId"]=item.landing.hostId, ["key"]=item.landing.key }.WriteTo(writer);}if(item.itemId=="ladder"){writer.WritePropertyName("ladderStart");SpecialNodeCodec.WriteVector(writer,item.ladderStart);writer.WritePropertyName("ladderLanding");SpecialNodeCodec.WriteVector(writer,item.ladderLanding);}if(item.platformOutline!=null){writer.WritePropertyName("platformOutline");item.platformOutline.Encode().WriteTo(writer);}if(item.dimensions!=Vector3.one){writer.WritePropertyName("dimensions");SpecialNodeCodec.WriteVector(writer,item.dimensions);}if(item.openings.Length>0){writer.WritePropertyName("openings");writer.WriteStartArray();foreach(var opening in item.openings){writer.WriteStartObject();writer.WritePropertyName("center");SpecialNodeCodec.WriteVector(writer,opening.center);writer.WritePropertyName("size");SpecialNodeCodec.WriteVector(writer,opening.size);writer.WriteEndObject();}writer.WriteEndArray();}}
             if (node is ItemNode bed && bed.hammockEnds != null)
             {
                 writer.WritePropertyName("hammockEnds"); writer.WriteStartArray();
                 foreach (var end in bed.hammockEnds) end.Write(writer);
                 writer.WriteEndArray();
+            }
+            if (node is GroupNode preset && !string.IsNullOrEmpty(preset.presetId))
+            {
+                writer.WritePropertyName("presetId"); writer.WriteValue(preset.presetId);
             }
             if (node is GroupNode group && group.shortcutTags.Length > 0)
             {
@@ -105,6 +121,12 @@ namespace CoralBayNext.Model.Buildings
             BuildingNode node=kind=="item"?(BuildingNode)new ItemNode():kind=="group"?new GroupNode():codec?.Create();
             if(node==null)throw new JsonSerializationException("未知节点类型："+kind);
             var allowed=new HashSet<string>{"type","id","parentId","name"};if(node is SpatialNode)allowed.Add("transform");if(node is ItemNode){allowed.Add("itemId");allowed.Add("platformOutline");allowed.Add("ladderStart");allowed.Add("ladderLanding");allowed.Add("dimensions");allowed.Add("openings");allowed.Add("hammockEnds");}if(codec!=null)allowed.UnionWith(codec.Fields);
+            if(node is ItemNode platform && data.TryGetValue("dryHeight",out var height)){allowed.Add("dryHeight"); platform.dryHeight=Mathf.Max(.05f,(float)height);}
+            if (node is ItemNode attached && data.TryGetValue("landing",out var landing)) { allowed.Add("landing"); attached.landing=new PassageLandingLink((string)landing["hostId"],(string)landing["key"]); }
+            if (node is GroupNode preset && data.TryGetValue("presetId",out var source))
+            {
+                allowed.Add("presetId"); preset.presetId = (string)source;
+            }
             if(data.Properties().Any(p=>!allowed.Contains(p.Name) && !(node is GroupNode && p.Name=="shortcutTags"))||allowed.Any(k=>data[k]==null&&!(codec?.OptionalFields.Contains(k)??false)&&!(node is ItemNode&&(k=="ladderStart"||k=="ladderLanding"||k=="platformOutline"||k=="dimensions"||k=="openings"||k=="hammockEnds"))))throw new JsonSerializationException("节点字段缺失或不属于该类型。");
             node.id=(string)data["id"];node.parentId=(string)data["parentId"];node.name=(string)data["name"];
             if(node is SpatialNode spatial)
@@ -121,8 +143,7 @@ namespace CoralBayNext.Model.Buildings
             if (node is GroupNode group && data.TryGetValue("shortcutTags",out var tags))
                 group.shortcutTags = tags.ToObject<string[]>(serializer) ?? Array.Empty<string>();
             codec?.Read(data,node);
-            return node is ItemNode legacy && legacy.itemId == BezierStairNode.DefinitionId
-                ? BezierStairNode.FromItem(legacy) : node;
+            return node;
         }
     }
 
@@ -144,11 +165,17 @@ namespace CoralBayNext.Model.Buildings
         }
         static IEnumerable<string> References(BuildingNode node)
         {
+            if (node is BezierStairNode stair)
+            {
+                if (stair.startAnchor != null) yield return stair.startAnchor.hostId;
+                if (stair.endAnchor != null) yield return stair.endAnchor.hostId;
+            }
             if (node is BoardwalkNode path)
             {
                 if (path.curve is OffsetBezierPath { fittedToEdge:true } fit) yield return fit.edgeHostId;
                 foreach (var point in path.points) if (point.target != null) yield return point.target.targetId;
             }
+            if (node is ItemNode {landing: { } link}) yield return link.hostId;
             if (node is ItemNode item && item.hammockEnds != null)
                 foreach (var end in item.hammockEnds) yield return end.nodeId;
         }
@@ -233,6 +260,16 @@ namespace CoralBayNext.Model.Buildings
             var n=Require(id);if(n is SpatialNode item)return new WorldPose(item.transform.position,item.transform.yaw,item.transform.scale);
             return new WorldPose(Center(id),0,1);
         }
+        public void RemoveNodes(ISet<string> removed)
+        {
+            foreach (var item in nodes.OfType<ItemNode>())
+                if (item.landing != null && removed.Contains(item.landing.hostId)) item.landing=null;
+            nodes.RemoveAll(node=>removed.Contains(node.id));
+        }
+
+        public ItemNode LandingOccupant(string passageId,string key) =>
+            nodes.OfType<ItemNode>().FirstOrDefault(item=>item.landing?.hostId==passageId && item.landing.key==key);
+
         public void SetWorld(string id,WorldPose pose)
         {
             if (Require(id) is not SpatialNode item) throw new InvalidOperationException("节点没有空间变换。");
@@ -279,10 +316,10 @@ namespace CoralBayNext.Model.Buildings
             foreach(var item in items){item.transform.position=position+rotation*((item.transform.position-center)*scale);item.transform.yaw=Mathf.Repeat(item.transform.yaw+yaw,360);item.transform.scale*=scale;}
         }
         static bool AcceptsChild(BuildingNode parent,BuildingNode child)=>
-            parent is GroupNode || (parent is ItemNode { IsSeaPlatform:true } && child is ItemNode { IsSeaPlatform:true }) ||
+            parent is AreaNode ? child is AreaLayerNode : parent is GroupNode || (parent is ItemNode { itemId:"restaurant-deck" } && (child is BezierStairNode || child is BoardwalkNode {IsRailing:false})) || (parent is ItemNode { IsSeaPlatform:true } && child is ItemNode { IsSeaPlatform:true }) ||
                 (parent is ItemNode { HasEditableOutline:true } && child is BoardwalkNode { IsRailing:true }) || parent!=null&&(SpecialNodeCodecs.Find(parent.Type)?.AcceptsChild(parent,child)??false);
         static bool AcceptsReparentedChild(BuildingNode parent,BuildingNode child)=>
-            parent is GroupNode||parent!=null&&(SpecialNodeCodecs.Find(parent.Type)?.AcceptsReparentedChild(parent,child)??false);
+            parent is AreaNode ? false : parent is GroupNode||parent!=null&&(SpecialNodeCodecs.Find(parent.Type)?.AcceptsReparentedChild(parent,child)??false);
         public void Reparent(string id,string parent)
         {
             if(!string.IsNullOrEmpty(parent)&&!AcceptsReparentedChild(Require(parent),Require(id)))throw new InvalidOperationException("目标层级不能接收此节点。");
@@ -292,6 +329,10 @@ namespace CoralBayNext.Model.Buildings
         }
         void ValidateNode(BuildingNode n, Func<string,bool> itemExists,bool checkSiblings=true)
         {
+                if (n is ItemNode { landing: {} link } entrance &&
+                    (Find(link.hostId) is not ItemNode {itemId:"restaurant-deck"} ||
+                     link.key is not ("lower" or "upper") || LandingOccupant(link.hostId,link.key)!=entrance))
+                    throw new InvalidOperationException("廊道连接无效或端点重复占用。");
                 if(n is SpatialNode spatial){var t=spatial.transform;if(t==null||!Finite(t.position.x)||!Finite(t.position.y)||!Finite(t.position.z)||!Finite(t.yaw)||!Finite(t.scale)||t.scale<.01f||t.scale>100)throw new InvalidOperationException("物品变换无效。");}
                 if(n is ItemNode { platformOutline: not null } shaped && (!shaped.HasEditableOutline || !shaped.platformOutline.Valid())) throw new InvalidOperationException("平台轮廓需要闭合，边缘不能相交。");
                 if(n is ItemNode { itemId:"ladder" } ladder && (!(ladder.ladderLanding.y-ladder.ladderStart.y>=.25f) || !(ladder.ladderStart.sqrMagnitude<10000 && ladder.ladderLanding.sqrMagnitude<10000))) throw new InvalidOperationException("落点须高于起点至少 0.25 米。");
@@ -335,4 +376,7 @@ namespace CoralBayNext.Model.Buildings
         static bool Finite(float x)=>!float.IsNaN(x)&&!float.IsInfinity(x);
     }
 }
+
+
+
 

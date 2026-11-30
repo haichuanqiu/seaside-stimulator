@@ -11,11 +11,30 @@ namespace CoralBayNext.Presentation
         public virtual IEnumerable<SnapCurveEdge> AttachmentEdges(BuildingDocument document, BuildingNode host,
             BuildingDefinition hostType, PathAnchorResolver resolver) => Edges(document, host, hostType, resolver);
 
+        public IEnumerable<SnapCurveEdge> RailingEdges(BuildingDocument doc,BuildingNode host,BuildingDefinition type,PathAnchorResolver resolver)
+        {
+            foreach(var edge in Edges(doc,host,type,resolver))
+            {
+                foreach(var node in doc.nodes)
+                {
+                    if(node is not BezierStairNode stair)continue;
+                    void Cut(StairEdgeAnchor anchor)
+                    {
+                        if(anchor?.hostId==host.id && anchor.edgeKey==edge.Key)
+                            edge.ExcludeOpening(anchor.t,stair.width*stair.transform.scale*.5f);
+                    }
+                    Cut(stair.startAnchor);
+                    Cut(stair.endAnchor);
+                }
+                yield return edge;
+            }
+        }
+
         public void AddRailings(BuildingDocument document, BuildingNode host, BuildingDefinition hostType,
             BoardwalkDefinition railing, string parentId, PathAnchorResolver resolver)
         {
-            foreach(var edge in Edges(document,host,hostType,resolver))
-                foreach(var range in edge.Ranges)
+            foreach(var edge in RailingEdges(document,host,hostType,resolver))
+                foreach(var range in edge.RailingRanges)
                     document.nodes.Add(edge.Fit(railing,host.id,parentId,range));
             AfterPlacement(document,resolver);
         }
@@ -30,6 +49,34 @@ namespace CoralBayNext.Presentation
         public abstract Vector3 WorldPoint(float t);
         static readonly IReadOnlyList<Vector2> wholeEdge = System.Array.AsReadOnly(new[] { new Vector2(0,1) });
         public virtual IReadOnlyList<Vector2> Ranges => wholeEdge;
+        List<Vector2> remaining;
+        internal IReadOnlyList<Vector2> RailingRanges=>remaining??Ranges;
+        internal void ExcludeOpening(float station,float halfWidth)
+        {
+            float End(int direction)
+            {
+                int steps=SampleCount(new Vector2(0,1));
+                float t=Mathf.Clamp01(station),left=halfWidth;
+                var p=WorldPoint(t);
+                while(t!=(direction<0?0f:1f))
+                {
+                    float next=Mathf.Clamp01(t+direction/(float)steps);
+                    var q=WorldPoint(next);
+                    float length=Vector3.Distance(p,q);
+                    if(length>left)return Mathf.Lerp(t,next,left/length);
+                    left-=length;t=next;p=q;
+                }
+                return t;
+            }
+            float low=End(-1),high=End(1);
+            var result=new List<Vector2>();
+            foreach(var part in RailingRanges)
+            {
+                if(part.x<low)result.Add(new Vector2(part.x,Mathf.Min(low,part.y)));
+                if(part.y>high)result.Add(new Vector2(Mathf.Max(high,part.x),part.y));
+            }
+            remaining=result;
+        }
         public abstract NodeTransform Frame { get; }
         public virtual float LateralOffset => 0;
         // Fresh, unanchored cubic knots in Frame coordinates, before applying LateralOffset.
@@ -94,7 +141,7 @@ namespace CoralBayNext.Presentation
                 previous = next;
             }
             if (parameter < 0) return false;
-            foreach (var section in Ranges)
+            foreach (var section in RailingRanges)
             {
                 if (parameter < section.x || parameter > section.y) continue;
                 nearestSquared = best;

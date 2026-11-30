@@ -1,38 +1,18 @@
 using System.Linq;
 using System;
-using System.Globalization;
 using System.Collections.Generic;
 using CoralBayNext.Model.Buildings;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 namespace CoralBayNext.Presentation
 {
-    public sealed class BoardwalkPathEditor:MonoBehaviour
+    public sealed class BoardwalkPathEditor : CurvePathTool
     {
-        public IslandBuildingEditor owner;
-        [NonSerialized] internal BoardwalkEditorUI view;
-        [System.NonSerialized] public GameObject panel;
-        [System.NonSerialized] public Button remove,detach;
-        [System.NonSerialized] public BoardwalkWidthSlider width;
-        [NonSerialized] public Text widthValue;
-        bool adjustingWidth, widthChanged;
-        float pendingWidth;
-        [System.NonSerialized] public Text pointLabel;
-        [NonSerialized] public Button addPointsTool, editPointsTool;
-        bool addingPoints, selectingPath;
-        string pickedPathId;
-        [NonSerialized] public Button selectPathTool, deletePath;
-        [NonSerialized] public GameObject pathActions;
-        public bool HasSelectedPath => selectingPath && pickedPathId != null;
         internal string GuideSelectionId => selectingPath ? pickedPathId : editingId;
         [NonSerialized] BoardwalkPointData insertedPoint;
         int insertionSegment;
         float insertionParameter;
 
-        public bool IsEditing{get;private set;}
-        int openedFrame;
         const float BranchHoverRange = 42f;
         const float BranchClickRange = 16f;
         string branchHoverPathId;
@@ -45,81 +25,71 @@ namespace CoralBayNext.Presentation
         BuildingDocument networkDocument;
         string networkSelection;
         readonly List<BoardwalkNode> connectedPaths = new List<BoardwalkNode>();
-        string editingId;int index;bool dragging,moved,placingEndpoint;Plane plane;Vector3 start,hitStart,preview;[NonSerialized] PathAnchorReference pendingAnchor;
+        bool moved,placingEndpoint;Plane plane;Vector3 start,hitStart,preview;[NonSerialized] PathAnchorReference pendingAnchor;
         CurveScreenHandles.HeightDrag pointHeight;
         bool raisingPoint;
-        bool CanRaisePoint => index>=0 && index<Current.points.Count && !BoundPoint &&
+        bool SocketEndpoint => EndpointSelected && Current.points[index].target is {anchor:"socket"};
+        bool CanRaisePoint => index>=0 && index<Current.points.Count && (!BoundPoint || SocketEndpoint) &&
             !owner.Anchors.IsFlagstone(Current) && Current.curve is not OffsetBezierPath { fittedToEdge:true };
         bool houseMenuOpen;
         BuildingDocument previewDocument;
-        public bool PlacingEndpoint => placingEndpoint;
-        internal bool EditingRailing => Current?.IsRailing == true;
-        internal bool HasPathTarget => IsEditing && Current != null && (!selectingPath || HasSelectedPath);
-        internal bool CanUsePathActions => HasPathTarget && !dragging && !placingEndpoint && !adjustingWidth;
-        internal bool HighlightWholePath => HasSelectedPath || (CanUsePathActions && index < 0);
-        internal readonly struct SelectionBookmark
-        {
-            readonly string pathId, pointId;
-            readonly bool whole, insert;
-
-            internal SelectionBookmark(BoardwalkPathEditor editor)
-            {
-                pathId = editor.editingId;
-                pointId = editor.index >= 0 ? editor.Current.points[editor.index].id : null;
-                whole = editor.selectingPath;
-                insert = editor.addingPoints;
-            }
-
-            internal void Restore(BoardwalkPathEditor editor)
-            {
-                if (pathId == null || !editor || !editor.IsEditing || editor.Current?.id != pathId) return;
-                editor.selectingPath = whole;
-                editor.pickedPathId = whole ? pathId : null;
-                editor.addingPoints = insert;
-                var selectedPoint = pointId;
-                editor.index = editor.Current.points.FindIndex(p => p.id == selectedPoint);
-                editor.Refresh();
-            }
-        }
-        public BoardwalkEditorUI Controls => view;
+        public override bool PlacingEndpoint => placingEndpoint;
+        internal override bool EditingRailing => Current?.IsRailing == true;
+        protected override bool ProtectLastPoints => true;
+        protected override string HostAfterRemoval => (Current.curve as OffsetBezierPath)?.edgeHostId;
+        protected override string PointKey => index >= 0 && index < Current.points.Count ? Current.points[index].id : null;
+        protected override int ResolvePoint(string key,int fallback) => Current.points.FindIndex(point => point.id == key);
         public bool EndpointSelected=>IsEditing&&Current!=null&&(index==0||index==Current.points.Count-1);
         BoardwalkNode Current=>owner.Session?.Document.Find(editingId) as BoardwalkNode;
+        bool Fitted=>Current?.curve is OffsetBezierPath {fittedToEdge:true};
+
+        SnapCurveEdge slidingEdge;
+        Vector2 slideLimits,slideRange;
+        void ResizeFitted(BuildingDocument doc,Vector2 range)
+        {
+            var rail=(BoardwalkNode)doc.Require(editingId);
+            var fit=(OffsetBezierPath)rail.curve;
+            var result=slidingEdge.Fit(owner.FindDefinition(rail.definitionId),fit.edgeHostId,rail.parentId,range);
+            result.points[0].id=rail.points[0].id;
+            result.points[result.points.Count-1].id=rail.points[rail.points.Count-1].id;
+            for(int i=1;i<Mathf.Min(result.points.Count,rail.points.Count)-1;i++)result.points[i].id=rail.points[i].id;
+            rail.curve=result.curve;
+            rail.transform=result.transform;
+        }
+
         bool BoundPoint=>index >= 0 && Current?.points[index].target!=null;
-        public void BindUI()
+        protected override void RemovePoint() => Run(Remove);
+        protected override void DetachPoint() => Run(Detach);
+        protected override void CancelGesture()
         {
-            if (addPointsTool) addPointsTool.onClick.AddListener(() => SetAddPoints(true));
-            if (editPointsTool) editPointsTool.onClick.AddListener(() => SetAddPoints(false));
-            selectPathTool.onClick.AddListener(SelectPathMode);
-            deletePath.onClick.AddListener(DeleteSelectedPath);
-            width.BeginAdjustment += BeginWidthAdjustment;
-            width.EndAdjustment += EndWidthAdjustment;
-            width.onValueChanged.AddListener(ChangeWidth);
-            remove.onClick.AddListener(() => Run(Remove));
-            detach.onClick.AddListener(() => Run(Detach));
-            panel.SetActive(false);
+            CancelWidthAdjustment();
+            if (dragging) CancelDrag();
         }
-        public void Begin(){if(!(owner.Session?.Document.Find(owner.SelectedId) is BoardwalkNode n))return;addingPoints=selectingPath=false;pickedPathId=null;editingId=n.id;insertedPoint=null;placingEndpoint=dragging=false;index=-1;IsEditing=true;openedFrame=Time.frameCount;panel.SetActive(true);Refresh();}
-        public void SelectionChanged()
+        protected override void CancelInput()
         {
-            if(!IsEditing)return;
-            if(editingId!=owner.SelectedId)
-            {
-                if(dragging)CancelDrag();
-                editingId=owner.SelectedId;
-                index=-1;
-                if(selectingPath)pickedPathId=editingId;
-            }
-            Refresh();
+            if (adjustingWidth) CancelWidthAdjustment();
+            else if (dragging) CancelPointerDrag();
         }
-        public void End(){CancelWidthAdjustment();if(dragging)CancelDrag();CloseHouseMenu();IsEditing=false;editingId=null;if(panel)panel.SetActive(false);if(owner&&owner.hierarchyToggle)owner.hierarchyToggle.interactable=true;}
+        protected override void EndTools()
+        {
+            CloseHouseMenu();
+            if (owner && owner.hierarchyToggle) owner.hierarchyToggle.interactable = true;
+        }
+        protected override bool CloseExtraTool()
+        {
+            if (!houseMenuOpen) return false;
+            CloseHouseMenu();
+            return true;
+        }
         public void RefreshEndpointActions()
         {
-            if(!IsEditing)return;
+            if(!IsEditing || Current == null)return;
             owner.selectionActions.SetActive(false);
-            view.Present(selectingPath, addingPoints, placingEndpoint,
+            Present(index, Current.points.Count, BoundPoint || Fitted,
                 Current != null && !Current.IsRailing && !owner.Anchors.IsFlagstone(Current) && !addingPoints && !placingEndpoint && !selectingPath && EndpointSelected && !BoundPoint);
+            if(Fitted)view.addPointsTool.interactable=false;
+            if(Fitted){view.remove.gameObject.SetActive(false);view.pathWidth.interactable=false;}
             if(addingPoints||!EndpointSelected||BoundPoint)CloseHouseMenu();
-            owner.RefreshPathShortcuts(this);
         }
         public void ToggleHouseMenu()
         {
@@ -127,7 +97,7 @@ namespace CoralBayNext.Presentation
             if(owner.inventoryPanel.activeSelf){CloseHouseMenu();owner.RefreshPathShortcuts(this);return;}
             var handler=owner.GetComponent<HouseBuildingHandler>();if(!handler)return;
             owner.hierarchyPanel.SetActive(false);owner.inventoryPanel.SetActive(true);houseMenuOpen=true;
-            owner.ShowInventoryChoices(handler.CanAttachToBoardwalk,definition=>CreateHouse((HouseDefinition)definition));
+            owner.ShowInventoryChoices(handler.CanAttachToBoardwalk,CreateEndpointBuilding);
             owner.RefreshPathShortcuts(this);
         }
         void CloseHouseMenu()
@@ -170,138 +140,42 @@ namespace CoralBayNext.Presentation
             Refresh();
         }
 
-        void CreateHouse(HouseDefinition definition)
+        void CreateEndpointBuilding(BuildingDefinition definition)
         {
             try
             {
                 if (!EndpointSelected || BoundPoint) return;
                 var pathId = editingId;
                 var pointId = Current.points[index].id;
-                var id = owner.GetComponent<HouseBuildingHandler>().AttachHouseToBoardwalk(definition, pathId, index);
+                var id = owner.GetComponent<HouseBuildingHandler>().AttachBuildingToBoardwalk(definition, pathId, index);
                 houseEndpoints[id] = (pathId, pointId);
-                CloseHouseMenu();End();owner.SelectNode(id);owner.status.text="房屋已连接到栈道。";
+                CloseHouseMenu();End();owner.SelectNode(id);owner.status.text=definition.displayName+"已连接到栈道。";
             }
             catch(Exception error){owner.status.text=error.Message;}
         }
         void Run(Action action){try{action();Refresh();owner.status.text="路径已更新。";}catch(Exception e){owner.RestorePreview();Refresh();owner.status.text=e.Message;}}
-        void BeginWidthAdjustment()
+        protected override float Adjustment => Current.PathAdjustment;
+        protected override Vector2 AdjustmentRange
         {
-            if (!HasSelectedPath || dragging) return;
-            adjustingWidth = true;
-            widthChanged = false;
-            pendingWidth = width.value;
-        }
-
-        bool configuringSlider;
-        void ChangeWidth(float value)
-        {
-            if (!HasSelectedPath || dragging) return;
-            if (configuringSlider) return;
-            pendingWidth = Mathf.Clamp(Mathf.Round(value * 10f) * .1f, width.minValue, width.maxValue);
-            width.SetValueWithoutNotify(pendingWidth);
-            if (!adjustingWidth)
+            get
             {
-                CommitWidth();
-                return;
+                float limit = Current.curve is OffsetBezierPath { fittedToEdge:true }
+                    ? Mathf.Max(5f, Current.transform.scale * 2.5f) : 5f;
+                return new Vector2(Current.IsRailing ? -limit : .8f,limit);
             }
-
+        }
+        protected override void ApplyAdjustment(BuildingDocument document,string id,float value)
+        {
+            ((BoardwalkNode)document.Require(id)).PathAdjustment = value;
+            RefitDeckRails(document,id);
+        }
+        protected override void PreviewAdjustment(float value)
+        {
             var preview = owner.Session.Document.Copy();
-            ((BoardwalkNode)preview.Require(pickedPathId)).PathAdjustment = pendingWidth;
-            RefitDeckRails(preview,pickedPathId);
-            widthChanged = true;
-            previewDocument = preview;
+            ApplyAdjustment(preview,editingId,value);
             owner.PreviewDocument(preview);
-            ShowWidth(pendingWidth);
         }
-
-        void EndWidthAdjustment()
-        {
-            if (!adjustingWidth) return;
-            adjustingWidth = false;
-            previewDocument = null;
-            if (widthChanged) CommitWidth();
-        }
-
-        void CancelWidthAdjustment()
-        {
-            if (!adjustingWidth) return;
-            adjustingWidth = false;
-            previewDocument = null;
-            owner.RestorePreview();
-            Refresh();
-        }
-
-        void CommitWidth()
-        {
-            string id = pickedPathId;
-            if (!HasSelectedPath || !(owner.Session.Document.Find(id) is BoardwalkNode path)) return;
-            if (Mathf.Approximately(path.PathAdjustment, pendingWidth))
-            {
-                owner.RestorePreview();
-                Refresh();
-                return;
-            }
-            Run(() => owner.Session.Execute("调整栈道宽度", doc => { ((BoardwalkNode)doc.Require(id)).PathAdjustment = pendingWidth; RefitDeckRails(doc,id); }));
-        }
-
-        void SelectPathMode()
-        {
-            if (!IsEditing || placingEndpoint || selectingPath) return;
-            if (dragging) CancelDrag();
-            addingPoints = false;
-            selectingPath = true;
-            pickedPathId = editingId;
-            index = -1;
-            CloseHouseMenu();
-            Refresh();
-            owner.status.text = "已选中整段路径。";
-        }
-
-        void PickPath(Ray ray)
-        {
-            pickedPathId = null;
-            if (Physics.Raycast(ray, out var hit, 2000f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
-                hit.collider.GetComponentInParent<BoardwalkViewCurrent>())
-            {
-                // Removing a junction can leave several independent paths. Selection follows the hit view.
-                var view = hit.collider.GetComponentInParent<NodeView>();
-                if (view && owner.Session.Document.Find(view.Id) is BoardwalkNode path)
-                {
-                    owner.SelectNode(path.id);
-                    pickedPathId = path.id;
-                }
-            }
-            Refresh();
-        }
-
-        void DeleteSelectedPath()
-        {
-            if (!CanUsePathActions) return;
-            var path = Current;
-            string host = (path.curve as OffsetBezierPath)?.edgeHostId;
-            try
-            {
-                owner.Layout.Remove(path.id);
-                if (owner.Session.Document.Find(host) != null) owner.SelectNode(host);
-                owner.status.text = path.IsRailing ? "已拆除这段栏杆 · 可撤销" : "已拆除这段路径 · 可撤销";
-            }
-            catch (Exception error) { owner.status.text = error.Message; }
-        }
-
-        void ShowWidth(float value) => widthValue.text = value.ToString("0.0", CultureInfo.InvariantCulture) + " m";
-        void SetAddPoints(bool enabled)
-        {
-            if (!IsEditing || placingEndpoint) return;
-            if (dragging) CancelDrag();
-            CancelWidthAdjustment();
-            selectingPath = false;
-            pickedPathId = null;
-            addingPoints = enabled;
-            Refresh();
-            owner.status.text = enabled
-                ? "按住桥面添加并拖动控制点，松手确认。"
-                : "点击控制点编辑，或在栈道边缘新增分支。";
-        }
+        protected override void ResetAdjustmentPreview() => owner.RestorePreview();
 
         void BeginInsertDrag(Ray ray, Vector2 pointer)
         {
@@ -327,7 +201,7 @@ namespace CoralBayNext.Presentation
             }
             if (path == null)
             {
-                if (!Physics.Raycast(ray, out var hit, 2000f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
+                if (owner.PickCurvePath(ray,out var hit) == null ||
                     hit.normal.y < .5f || !hit.collider.GetComponent<BoardwalkViewCurrent>()) return;
                 var view = hit.collider.GetComponentInParent<NodeView>();
                 path = view ? connectedPaths.Find(candidate => candidate.id == view.Id) : null;
@@ -431,83 +305,61 @@ namespace CoralBayNext.Presentation
             });
             index = Mathf.Min(removedIndex, Current.points.Count - 1);
         }
-        void Detach(){if(!BoundPoint)return;string id=editingId;var local=owner.Anchors.LocalPoints(Current)[index];owner.Session.Execute("解除节点绑定",doc=>{var point=((BoardwalkNode)doc.Require(id)).points[index];point.position=local;point.target=null;RefitDeckRails(doc,id);});}
-        void Refresh()
+        void Detach(){if(Fitted)
+            {
+                owner.Session.Execute("解除沿边吸附",doc=>{
+                    var rail=(BoardwalkNode)doc.Require(editingId);
+                    var fit=(OffsetBezierPath)rail.curve;
+                    var resolver=owner.CreateAnchorResolver(doc);
+                    var knots=resolver.LocalPoints(rail);
+                    for(int i=0;i<rail.points.Count;i++)
+                        rail.points[i].position=resolver.SurfacePoint(rail,knots,i/(float)(knots.Count-1));
+                    if(rail.parentId==fit.edgeHostId)rail.parentId=doc.Require(fit.edgeHostId).parentId;
+                    fit.fittedToEdge=false;fit.keepElevation=true;fit.edgeHostId=null;fit.edgeKey=null;fit.Adjustment=0;fit.edgeFrom=0;fit.edgeTo=1;
+                });return;
+            }
+            if(!BoundPoint)return;string id=editingId;var local=owner.Anchors.LocalPoints(Current)[index];owner.Session.Execute("解除节点绑定",doc=>{var point=((BoardwalkNode)doc.Require(id)).points[index];point.position=local;point.target=null;RefitDeckRails(doc,id);});}
+        protected override void Refresh()
         {
             if (!IsEditing || Current == null) return;
             index = Mathf.Clamp(index, -1, Current.points.Count - 1);
-            pointLabel.gameObject.SetActive(index >= 0);
-            if (index >= 0)
-                pointLabel.text = $"节点 {index + 1} / {Current.points.Count}" + (BoundPoint ? " · 已连接" : "");
-
-            pathActions.SetActive(HasSelectedPath);
-            if (HasSelectedPath && !adjustingWidth)
-            {
-                configuringSlider = true;
-                float limit = Current.curve is OffsetBezierPath { fittedToEdge: true }
-                    ? Mathf.Max(5f, Current.transform.scale * 2.5f) : 5f;
-                width.maxValue = limit;
-                width.minValue = Current.IsRailing ? -limit : .8f;
-                width.SetValueWithoutNotify(Current.PathAdjustment);
-                configuringSlider = false;
-                ShowWidth(Current.PathAdjustment);
-            }
             view.adjustmentCaption.text = owner.Anchors.IsFlagstone(Current) ? "石板路宽度" : Current.IsRailing ? "栏杆偏移" : "所选栈道宽度";
-            width.gameObject.SetActive(true);
-            widthValue.gameObject.SetActive(true);
-            width.interactable = !dragging;
-            selectPathTool.interactable = !placingEndpoint;
-            deletePath.interactable = !adjustingWidth;
-            if (addPointsTool) addPointsTool.interactable = !placingEndpoint;
-            if (editPointsTool) editPointsTool.interactable = !placingEndpoint;
-            remove.gameObject.SetActive(!selectingPath && index >= 0 && Current.points.Count > 2);
-            detach.gameObject.SetActive(!selectingPath && BoundPoint);
-            remove.interactable = detach.interactable = !dragging;
             RefreshEndpointActions();
         }
-        void Update()
+        protected override void EditPath(Mouse mouse, Vector2 pointer, Ray ray, bool overUI)
         {
-            if(!IsEditing||Current==null||openedFrame==Time.frameCount)return;
-            var mouse=Mouse.current;
-            if (owner.HandbookOpen && owner.HandleHandbookEscape()) return;
-            if(Keyboard.current?.escapeKey.wasPressedThisFrame==true)
+            if(slidingEdge!=null)
             {
-                if(adjustingWidth)CancelWidthAdjustment();
-                else if(dragging)CancelPointerDrag();
-                else if(selectingPath && pickedPathId!=null){pickedPathId=null;Refresh();}
-                else if(addingPoints||selectingPath)SetAddPoints(false);
-                else if(houseMenuOpen)CloseHouseMenu();
-                else owner.GetComponent<BoardwalkBuildingHandler>().PausePointEditing();
-                return;
-            }
-            if(mouse==null||adjustingWidth)return;
-            var focus=EventSystem.current?.currentSelectedGameObject;
-            bool typing = focus && focus.TryGetComponent<InputField>(out var field) && field.isFocused;
-            if(!dragging && !typing && Keyboard.current is Keyboard keys && owner.HandleHistoryShortcut(keys))return;
-            if(!typing && CanUsePathActions && CurveScreenHandles.DeletePressed)
-            {
-                if(!selectingPath && index>=0)
+                float distance=float.PositiveInfinity;
+                if(slidingEdge.TryPickAttachment(owner.sceneCamera,pointer,ref distance,out _,out float t))
                 {
-                    if(Current.points.Count>2) Run(Remove);
-                    else owner.status.text = EditingRailing ? "栏杆至少需要两个节点。要拆整段，请点「拆除栏杆」。" : "路径至少需要两个节点。";
+                    var previousRange=slideRange;
+                    if(index==0)slideRange.x=Mathf.Clamp(t,slideLimits.x,slideRange.y-.001f);
+                    else slideRange.y=Mathf.Clamp(t,slideRange.x+.001f,slideLimits.y);
+                    if(previousRange!=slideRange)
+                    {
+                        previewDocument=owner.Session.Document.Copy();
+                        ResizeFitted(previewDocument,slideRange);
+                        RefreshConnectedPaths();
+                        owner.PreviewBoardwalks(previewDocument,connectedPaths);
+                    }
+                    owner.HighlightRailingEdge(slidingEdge,slideRange);
                 }
-                else DeleteSelectedPath();
-                return;
-            }
-            var pointer = mouse.position.ReadValue();
-            var ray = owner.sceneCamera.ScreenPointToRay(pointer);
-            bool overUI = owner.PointerInsideHandbook(pointer) || (EventSystem.current && EventSystem.current.IsPointerOverGameObject());
-            if (selectingPath)
-            {
-                if (mouse.leftButton.wasPressedThisFrame && !overUI) PickPath(ray);
+                if(!mouse.leftButton.isPressed)
+                {
+                    var fit=(OffsetBezierPath)Current.curve;
+                    if(slideRange!=new Vector2(fit.edgeFrom,fit.edgeTo))
+                        Run(()=>owner.Session.Execute("调整吸附区间",doc=>ResizeFitted(doc,slideRange)));
+                    slidingEdge=null;dragging=false;previewDocument=null;Refresh();
+                }
                 return;
             }
             hoveredPointPath = null;
             if (!dragging && !overUI)
                 PickNetworkPoint(pointer);
-            BoardwalkNode otherPath = null;
+            BuildingNode otherPath = null;
             if (hoveredPointPath == null && !addingPoints && !dragging && !overUI &&
-                owner.Session.Document.Find(owner.PathAt(pointer)) is BoardwalkNode hitPath &&
+                owner.PickCurvePath(ray,out _) is BuildingNode hitPath &&
                 hitPath.id != editingId)
                 otherPath = hitPath;
             if (hoveredPointPath != null || otherPath != null)
@@ -516,7 +368,7 @@ namespace CoralBayNext.Presentation
                 insertHint = null;
             }
             else
-                UpdateBranchHover(pointer, !addingPoints && !dragging && !overUI);
+                UpdateBranchHover(pointer, !Fitted && !addingPoints && !dragging && !overUI);
             if (dragging)
             {
                 if (placingEndpoint || mouse.leftButton.isPressed || (insertedPoint != null && mouse.leftButton.wasReleasedThisFrame))
@@ -568,6 +420,7 @@ namespace CoralBayNext.Presentation
             if (hoveredPointPath == null)
             {
                 if (otherPath != null) { CloseHouseMenu(); owner.SelectNode(otherPath.id); }
+                else if(Fitted)return;
                 else if (addingPoints) BeginInsertDrag(ray, pointer);
                 else if (TryPickNetworkEdge(pointer, BranchClickRange, out var source, out var edge, out _))
                     CreateBranch(source, edge);
@@ -583,7 +436,27 @@ namespace CoralBayNext.Presentation
             }
             index = hoveredPointIndex;
             Refresh();
-            if (BoundPoint) return;
+            if(Fitted)
+            {
+                if(!EndpointSelected)return;
+                var doc=owner.Session.Document;
+                var fit=(OffsetBezierPath)Current.curve;
+                var host=doc.Require(fit.edgeHostId);
+                var type=owner.DefinitionForNode(host);
+                var edge=type.edgeProvider.RailingEdges(doc,host,type,owner.Anchors).FirstOrDefault(e=>e.Key==fit.edgeKey);
+                if(edge==null)return;
+                slideRange=new Vector2(fit.edgeFrom,fit.edgeTo);
+                slideLimits=edge.RailingRanges.FirstOrDefault(r=>r.x<=slideRange.x+.0001f && r.y>=slideRange.y-.0001f);
+                if(slideLimits.y-slideLimits.x<.001f)return;
+                foreach(var other in doc.nodes.OfType<BoardwalkNode>())
+                    if(other.id!=editingId && other.curve is OffsetBezierPath {fittedToEdge:true} f && f.edgeHostId==host.id && f.edgeKey==edge.Key)
+                    {
+                        if(f.edgeTo<=slideRange.x)slideLimits.x=Mathf.Max(slideLimits.x,f.edgeTo);
+                        if(f.edgeFrom>=slideRange.y)slideLimits.y=Mathf.Min(slideLimits.y,f.edgeFrom);
+                    }
+                slidingEdge=edge;dragging=true;return;
+            }
+            if (BoundPoint && !SocketEndpoint) return;
             start = owner.SelectedObject.TransformPoint(owner.Anchors.LocalPoints(Current)[index]);
             plane = new Plane(Vector3.up, hoveredPointPosition);
             if (!plane.Raycast(ray, out float hit)) return;
@@ -631,6 +504,11 @@ namespace CoralBayNext.Presentation
             var candidate = placingEndpoint ? hit : start + hit - hitStart;
             if (!BoardwalkNode.WithinPathBounds(owner.SelectedObject.InverseTransformPoint(candidate))) return;
             preview = candidate;
+            if(SocketEndpoint && !placingEndpoint && insertedPoint==null)
+            {
+                moved=(preview-start).sqrMagnitude>.00000001f;
+                return;
+            }
             // During first placement the cursor targets the visible slope, not the horizontal drag plane.
             if (owner.Anchors.FollowsSurface(Current) && placingEndpoint && Physics.Raycast(ray, out var surfaceHit, 2000f,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
@@ -657,7 +535,7 @@ namespace CoralBayNext.Presentation
             try
             {
                 var id = PlaceBranch(source,anchor,out var railing);
-                owner.SelectNode(id);SelectionChanged();BeginEndpointPlacement(railing);
+                owner.SelectNode(id);BeginEndpointPlacement(railing);
                 if (!source.IsRailing) branchAwaitingCut = id;
             }
             catch(Exception e){owner.status.text=e.Message;}
@@ -761,6 +639,7 @@ namespace CoralBayNext.Presentation
         {
             raisingPoint=false;
             if (insertedPoint != null) { FinishInsert(); return; }
+            if(SocketEndpoint && previewDocument!=null)owner.ShowSocketMove(previewDocument,true);
             bool newPath = placingEndpoint;
             bool newRail = newPath && Current.IsRailing;
             placingEndpoint = dragging = false;
@@ -775,7 +654,8 @@ namespace CoralBayNext.Presentation
             pendingAnchor = null;
             void Apply(BuildingDocument doc)
             {
-                if (moved) ApplyEndpoint(doc,local,target);
+                if(moved && SocketEndpoint && !newPath)owner.TranslateSocketOwner(doc,Current.points[index].target.targetId,preview-start);
+                else if (moved) ApplyEndpoint(doc,local,target);
                 if (cut != null) BoardwalkRailingCut.OpenEntrance(doc, (BoardwalkNode)doc.Require(cut), owner.CreateAnchorResolver(doc));
                 RefitDeckRails(doc,editingId);
             }
@@ -789,7 +669,7 @@ namespace CoralBayNext.Presentation
 
         void LateUpdate()
         {
-            if(!dragging||!IsEditing||Current==null||!owner.SelectedObject)return;
+            if(slidingEdge!=null||!dragging||!IsEditing||Current==null||!owner.SelectedObject)return;
             if (previewDocument != null && !newPreviewInput) return;
             newPreviewInput = false;
             RefreshConnectedPaths();
@@ -801,6 +681,14 @@ namespace CoralBayNext.Presentation
                 InsertPoint(document, editingId, insertionSegment, insertionParameter, point);
                 previewDocument = document;
                 owner.PreviewBoardwalks(document,connectedPaths.Concat(RefitDeckRails(document,editingId)).Distinct());
+                return;
+            }
+            if(SocketEndpoint && !placingEndpoint)
+            {
+                if(previewDocument!=null)owner.ShowSocketMove(previewDocument,true);
+                owner.TranslateSocketOwner(document,Current.points[index].target.targetId,preview-start);
+                owner.PreviewSocketMove(document);
+                previewDocument=document;
                 return;
             }
             ApplyEndpoint(document,owner.SelectedObject.InverseTransformPoint(preview),pendingAnchor);
@@ -820,6 +708,8 @@ namespace CoralBayNext.Presentation
         }
 
         void CancelDrag(){
+            if(SocketEndpoint && previewDocument!=null)owner.ShowSocketMove(previewDocument,true);
+            slidingEdge=null;
             raisingPoint=false;
             placementRailing = null;
             var cut = branchAwaitingCut;

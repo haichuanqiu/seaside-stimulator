@@ -54,7 +54,7 @@ namespace CoralBayNext.Presentation
             }
             return null;
         }
-        bool IndoorTools => ToolFloor() is HouseFloorNode f && f.index>=0;
+        bool IndoorTools => areaIndoors || ToolFloor() is HouseFloorNode f && f.index>=0;
         Text saveLabel;
         string saveCaption;
         bool HasUnsavedChanges => Session != null && Session.StateId != savedState;
@@ -79,10 +79,14 @@ namespace CoralBayNext.Presentation
 
         enum BuildInteraction { Select, Place, Object, Path, Structure }
 
+        CurvePathBuildingHandler ActiveCurve =>
+            HandlerFor(Session?.Document.Find(SelectedId)) is CurvePathBuildingHandler path && path.IsEditing ? path : null;
+
         BuildInteraction Interaction
         {
             get
             {
+                if (ActiveCurve) return BuildInteraction.Path;
                 if (GetComponent<HouseBuildingHandler>()?.IsEditing == true) return BuildInteraction.Structure;
                 if (Editors.IsEditing) return BuildInteraction.Path;
                 if (placing) return BuildInteraction.Place;
@@ -159,7 +163,7 @@ namespace CoralBayNext.Presentation
             CloseInventoryPanels();
             if (Interaction == BuildInteraction.Path)
             {
-                if (preservePausedPath && GetComponent<BoardwalkBuildingHandler>() is BoardwalkBuildingHandler walk && walk.IsEditing)
+                if (preservePausedPath && ActiveCurve is CurvePathBuildingHandler walk)
                 {
                     walk.PausePointEditing();
                     return;
@@ -197,7 +201,7 @@ namespace CoralBayNext.Presentation
         IEnumerable<BuildingDefinition> BookDefinitions(HouseFloorNode floor) =>
             catalog.Creatable.Where(d => Available(d) && d.CanPlaceFromHandbook &&
                 (floor == null || (d is not HouseDefinition &&
-                    (floor.index >= 0 || !(d.HasTag("floor-space") || d.HasTag("bezier-stairs"))))));
+                    (floor.index >= 0 || !d.HasTag("floor-space")))));
 
         void OpenScopedInventory(BuildingNode target,string requested=null,bool recent=false)
         {
@@ -213,7 +217,7 @@ namespace CoralBayNext.Presentation
             var definitions = BookDefinitions(floor).ToArray();
             scopedCategories = new HashSet<string>(definitions.SelectMany(definition => definition.tags));
             inventoryCategory = requested != null && scopedCategories.Contains(requested) ? requested : categorySidebar.FirstAvailable(scopedCategories,
-                floor != null && floor.index < 0 ? "outdoor-furniture" : "indoor-furniture");
+                target is AreaLayerNode { kind:AreaLayerKind.Exterior } || floor != null && floor.index < 0 ? "outdoor-furniture" : "indoor-furniture");
             ShowInventoryChoices(definition => inventoryCategory == null || definition.HasTag(inventoryCategory),
                 definition => BeginPlacement(definition.id), definitions, allowSceneDrop:true);
             if(recent)
@@ -262,7 +266,11 @@ namespace CoralBayNext.Presentation
             }
             if (ordinaryProperties.CloseLayer(this)) return true;
             if (optionsOpen) { SetBuildOptions(false); return true; }
-            if (SelectedId == null) return false;
+            if (SelectedId == null)
+            {
+                if (activeAreaId == null) return false;
+                ClearAreaContext(); Refresh(); return true;
+            }
             SelectedId = null;
             Refresh();
             return true;
@@ -280,12 +288,15 @@ namespace CoralBayNext.Presentation
         internal void PlaceSelectedAgain()
         {
             var selected = Session?.Document.Find(SelectedId);
-            var definition = DefinitionForNode(selected);
+            var definition = RepeatDefinition(selected);
             if (!Available(definition) || !definition.canCreateDirectly) return;
             float heading = SelectedObject ? SelectedObject.eulerAngles.y : 0;
             BeginPlacement(definition.id);
             if (placing) { catalogHeading = heading; Refresh(); }
         }
+
+        BuildingDefinition RepeatDefinition(BuildingNode selected) => selected is GroupNode group
+            ? catalog.FindDefinition(group.presetId) : DefinitionForNode(selected);
 
         void ContinuePlacement(Vector3 position, float angle, bool repeat)
         {
@@ -343,8 +354,8 @@ namespace CoralBayNext.Presentation
             if (keyboard.ctrlKey.isPressed || keyboard.leftCommandKey.isPressed || keyboard.rightCommandKey.isPressed) return false;
             if (keyboard.eKey.wasPressedThisFrame && placeSame && placeSame.gameObject.activeSelf && placeSame.IsInteractable() && propertiesPanel.activeInHierarchy)
                 placeSame.onClick.Invoke();
-            else if (keyboard.deleteKey.wasPressedThisFrame && ordinaryProperties.PoolDetailsOpen)
-                poolEdit?.DeleteSelected();
+            else if (keyboard.deleteKey.wasPressedThisFrame && ordinaryProperties.OutlineEditorOpen)
+                itemOutlineTool?.DeleteSelected();
             else if (keyboard.deleteKey.wasPressedThisFrame && delete && delete.IsInteractable() && propertiesPanel.activeInHierarchy)
                 delete.onClick.Invoke();
             else return false;
@@ -374,7 +385,7 @@ namespace CoralBayNext.Presentation
                 toolBar.Present(null, placementDrag == PlacementDrag.CatalogCard
                     ? $"{HeldItemDefinition?.displayName}   ·   松开放置   ·   Esc 取消"
                     : $"{HeldItemDefinition?.displayName}   ·   左键放置   ·   Esc 收起工具");
-            else if (ordinaryProperties.PoolDetailsOpen)
+            else if (ordinaryProperties.OutlineEditorOpen)
                 toolBar.Present(null, "拖动池边节点　·　点边缘插点　·　Esc 完成池形");
             else if (Editors.IsEditing)
                 toolBar.Present(null, string.Empty);
@@ -404,13 +415,15 @@ namespace CoralBayNext.Presentation
             undo.interactable = Session?.CanUndo == true;
             redo.interactable = Session?.CanRedo == true;
             group.gameObject.SetActive(!placing && (selected is SpatialNode || selected is GroupNode));
-            ungroup.gameObject.SetActive(!placing && selected is GroupNode);
+            ungroup.gameObject.SetActive(!placing && selected?.GetType()==typeof(GroupNode));
             if (recentTool) recentTool.interactable = recentItems.Count > 0;
             if (placeSame)
             {
-                var definition = DefinitionForNode(selected);
-                placeSame.gameObject.SetActive(!placing && selected is ItemNode && definition && definition.canCreateDirectly);
+                var definition = RepeatDefinition(selected);
+                placeSame.gameObject.SetActive(!placing && selected is ItemNode or GroupNode && definition && definition.canCreateDirectly);
             }
         }
     }
 }
+
+

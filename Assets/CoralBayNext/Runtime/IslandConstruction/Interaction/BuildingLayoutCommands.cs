@@ -32,6 +32,11 @@ namespace CoralBayNext.Presentation
             string createdId = null;
             if (definition is BuildingItemDefinition item)
             {
+                if (item.prefab.TryGetComponent<FurnishedBuildingPreset>(out var preset))
+                {
+                    session.Execute(definition.displayName, doc => createdId = preset.Place(doc,item,parent,position,placementYaw,out _));
+                    return createdId;
+                }
                 var node = CreateItem(item,parent,position,placementYaw,ends);
                 if (session.CanEditLeaf)
                 {
@@ -75,7 +80,7 @@ namespace CoralBayNext.Presentation
         }
         internal void PlaceWalkIn(BuildingDefinition definition,string parent,Vector3 position,float yaw,HammockEnd[] ends)
         {
-            if (!(definition is BuildingItemDefinition item))
+            if (!(definition is BuildingItemDefinition item) || item.prefab.TryGetComponent<FurnishedBuildingPreset>(out _))
             {
                 Place(definition,parent,position,yaw,ends);
                 return;
@@ -90,8 +95,19 @@ namespace CoralBayNext.Presentation
         {
             if(!available(definition)||!definition.canCreateDirectly)throw new InvalidOperationException("Item cannot be created: "+definition?.id);
             var tool = definition.PlacementTool;
-            if (tool == null) position.y=Mathf.Max(0f,position.y);
+            if (tool == null)
+            {
+                if(definition.id!=ItemNode.UnderseaPlatformId) position.y=PlacementHeight(position,0f);
+            }
             else if ((ends?.Length ?? 0) != tool.RequiredSupports) throw new InvalidOperationException(tool.Hint);
+        }
+
+        internal float PlacementHeight(Vector3 point, float minimum)
+        {
+            if (point.y >= minimum) return point.y;
+            // A dry floor inside submerged glazing is a valid furniture surface.
+            return content && WalkDryVolume.Contains(content.gameObject.scene,point + Vector3.up*.05f)
+                ? point.y : minimum;
         }
 
         static ItemNode CreateItem(BuildingItemDefinition definition,string parent,Vector3 position,float yaw,HammockEnd[] ends)
@@ -102,6 +118,16 @@ namespace CoralBayNext.Presentation
                 hammockEnds = ends == null ? null : (HammockEnd[])ends.Clone() };
         }
 
+        internal string AddAttachedItem(BuildingDocument doc, BuildingItemDefinition definition, string parent,
+            Vector3 position, float yaw, out string entranceId)
+        {
+            if (definition.prefab.TryGetComponent<FurnishedBuildingPreset>(out var preset))
+                return preset.Place(doc,definition,parent,position,yaw,out entranceId);
+            var node = CreateItem(definition,parent,position,yaw,null);
+            doc.nodes.Add(node);
+            ConfigureItem(doc,node,definition);
+            return entranceId = node.id;
+        }
         void ConfigureItem(BuildingDocument doc,ItemNode item,BuildingItemDefinition definition)
         {
             SetOpenings(doc,item,definition);
@@ -132,33 +158,36 @@ namespace CoralBayNext.Presentation
             }
             var pathIds = subtree?.SelectMany(indexed.ReferencingNodes).Distinct().Where(key =>
                 !subtree.Contains(key) && indexed.Find(key) is BoardwalkNode).ToArray();
-            session.Execute("删除物品", document =>
+            session.Execute("删除物品", document => RemoveFromDocument(document,id,subtree,pathIds));
+        }
+
+        internal void RemoveFromDocument(BuildingDocument document,string id,HashSet<string> subtree=null,string[] pathIds=null)
+        {
+            document.Require(id);
+            var removed = subtree ?? new HashSet<string>(document.nodes.Where(n => n.id == id || document.IsInside(n.id, id)).Select(n => n.id));
+            if (subtree == null)
             {
-                document.Require(id);
-                var removed = subtree ?? new HashSet<string>(document.nodes.Where(n => n.id == id || document.IsInside(n.id, id)).Select(n => n.id));
-                if (subtree == null)
-                {
-                    foreach (var rail in document.nodes.OfType<BoardwalkNode>().Where(rail =>
-                        rail.curve is OffsetBezierPath { fittedToEdge:true } fit && removed.Contains(fit.edgeHostId)))
-                        removed.UnionWith(document.SubtreeIds(rail.id));
-                }
-                var resolver = resolveAnchors(document);
-                var detached = new List<(BoardwalkPointData point, Vector3 position)>();
-                foreach (var path in pathIds == null ? document.nodes.OfType<BoardwalkNode>() : pathIds.Select(key => (BoardwalkNode)document.Require(key)))
-                {
-                    if (removed.Contains(path.id) || !path.points.Any(p => p.target != null && removed.Contains(p.target.targetId))) continue;
-                    var positions = resolver.LocalPoints(path);
-                    for (int i = 0; i < path.points.Count; i++)
-                        if (path.points[i].target != null && removed.Contains(path.points[i].target.targetId))
-                            detached.Add((path.points[i], positions[i]));
-                }
-                foreach (var entry in detached)
-                {
-                    entry.point.position = entry.position;
-                    entry.point.target = null;
-                }
-                document.nodes.RemoveAll(n => removed.Contains(n.id));
-            });
+                foreach (var rail in document.nodes.OfType<BoardwalkNode>().Where(rail =>
+                    rail.curve is OffsetBezierPath { fittedToEdge:true } fit && removed.Contains(fit.edgeHostId)))
+                    removed.UnionWith(document.SubtreeIds(rail.id));
+            }
+            var resolver = resolveAnchors(document);
+            var detached = new List<(BoardwalkPointData point, Vector3 position)>();
+            foreach (var path in pathIds == null ? document.nodes.OfType<BoardwalkNode>() : pathIds.Select(key => (BoardwalkNode)document.Require(key)))
+            {
+                if (removed.Contains(path.id) || !path.points.Any(p => p.target != null && removed.Contains(p.target.targetId))) continue;
+                var positions = resolver.LocalPoints(path);
+                for (int i = 0; i < path.points.Count; i++)
+                    if (path.points[i].target != null && removed.Contains(path.points[i].target.targetId))
+                        detached.Add((path.points[i], positions[i]));
+            }
+            foreach (var entry in detached)
+            {
+                entry.point.position = entry.position;
+                entry.point.target = null;
+            }
+            document.RemoveNodes(removed);
+
         }
         internal void RecordOpenings(string itemId, BuildingItemDefinition definition)
         {

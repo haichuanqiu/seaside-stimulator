@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using CoralBayNext.Model;
 using CoralBayNext.Model.Buildings;
 using CoralBayNext.Presentation;
 using NUnit.Framework;
@@ -12,6 +13,202 @@ namespace CoralBayNext.Director.Tests
 {
     public sealed class BuildingArchitectureTests
     {
+        [Test]
+        public void DiningPresetUsesAreaSelectionAndGroupMovement()
+        {
+            const string path = "Assets/CoralBayNext/Runtime/SpecialItems/UnderseaRestaurant/undersea-dining-preset.asset";
+            var def = AssetDatabase.LoadAssetAtPath<BuildingItemDefinition>(path);
+            var preset = def.prefab.GetComponent<FurnishedBuildingPreset>();
+            var doc = new BuildingDocument();
+            var place = typeof(FurnishedBuildingPreset).GetMethod("Place",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var id = (string)place.Invoke(preset,new object[] { doc,def,"",Vector3.zero,30f,null });
+            var store = new BuildingStore("area-test",_=>true);
+            doc = store.Decode(store.Encode(doc));
+            var area = (AreaNode)doc.Require(id);
+            var room = doc.ItemsIn(id).OfType<ItemNode>().Single(n=>n.itemId=="restaurant-vault");
+            var passage=(ItemNode)doc.Require(room.landing.hostId);
+            Assert.AreEqual(passage.parentId,area.parentId);
+            Assert.AreEqual("lower",room.landing.key);
+            Assert.AreEqual("restaurant-deck",passage.itemId);
+            Assert.IsFalse(doc.IsInside(passage.id,id));
+            Assert.AreEqual(1,doc.Children(passage.id).OfType<BezierStairNode>().Count());
+            var soft = doc.Children(id).OfType<AreaLayerNode>().Single(layer=>layer.kind==AreaLayerKind.Interior);
+            var furniture = doc.Children(soft.id).ToArray();
+            Assert.AreEqual(18,furniture.Length);
+            Assert.AreSame(area,AreaNode.Selection(doc,room));
+            Assert.AreSame(room,AreaNode.Selection(doc,room,area.id));
+            Assert.AreSame(area,AreaNode.Selection(doc,room,"another-area"));
+            foreach (var item in furniture) Assert.AreSame(item,AreaNode.Selection(doc,item));
+            var before = doc.ItemsIn(id).ToDictionary(n=>n.id,n=>n.transform.position);
+            var delta = new Vector3(5,2,-3);
+            doc.TransformGroup(id,doc.Center(id)+delta,0,1);
+            foreach (var item in doc.ItemsIn(id))
+                Assert.Less(Vector3.Distance(item.transform.position,before[item.id]+delta),.0001f);
+        }
+
+        [Test]
+        public void PassageAndAreaCanBeCopiedAndRemovedIndependently()
+        {
+            var doc=new BuildingDocument();
+            var passage=new ItemNode {id="passage",name="Passage",itemId="restaurant-deck"};
+            var area=new AreaNode {id="restaurant",name="Restaurant"};
+            doc.nodes.Add(passage);
+            doc.nodes.Add(area);
+            var structure=area.AddLayer(doc,AreaLayerKind.Structure);
+            area.AddLayer(doc,AreaLayerKind.Interior);
+            area.AddLayer(doc,AreaLayerKind.Exterior);
+            doc.nodes.Add(new ItemNode {id="room",parentId=structure.id,name="Room",itemId="restaurant-vault",
+                landing=new PassageLandingLink(passage.id,"lower")});
+            var session=new BuildingSession(doc,_=>true);
+            var copy=session.Duplicate(area.id);
+            Assert.IsNull(session.Document.ItemsIn(copy).OfType<ItemNode>().Single().landing);
+            session.Delete(passage.id);
+            Assert.IsNull(((ItemNode)session.Document.Require("room")).landing);
+            session.Undo();
+            Assert.AreEqual("room",session.Document.LandingOccupant(passage.id,"lower").id);
+            session.Delete(area.id);
+            Assert.IsNotNull(session.Document.Find(passage.id));
+        }
+
+        [TestCase("passage")]
+        [TestCase("area")]
+        [TestCase("path")]
+        public void MovingAnyConnectedPartKeepsTheLandingAndAreaTogether(string moved)
+        {
+            var catalog=AssetDatabase.LoadAssetAtPath<BuildingItemCatalog>("Assets/CoralBayNext/Data/BuildingItemCatalog.asset");
+            var def=catalog.Find("undersea-dining-preset");
+            var preset=def.prefab.GetComponent<FurnishedBuildingPreset>();
+            var doc=new BuildingDocument();
+            var place=typeof(FurnishedBuildingPreset).GetMethod("Place",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var area=(string)place.Invoke(preset,new object[]{doc,def,"",Vector3.zero,30f,null});
+            var room=doc.ItemsIn(area).OfType<ItemNode>().Single(n=>n.landing!=null);
+            string host=room.landing.hostId;
+            var path=new BoardwalkNode {id="path",name="Path",definitionId="boardwalk-open"};
+            path.points[1].target=new PathAnchorReference {anchor="socket",targetId=host,pointId="passage-upper"};
+            doc.nodes.Add(path);
+            BuildingDefinition Definition(BuildingNode node)=>catalog.FindDefinition(node.AssetId);
+            PassageConnections.Resolve(doc.Copy(),doc,Definition);
+            var session=new BuildingSession(doc,_=>true);
+            session.PreparingCommit+=candidate=>PassageConnections.Resolve(session.Document,candidate,Definition);
+            var delta=new Vector3(2,-3,1);
+            void Move(BuildingDocument candidate)
+            {
+                if (moved=="area") candidate.TransformGroup(area,candidate.Center(area)+delta,0,1);
+                else
+                {
+                    string id=moved=="path"?path.id:host;
+                    var pose=candidate.World(id);
+                    candidate.SetWorld(id,new WorldPose(pose.Position+delta,pose.Yaw,pose.Scale));
+                }
+            }
+            var preview=session.Document.Copy();
+            Move(preview);
+            PassageConnections.Resolve(session.Document,preview,Definition);
+            session.Execute("Move",Move);
+            foreach(var id in doc.ItemsIn(area).Select(item=>item.id).Append(host))
+            {
+                Assert.Less(Vector3.Distance(doc.World(id).Position+delta,preview.World(id).Position),.001f,id);
+                Assert.Less(Vector3.Distance(preview.World(id).Position,session.Document.World(id).Position),.001f,id);
+            }
+            session.Undo();
+            Assert.AreEqual(doc.World(host).Position,session.Document.World(host).Position);
+        }
+
+        [Test]
+        public void FourKnotCurvedPlatformKeepsItsAuthoredKnotsAfterReload()
+        {
+            var shape=PlatformOutline.Rectangle();
+            var knot=shape.sides[0][0];
+            knot.outgoing.y-=.05f;
+            shape.sides[0][0]=knot;
+            var platform=new ItemNode {id="platform",name="Deck",itemId=ItemNode.UnderseaPlatformId,platformOutline=shape};
+            var area=new AreaNode { id="nook",name="Dining nook",presetId="lagoon-dining-nook" };
+            var doc=new BuildingDocument { nodes={area,platform} };
+            area.AddLayer(doc,AreaLayerKind.Structure);
+            area.AddLayer(doc,AreaLayerKind.Interior);
+            platform.parentId=area.AddLayer(doc,AreaLayerKind.Exterior).id;
+            var store=new BuildingStore("outline-test",_=>true);
+            var restored=(ItemNode)store.DecodeSaved(store.Encode(doc)).Require(platform.id);
+            Assert.AreEqual(4,restored.platformOutline.sides.Sum(side=>side.Count));
+            Assert.AreEqual(knot.outgoing,restored.platformOutline.At(0,0).outgoing);
+        }
+
+        [Test]
+        public void RightPanelStackOrdersVisibleRowsAndUsesTheirCurrentHeight()
+        {
+            var canvas=new GameObject("Build Canvas",typeof(RectTransform),typeof(Canvas),typeof(BuildingRightPanelStack));
+            try
+            {
+                var stack=canvas.GetComponent<BuildingRightPanelStack>();
+                RectTransform Row(string name,BuildingPanelRow priority,int order=0)
+                {
+                    var row=(RectTransform)new GameObject(name,typeof(RectTransform)).transform;
+                    row.SetParent(canvas.transform,false);
+                    row.sizeDelta=new Vector2(250,48);
+                    stack.Register(row,priority,order);
+                    return row;
+                }
+                float Bottom(RectTransform row)=>row.TransformPoint(row.rect.min).y;
+                float Top(RectTransform row)=>row.TransformPoint(row.rect.max).y;
+                var second=Row("Selection",BuildingPanelRow.Inspector,2);
+                var first=Row("Path",BuildingPanelRow.Inspector,1);
+                var navigation=Row("Exterior",BuildingPanelRow.Navigation);
+                var header=Row("Commands",BuildingPanelRow.Commands);
+                stack.Arrange();
+                Assert.Greater(Bottom(header),Top(navigation));
+                Assert.Greater(Bottom(navigation),Top(first));
+                Assert.Greater(Bottom(first),Top(second));
+                float gap=Bottom(navigation)-Top(first);
+                navigation.gameObject.SetActive(false);
+                header.sizeDelta+=Vector2.up*30;
+                stack.Arrange();
+                Assert.AreEqual(gap,Bottom(header)-Top(first),.01f);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(canvas); }
+        }
+
+        [Test]
+        public void StairsAndBoardwalkShareAWiredPathEditor()
+        {
+            const string items = "Assets/CoralBayNext/Runtime/SpecialItems/";
+            var stairs = AssetDatabase.LoadAssetAtPath<BezierStairDefinition>(items + "BezierStairs/bezier-stairs.asset");
+            var deck = AssetDatabase.LoadAssetAtPath<BoardwalkDefinition>(items + "BoardwalkOpen/boardwalk-open.asset");
+            Assert.AreSame(deck.editorUIPrefab, stairs.editorUIPrefab);
+            var panel = stairs.editorUIPrefab as CurvePathEditorUI;
+            Assert.IsNotNull(panel);
+            var fields = new SerializedObject(panel).GetIterator();
+            while (fields.NextVisible(true))
+                if (fields.propertyType == SerializedPropertyType.ObjectReference)
+                    Assert.IsNotNull(fields.objectReferenceValue, fields.propertyPath);
+        }
+
+        [Test]
+        public void StairSpanInsertionPreservesTheCurveAndRoundTripsThroughTheLayout()
+        {
+            var stair = new BezierStairNode { id = "stairs", name = "Stairs" };
+            var original = stair.path.GetControlPoints();
+            var session = new BuildingSession(new BuildingDocument { nodes = { stair } }, _ => true);
+            const float split = .37f;
+            session.Execute("Insert knot", doc => ((BezierStairNode)doc.Require(stair.id)).path.SplitSpan(0,split));
+            var store = new BuildingStore("unused", _ => true);
+            var restored = (BezierStairNode)store.Decode(store.Encode(session.Document)).Require(stair.id);
+            var controls = restored.path.GetControlPoints();
+            Assert.AreEqual(7, controls.Length);
+            for (int i = 0; i <= 40; i++)
+            {
+                float t = i / 40f;
+                var expected = BezierPath.EvaluateCubic(original[0],original[1],original[2],original[3],t);
+                int k = t < split ? 0 : 3;
+                float local = t < split ? t / split : (t - split) / (1f - split);
+                var actual = BezierPath.EvaluateCubic(controls[k],controls[k+1],controls[k+2],controls[k+3],local);
+                Assert.Less(Vector3.Distance(expected,actual),.00001f);
+            }
+            session.Undo();
+            CollectionAssert.AreEqual(original,((BezierStairNode)session.Document.Require(stair.id)).path.GetControlPoints());
+        }
+
         sealed class Handler : ISelectionEditor
         {
             public string NodeKind { get; }
@@ -150,3 +347,5 @@ namespace CoralBayNext.Director.Tests
         }
     }
 }
+
+

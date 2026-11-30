@@ -8,10 +8,14 @@
 | --- | --- | --- |
 | 普通家具、同种物品的新外观 | `Runtime/SpecialItems/Bed/bed.asset` | 复制定义，填写唯一 ID、名称、价格、模型 prefab、分类标签和快捷栏标签，注册到建造目录。 |
 | 带模型行为的普通物品 | `Runtime/SpecialItems/Ladder` | 在模型 prefab 上组合组件。需要随布局同步外观的组件实现 `IBuildingItemViewPart`。一次性布置子组件可以实现 `IBuildingItemSetup`。 |
-| 带专用数据和交互的物品 | `Runtime/SpecialItems/BezierStairs` | 同目录查看 Definition、Model、EditorFactory 和 BezierStairEditorUI。定义引用工厂 prefab 和选中面板 prefab，共享同一节点类型的款式引用同一工厂。 |
+| 带专用数据和交互的物品 | `Runtime/SpecialItems/BezierStairs` | 同目录查看 Definition、Model、EditorFactory 和 BezierStairPathTool。定义引用工厂 prefab 和选中面板 prefab，共享同一节点类型的款式引用同一工厂。 |
 | 可沿边缘绘制的另一种栏杆 | `Runtime/SpecialItems/Railing/railing.asset`、`TimberRailing/timber-railing.asset` | 复用 Boardwalk 工厂和共享曲线模型，配置 Offset 类型、样式、吸附规则和快捷栏标签。 |
 
 物品定义位于 `Runtime/SpecialItems/<物品目录>/<物品ID>.asset`。普通建造目录是 `Data/BuildingItemCatalog.asset`；房屋体块目录是 `Data/HouseBlockCatalog.asset`。共享模型和编辑面板由 Inspector 引用，移动 Unity 资源时一并保留其 `.meta`。物品 ID 和存档节点类型是两种标识，同一种节点类型可服务很多个物品 ID。
+
+贝塞尔楼梯使用共享的 [RibbonBezierPath](../Runtime/Shared/Curves/Model/BezierPath.cs)。修改踏步或楼板开口时从 [BezierStairView](../Runtime/SpecialItems/BezierStairs/BezierStairView.cs) 进入，修改插点、删点和端点吸附操作时从 [BezierStairPathTool](../Runtime/SpecialItems/BezierStairs/BezierStairPathTool.cs) 进入。存档中每段保存起点、两个切线手柄和终点，相邻段共用一个端点。
+
+楼梯和栈道共用[路径工具栏](../Runtime/Shared/Curves/CurvePathEditorUI.cs)。两者引用同一个 [路径编辑面板](../Prefabs/UI/boardwalkEditorUI.prefab)。[CurvePathBuildingHandler](../Runtime/Shared/Curves/CurvePathBuildingHandler.cs) 负责选中即编辑、返回布置和重新进入，[CurvePathTool](../Runtime/Shared/Curves/CurvePathTool.cs) 负责工具模式、节点操作入口、拆除、快捷键及手册返回。楼梯的踏步和端点吸附分别由 BezierStairView 和 BezierStairHandler 解析。选整段可调宽度、拆除；按住曲线拖动可加节点，松手提交，Esc 取消。选中节点时，Delete 删除该节点；只剩两点时删除整段楼梯。吸附端点可单独解除绑定。
 
 ## 职责与程序集
 
@@ -27,7 +31,16 @@
 
 存档中新增一种独立的节点，应在物品自己的 `Model` 目录添加指向 `CoralBayNext.Model` 的 asmref。节点给出 `Type` 和 `AssetId`，codec 负责读写、校验和复制引用。此程序集单向被编辑器引用。需要核对 prefab、插槽等内容条件时，在对应定义的 `AcceptsSavedNode` 中完成。运行时 UI 和场景对象都不进入存档。
 
+## 区域、预设与连接
+
+- 区域拥有三个固定层：硬装、室内、室外。`AreaLayerKind` 同时用于预设零件的归属和编辑器的布置目标。复制、选取和整体移动沿所有权层级处理。
+- `FurnishedBuildingPreset.rootKind` 指定区域根或廊道根。环湾餐座的甲板、实心栏杆和入口木板在室外，桌椅在室内。廊道拥有内部通行面，餐厅区域与廊道共享放置父级。
+- 餐厅入口以 `PassageLandingLink` 保存廊道 ID 和端点键。栈道端点、楼梯和贴边栏杆使用各自的曲线锚点。单独复制区域会解除通往原廊道的连接；删除廊道也会解除入口连接。拖动预览和提交在候选文档中解析跟随关系。
+- 当前布局直接读取已保存的节点、手柄和连接。随项目发布的初始布局也必须符合当前格式。
+
 ## 选择与面板
+
+右侧建造面板在 Bind 时通过 `RegisterRightPanel(view, row, order)` 登记。Canvas 按命令、导航、详情、操作的顺序排列可见行，同类按 order 从小到大。面板负责自己的高度与显示周期，布局器负责右对齐和纵向位置。
 
 新专用工厂在该节点类型首次需要时创建一次；生成场景物品视图本身不会打开面板。选中子节点时，其祖先可以保留上下文面板。切到无关节点或退出建造时释放相应面板。当前仍有若干既有的房屋、栈道等处理器由 Arrival 场景提供，它们沿用同一套选择与面板分派。
 

@@ -27,6 +27,12 @@ namespace CoralBayNext.Presentation
         internal const float SwimEntryDepth = 1.20f;
         internal const float SwimExitDepth = .95f;
         internal const float SurfaceFloatDepth = 1.45f;
+        internal static float DepthAt(UnityEngine.SceneManagement.Scene scene, Vector3 feet, float surface, float floor)
+        {
+            float depth = surface - floor;
+            return depth > 0f && WalkDryVolume.Contains(scene,feet) ? 0f : depth;
+        }
+
         internal static bool CanSwim(float depth, bool alreadySwimming) =>
             depth >= (alreadySwimming ? SwimExitDepth : SwimEntryDepth);
 

@@ -169,6 +169,8 @@ namespace CoralBayNext.Presentation
 
         void OnGUI()
         {
+            DrawPassageLandings();
+            DrawPlatformAir();
             DrawItemShape();
             DrawChairHandles();
             if(Event.current.type==EventType.Repaint && sceneCamera && TryGetHouseCenter(out var houseCenter))
@@ -199,3 +201,4 @@ namespace CoralBayNext.Presentation
         }
     }
 }
+
