@@ -194,7 +194,7 @@ namespace GoodWater
                 var mesh=new Mesh{name=label,hideFlags=HideFlags.HideAndDontSave};
                 mesh.SetVertices(positions); mesh.SetTriangles(triangles,0);
                 go.AddComponent<MeshFilter>().sharedMesh=mesh;
-                var r=go.AddComponent<MeshRenderer>(); r.sharedMaterial=source.sharedMaterial;
+                var r=go.AddComponent<MeshRenderer>(); r.sharedMaterials=source.sharedMaterials;
                 r.shadowCastingMode=source.shadowCastingMode;
                 // New painted tiles inherit the island road mask along with the source renderer settings.
                 block ??= new MaterialPropertyBlock();

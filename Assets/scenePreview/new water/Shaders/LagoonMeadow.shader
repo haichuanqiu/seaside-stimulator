@@ -13,14 +13,19 @@ Shader "GoodWater/Island Meadow"
         [NoScaleOffset] _PaintGroups("Painted colour and detail groups",2D)="gray"{}
         [NoScaleOffset] _DensityMap("Meadow paint (alpha)", 2D) = "white" {}
         _Density("Clump density", Range(0, 2)) = 1
+        _MinGrowthMask("Minimum grass mask", Range(0,.49)) = .24
+        _MinTuftHeight("Minimum tuft crown height (world units)", Range(0,.5)) = .18
+        [HideInInspector] _CompanionTufts("Interleaved tuft planting",Float)=0
         _Height("Blade height multiplier", Range(.25, 2)) = 1
         _RootColor("Blade base", Color) = (.28,.39,.18,1)
+        _BeachColor("Exposed sand beneath turf", Color) = (.89,.82,.71,1)
+        _FullCoverMask("Full turf coverage at mask", Range(0,1)) = 0
         _TipColor("Sunlit blade tips", Color) = (.68,.73,.32,1)
         _Wind("Breeze strength", Range(0,.30)) = .19
     }
     SubShader
     {
-        Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" }
+        Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry+20" }
         Pass
         {
             Tags { "LightMode"="UniversalForwardOnly" }
@@ -29,7 +34,7 @@ Shader "GoodWater/Island Meadow"
             #pragma target 3.5
             #pragma shader_feature_local _ _MEADOW_AERIAL
             #pragma vertex Vert
-            #pragma shader_feature_local_vertex _ MEADOW_SURFACE_FIT MEADOW_FIELD_TILE
+            #pragma shader_feature_local _ MEADOW_SURFACE_FIT MEADOW_FIELD_TILE
             #pragma fragment Frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fog
@@ -39,50 +44,116 @@ Shader "GoodWater/Island Meadow"
             TEXTURE2D(_DensityMap); SAMPLER(sampler_DensityMap);
             TEXTURE2D(_MeadowSurfaceY); SAMPLER(sampler_MeadowSurfaceY);
             CBUFFER_START(UnityPerMaterial)
-            half4 _RootColor, _TipColor;
-            float _Density, _Height, _Wind;
+            half4 _RootColor, _TipColor, _BeachColor;
+            float _FullCoverMask;
+            float _CompanionTufts;
+            float _Density, _Height, _Wind, _MinGrowthMask, _MinTuftHeight;
             float _BrushFill, _GrowthMaskScale;
             float4 _FieldMapping;
             CBUFFER_END
             struct Attributes { uint id:SV_VertexID; float4 vertex:POSITION; float4 tuft:TEXCOORD0; float4 blade:TEXCOORD1; };
-            struct Varyings { float4 pos:SV_POSITION; float3 world:TEXCOORD0; half3 tint:TEXCOORD1; half fog:TEXCOORD2; };
+            struct Varyings { float4 pos:SV_POSITION; float3 world:TEXCOORD0; half3 tint:TEXCOORD1; half fog:TEXCOORD2; float2 contact:TEXCOORD3; half3 groundTint:TEXCOORD4; half2 fan:TEXCOORD5; nointerpolation uint shapeKey:TEXCOORD6; nointerpolation uint leafCount:TEXCOORD7; };
+            uint LeafHash(uint value)
+            {
+                value ^= value >> 16;
+                value *= 0x7feb352du;
+                return value ^ (value >> 15);
+            }
+            uint LeafCount(uint shapeKey,float densityGrowth)
+            {
+                uint roll=shapeKey & 15u;
+                float edgeRoll=(((shapeKey>>4)&255u)+.5)/256.0;
+                if (edgeRoll<.90*(1-densityGrowth))
+                    return roll<9u ? 1u : 2u;
+                return 3u+(roll>=6u)+(roll>=12u)+(roll>=15u);
+            }
+            // Coherent displacement preserves neighbouring root spacing within each group.
+            float GatherMeadowTufts(float2 world, out float2 offset)
+            {
+                const float spacing=1.18;
+                float2 p=world/spacing;
+                float2 cell=floor(p);
+                float group=0;
+                offset=0;
+                [unroll] for(int z=0;z<=1;z++)
+                [unroll] for(int x=0;x<=1;x++)
+                {
+                    float2 id=cell+float2(x,z);
+                    float2 shift=float2(MeadowCorner(id),MeadowCorner(id+37.2))-.5;
+                    float2 toward=id+shift*.56-p;
+                    float radius=lerp(.49,.71,MeadowCorner(id-18.6));
+                    float influence=1-smoothstep(.08,radius,length(toward));
+                    group=max(group,influence);
+                    offset+=toward*(spacing*.24*influence);
+                }
+                return group;
+            }
             Varyings Vert(Attributes v)
             {
                 Varyings o;
                 float3 root = TransformObjectToWorld(v.vertex.xyz);
+                float2 offset;
+                float group=GatherMeadowTufts(root.xz,offset);
+                if (_CompanionTufts>.5)
+                {
+                    float angle=6.283185*frac(v.tuft.w+.381966*_CompanionTufts);
+                    offset+=float2(cos(angle),sin(angle))*lerp(.10,.16,v.tuft.z);
+                    v.tuft.w=frac(v.tuft.w+.381966*_CompanionTufts);
+                }
+#if defined(MEADOW_FIELD_TILE) || defined(MEADOW_SURFACE_FIT)
+                root.xz+=offset;
+#endif
 #if defined(MEADOW_FIELD_TILE)
                 v.tuft.xy=(root.xz-_FieldMapping.xy)*_FieldMapping.zw+.5;
+#elif defined(MEADOW_SURFACE_FIT)
+                v.tuft.xy+=TransformWorldToObjectDir(float3(offset.x,0,offset.y),false).xz;
 #endif
                 float3 paint=SAMPLE_TEXTURE2D_LOD(_PaintGroups,sampler_PaintGroups,v.tuft.xy,0).rgb;
                 float4 meadowSample=SAMPLE_TEXTURE2D_LOD(_DensityMap,sampler_DensityMap,MeadowMaskUV(v.tuft.xy,paint),0);
                 float mask=meadowSample.a;
                 float pigmentMask=MeadowBrushMask(mask,v.tuft.xy,_BrushFill,root.xz);
                 mask=pigmentMask*_GrowthMaskScale;
+                float turfCover=MeadowTurfCover(pigmentMask,_GrowthMaskScale,_FullCoverMask,0,root);
                 // Leave a tinted turf margin around even the sparsest tufts.
-                float growth=smoothstep(.11,.78,mask);
+                const float fullDensityMask=.50;
+                float densityGrowth=smoothstep(_MinGrowthMask,fullDensityMask,mask);
                 float lushness=MeadowLushness(root.xz);
-                float interior=smoothstep(.36,.80,mask);
-                float coverage=sqrt(growth)*_Density*lerp(lerp(.4,.88,interior),1.08,lushness);
-                float keep=saturate((coverage-v.tuft.z)*22);
+                float interior=smoothstep(.36,fullDensityMask,mask);
+                float coverage=sqrt(densityGrowth)*_Density*lerp(lerp(.4,.88,interior),1.08,lushness);
+                coverage*=lerp(.44,1.10,group);
 #if defined(MEADOW_FIELD_TILE)
-                keep*=1-smoothstep(55,100,MeadowViewSpan(root));
+                coverage=saturate(coverage)*(1-smoothstep(55,100,MeadowViewSpan(root)));
 #endif
+                // Thin whole tufts at the margin instead of shrinking them into stubble.
+                if (mask<=_MinGrowthMask || coverage<=v.tuft.z)
+                {
+                    o=(Varyings)0;
+                    o.pos=float4(2,2,2,1);
+                    return o;
+                }
                 // Each baked ribbon has three pairs of vertices and one crown vertex.
                 uint leaf=v.id/7u;
+                o.shapeKey=LeafHash(leaf ^ asuint(v.tuft.w) ^ asuint(root.x));
+                o.leafCount=LeafCount(o.shapeKey,densityGrowth);
                 float seed=frac(leaf*.618034);
                 float angle=MeadowFlow(root.xz)+6.283185*frac(seed+v.tuft.w);
                 float2 axis=float2(cos(angle),sin(angle));
                 float2 side=float2(-axis.y,axis.x);
-                float t=v.blade.w;
+                // Traverse the baked triangle strip across the ribbon. Its bottom
+                // contour now has four vertices to follow a curved footprint.
+                uint rowVertex=v.id%7u;
+                float edge=rowVertex==0u ? -1 : rowVertex<=2u ? -.83 : rowVertex<=4u ? 0 : 1;
+                float t=(rowVertex>=2u && (rowVertex&1u)==0u) ? 1 : 0;
                 float3 blade=v.blade.xyz;
+                blade.y=t*(v.blade.y/max(v.blade.w,.001));
                 float lengthScale=lerp(.22,2.04,smoothstep(.08,1,mask))*_Height;
                 lengthScale*=lerp(.73,1.29,lushness)*lerp(.74,1.27,v.tuft.w);
                 // Build around a vertical centreline. Width and root spread stay
                 // independent of bend so short grass keeps an upright silhouette.
-                uint rowVertex=v.id%7u;
-                float edge=rowVertex==6u ? 0 : ((rowVertex&1u)==0u ? -1 : 1);
-                float widthProfile=t<.25 ? .78 : lerp(1,.40,smoothstep(.48,.94,t));
-                float halfWidth=.033*lerp(.7,1.3,seed)*widthProfile*lerp(.55,1,sqrt(growth));
+                o.fan=half2(edge,t);
+
+                float countWidth=o.leafCount<3u ? o.leafCount/3.0 : 1+.16*(float(o.leafCount)-3);
+                float halfWidth=.152*countWidth*lerp(.84,1.16,seed)*lerp(.58,1,sqrt(smoothstep(.11,.78,mask)));
                 float2 baseOffset=axis*lerp(.012,.067,frac(seed*13.37+v.tuft.w));
                 float phase=6.283185*frac(v.tuft.z+seed*.71);
                 float4 islandWind=CoralWind(float2(.92,.392));
@@ -90,23 +161,33 @@ Shader "GoodWater/Island Meadow"
                 float windTime=_Time.y*islandWind.w;
                 float alongWind=dot(root.xz,windDirection);
                 float front=alongWind*.73-windTime*1.48+.6*sin(root.z*.42);
-                float gust=.14+.86*smoothstep(-.8,.85,sin(front));
-                gust*=.84+.16*sin(alongWind*.31-windTime*.52);
-                float flutter=sin(windTime*(1.65+.78*seed)+phase);
-                blade.y*=lengthScale;
+                float gust=.49+.31*sin(front)+.10*sin(alongWind*.31-windTime*.83);
+                float2 crosswind=float2(-windDirection.y,windDirection.x);
+                float sway=.12*cos(front)+.035*sin(windTime*2.1+phase);
+                blade.y=max(blade.y*lengthScale,t*_MinTuftHeight);
+                o.contact=float2(t,blade.y);
+#if defined(MEADOW_FIELD_TILE) || defined(MEADOW_SURFACE_FIT)
+                o.contact.y-=.012; // The fitted ribbon starts below the turf.
+#endif
                 float rise=max(0,blade.y);
-                float2 lean=axis*lerp(.012,.10,seed);
-                float2 wind=(windDirection*gust+side*flutter*.09)*_Wind*islandWind.z;
-                blade.xz=baseOffset+side*edge*halfWidth+rise*(lean*(.45+1.25*t)+wind*t);
-                o.world=root+blade*keep;
+                // Bound the envelope once so peaks of the moving wave stay rounded.
+                float strength=max(0,_Wind*islandWind.z);
+                float amplitude=.10*strength/(.035+strength);
+                float2 wind=amplitude*(windDirection*gust+crosswind*sway);
+                // Sweep a vertical sheet along a shallow horizontal arc.
+                float arc=lerp(.55,.85,seed);
+                float radius=halfWidth/sin(arc);
+                blade.xz=baseOffset+radius*(side*sin(edge*arc)+axis*(1-cos(edge*arc)))
+                    +rise*t*wind;
+                o.world=root+blade;
 #if defined(MEADOW_FIELD_TILE)
                 float2 groundUV=(o.world.xz-_FieldMapping.xy)*_FieldMapping.zw+.5;
-                o.world.y=SAMPLE_TEXTURE2D_LOD(_MeadowSurfaceY,sampler_MeadowSurfaceY,groundUV,0).r-.012+blade.y*keep;
+                o.world.y=SAMPLE_TEXTURE2D_LOD(_MeadowSurfaceY,sampler_MeadowSurfaceY,groundUV,0).r-.012+blade.y;
 #elif defined(MEADOW_SURFACE_FIT)
                 // Sample at the displaced ribbon, including its spread across the slope.
                 float3 foot=TransformWorldToObject(float3(o.world.x,root.y,o.world.z));
                 foot.y=SAMPLE_TEXTURE2D_LOD(_MeadowSurfaceY,sampler_MeadowSurfaceY,foot.xz/1.2+.5,0).r;
-                o.world.y=TransformObjectToWorld(foot).y-.012+blade.y*keep;
+                o.world.y=TransformObjectToWorld(foot).y-.012+blade.y;
 #endif
                 o.pos = TransformWorldToHClip(o.world);
                 float tuftHue=frac(v.tuft.w*17.37);
@@ -119,6 +200,8 @@ Shader "GoodWater/Island Meadow"
                 pigmentMask=mask;
 #endif
                 o.tint = MeadowPigment(_RootColor.rgb,_TipColor.rgb,paint,t,smoothstep(.46,.76,seed)*t,pigmentMask,root,tuftHue,meadowSample.rgb);
+                half3 turf=MeadowPigment(_RootColor.rgb,_TipColor.rgb,paint,.21,0,pigmentMask,root,.5,meadowSample.rgb);
+                o.groundTint=lerp(_BeachColor.rgb,turf,turfCover);
 #if defined(MEADOW_FIELD_TILE) || (defined(MEADOW_SURFACE_FIT) && defined(_MEADOW_AERIAL))
                 // Vary whole neighbouring tufts together, using the root so wind
                 // and camera motion cannot move the colour across the blades.
@@ -143,8 +226,63 @@ Shader "GoodWater/Island Meadow"
             }
             half4 Frag(Varyings i):SV_Target
             {
+                float h=i.fan.y;
+                uint count=i.leafCount;
+                float across=saturate(i.fan.x*.5+.5)*count;
+                uint slot=min((uint)across,count-1u);
+                uint traits=LeafHash(i.shapeKey+slot*0x9e3779b9u);
+                float peak=.80+.17*((traits & 255u)/255.0);
+                bool narrow=((traits>>8)&7u)==0u;
+                bool curved=((traits>>11)&7u)==0u;
+                float upper=saturate((h-.42)/.58);
+                float turn=curved ? (((traits>>14)&1u) ? .32 : -.32)*upper*upper : 0;
+                float leafX=2*(across-slot-.5)-turn;
+                float profile=abs(leafX);
+                float taper=profile*profile;
+                taper=narrow ? lerp(profile,taper,.45) : taper*profile;
+                // Recover the crown height from the interpolated, pre-wind blade rise.
+                float localRise=i.contact.y;
+#if defined(MEADOW_FIELD_TILE) || defined(MEADOW_SURFACE_FIT)
+                localRise+=.012;
+#endif
+                float crownHeight=localRise/max(h,.001);
+                float roundness=smoothstep(.24,.46,crownHeight);
+                // Broaden the shoulders while preserving the split between neighbours.
+                float shoulder=profile*profile*profile;
+                taper=lerp(taper,shoulder*shoulder,roundness);
+                float outline=peak-(peak-.30)*taper;
+                uint tipStyle=(traits>>16)&7u;
+                bool needle=(traits>>24)<26u;
+                if (needle)
+                {
+                    float width=lerp(1.0,1.0/3.0,smoothstep(.16,.36,h));
+                    float needleProfile=profile/width;
+                    outline=peak-(peak-.30)*max(needleProfile*needleProfile,needleProfile*.70);
+                }
+                else if (tipStyle<4u)
+                {
+                    // Cut across the broad shoulder; the outer edges still taper.
+                    float cutDepth=lerp(.06,.13,((traits>>20)&15u)/15.0);
+                    float slope=tipStyle<2u ? 0 : (tipStyle==2u ? -.09 : .09);
+                    outline=min(outline,peak-cutDepth+slope*leafX);
+                }
+                clip(outline-h);
                 half3 light=MeadowLight(i.world);
-                return half4(MixFog(i.tint*light,i.fog),1);
+                float contactY=i.contact.y;
+#if defined(MEADOW_SURFACE_FIT)
+                // The Postmark turf is baked 2 mm above the fitted beach triangles.
+                // Sample at the pixel, including where a tilted blade crosses a terrain facet.
+                float3 foot=TransformWorldToObject(i.world);
+                foot.y=SAMPLE_TEXTURE2D_LOD(_MeadowSurfaceY,sampler_MeadowSurfaceY,foot.xz/1.2+.5,0).r;
+                contactY=i.world.y-TransformObjectToWorld(foot).y-.002;
+#endif
+                float2 dt=float2(ddx(i.contact.x),ddy(i.contact.x));
+                float2 dh=float2(ddx(i.contact.y),ddy(i.contact.y));
+                float rise=dot(dt,dh)/max(dot(dt,dt),1e-12);
+                float tipHeight=max(1e-5,contactY+rise*(1-i.contact.x));
+                float leafWeight=smoothstep(0,.70*tipHeight,contactY);
+                half3 pigment=lerp(i.groundTint,i.tint,leafWeight);
+                return half4(MixFog(pigment*light,i.fog),1);
             }
             ENDHLSL
         }

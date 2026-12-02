@@ -23,6 +23,17 @@ float MeadowViewSpan(float3 world)
         2*abs(TransformWorldToView(world).z)/max(.1,abs(UNITY_MATRIX_P._m11));
 }
 
+float MeadowTurfCover(float pigment,float growthScale,float fullCover,float localGround,float3 world)
+{
+    if (fullCover>0) return smoothstep(0,fullCover,pigment);
+    float cover=smoothstep(.005,.34,pigment*growthScale);
+#if defined(_MEADOW_AERIAL)
+    float distant=smoothstep(15,70,MeadowViewSpan(world));
+    cover=lerp(cover,smoothstep(0,.94,pigment),distant)*(1-.92*localGround*distant);
+#endif
+    return cover;
+}
+
 float MeadowCorner(float2 p)
 {
     float3 h=frac(p.xyx*float3(.1031,.1030,.0973));

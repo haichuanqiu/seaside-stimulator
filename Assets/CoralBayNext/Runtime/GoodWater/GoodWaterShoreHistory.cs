@@ -102,8 +102,9 @@ namespace GoodWater
                     ground = Create("GoodWater sand heights", RenderTextureFormat.RHalf);
                     previous = Create("GoodWater strand A", RenderTextureFormat.ARGBHalf);
                     next = Create("GoodWater strand B", RenderTextureFormat.ARGBHalf);
-                    moisture = Create("GoodWater sand moisture A", RenderTextureFormat.RGHalf);
-                    nextMoisture = Create("GoodWater sand moisture B", RenderTextureFormat.RGHalf);
+                    // RG: wetness and film. BA: accumulated scour and recent ridge flattening.
+                    moisture = Create("GoodWater sand moisture A", RenderTextureFormat.ARGBFloat);
+                    nextMoisture = Create("GoodWater sand moisture B", RenderTextureFormat.ARGBFloat);
                 }
                 commands.SetRenderTarget(moisture);
                 commands.ClearRenderTarget(false, true, Color.clear);
@@ -130,6 +131,8 @@ namespace GoodWater
             // Read current water depth from the existing displaced-ocean pass.
             float dt = reset ? (float)Interval : (float)elapsed;
             moistureProperties.SetTexture("_ShoreHistory", next);
+            moistureProperties.SetTexture("_PriorWashDepth", previous);
+            moistureProperties.SetFloat("_WashDelta",reset ? 0f : Mathf.Min(dt,.25f));
             moistureProperties.SetTexture("_PreviousMoisture", moisture);
             moistureProperties.SetVector("_MoistureStep", new Vector4(dt / sandDryTime,
                 dt / filmDryTime, 1f - Mathf.Exp(-9f * dt), 1f - Mathf.Exp(-15f * dt)));
@@ -150,7 +153,7 @@ namespace GoodWater
             MaterialPropertyBlock waves, Vector3 anchor, float seaLevel, double time, float lifetime)
         {
             if (!previous || !ground) return;
-            int size = Mathf.Clamp((int)quality.foamResolution, 512, 4096);
+            int size = GoodWaterSurface.Ultra ? 2048 : Mathf.Clamp((int)quality.foamResolution, 512, 4096);
             float width = Mathf.Clamp(quality.foamCoverageMetres, 8, 40);
             Vector3 center = camera.transform.position + camera.transform.forward * (width * .26f);
             float snap = width * 32f / size;
@@ -175,7 +178,7 @@ namespace GoodWater
                 localMoisture = Create("Walk sand moisture A",RenderTextureFormat.RGHalf,wetSize);
                 localMoistureNext = Create("Walk sand moisture B",RenderTextureFormat.RGHalf,wetSize);
             }
-            double interval = 1.0 / (Mathf.Clamp(quality.foamUpdatesPerSecond,12,60)*Mathf.Clamp(quality.renderBudget,.125f,1f));
+            double interval = GoodWaterSurface.Ultra ? 1.0/60 : 1.0 / (Mathf.Clamp(quality.foamUpdatesPerSecond,12,60)*Mathf.Clamp(quality.renderBudget,.125f,1f));
             double elapsed = time-lastDetailTime;
             bool moved = window != localWindow;
             bool outside = window.z != localWindow.z || Mathf.Abs(x-localWindow.x) >= width*.25f

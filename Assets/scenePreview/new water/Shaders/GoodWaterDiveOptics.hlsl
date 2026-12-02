@@ -1,5 +1,11 @@
 // Distances are in world metres, using the lagoon material's clarity in both views.
 float _DiveCameraLevel;
+float3 NightWaterAmbient()
+{
+    // Carry the island's horizon light into the water column, with red absorbed first.
+    return unity_AmbientEquator.rgb * float3(.095,.23,.26) *
+        saturate(_CoralBayDaylight.y * _CoralBayDaylight.w);
+}
 float DiveDaylight(Light sun)
 {
     return saturate(_CoralBayDaylight.y > .5 ? _CoralBayDaylight.x : sun.direction.y * 3 + .15);
@@ -9,10 +15,13 @@ float3 DiveWaterLight(float3 direction, float depth, Light sun)
     float3 toSun = _CoralBayDaylight.y > .5 ? _CoralBaySunDirection.xyz : sun.direction;
     float horizon = smoothstep(-.65, .68, direction.y);
     float sunGlow = pow(saturate(.5 + .5 * dot(direction,toSun)), 6);
-    float3 blue = _DiveDaylightColor.rgb * float3(.52,.60,.91);
-    float3 skylight = _DiveDaylightColor.rgb * float3(2.0,1.65,1.18);
+    float3 blue = _DiveDaylightColor.rgb * float3(.34,.79,.79);
+    float3 skylight = _DiveDaylightColor.rgb * float3(1.45,1.78,1.05);
     float3 noon = lerp(blue, skylight, horizon * .80) + sunGlow * float3(.11,.22,.17);
-    return lerp(.08 * _ScatterColor.rgb, noon, DiveDaylight(sun)) * (.32 + .68 * exp(-.025 * depth));
+    float3 night = .08 * _ScatterColor.rgb + NightWaterAmbient() * lerp(.72,1.12,horizon);
+    if (_CoralBayDaylight.y > .5)
+        night += float3(.06,.18,.21) * sun.color * saturate(sun.direction.y) * _CoralBayDaylight.w;
+    return lerp(night, noon, DiveDaylight(sun)) * (.32 + .68 * exp(-.025 * depth));
 }
 
 #include "Assets/CoralBayNext/Shaders/WaterLightShafts.hlsl"
@@ -24,7 +33,8 @@ float3 DiveLightShafts(float3 eye, float3 ray, float metres, Light sun)
 float3 DiveTransmit(float3 scene, float3 waterLight, float metres)
 {
     float3 extinction = (max(0, _Absorption.rgb) + .065) / max(1, _ClarityDistanceScale * _DiveVisibilityScale);
-    float clearPath = max(0, metres) * lerp(.36,1,smoothstep(1,28,metres));
+    // Keep warm reef pigments visible at snorkelling distances. Long paths still lose red first.
+    float clearPath = max(0, metres) * lerp(.20,1,smoothstep(6,55,metres));
     return lerp(waterLight, scene, exp(-extinction * clearPath));
 }
 

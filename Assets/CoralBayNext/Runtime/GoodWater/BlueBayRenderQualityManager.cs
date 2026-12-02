@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace GoodWater
@@ -6,6 +7,49 @@ namespace GoodWater
     [AddComponentMenu("Good Water/Blue Bay Render Quality Manager")]
     public sealed class BlueBayRenderQualityManager : MonoBehaviour
     {
+        readonly Dictionary<Material, Material> ultraGrass = new();
+        bool ultraGrassActive;
+
+        void LateUpdate()
+        {
+            if (GoodWaterSurface.Ultra != ultraGrassActive)
+                SetUltraGrass(GoodWaterSurface.Ultra);
+        }
+
+        void OnDisable()
+        {
+            if (ultraGrassActive) SetUltraGrass(false);
+        }
+
+        void SetUltraGrass(bool enabledTier)
+        {
+            ultraGrassActive = enabledTier;
+            foreach (var renderer in GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var first = renderer.sharedMaterial;
+                if (!first || first.shader.name != "GoodWater/Island Meadow") continue;
+                var layers = renderer.sharedMaterials;
+                if (enabledTier && layers.Length == 2 && layers[1] && layers[1].GetFloat("_CompanionTufts") == 1)
+                    renderer.sharedMaterials = new[] { first, layers[1], ExtraLayer(first), ExtraLayer(layers[1]) };
+                else if (!enabledTier && layers.Length == 4 && ultraGrass.TryGetValue(first, out var extra) && layers[2] == extra)
+                    renderer.sharedMaterials = new[] { first, layers[1] };
+            }
+            if (enabledTier) return;
+            foreach (var material in ultraGrass.Values) Destroy(material);
+            ultraGrass.Clear();
+        }
+
+        Material ExtraLayer(Material source)
+        {
+            if (ultraGrass.TryGetValue(source, out var layer)) return layer;
+            layer = new Material(source) { hideFlags = HideFlags.HideAndDontSave };
+            layer.SetFloat("_CompanionTufts", source.GetFloat("_CompanionTufts") + 2);
+            const float extraLayerHeightScale = .95f;
+            layer.SetFloat("_Height", source.GetFloat("_Height") * extraLayerHeightScale);
+            ultraGrass.Add(source, layer);
+            return layer;
+        }
+
         [Header("Environment rendering budget")]
         [Range(.125f,1f), Tooltip("Fraction of the original reflection pixel count and environment update/sample budgets.")]
         public float renderBudget = 1f;

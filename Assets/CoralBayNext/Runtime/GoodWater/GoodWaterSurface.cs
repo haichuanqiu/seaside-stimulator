@@ -30,6 +30,7 @@ namespace GoodWater
         [Range(0, 2)] public float waveScale = 1f;
         [Range(0, 2)] public float waveSpeed = 0.85f;
         public bool planarReflection = true;
+        [Tooltip("Minimum long-edge resolution for planar reflections.")]
         [Range(256, 2048)] public int reflectionResolution = 768;
         [Tooltip("Water must occupy its own layer, excluded from the reflection.")]
         public LayerMask reflectionLayers = ~(1 << 4);
@@ -101,6 +102,7 @@ namespace GoodWater
             footprintAtlases.Clear();
         }
 
+        bool reflectionWasUltra;
         Camera reflectionCamera;
         internal RenderTexture DayNightSky { get; set; }
         Skybox reflectionSky;
@@ -112,7 +114,8 @@ namespace GoodWater
         GoodWaterObstacles obstacles;
         GoodWaterShoreHistory shoreHistory;
         BlueBayRenderQualityManager qualityManager;
-        internal float Budget => qualityManager && qualityManager.isActiveAndEnabled ? Mathf.Clamp(qualityManager.renderBudget,.125f,1f) : 1f;
+        internal static bool Ultra => CoralBayNext.Presentation.IslandWalkMode.UltraQuality;
+        internal float Budget => !Ultra && qualityManager && qualityManager.isActiveAndEnabled ? Mathf.Clamp(qualityManager.renderBudget,.125f,1f) : 1f;
         GoodWaterCaustics caustics;
         bool searchedForSand;
         internal Camera PreviewCamera { get; set; }
@@ -305,7 +308,7 @@ namespace GoodWater
             bool walkView = camera == walkingCamera || camera == firstPersonCamera ||
                 (mapped && Mathf.Abs(camera.transform.position.y-transform.position.y) < closeCameraHeight);
             block.SetFloat("_FoamRelief", managed && walkView ? qualityManager.foamRelief : 0);
-            block.SetFloat("_ScatterSamples", managed
+            block.SetFloat("_ScatterSamples", Ultra ? 8 : managed
                 ? Mathf.Clamp(Mathf.RoundToInt((walkView ? qualityManager.walkScatterSamples : qualityManager.overviewScatterSamples)*Budget), 0, 8) : 0);
             block.SetFloat("_GWTime", WaveTime);
             var anchor = transform.parent ? transform.parent.position : Vector3.zero;
@@ -393,7 +396,7 @@ namespace GoodWater
                 sunlight = Shader.GetGlobalVector("_CoralBaySunDirection");
             else if (!Application.isPlaying && sky && sky.HasProperty("_SunDirection"))
                 sunlight = ((Vector3)sky.GetVector("_SunDirection")).normalized;
-            if (sunlight.y > .025f && block.GetFloat("_HasSandElevation") > 0 &&
+            if (sunlight.y > .025f && (Ultra || block.GetFloat("_HasSandElevation") > 0) &&
                 surface.sharedMaterial.GetFloat("_Caustics") > 0)
             {
                 bool close = walkView || (!managed && (causticView == CausticView.CloseOrFirstPerson ||
@@ -401,9 +404,9 @@ namespace GoodWater
                 block.SetVector("_FocusSunDir",sunlight);
                 // The overview atlas spans the original lagoon. On a mapped island
                 // resolve visible receivers directly, with one forward difference at distance.
-                if (close || mapped)
+                if (Ultra || close || mapped)
                 {
-                    int precision = close ? Mathf.Clamp(Mathf.RoundToInt((int)(managed ? qualityManager.visibleCaustics : closePrecision)*Budget),1,3) : 1;
+                    int precision = Ultra ? 3 : close ? Mathf.Clamp(Mathf.RoundToInt((int)(managed ? qualityManager.visibleCaustics : closePrecision)*Budget),1,3) : 1;
                     block.SetFloat("_CloseFocusQuality",precision);
                     block.SetFloat("_HasFocusedSun",1);
                 }
@@ -413,14 +416,14 @@ namespace GoodWater
                     int sourcePass = surface.sharedMaterial.FindPass("SunlightSurface");
                     if (pass >= 0 && sourcePass >= 0)
                     {
-                        int resolution = Mathf.Clamp((int)(managed ? qualityManager.causticAtlas : overviewResolution),512,4096);
+                        int resolution = Ultra ? 4096 : Mathf.Clamp((int)(managed ? qualityManager.causticAtlas : overviewResolution),512,4096);
                         if (caustics == null || caustics.Resolution != resolution)
                         {
                             caustics?.Release();
                             caustics = new GoodWaterCaustics(GetComponent<MeshFilter>().sharedMesh,resolution);
                         }
                         caustics.Render(surface.sharedMaterial,block,new Vector3(anchor.x,transform.position.y,anchor.z),
-                            sunlight,sourcePass,pass,Mathf.Clamp(Mathf.RoundToInt((managed ? qualityManager.causticUpdatesPerSecond : overviewUpdatesPerSecond)*Budget),1,60));
+                            sunlight,sourcePass,pass,Ultra ? 60 : Mathf.Clamp(Mathf.RoundToInt((managed ? qualityManager.causticUpdatesPerSecond : overviewUpdatesPerSecond)*Budget),1,60));
                     }
                 }
             }
@@ -456,13 +459,25 @@ namespace GoodWater
                 reflectionCamera.enabled = false;
                 go.AddComponent<UniversalAdditionalCameraData>();
             }
-            int resolution = Mathf.RoundToInt(Mathf.Clamp(reflectionResolution,256,2048)*Mathf.Sqrt(Budget));
-            if (!reflectionTexture || reflectionTexture.width != resolution)
+            int viewportWidth = Mathf.Max(1, source.pixelWidth);
+            int viewportHeight = Mathf.Max(1, source.pixelHeight);
+            int longEdge = Mathf.Max(viewportWidth, viewportHeight);
+            float scale = Mathf.Min(Mathf.Min(SystemInfo.maxTextureSize,Ultra ? 8192 : 4096) / (float)longEdge, Mathf.Max(Ultra ? 2f : 1.5f, reflectionResolution / (float)longEdge));
+            int width = Mathf.Max(1, Mathf.CeilToInt(viewportWidth * scale));
+            int height = Mathf.Max(1, Mathf.CeilToInt(viewportHeight * scale));
+            // A smaller Scene view can share the larger target without reallocating it every frame.
+            if (!reflectionTexture || reflectionWasUltra != Ultra || reflectionTexture.width < width || reflectionTexture.height < height)
             {
+                if (reflectionTexture && reflectionWasUltra == Ultra)
+                {
+                    width = Mathf.Max(width, reflectionTexture.width);
+                    height = Mathf.Max(height, reflectionTexture.height);
+                }
                 ReleaseTexture();
-                reflectionTexture = new RenderTexture(resolution, resolution, 24, RenderTextureFormat.ARGBHalf) {
+                reflectionWasUltra = Ultra;
+                reflectionTexture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGBHalf) {
                     name = "GoodWater planar HDR", hideFlags = HideFlags.HideAndDontSave,
-                    filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, useMipMap = true, autoGenerateMips = true
+                    filterMode = FilterMode.Trilinear, anisoLevel = 8, wrapMode = TextureWrapMode.Clamp, useMipMap = true, autoGenerateMips = true
                 };
                 reflectionTexture.Create();
             }
@@ -480,6 +495,7 @@ namespace GoodWater
             }
             reflectionCamera.cullingMask = source.cullingMask & reflectionLayers & ~(1 << gameObject.layer);
             reflectionCamera.allowMSAA = false;
+            reflectionCamera.useOcclusionCulling = false;
             var rd = reflectionCamera.GetUniversalAdditionalCameraData();
             rd.renderPostProcessing = false;
             rd.renderShadows = false;
@@ -495,7 +511,7 @@ namespace GoodWater
             // into its own target, including sky shaders that read the camera transform.
             reflectionCamera.ResetWorldToCameraMatrix();
             var flipY = Matrix4x4.Scale(new Vector3(1, -1, 1));
-            reflectionCamera.projectionMatrix = flipY * source.projectionMatrix * flipY;
+            reflectionCamera.projectionMatrix = flipY * source.nonJitteredProjectionMatrix * flipY;
             var clipPosition = reflectionCamera.worldToCameraMatrix.MultiplyPoint(transform.position + Vector3.up * 0.04f);
             var clipNormal = reflectionCamera.worldToCameraMatrix.MultiplyVector(Vector3.up).normalized;
             reflectionCamera.projectionMatrix = reflectionCamera.CalculateObliqueMatrix(new Vector4(clipNormal.x, clipNormal.y, clipNormal.z, -Vector3.Dot(clipPosition, clipNormal)));

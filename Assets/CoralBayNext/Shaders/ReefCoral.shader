@@ -6,6 +6,7 @@ Shader "CoralBayNext/Reef Coral"
 
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            float4 _CoralBayDaylight;
         #include "IslandWind.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
         struct ReefDepthPosition
@@ -72,9 +73,9 @@ Shader "CoralBayNext/Reef Coral"
                 float3 origin = TransformObjectToWorld(float3(0, 0, 0));
                 float seed = ColonySeed(origin.xz);
                 o.world = SwayPosition(input.position, origin, seed);
-                half3 tint = seed < .22 ? half3(.78,.23,.32) : seed < .47 ? half3(.85,.39,.19) :
-                    seed < .70 ? half3(.51,.29,.64) : seed < .88 ? half3(.78,.54,.35) : half3(.45,.58,.29);
-                o.color = lerp(tint * .56, lerp(tint, half3(1,.83,.71), .38), smoothstep(0,.52,input.position.y));
+                half3 tint = seed < .22 ? half3(.94,.16,.30) : seed < .47 ? half3(1,.34,.085) :
+                    seed < .70 ? half3(.58,.20,.79) : seed < .88 ? half3(.91,.59,.16) : half3(.23,.66,.45);
+                o.color = lerp(tint * .68, lerp(tint, half3(1,.83,.71), .23), smoothstep(0,.52,input.position.y));
                 o.normal = TransformObjectToWorldNormal(input.normal);
                 o.position = TransformWorldToHClip(o.world);
                 o.fog = ComputeFogFactor(o.position.z);
@@ -90,7 +91,8 @@ Shader "CoralBayNext/Reef Coral"
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.world));
                 half3 normal = normalize(i.normal);
                 half diffuse = saturate(dot(normal, sun.direction) * .65 + .35);
-                half3 ambient = max(.10, SampleSH(normal));
+                half night = saturate(_CoralBayDaylight.y * _CoralBayDaylight.w);
+                half3 ambient = max(.10 * lerp(1,.18,night), SampleSH(normal));
                 return half4(MixFog(i.color * (ambient + sun.color * (.15 + .78 * diffuse) * sun.shadowAttenuation), i.fog), 1);
             }
             ENDHLSL

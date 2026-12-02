@@ -17,7 +17,7 @@ float VisibleSunFlux(float3 bottom,float depth,float footprint)
     float3 flatRay=refract(-_FocusSunDir,float3(0,1,0),.75);
     float2 entry=bottom.xz-flatRay.xz*(depth/max(.25,-flatRay.y));
     Varyings surface=WaterSurfaceAt(float3(entry.x,_SeaLevel,entry.y));
-    depth=clamp(surface.world.y-bottom.y,0,6);
+    depth=clamp(surface.world.y-bottom.y,0,_CoralBayUltraQuality>.5?18:6);
     float4 contact=ContactWave(surface.world.xz);
     float3 interaction=ObjectInteraction(surface,contact.w);
     float2 drift=float2(sin(_GWTime*.17),cos(_GWTime*.13));
@@ -60,8 +60,11 @@ float3 SeabedCaustics(float3 bottom, float depth, float missedFloor, Light sun)
     float2 border = min(uv,1-uv);
     float direct = smoothstep(.025,.43,_FocusSunDir.y);
     float footprint=max(length(ddx(bottom.xz)),length(ddy(bottom.xz)));
-    if (_HasFocusedSun < .5 || direct == 0 || depth<=.035 || depth>=5.8 ||
-        missedFloor>=1 || min(border.x,border.y)<=0) return 0;
+    bool extended=_CoralBayUltraQuality>.5 && _CloseFocusQuality>0;
+    float limit=extended?18:5.8;
+    float edge=extended?1:smoothstep(0,.035,min(border.x,border.y));
+    if (_HasFocusedSun < .5 || direct == 0 || depth<=.035 || depth>=limit ||
+        missedFloor>=1 || edge<=0) return 0;
     float flux;
     [branch] if (_CloseFocusQuality>0)
         flux=VisibleSunFlux(bottom,depth,footprint);
@@ -73,8 +76,7 @@ float3 SeabedCaustics(float3 bottom, float depth, float missedFloor, Light sun)
     }
     float excess=max(0,flux-1);
     float contrast=.17*clamp(flux-1,-.6,0)+1.35*excess*excess/(.48+excess*(1+.87*excess));
-    float envelope = smoothstep(.035,.32,depth)*(1-smoothstep(2.2,5.8,depth))*(1-missedFloor)
-                   * smoothstep(0,.035,min(border.x,border.y));
+    float envelope = smoothstep(.035,.32,depth)*(1-smoothstep(extended?4:2.2,limit,depth))*(1-missedFloor)*edge;
     float shadow = MainLightRealtimeShadow(TransformWorldToShadowCoord(bottom));
     return _Caustics*contrast*envelope*direct*shadow*sun.color;
 }

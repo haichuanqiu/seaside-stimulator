@@ -1,6 +1,8 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 TEXTURE2D(_PlanarReflection); SAMPLER(sampler_PlanarReflection);
 TEXTURE2D(_Spectrum); SAMPLER(sampler_Spectrum);
+#define GOODWATER_ULTRA_DECLARED
+float _CoralBayUltraQuality;
 float4 _Spectrum_TexelSize;
 TEXTURE2D(_BeachHeight); SAMPLER(sampler_BeachHeight);
 float4 _BeachOrigin;
@@ -218,7 +220,9 @@ float2 ShoalRippleSlope(Varyings w, float depth)
     float2 p=w.rest + .38*w.incoming*w.coast.y;
     float2 uv=SandHistoryUV(p)-.5;
     float region=1-smoothstep(.40,.50,max(abs(uv.x),abs(uv.y)));
-    if (region<=0 || depth<=.02 || depth>=6) return 0;
+    bool ultra=_CoralBayUltraQuality>.5;
+    if (ultra) region=1;
+    if (region<=0 || depth<=.02 || depth>=(ultra?20:6)) return 0;
     float t=_GWTime;
     // Each band samples many wave directions and wavelengths. Ripples travel
     // through broad, slowly drifting packets with different crest spacing.
@@ -236,7 +240,7 @@ float2 ShoalRippleSlope(Varyings w, float depth)
     float load=saturate(.45*w.coast.z+1.35*w.coast.y);
     return slope
          *region*lerp(.72,1.45,load)*_WaveScale*_DetailStrength/.41
-         *smoothstep(.02,.22,depth)*(1-smoothstep(3,6,depth));
+         *smoothstep(.02,.22,depth)*(1-smoothstep(ultra?8:3,ultra?20:6,depth));
 }
 
 // Return coverage and lighting variation for both the live wash and its print on the sand.

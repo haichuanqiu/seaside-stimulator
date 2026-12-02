@@ -117,6 +117,7 @@ Shader "GoodWater/Physical Lagoon"
                 float3 broad=OceanNoiseGrad(mul(rot,broadUV)+float2(-4.6,18.9)+float2(-.033,.025)*t);
                 return float3(broad.x-.5,fine.yz*.035+mul(broad.yz,rot)*.027);
             }
+            #include "Assets/CoralBayNext/Shaders/IslandWind.hlsl"
             float3 RippleNormal(float2 p, float coast, out float variance, out float lakeSheen, out float broadTone)
             {
                 float distanceToCamera=length(float3(p.x-_WorldSpaceCameraPos.x,_SeaLevel-_WorldSpaceCameraPos.y,p.y-_WorldSpaceCameraPos.z));
@@ -131,6 +132,21 @@ Shader "GoodWater/Physical Lagoon"
                 float2 u0=p/32+localDrift*0.013;
                 float2 u1=mul(rotation,p)/19.73+localDrift.yx*0.019+0.371;
                 float2 u2=mul(rotation2,p)/7.91+localDrift*0.026+0.713;
+                if (_CoralBayUltraQuality>.5)
+                {
+                    float4 wind=CoralWind(float2(.92,.392));
+                    float2 drift=wind.xy*_GWTime*wind.w;
+                    u1-=mul(rotation,drift)*.009;
+                    u2-=mul(rotation2,drift)*.014;
+                    // Short crests bend together in wind packets. Fade their slope before it aliases.
+                    float along=dot(p,wind.xy), across=dot(p,float2(-wind.y,wind.x));
+                    float phase=along*9.6+1.3*sin(across*1.4+along*.62)-_GWTime*wind.w*3.2;
+                    float packet=.5+.5*sin(along*.84+across*.36-_GWTime*wind.w*.54);
+                    float amplitude=.045*_DetailStrength*wind.z*_WaveScale*(.3+.7*packet);
+                    float resolved=1-smoothstep(.65,2.8,fwidth(phase));
+                    slope+=wind.xy*amplitude*resolved*cos(phase);
+                    variance+=.5*amplitude*amplitude*(1-resolved*resolved);
+                }
                 float3 s0=SAMPLE_TEXTURE2D(_Spectrum,sampler_Spectrum,u0).rgb;
                 float3 s1=SAMPLE_TEXTURE2D(_Spectrum,sampler_Spectrum,u1).rgb;
                 float3 s2=SAMPLE_TEXTURE2D(_Spectrum,sampler_Spectrum,u2).rgb;
@@ -180,7 +196,10 @@ Shader "GoodWater/Physical Lagoon"
                 float2 uv=0.5+0.5*clip.xy/max(0.001,clip.w);
                 float2 edge=min(uv,1-uv);
                 float inside=smoothstep(0,0.022,min(edge.x,edge.y))*step(0.001,clip.w);
-                float4 planar=SAMPLE_TEXTURE2D_LOD(_PlanarReflection,sampler_PlanarReflection,saturate(uv),roughness*4);
+                // Filter the wave-distorted footprint, including thin reflected posts at grazing angles.
+                float footprintScale = 1 + roughness * roughness;
+                float4 planar=SAMPLE_TEXTURE2D_GRAD(_PlanarReflection,sampler_PlanarReflection,saturate(uv),
+                    ddx(uv)*footprintScale,ddy(uv)*footprintScale);
                 // The panorama is infinitely distant. Only objects in the mirror target
                 // contribute parallax or occlude the directional sky lookup.
                 float3 composite=planar.rgb+sky*(1-planar.a)*max(_HasWaterPanorama,_HasDayNightSky);
@@ -274,7 +293,8 @@ Shader "GoodWater/Physical Lagoon"
                 float3 waterEntry = _WorldSpaceCameraPos;
                 if (_GWCutCount > 0) path = WaterPathFromEye(waterEntry, ray, path);
                 float3 waterLight = DiveWaterLight(ray, max(0, _DiveCameraLevel - waterEntry.y), sun);
-                return half4(DiveTransmit(exitLight, waterLight, path) + DiveLightShafts(waterEntry,ray,path,sun), 1);
+                float3 shafts = DiveLightShafts(waterEntry,ray,path,sun);
+                return half4(DiveTransmit(exitLight, waterLight*(1+shafts), path), 1);
             }
 
             half4 Frag(Varyings i):SV_Target
@@ -389,6 +409,7 @@ Shader "GoodWater/Physical Lagoon"
                     scatterLight=lerp(1,litSum/max(.001,weightSum),saturate(i.coast.x));
                 }
                 float3 scatter=_ScatterColor.rgb*(0.22*ambientScale+sun.color*daylight*.8*scatterLight);
+                scatter += NightWaterAmbient();
                 float3 sceneBehindWater=SampleSceneColor(refractUV);
                 float3 seabed=sceneBehindWater;
                 seabed=lerp(seabed,float3(0.53,0.52,0.39)*(0.24*ambientScale+0.76*daylight),missedFloor);
@@ -397,9 +418,13 @@ Shader "GoodWater/Physical Lagoon"
                 float lipLight=daylight*sun.shadowAttenuation;
                 float nv=saturate(dot(n,view));
                 float fresnel=0.02037+0.97963*pow(1-nv,5);
-                float transition=max(.025,.7*fwidth(fresnel));
-                float reflectedBand=smoothstep(_ReflectionStyle.y-transition,_ReflectionStyle.y+transition,fresnel);
-                fresnel=lerp(fresnel,reflectedBand*lerp(.58,1,fresnel),_ReflectionStyle.x);
+                float reflectionWeight=fresnel*shallowOptics;
+                if (_ReflectionStyle.x>0)
+                {
+                    // Soften the contour over a narrow Fresnel band; filter subpixel ripples too.
+                    float halfWidth=max(lerp(.045,.015,_ReflectionStyle.x), .5*fwidth(reflectionWeight));
+                    reflectionWeight=smoothstep(_ReflectionStyle.y-halfWidth,_ReflectionStyle.y+halfWidth,reflectionWeight);
+                }
                 float3 reflectedDir=reflect(-view,n);
                 float3 normalDx=ddx(n),normalDy=ddy(n);
                 float pixelVariance=0.25*(dot(normalDx,normalDx)+dot(normalDy,normalDy));
@@ -424,7 +449,7 @@ Shader "GoodWater/Physical Lagoon"
                 else foam=LagoonFoam(i,foamDepth);
                 float contact=max(interaction.x,cutFoam);
                 float coverage=saturate(_FoamStrength*max(foam.x,contact));
-                float3 color=lerp(transmitted,reflection,fresnel*shallowOptics)+specular*shallowOptics;
+                float3 color=lerp(transmitted,reflection,reflectionWeight)+specular*shallowOptics;
                 float lightSide=saturate(foam.y+0.16*dot(macro,sun.direction));
                 float3 foamColor=lerp(float3(0.36,0.59,0.64),float3(1.18,1.21,1.16),lightSide);
                 float3 foamLight=0.25*ambientScale+sun.color*0.82*lipLight;
@@ -476,6 +501,29 @@ Shader "GoodWater/Physical Lagoon"
                 return GetFullScreenTriangleVertexPosition(vertex);
             }
 
+            // Sub-metre contact shading where coral shelves, rocks and sand meet.
+            float ReefContactLight(float2 uv, float3 receiver, float3 normal, float viewDepth)
+            {
+                float2 radiusUV = .35 * float2(UNITY_MATRIX_P._m00, abs(UNITY_MATRIX_P._m11)) / max(.4,viewDepth);
+                float occlusion = 0;
+                [unroll] for(int j=0;j<12;j++)
+                {
+                    float s,c;
+                    sincos(j*2.399963,s,c);
+                    float2 sampleUV = uv + float2(c,s)*radiusUV*sqrt((j+.5)/12);
+                    if(any(sampleUV<=0) || any(sampleUV>=1)) continue;
+                    float z = SampleSceneDepth(sampleUV);
+                    if(z==UNITY_RAW_FAR_CLIP_VALUE) continue;
+                    #if !UNITY_REVERSED_Z
+                    z = lerp(UNITY_NEAR_CLIP_VALUE,1,z);
+                    #endif
+                    float3 delta = ComputeWorldSpacePosition(sampleUV,z,UNITY_MATRIX_I_VP)-receiver;
+                    float dist = length(delta);
+                    occlusion += saturate((dot(normal,delta)-.012)/max(.015,dist))*(1-smoothstep(.25,1.0,dist));
+                }
+                return 1-.85*occlusion/12;
+            }
+
             half4 DiveFragment(float4 position : SV_POSITION) : SV_Target
             {
                 float2 uv = GetNormalizedScreenSpaceUV(position);
@@ -485,6 +533,9 @@ Shader "GoodWater/Physical Lagoon"
                     depth = lerp(UNITY_NEAR_CLIP_VALUE, 1, raw);
                 #endif
                 float3 receiver = ComputeWorldSpacePosition(uv, depth, UNITY_MATRIX_I_VP);
+                float3 contactNormal = 0;
+                if (_CoralBayUltraQuality>.5)
+                    contactNormal = SafeNormalize(cross(ddy(receiver),ddx(receiver)));
                 float3 eye = _WorldSpaceCameraPos;
                 float3 ray = normalize(receiver - eye);
                 float immersion = _DiveCameraLevel - eye.y;
@@ -506,14 +557,24 @@ Shader "GoodWater/Physical Lagoon"
                 {
                     float below = _SeaLevel - receiver.y;
                     float daylight = DiveDaylight(sun);
-                    float3 incident = exp(-float3(.095,.031,.017) * below / _DiveVisibilityScale);
+                    float3 incident = exp(-float3(.065,.028,.017) * below / _DiveVisibilityScale);
                     lighting = .35 + (.65 + .20 * daylight) * incident;
+                    if (_CoralBayUltraQuality>.5 && distanceInWater<35)
+                    {
+                        if(dot(contactNormal,ray)>0) contactNormal=-contactNormal;
+                        float contact=ReefContactLight(uv,receiver,contactNormal,-TransformWorldToView(receiver).z);
+                        lighting*=lerp(contact,1,smoothstep(24,35,distanceInWater));
+                    }
+                    // Compress bright moonlit receivers while retaining the silhouettes of darker reef objects.
+                    float night = saturate(_CoralBayDaylight.y * _CoralBayDaylight.w);
+                    float peak = max(scene.r,max(scene.g,scene.b));
+                    lighting *= lerp(1,rcp(1 + 1.8 * peak),night);
                     if (distanceInWater < 40)
                     {
                         lighting *= max(.25, 1 + SeabedCaustics(receiver, below, 0, sun));
                         float3 directSun = _CoralBayDaylight.y > .5 ? _CoralBaySunDirection.xyz : sun.direction;
                         float fallback = 1 - _HasFocusedSun * (1-smoothstep(2.2,5.8,below));
-                        if (daylight>.02 && below<19 && fallback>.01)
+                        if (_CoralBayUltraQuality<.5 && daylight>.02 && below<19 && fallback>.01)
                         {
                             float shade = MainLightRealtimeShadow(TransformWorldToShadowCoord(receiver));
                             float dapple = DiveDapple(receiver,below,distanceInWater,directSun);
@@ -523,12 +584,12 @@ Shader "GoodWater/Physical Lagoon"
                     }
                 }
                 float3 transmission = DiveTransmit(1,0,distanceInWater);
-                float3 retained = lerp(1,transmission * lighting,wet);
+                float3 shafts = DiveLightShafts(eye,ray,distanceInWater,sun);
+                float3 retained = lerp(1,transmission * lighting * (1+.32*shafts),wet);
                 // Preserve fine silhouettes in the full-resolution target even when the
                 // pipeline downsamples its opaque texture for refraction.
                 float detail = saturate(min(retained.r,min(retained.g,retained.b)));
-                float3 shafts = DiveLightShafts(eye,ray,distanceInWater,sun);
-                return half4((waterLight * (1-transmission) + shafts) * wet + scene * (retained-detail),detail);
+                return half4(waterLight * (1-transmission) * (1+shafts) * wet + scene * (retained-detail),detail);
             }
             ENDHLSL
         }

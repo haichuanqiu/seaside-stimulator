@@ -13,6 +13,7 @@ Shader "CoralBayNext/Reef fish particles"
             #pragma multi_compile_fog
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            float4 _CoralBayDaylight;
             struct Input { float3 pos:POSITION; float3 normal:NORMAL; half4 color:COLOR; float2 uv:TEXCOORD0; };
             struct Output { float4 pos:SV_POSITION; float3 world:TEXCOORD0; half3 normal:TEXCOORD1; float2 uv:TEXCOORD2; half3 tint:COLOR; half fog:TEXCOORD3; };
             Output Vert(Input v)
@@ -45,7 +46,8 @@ Shader "CoralBayNext/Reef fish particles"
                 Light sun=GetMainLight(TransformWorldToShadowCoord(i.world));
                 half3 normal=normalize(i.normal);
                 half light=saturate(dot(normal,sun.direction)*.62+.38);
-                half3 lit=max(half3(.19,.21,.22),SampleSH(normal))+sun.color*(.18+.72*light)*sun.shadowAttenuation;
+                half night = saturate(_CoralBayDaylight.y * _CoralBayDaylight.w);
+                half3 lit=max(half3(.19,.21,.22)*lerp(1,.12,night),SampleSH(normal))+sun.color*(.18+.72*light)*sun.shadowAttenuation;
                 return half4(MixFog(body*lit,i.fog),1);
             }
             ENDHLSL

@@ -10,7 +10,9 @@ namespace GoodWater
     {
         const int Size = 512;
         readonly CommandBuffer commands = new CommandBuffer { name = "GoodWater object waterlines" };
-        readonly List<(Renderer renderer,int slot)> solids = new List<(Renderer,int)>();
+        Renderer[] candidates;
+        readonly Dictionary<Renderer,(int start,int count)> slotRanges = new();
+        readonly List<int> solidSlots = new();
         readonly List<(Renderer renderer,int slot)> visibleSolids = new List<(Renderer,int)>();
         readonly List<Material> slots = new List<Material>();
         readonly Material material;
@@ -41,25 +43,26 @@ namespace GoodWater
             return rt;
         }
 
-        void Discover(MeshRenderer surface)
+        (int start,int count) GetSolidSlots(Renderer r)
         {
-            solids.Clear();
-            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            if (slotRanges.TryGetValue(r, out var range)) return range;
+            int start = solidSlots.Count;
+            Mesh mesh = null;
+            if (r is SkinnedMeshRenderer skin) mesh = skin.sharedMesh;
+            else if (r is MeshRenderer && r.TryGetComponent<MeshFilter>(out var filter)) mesh = filter.sharedMesh;
+            if (mesh)
             {
-                if (r == surface || r.gameObject.scene != surface.gameObject.scene) continue;
-                Mesh mesh;
-                if (r is SkinnedMeshRenderer skin) mesh=skin.sharedMesh;
-                else if (r is MeshRenderer && r.TryGetComponent<MeshFilter>(out var filter)) mesh=filter.sharedMesh;
-                else continue;
-                if (!mesh) continue;
                 r.GetSharedMaterials(slots);
                 for (int i=0;i<Mathf.Min(mesh.subMeshCount,slots.Count);i++)
                 {
                     var mat=slots[i];
                     if (mat && mat.renderQueue<=2500 && mat.FindPass("SandElevation")<0)
-                        solids.Add((r,i));
+                        solidSlots.Add(i);
                 }
             }
+            range = (start, solidSlots.Count - start);
+            slotRanges.Add(r, range);
+            return range;
         }
 
         public void Update(Camera camera,MeshRenderer surface,MaterialPropertyBlock waves,double now,float budget)
@@ -80,7 +83,9 @@ namespace GoodWater
             }
             if (now>=nextDiscovery || now<lastDraw)
             {
-                Discover(surface);
+                candidates = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None);
+                slotRanges.Clear();
+                solidSlots.Clear();
                 nextDiscovery=now+0.65;
             }
             var eye=camera.transform.position;
@@ -100,12 +105,15 @@ namespace GoodWater
                 lastDraw=now;
                 var bounds=new Bounds(new Vector3(region.x,surface.transform.position.y,region.y),new Vector3(span,4,span));
                 visibleSolids.Clear();
-                foreach (var item in solids)
+                var scene = surface.gameObject.scene;
+                foreach (var r in candidates)
                 {
-                    var r=item.renderer;
-                    if (r && r.enabled && !r.forceRenderingOff && r.gameObject.activeInHierarchy &&
-                        (layers & (1<<r.gameObject.layer))!=0 && bounds.Intersects(r.bounds))
-                        visibleSolids.Add(item);
+                    if (!r || !bounds.Intersects(r.bounds) || r == surface || !r.enabled || r.forceRenderingOff) continue;
+                    var go = r.gameObject;
+                    if (!go.activeInHierarchy || go.scene != scene || (layers & (1 << go.layer)) == 0) continue;
+                    var range = GetSolidSlots(r);
+                    for (int i = 0; i < range.count; i++)
+                        visibleSolids.Add((r, solidSlots[range.start + i]));
                 }
                 if (visibleSolids.Count==0)
                 {

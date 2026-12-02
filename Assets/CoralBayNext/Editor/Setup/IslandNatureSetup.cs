@@ -22,10 +22,9 @@ namespace CoralBayNext.Editor
             var islandManagers=GameObject.Find("Island Managers");if(!islandManagers)throw new InvalidOperationException("找不到岛屿管理器对象。");
             var natureObject=Child(islandManagers.transform,"Nature Manager");var nature=GetOrAdd<IslandNatureManager>(natureObject);nature.islands=flow.islandController;flow.islandController.islandScope.nature=nature;
             int fishLayer=EnsureFishLayer();
-            var cameraObject=Child(islandManagers.transform,"Island Map Camera");var mapCamera=GetOrAdd<Camera>(cameraObject);mapCamera.enabled=false;mapCamera.clearFlags=CameraClearFlags.SolidColor;mapCamera.backgroundColor=new Color(.03f,.32f,.42f);mapCamera.orthographic=true;mapCamera.cullingMask=~(1<<fishLayer);
             var walkMode=Object.FindFirstObjectByType<IslandWalkMode>(FindObjectsInactive.Include);if(walkMode&&walkMode.sceneCamera){walkMode.sceneCamera.cullingMask|=1<<fishLayer;EditorUtility.SetDirty(walkMode.sceneCamera);}
             var old=flow.islandPage.transform.Find("Island Map Controller");if(old)Object.DestroyImmediate(old.gameObject);
-            var root=Rect("Island Map Controller",flow.islandPage.transform,0,0,1600,900);var map=root.gameObject.AddComponent<IslandMapPanel>();map.islands=flow.islandController;map.nature=nature;map.mapCamera=mapCamera;map.navigation=flow.islandPage.GetComponent<IslandUINavigation>();if(!map.navigation)throw new InvalidOperationException("缺少岛屿界面导航。");
+            var root=Rect("Island Map Controller",flow.islandPage.transform,0,0,1600,900);var map=root.gameObject.AddComponent<IslandMapPanel>();map.islands=flow.islandController;map.nature=nature;map.navigation=flow.islandPage.GetComponent<IslandUINavigation>();if(!map.navigation)throw new InvalidOperationException("缺少岛屿界面导航。");
             var browse=flow.islandPage.transform.Find("Browse section");var walk=flow.islandPage.transform.Find("Walk In UI");if(!browse||!walk)throw new InvalidOperationException("缺少岛屿浏览或 Walk In 界面。");
             var oldBrowse=browse.Find("Island Map Button");if(oldBrowse)Object.DestroyImmediate(oldBrowse.gameObject);
             var oldWalk=walk.Find("Island Map Button");if(oldWalk)Object.DestroyImmediate(oldWalk.gameObject);

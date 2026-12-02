@@ -54,7 +54,6 @@ Shader "GoodWater/Meadow Ground"
                 float mask=meadowSample.a;
                 float pigmentMask=MeadowBrushMask(mask,i.uv,_BrushFill,i.world.xz);
                 mask=pigmentMask*_GrowthMaskScale;
-                float cover=smoothstep(.005,.34,mask);
                 float2 p=i.world.xz;
                 float flow=MeadowFlow(p);
                 // Warp a tile of fine strokes into broad locks. Higher shells sample
@@ -65,15 +64,7 @@ Shader "GoodWater/Meadow Ground"
                 float sway=.0035*sin(_Time.y*wind.w*1.1+dot(p,wind.xy));
                 brush-=i.level*(wind.xy*sway*wind.z+float2(0,.003*flow));
                 float fiber=SAMPLE_TEXTURE2D(_FiberMap,sampler_FiberMap,brush).r;
-                half alpha=cover;
-#if defined(_MEADOW_AERIAL)
-                float span=MeadowViewSpan(i.world);
-                float farBlend=smoothstep(15,70,span);
-                float washCover=smoothstep(0,.94,mask/max(.01,_GrowthMaskScale));
-                alpha=lerp(cover,washCover,farBlend)*(1-.92*_LocalGround*farBlend);
-#endif
-                if (_FullCoverMask>0)
-                    alpha=smoothstep(0,_FullCoverMask,pigmentMask);
+                half alpha=MeadowTurfCover(pigmentMask,_GrowthMaskScale,_FullCoverMask,_LocalGround,i.world);
                 if (i.level>0)
                 {
                     float depth=i.level/max(.08,sqrt(mask));

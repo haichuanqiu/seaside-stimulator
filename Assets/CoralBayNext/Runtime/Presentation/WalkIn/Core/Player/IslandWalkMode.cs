@@ -26,7 +26,92 @@ namespace CoralBayNext.Presentation
         public bool IsWalking=>player;
         IslandResidents residents;
         Text perspectiveLabel;
-        void Start(){ConfigurePerspectiveSetting();exit.onClick.AddListener(Exit);resume.onClick.AddListener(()=>{if(player)player.SetPaused(false);});islands.IslandClosed+=Exit;}
+        Button settingsButton;
+        GameObject qualityPanel;
+        readonly Button[] qualityButtons = new Button[4];
+        static readonly string[] QualityNames = { "低", "中", "高", "极高" };
+        const string QualityPreference = "CoralBayNext.Display.QualitySelection";
+        public static bool UltraQuality { get; private set; }
+        float originalRenderScale, originalLodBias;
+        bool appliedUltra;
+        void OnEnable()
+        {
+            SetUltra(PlayerPrefs.GetInt(QualityPreference,2)==3);
+        }
+        static void SetUltra(bool enabled)
+        {
+            UltraQuality = enabled;
+            Shader.SetGlobalFloat("_CoralBayUltraQuality",enabled ? 1f : 0f);
+        }
+        void Start(){ConfigurePerspectiveSetting();ConfigureQualitySettings();exit.onClick.AddListener(Exit);resume.onClick.AddListener(()=>{if(player)player.SetPaused(false);});islands.IslandClosed+=Exit;}
+        Button MenuButton(Transform parent,string caption,Vector2 position,Vector2 size)
+        {
+            var button = Instantiate(resume,parent);
+            button.name = caption;
+            button.onClick = new Button.ButtonClickedEvent();
+            var rect = (RectTransform)button.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f,.5f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+            var label = button.GetComponentInChildren<Text>();
+            label.rectTransform.anchorMin = Vector2.zero;
+            label.rectTransform.anchorMax = Vector2.one;
+            label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
+            label.alignment = TextAnchor.MiddleCenter;
+            label.text = caption;
+            return button;
+        }
+        void ConfigureQualitySettings()
+        {
+            settingsButton = MenuButton(pausePanel.transform,"设置",new Vector2(0,-118),new Vector2(300,60));
+            settingsButton.onClick.AddListener(()=>ShowSettings(true));
+            qualityPanel = new GameObject("Display settings",typeof(RectTransform),typeof(Image));
+            var card = (RectTransform)qualityPanel.transform;
+            card.SetParent(pausePanel.transform,false);
+            card.sizeDelta = new Vector2(570,275);
+            qualityPanel.GetComponent<Image>().color = new Color(.035f,.19f,.22f,.99f);
+            var title = Instantiate(resume.GetComponentInChildren<Text>(),card);
+            title.text = "设置   /   画质";
+            title.alignment = TextAnchor.MiddleCenter;
+            title.rectTransform.anchorMin = title.rectTransform.anchorMax = title.rectTransform.pivot = new Vector2(.5f,.5f);
+            title.rectTransform.anchoredPosition = Vector2.up*83;
+            title.rectTransform.sizeDelta = new Vector2(450,50);
+            for (int i=0;i<qualityButtons.Length;i++)
+            {
+                int index = i;
+                qualityButtons[i] = MenuButton(card,QualityNames[i],new Vector2((i-1.5f)*124,0),new Vector2(110,55));
+                qualityButtons[i].onClick.AddListener(()=>{
+                    PlayerPrefs.SetInt(QualityPreference,index);
+                    SetUltra(index==3);
+                    PlayerPrefs.Save();
+                    HighlightQuality(index);
+                });
+            }
+            MenuButton(card,"返回",new Vector2(0,-85),new Vector2(150,48)).onClick.AddListener(()=>ShowSettings(false));
+            qualityPanel.SetActive(false);
+        }
+        void HighlightQuality(int selected)
+        {
+            for(int i=0;i<qualityButtons.Length;i++)
+            {
+                var button = qualityButtons[i];
+                button.targetGraphic.color = i==selected ? new Color(.98f,.78f,.44f) : new Color(.12f,.33f,.35f);
+                button.GetComponentInChildren<Text>().color = i==selected ? new Color(.09f,.17f,.17f) : Color.white;
+            }
+        }
+        void ShowSettings(bool open)
+        {
+            qualityPanel.SetActive(open);
+            foreach (Transform child in pausePanel.transform)
+                if (child.gameObject!=qualityPanel) child.gameObject.SetActive(!open);
+            if(open)
+            {
+                int selected = Mathf.Clamp(PlayerPrefs.GetInt(QualityPreference,2),0,3);
+                HighlightQuality(selected);
+                qualityButtons[selected].Select();
+            }
+            else if (pausePanel.activeInHierarchy) settingsButton.Select();
+        }
         void ConfigurePerspectiveSetting()
         {
             var setting = Instantiate(resume, pausePanel.transform);
@@ -116,7 +201,14 @@ namespace CoralBayNext.Presentation
                 world.EnvironmentTransform.TransformPoint(world.CurrentIsland.viewTarget), islands.DayNight);
             islands.world.SeaSurface?.BeginWalk(player.GetComponent<CharacterController>(), sceneCamera);
         }
-        void Update(){if(pausePanel)pausePanel.SetActive(player&&player.Paused);if(player&&!islands.CurrentIsland)Exit();}
+        void Update()
+        {
+            bool paused = player && player.Paused;
+            if(pausePanel)pausePanel.SetActive(paused);
+            if(!paused && qualityPanel.activeSelf) ShowSettings(false);
+            if(paused && Keyboard.current?.sKey.wasPressedThisFrame==true && !qualityPanel.activeSelf) ShowSettings(true);
+            if(player&&!islands.CurrentIsland)Exit();
+        }
         void LateUpdate()
         {
             var pipeline=GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
@@ -125,15 +217,20 @@ namespace CoralBayNext.Presentation
                 RestoreShadowProfile();
                 shadowPipeline=pipeline;
                 if(!shadowPipeline)return;
+                originalRenderScale=shadowPipeline.renderScale;
+                originalLodBias=QualitySettings.lodBias;
                 originalShadowDistance=shadowPipeline.shadowDistance;
                 originalShadowResolution=shadowPipeline.mainLightShadowmapResolution;
                 originalShadowCascades=shadowPipeline.shadowCascadeCount;
             }
             if(!shadowPipeline)return;
             bool walk=IsWalking;
-            if(shadowProfileApplied&&shadowProfileWalk==walk)return;
-            shadowPipeline.shadowDistance=walk?50f:240f;
-            shadowPipeline.mainLightShadowmapResolution=walk?2048:4096;
+            if(shadowProfileApplied&&shadowProfileWalk==walk&&appliedUltra==UltraQuality)return;
+            appliedUltra=UltraQuality;
+            shadowPipeline.renderScale=UltraQuality?Mathf.Max(originalRenderScale,1.5f):originalRenderScale;
+            QualitySettings.lodBias=UltraQuality?Mathf.Max(originalLodBias,3f):originalLodBias;
+            shadowPipeline.shadowDistance=UltraQuality?(walk?110f:320f):(walk?50f:240f);
+            shadowPipeline.mainLightShadowmapResolution=UltraQuality?Mathf.Min(SystemInfo.maxTextureSize,8192):(walk?2048:4096);
             shadowPipeline.shadowCascadeCount=4;
             shadowProfileWalk=walk;
             shadowProfileApplied=true;
@@ -145,6 +242,8 @@ namespace CoralBayNext.Presentation
                 shadowPipeline.shadowDistance=originalShadowDistance;
                 shadowPipeline.mainLightShadowmapResolution=originalShadowResolution;
                 shadowPipeline.shadowCascadeCount=originalShadowCascades;
+                shadowPipeline.renderScale=originalRenderScale;
+                QualitySettings.lodBias=originalLodBias;
             }
             shadowPipeline=null;
             shadowProfileApplied=false;
@@ -163,7 +262,7 @@ namespace CoralBayNext.Presentation
             InputSystem.settings.updateMode=savedInputMode;
             if(pausePanel)pausePanel.SetActive(false);if(navigation&&navigation.isActiveAndEnabled)navigation.Show(IslandUINavigation.Section.Browse);
         }
-        void OnDisable(){Exit();RestoreShadowProfile();}
+        void OnDisable(){Exit();RestoreShadowProfile();SetUltra(false);}
         void OnDestroy(){if(islands)islands.IslandClosed-=Exit;}
     }
 }

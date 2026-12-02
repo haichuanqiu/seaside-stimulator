@@ -11,9 +11,6 @@ namespace CoralBayNext.Presentation
         public IslandController islands;
         public IslandNatureManager nature;
         public IslandUINavigation navigation;
-        public Camera mapCamera;
-        [Min(1),Tooltip("Half of the world-space height visible on the swimming minimap.")]
-        public float miniMapHalfSize=45f;
         public GameObject panel,miniMap;
         public RawImage mapImage,miniImage;
         public RectTransform markerLayer,playerMarker,miniMarkerLayer,miniPlayerMarker;
@@ -21,7 +18,9 @@ namespace CoralBayNext.Presentation
         public Text[] miniSiteMarkers;
         public MapRangeCircle[] siteRanges,miniSiteRanges;
         public Text islandName,terrain,known,progress,selected,notification;
-        RenderTexture texture;
+        Image mapArtwork, miniArtwork;
+        Vector2 viewCenter;
+        float viewHalfSize;
         IslandWalkPlayer tracked;
         ArrivalIslandDefinition configuredIsland;
         IslandUINavigation.Section previousSection;
@@ -31,16 +30,15 @@ namespace CoralBayNext.Presentation
 
         void Start()
         {
-            if(panel)panel.SetActive(false);if(miniMap)miniMap.SetActive(false);if(mapCamera)mapCamera.enabled=false;
+            if(panel)panel.SetActive(false);if(miniMap)miniMap.SetActive(false);
             if(nature)nature.Changed+=OnNatureChanged;if(islands)islands.IslandClosed+=OnIslandClosed;
             if(notification)notification.gameObject.SetActive(false);
         }
         void OnDestroy()
         {
             BindPlayer(null);if(nature)nature.Changed-=OnNatureChanged;if(islands)islands.IslandClosed-=OnIslandClosed;
-            if(mapCamera)mapCamera.targetTexture=null;if(texture){texture.Release();Destroy(texture);}
         }
-        void OnDisable(){Close();if(miniMap)miniMap.SetActive(false);if(mapCamera)mapCamera.enabled=false;BindPlayer(null);}
+        void OnDisable(){Close();if(miniMap)miniMap.SetActive(false);BindPlayer(null);}
         void BindPlayer(IslandWalkPlayer player)
         {
             if(tracked==player)return;if(tracked)tracked.MapToggleRequested-=ToggleFromPlayer;
@@ -57,25 +55,55 @@ namespace CoralBayNext.Presentation
             if(configuredIsland!=island)
             {
                 configuredIsland=island;mapCenter=islands.world.EnvironmentTransform.TransformPoint(island.viewTarget);maxHalfSize=Mathf.Max(20,island.mapHalfSize);
-                ResetCamera();Rebuild();
+                if (!mapArtwork) mapArtwork = CreateArtwork(mapImage);
+                if (!miniArtwork) miniArtwork = CreateArtwork(miniImage);
+                mapArtwork.sprite = miniArtwork.sprite = island.localMapSprite;
+                mapArtwork.enabled = miniArtwork.enabled = island.localMapSprite != null;
+                ResetView();
+                Rebuild();
             }
-            if(!texture){texture=new RenderTexture(1024,1024,24){name="Island map"};texture.Create();}
-            else if(!texture.IsCreated())texture.Create();
-            mapCamera.targetTexture=texture;mapImage.texture=texture;miniImage.texture=texture;
         }
-        void ResetCamera()
+        static Image CreateArtwork(RawImage viewport)
         {
-            if(!mapCamera)return;mapCamera.transform.SetPositionAndRotation(mapCenter+Vector3.up*180,Quaternion.Euler(90,0,0));
-            mapCamera.orthographic=true;mapCamera.orthographicSize=maxHalfSize;mapCamera.nearClipPlane=.1f;mapCamera.farClipPlane=400;
+            viewport.color = new Color(.03f,.32f,.42f);
+            var image = new GameObject("Map artwork",typeof(RectTransform),typeof(Image)).GetComponent<Image>();
+            var rect = image.rectTransform;
+            rect.SetParent(viewport.transform,false);
+            rect.SetAsFirstSibling();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            image.raycastTarget = false;
+            image.useSpriteMesh = true;
+            return image;
+        }
+        void ResetView()
+        {
+            viewCenter = new Vector2(mapCenter.x,mapCenter.z);
+            viewHalfSize = maxHalfSize;
+            UpdateMapCrop();
+        }
+        void UpdateMapCrop()
+        {
+            float extent = maxHalfSize - viewHalfSize;
+            viewCenter.x = Mathf.Clamp(viewCenter.x,mapCenter.x-extent,mapCenter.x+extent);
+            viewCenter.y = Mathf.Clamp(viewCenter.y,mapCenter.z-extent,mapCenter.z+extent);
+            float span = viewHalfSize / maxHalfSize;
+            var offset = (viewCenter - new Vector2(mapCenter.x,mapCenter.z)) / (2 * maxHalfSize);
+            if (!mapArtwork) return;
+            var rect = mapArtwork.rectTransform;
+            var center = Vector2.one * .5f - offset / span;
+            rect.anchorMin = center - Vector2.one * (.5f / span);
+            rect.anchorMax = center + Vector2.one * (.5f / span);
         }
         public Func<bool> CanOpen { get; set; }
         public void Open()
         {
             if(CanOpen!=null && !CanOpen())return;
             if(!islands||!islands.CurrentIsland||!nature||nature.CurrentProgress==null||!navigation)return;
-            EnsureMap();ResetCamera();previousSection=navigation.Current;
+            EnsureMap();ResetView();previousSection=navigation.Current;
             var player=IslandWalkPlayer.Active;wasMenuOpen=player&&player.MenuOpen;if(player)player.SetMenuOpen(true);
-            if(miniMap)miniMap.SetActive(false);navigation.Show(IslandUINavigation.Section.Map);mapCamera.enabled=true;
+            if(miniMap)miniMap.SetActive(false);navigation.Show(IslandUINavigation.Section.Map);
             if(selected)selected.text="点击标记查看信息";Rebuild();
         }
         public void Close()
@@ -83,11 +111,11 @@ namespace CoralBayNext.Presentation
             if(!panel||!panel.activeSelf)return;
             if(navigation&&islands&&islands.CurrentIsland&&navigation.Current==IslandUINavigation.Section.Map)navigation.Show(previousSection);else panel.SetActive(false);
             var player=IslandWalkPlayer.Active;if(player)player.SetMenuOpen(wasMenuOpen);
-            ResetCamera();if(mapCamera)mapCamera.enabled=false;
+            ResetView();
         }
         void OnIslandClosed()
         {
-            if(panel&&panel.activeSelf)panel.SetActive(false);if(miniMap)miniMap.SetActive(false);if(mapCamera)mapCamera.enabled=false;
+            if(panel&&panel.activeSelf)panel.SetActive(false);if(miniMap)miniMap.SetActive(false);
             configuredIsland=null;BindPlayer(null);
         }
         void OnNatureChanged(){if(islands&&islands.CurrentIsland&&nature&&nature.CurrentProgress!=null)Rebuild();}
@@ -122,23 +150,16 @@ namespace CoralBayNext.Presentation
             bool showMini=!modal&&(CanOpen?.Invoke()??true)&&tracked&&tracked.IsSwimming&&navigation&&navigation.Current==IslandUINavigation.Section.Walk&&islands&&islands.CurrentIsland;
             if(showMini){EnsureMap();if(miniMap&&!miniMap.activeSelf)miniMap.SetActive(true);}
             else if(miniMap&&miniMap.activeSelf)miniMap.SetActive(false);
-            if(mapCamera)mapCamera.enabled=modal||showMini;
         }
         void LateUpdate()
         {
             bool modal=panel&&panel.activeSelf;
             bool showMini=!modal&&miniMap&&miniMap.activeSelf&&tracked;
-            if(showMini&&mapCamera)
-            {
-                var position=tracked.transform.position;
-                mapCamera.transform.position=new Vector3(position.x,mapCenter.y+180,position.z);
-                mapCamera.orthographicSize=Mathf.Max(1,miniMapHalfSize);
-            }
             if(modal||showMini)PositionMarkers();
         }
         void PositionMarkers()
         {
-            if(!mapCamera||!nature||nature.CurrentProgress==null||!islands.CurrentIsland)return;
+            if(maxHalfSize<=0||!nature||nature.CurrentProgress==null||!islands.CurrentIsland)return;
             var sites=nature.Sites;
             for(int i=0;i<sites.Length;i++)
             {
@@ -154,20 +175,31 @@ namespace CoralBayNext.Presentation
         }
         void Place(RectTransform marker,RectTransform layer,Vector3 world)
         {
-            if(!marker||!layer)return;var p=mapCamera.WorldToViewportPoint(world);marker.anchoredPosition=new Vector2((p.x-.5f)*layer.rect.width,(p.y-.5f)*layer.rect.height);
+            if(!marker||!layer)return;
+            bool mini = layer == miniMarkerLayer;
+            var center = mini ? new Vector2(mapCenter.x,mapCenter.z) : viewCenter;
+            float span = 2 * (mini ? maxHalfSize : viewHalfSize);
+            var offset = (new Vector2(world.x,world.z) - center) / span;
+            marker.anchoredPosition = Vector2.Scale(offset,layer.rect.size);
         }
         void SizeRange(MapRangeCircle circle,RectTransform layer,float worldRadius)
         {
-            if(!circle||!layer||mapCamera.orthographicSize<=0)return;
-            float diameter=worldRadius*layer.rect.height/mapCamera.orthographicSize;var rect=circle.rectTransform;
+            if(!circle||!layer)return;
+            float halfSize = layer == miniMarkerLayer ? maxHalfSize : viewHalfSize;
+            float diameter=worldRadius*layer.rect.height/halfSize;var rect=circle.rectTransform;
             if(Mathf.Abs(rect.sizeDelta.x-diameter)>.1f)rect.sizeDelta=new Vector2(diameter,diameter);
         }
         public void Pan(Vector2 delta)
         {
-            if(!panel.activeSelf)return;float pixels=Mathf.Max(1,mapImage.rectTransform.rect.height);float scale=2*mapCamera.orthographicSize/pixels;
-            var position=mapCamera.transform.position;position.x-=delta.x*scale;position.z-=delta.y*scale;
-            position.x=Mathf.Clamp(position.x,mapCenter.x-maxHalfSize,mapCenter.x+maxHalfSize);position.z=Mathf.Clamp(position.z,mapCenter.z-maxHalfSize,mapCenter.z+maxHalfSize);mapCamera.transform.position=position;
+            if(!panel.activeSelf)return;
+            viewCenter -= delta * (2 * viewHalfSize / Mathf.Max(1,mapImage.rectTransform.rect.height));
+            UpdateMapCrop();
         }
-        public void Zoom(float delta){if(panel.activeSelf)mapCamera.orthographicSize=Mathf.Clamp(mapCamera.orthographicSize*Mathf.Pow(.85f,delta),maxHalfSize*.25f,maxHalfSize*1.5f);}
+        public void Zoom(float delta)
+        {
+            if(!panel.activeSelf)return;
+            viewHalfSize = Mathf.Clamp(viewHalfSize*Mathf.Pow(.85f,delta),maxHalfSize*.25f,maxHalfSize);
+            UpdateMapCrop();
+        }
     }
 }

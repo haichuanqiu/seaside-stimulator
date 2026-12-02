@@ -9,7 +9,7 @@ using UnityEngine.Rendering;
 
 namespace CoralBayNext.Editor
 {
-    [ScriptedImporter(2, "reeffish")]
+    [ScriptedImporter(3, "reeffish")]
     public sealed class ReefFishImporter : ScriptedImporter
     {
         [Serializable] public class Habitat
@@ -52,9 +52,10 @@ namespace CoralBayNext.Editor
             var layout = JsonUtility.FromJson<Layout>(File.ReadAllText(context.assetPath));
             var root = new GameObject("Background reef fish");
             root.SetActive(false);
+            int reefLayer = LayerMask.NameToLayer("UnderwaterReefFish");
             foreach (var h in layout.habitats)
             {
-                var go = new GameObject(h.name);
+                var go = new GameObject(h.name) { layer = reefLayer };
                 go.transform.SetParent(root.transform,false);
                 go.transform.SetLocalPositionAndRotation(h.center, Quaternion.Euler(0,h.yaw,0));
                 var system = go.AddComponent<ParticleSystem>();

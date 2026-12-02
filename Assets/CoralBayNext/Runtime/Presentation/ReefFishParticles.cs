@@ -20,6 +20,34 @@ namespace CoralBayNext.Presentation
         Individual[] members;
         ParticleSystem.Particle[] buffer;
         float nextFrame;
+        static int cameraFrame = -1;
+        static Camera view;
+        static Vector3 eye, forward;
+        static float focalPixels;
+
+        float AnimationRate()
+        {
+            if (!Application.isPlaying) return 30f;
+            if (cameraFrame != Time.frameCount)
+            {
+                cameraFrame = Time.frameCount;
+                view = Camera.main;
+                if (view)
+                {
+                    eye = view.transform.position;
+                    forward = view.transform.forward;
+                    focalPixels = .5f * view.pixelHeight / (view.orthographic ? view.orthographicSize :
+                        Mathf.Tan(.5f * view.fieldOfView * Mathf.Deg2Rad));
+                }
+            }
+            if (!view) return 30f;
+            var bounds = display.bounds;
+            float depth = view.orthographic ? 1f : Mathf.Max(.01f,
+                Vector3.Dot(bounds.center - eye, forward) - bounds.extents.magnitude);
+            var scale = transform.lossyScale;
+            float pixels = length * 1.18f * Mathf.Max(Mathf.Abs(scale.x), Mathf.Max(Mathf.Abs(scale.y), Mathf.Abs(scale.z))) * focalPixels / depth;
+            return pixels < 2f ? 10f : pixels < 5f ? 20f : 30f;
+        }
 
         void OnEnable()
         {
@@ -102,7 +130,10 @@ namespace CoralBayNext.Presentation
             if (members == null || !display.isVisible) return;
             float now = Clock();
             if (now < nextFrame) return;
-            nextFrame = now + 1f/30f;
+            float rate = AnimationRate();
+            // Offset the sampling grid per school so distant fish don't all update on one frame.
+            float phase = (seed & 1023) / 1024f;
+            nextFrame = (Mathf.Floor(now * rate + phase) + 1f - phase) / rate;
             Draw(now);
         }
 

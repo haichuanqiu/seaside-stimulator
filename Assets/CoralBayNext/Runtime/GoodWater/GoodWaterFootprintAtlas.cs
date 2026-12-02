@@ -15,6 +15,8 @@ namespace GoodWater
         readonly int[] owners = new int[SlotsAcross * SlotsAcross];
         readonly double[] lastWrite = new double[SlotsAcross * SlotsAcross];
         readonly RenderTexture normals, water;
+        RenderTexture disturbed, priorTile;
+        readonly int disturb;
         readonly Vector2 origin;
         readonly float tileWidth;
         readonly MaterialPropertyBlock brush = new MaterialPropertyBlock();
@@ -43,6 +45,7 @@ namespace GoodWater
             materialSlot = slot;
             this.material = material;
             imprint = material.FindPass("SandImprint");
+            disturb = material.FindPass("DisplaceSand");
             wet = material.FindPass("TrackMoisture");
             clear = material.FindPass("ClearTrackTile");
             var bounds = renderer.bounds;
@@ -61,9 +64,9 @@ namespace GoodWater
             water = Target("Foot moisture expiry", RenderTextureFormat.RGFloat);
         }
 
-        static RenderTexture Target(string name, RenderTextureFormat format)
+        static RenderTexture Target(string name, RenderTextureFormat format, int size = AtlasSize)
         {
-            var rt = new RenderTexture(AtlasSize, AtlasSize, 0, format, RenderTextureReadWrite.Linear) {
+            var rt = new RenderTexture(size, size, 0, format, RenderTextureReadWrite.Linear) {
                 name = name, hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Point
             };
             rt.Create();
@@ -83,6 +86,8 @@ namespace GoodWater
             display.SetTexture("_TrackTiles", lookup);
             display.SetTexture("_StepNormals", normals);
             display.SetTexture("_TrackMoisture", water);
+            display.SetFloat("_HasDisturbedSand", disturbed ? 1 : 0);
+            if (disturbed) display.SetTexture("_DisturbedSand", disturbed);
             display.SetVector("_TrackGrid", new Vector4(origin.x, origin.y, 1f / tileWidth, Interior));
             display.SetVector("_TrackLayout", new Vector4(lookup.width, lookup.height, SlotsAcross, Pitch));
             receiver.SetPropertyBlock(display,materialSlot);
@@ -91,14 +96,29 @@ namespace GoodWater
         public void Stamp(Vector3 point, float radius, float depth, float wetness, float now, Vector2 dryTimes, Vector2 heading, float side)
         {
             commands.Clear();
+            bool granular = depth > 0 && disturb >= 0 && Shader.GetGlobalFloat("_CoralBayUltraQuality") > .5f;
+            if (granular && !disturbed)
+            {
+                disturbed = Target("Trampled sand heights and exposure", RenderTextureFormat.ARGBFloat);
+                priorTile = Target("Sand tile before contact", RenderTextureFormat.ARGBFloat, Pitch);
+                commands.SetRenderTarget(disturbed);
+                commands.ClearRenderTarget(false, true, Color.clear);
+            }
             var centre = (new Vector2(point.x, point.z) - origin) / tileWidth;
-            float r = radius / tileWidth, extent = r + 1f / Interior;
+            const float support = 4.35f;
+            float r = radius / tileWidth, extent = r * (granular ? support : 1f) + 1f / Interior;
             int x0 = Mathf.Max(0, Mathf.FloorToInt(centre.x - extent));
             int x1 = Mathf.Min(lookup.width - 1, Mathf.FloorToInt(centre.x + extent));
             int z0 = Mathf.Max(0, Mathf.FloorToInt(centre.y - extent));
             int z1 = Mathf.Min(lookup.height - 1, Mathf.FloorToInt(centre.y + extent));
             bool changed = false;
             brush.SetFloat("_FootprintTime", now);
+            receiver.GetPropertyBlock(display,materialSlot);
+            brush.SetFloat("_HasSandHistory",display.GetFloat("_HasSandHistory"));
+            brush.SetVector("_ShoreRegion",display.GetVector("_ShoreRegion"));
+            brush.SetTexture("_SandMoisture",display.GetTexture("_SandMoisture") ?? Texture2D.blackTexture);
+            brush.SetVector("_FootWorldStamp",new Vector4(point.x,point.z,radius,0));
+            brush.SetFloat("_FootMoisture",wetness);
             brush.SetVector("_TrackHeading", new Vector4(heading.x,heading.y,side,0));
             brush.SetFloat("_StepDepthRatio", depth / radius);
             brush.SetVector("_TrackWetDuration", new Vector4(wetness * dryTimes.x, wetness * wetness * dryTimes.y, 0, 0));
@@ -122,9 +142,19 @@ namespace GoodWater
                     brush.SetVector("_WetStamp", new Vector4((lo.x+hi.x)*.5f, (lo.y+hi.y)*.5f, .5f/SlotsAcross, .5f/SlotsAcross));
                     Draw(commands, normals, clear);
                     Draw(commands, water, clear);
+                    if (disturbed) Draw(commands, disturbed, clear);
                 }
                 Vector2 uv = lo + (Vector2.one + (centre - new Vector2(x,z)) * Interior) / AtlasSize;
                 float size = r * Interior / AtlasSize;
+                if (granular)
+                {
+                    int sx = slot % SlotsAcross * Pitch, sy = slot / SlotsAcross * Pitch;
+                    commands.CopyTexture(disturbed, 0, 0, sx, sy, Pitch, Pitch, priorTile, 0, 0, 0, 0);
+                    brush.SetTexture("_PriorSandTile",priorTile);
+                    brush.SetVector("_TilePixels",new Vector4(sx,sy,support,0));
+                    brush.SetVector("_WetStamp",new Vector4(uv.x,uv.y,size*support,size*support));
+                    Draw(commands,disturbed,disturb);
+                }
                 brush.SetVector("_WetStamp", new Vector4(uv.x, uv.y, size, size));
                 if (depth > 0) Draw(commands, normals, imprint);
                 if (wetness > 0) Draw(commands, water, wet);
@@ -163,6 +193,8 @@ namespace GoodWater
             {
                 receiver.GetPropertyBlock(display,materialSlot);
                 display.SetFloat("_HasStepNormals",0);
+                display.SetFloat("_HasDisturbedSand",0);
+                display.SetTexture("_DisturbedSand",Texture2D.blackTexture);
                 display.SetTexture("_StepNormals",Texture2D.blackTexture);
                 display.SetTexture("_TrackTiles",Texture2D.blackTexture);
                 display.SetTexture("_TrackMoisture",Texture2D.blackTexture);
@@ -171,8 +203,13 @@ namespace GoodWater
             commands.Release();
             normals.Release();
             water.Release();
-            foreach (var obj in new UnityEngine.Object[] { normals, water, lookup })
+            if (disturbed) disturbed.Release();
+            if (priorTile) priorTile.Release();
+            foreach (var obj in new UnityEngine.Object[] { normals, water, lookup, disturbed, priorTile })
+            {
+                if (!obj) continue;
                 if (Application.isPlaying) UnityEngine.Object.Destroy(obj); else UnityEngine.Object.DestroyImmediate(obj);
+            }
         }
     }
 }

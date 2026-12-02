@@ -113,7 +113,7 @@ Shader "Resort/Clear Window Glass"
                     half tint = (1 - reflectance) * _DepthBlueStrength *
                         smoothstep(_DepthBlueStart, max(_DepthBlueEnd, _DepthBlueStart + .01), path);
                     float3 shafts = WaterLightShafts(input.positionWS, -view, path, GetMainLight(), _GWGlassView.y, _GWGlassView.z);
-                    return half4(environment * reflectance + _DepthBlueColor.rgb * tint + shafts * (1 - reflectance), reflectance + tint);
+                    return half4(environment * reflectance + _DepthBlueColor.rgb * tint * (1 + shafts), reflectance + tint);
                 }
                 #endif
                 return half4(environment * reflectance, reflectance);

@@ -2,7 +2,8 @@ fileFormatVersion: 2
 guid: 6dd6a6c8653f18945b7e7e8b6cf271db
 ShaderImporter:
   externalObjects: {}
-  defaultTextures: []
+  defaultTextures:
+  - _SandRippleRelief: {fileID: 2800000, guid: af3147b263af4018a31c798f048757dc, type: 3}
   nonModifiableTextures: []
   userData: 
   assetBundleName: 

@@ -5,6 +5,7 @@ Shader "CoralBayNext/Living reef formation"
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            float4 _CoralBayDaylight;
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
         #include "IslandWind.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
@@ -111,7 +112,12 @@ Shader "CoralBayNext/Living reef formation"
                 half3 normal=normalize(i.normal);
                 Light sun=GetMainLight(TransformWorldToShadowCoord(i.world));
                 half direct=saturate(dot(normal,sun.direction)*.68+.32);
-                half3 ambient=max(.13,SampleSH(normal));
+                half night = saturate(_CoralBayDaylight.y * _CoralBayDaylight.w);
+                half3 ambient=max(.13 * lerp(1,.18,night),SampleSH(normal));
+                // Diffuse sand bounce brings out the pigmented undersides of shelves and branches.
+                if (i.surface.x >= .5)
+                    ambient += half3(.24,.16,.105) * saturate(sun.direction.y*3) *
+                        lerp(.45,1,saturate(.5-.5*normal.y)) * (1-night);
                 return half4(MixFog(albedo*(ambient+sun.color*(.14+.82*direct)*sun.shadowAttenuation),i.fog),1);
             }
             ENDHLSL

@@ -34,6 +34,8 @@ namespace CoralBayNext.Presentation
         public string[] terrainFeatures=Array.Empty<string>();
         [HideInInspector]
         public NatureDiscoverySite[] natureSites=Array.Empty<NatureDiscoverySite>();
+        [Tooltip("North-up island map centered on viewTarget, spanning twice mapHalfSize.")]
+        public Sprite localMapSprite;
         public float mapHalfSize=95;
     }
 }
