@@ -1,0 +1,1275 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5162773705753546110
+GameObject:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Component:
+  - component: {fileID: 8956131698476794844}
+  m_Layer: 0
+  m_Name: "Crescent snorkel reef"
+  m_TagString: "Untagged"
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8956131698476794844
+Transform:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5162773705753546110}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0, y: 0.0, z: 0.0}
+  m_LocalScale: {x: 1.0, y: 1.0, z: 1.0}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7336862150893709189}
+  - {fileID: 9049267571765814619}
+  - {fileID: 514796602573876950}
+  - {fileID: 6932509560109118451}
+  - {fileID: 9132181685123594582}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0.0, y: 0.0, z: 0.0}
+--- !u!1 &123787089270563141
+GameObject:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Component:
+  - component: {fileID: 6932509560109118451}
+  m_Layer: 0
+  m_Name: "Large marine life"
+  m_TagString: "Untagged"
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6932509560109118451
+Transform:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 123787089270563141}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0, y: 0.0, z: 0.0}
+  m_LocalScale: {x: 1.0, y: 1.0, z: 1.0}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6531205314452681261}
+  - {fileID: 1263471597206480348}
+  - {fileID: 8826904276125864411}
+  - {fileID: 3975989377281878656}
+  - {fileID: 4160674325715909621}
+  - {fileID: 5792792244166698197}
+  - {fileID: 9052117193343052793}
+  m_Father: {fileID: 8956131698476794844}
+  m_LocalEulerAnglesHint: {x: 0.0, y: 0.0, z: 0.0}
+--- !u!1 &5968253021308064463
+GameObject:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Component:
+  - component: {fileID: 9132181685123594582}
+  m_Layer: 0
+  m_Name: "Reef encounters"
+  m_TagString: "Untagged"
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9132181685123594582
+Transform:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5968253021308064463}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0, y: 0.0, z: 0.0}
+  m_LocalScale: {x: 1.0, y: 1.0, z: 1.0}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 5907298674210060216}
+  - {fileID: 8499786531268629454}
+  - {fileID: 8018359570277240879}
+  - {fileID: 2123285585537004793}
+  - {fileID: 8784771731652409487}
+  - {fileID: 7892470338264780212}
+  - {fileID: 5793326048549931504}
+  - {fileID: 4982422882973140937}
+  m_Father: {fileID: 8956131698476794844}
+  m_LocalEulerAnglesHint: {x: 0.0, y: 0.0, z: 0.0}
+--- !u!1 &3805366820035052549
+GameObject:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Component:
+  - component: {fileID: 4160674325715909621}
+  - component: {fileID: 424862975066380618}
+  m_Layer: 0
+  m_Name: "\u5916\u7901\u4e0a\u5c42 \u00b7 Giant manta ray"
+  m_TagString: "Untagged"
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4160674325715909621
+Transform:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3805366820035052549}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -187.0, y: -3.85, z: -76.0}
+  m_LocalScale: {x: 1.0, y: 1.0, z: 1.0}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6932509560109118451}
+  m_LocalEulerAnglesHint: {x: 0.0, y: 0.0, z: 0.0}
+--- !u!114 &424862975066380618
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3805366820035052549}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: "894d1a900b654a94ab121e4c6b8d7573", type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: "CoralBayNext.Runtime::CoralBayNext.Presentation.ReefSwimSite"
+  model: {fileID: 6788335459502390361, guid: "4107e180d7161f544911cd1908999ee0", type: 3}
+  members:
+  - offset: {x: 0.0, y: 0.0, z: 0.0}
+    scale: 1.0
+  waypoints:
+  - {x: 0.0, y: 0.0, z: 0.0}
+  - {x: 3.0, y: -0.1, z: -1.0}
+  - {x: 3.5, y: -0.2, z: -4.0}
+  - {x: 3.0, y: -0.3, z: -9.0}
+  - {x: 2.0, y: -0.35, z: -13.0}
+  - {x: 0.0, y: -0.25, z: -15.0}
+  - {x: -2.0, y: -0.2, z: -13.0}
+  - {x: -2.2, y: -0.15, z: -8.0}
+  - {x: -2.0, y: -0.1, z: -3.0}
+  seed: 1713
+  turnDegrees: 36
+  cruiseSpeed: 0.87
+  paceVariation: 0.09
+  schoolRadius: 0
+  schoolHalfHeight: 0
+  followsSeabed: 0
+  headDown: 0
+--- !u!1 &2819086024053558536
+GameObject:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Component:
+  - component: {fileID: 5792792244166698197}
+  - component: {fileID: 2291367327573823437}
+  m_Layer: 0
+  m_Name: "\u5916\u6d77\u6c34\u9053 \u00b7 Whale shark"
+  m_TagString: "Untagged"
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5792792244166698197
+Transform:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2819086024053558536}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -193.0, y: -5.95, z: -102.0}
+  m_LocalScale: {x: 1.0, y: 1.0, z: 1.0}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6932509560109118451}
+  m_LocalEulerAnglesHint: {x: 0.0, y: 0.0, z: 0.0}
+--- !u!114 &2291367327573823437
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2819086024053558536}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: "894d1a900b654a94ab121e4c6b8d7573", type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: "CoralBayNext.Runtime::CoralBayNext.Presentation.ReefSwimSite"
+  model: {fileID: 3578406439003093589, guid: "a8d9b5c95ca95aa468f9fffeb1b3b914", type: 3}
+  members:
+  - offset: {x: 0.0, y: 0.0, z: 0.0}
+    scale: 1.0
+  waypoints:
+  - {x: 0.0, y: 0.0, z: 0.0}
+  - {x: 9.0, y: 0.2, z: 1.0}
+  - {x: 22.0, y: 0.15, z: 1.0}
+  - {x: 35.0, y: -0.2, z: -1.0}
+  - {x: 43.0, y: -0.6, z: -5.0}
+  - {x: 45.0, y: -0.8, z: -10.0}
+  - {x: 39.0, y: -1.1, z: -14.0}
+  - {x: 27.0, y: -1.05, z: -15.0}
+  - {x: 13.0, y: -0.75, z: -14.0}
+  - {x: 2.0, y: -0.5, z: -10.0}
+  - {x: -4.0, y: -0.3, z: -6.0}
+  - {x: -4.0, y: -0.0999999, z: -3.0}
+  seed: 1714
+  turnDegrees: 22
+  cruiseSpeed: 1.18
+  paceVariation: 0.045
+  schoolRadius: 0
+  schoolHalfHeight: 0
+  followsSeabed: 0
+  headDown: 0
+--- !u!1 &6201783251191338127
+GameObject:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Component:
+  - component: {fileID: 8499786531268629454}
+  - component: {fileID: 2444588355851062006}
+  m_Layer: 9
+  m_Name: "\u82b1\u5c3e\u80e1\u6912\u9cb7\u5e7c\u9c7c \u00b7 Harlequin sweetlips juvenile 1"
+  m_TagString: "Untagged"
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8499786531268629454
+Transform:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6201783251191338127}
+  m_LocalRotation: {x: 0, y: 0.976296, z: 0, w: 0.21644}
+  m_LocalPosition: {x: -190.52, y: -4.72305, z: -60.0}
+  m_LocalScale: {x: 1.0, y: 1.0, z: 1.0}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 9132181685123594582}
+  m_LocalEulerAnglesHint: {x: 0.0, y: 0.0, z: 0.0}
+--- !u!114 &2444588355851062006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6201783251191338127}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: "894d1a900b654a94ab121e4c6b8d7573", type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: "CoralBayNext.Runtime::CoralBayNext.Presentation.ReefSwimSite"
+  model: {fileID: 9099919228900898744, guid: "972abe6b8c4bcf24295e4f1bc4e9ed2c", type: 3}
+  members:
+  - offset: {x: 0.0, y: 0.0, z: 0.0}
+    scale: 1.0
+  waypoints: []
+  seed: 7355
+  turnDegrees: 100
+  cruiseSpeed: 0.21
+  paceVariation: 0
+  schoolRadius: 0.66
+  schoolHalfHeight: 0.1
+  followsSeabed: 0
+  headDown: 1
+--- !u!1 &7549519348983998082
+GameObject:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Component:
+  - component: {fileID: 7336862150893709189}
+  - component: {fileID: 4340990737340393504}
+  m_Layer: 0
+  m_Name: "Sand channel - eagle ray"
+  m_TagString: "Untagged"
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7336862150893709189
+Transform:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7549519348983998082}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -173.0, y: -2.65, z: -66.0}
+  m_LocalScale: {x: 1.0, y: 1.0, z: 1.0}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8956131698476794844}
+  m_LocalEulerAnglesHint: {x: 0.0, y: 0.0, z: 0.0}
+--- !u!114 &4340990737340393504
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7549519348983998082}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: "894d1a900b654a94ab121e4c6b8d7573", type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: "CoralBayNext.Runtime::CoralBayNext.Presentation.ReefSwimSite"
+  model: {fileID: 5815250814512783428, guid: "627e3c9beb75e1f42bc99e6efc74aa9b", type: 3}
+  members:
+  - offset: {x: 0.0, y: 0.0, z: 0.0}
+    scale: 1.0
+  waypoints:
+  - {x: 0.0, y: 0.0, z: 0.0}
+  - {x: 6.0, y: -0.05, z: 0.0}
+  - {x: 13.0, y: -0.4, z: -2.0}
+  - {x: 17.0, y: -0.9, z: -6.0}
+  - {x: 15.0, y: -1.1, z: -9.0}
+  - {x: 7.0, y: -0.9, z: -10.0}
+  - {x: -2.0, y: -0.6, z: -7.0}
+  - {x: -5.0, y: -0.2, z: -3.0}
+  seed: 821
+  turnDegrees: 49
+  cruiseSpeed: 0.84
+  paceVariation: 0
+  schoolRadius: 0
+  schoolHalfHeight: 0
+  followsSeabed: 0
+  headDown: 0
+--- !u!1 &4464756584338692018
+GameObject:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Component:
+  - component: {fileID: 4982422882973140937}
+  - component: {fileID: 4691628866592254350}
+  m_Layer: 9
+  m_Name: "\u82b1\u5c3e\u80e1\u6912\u9cb7\u5e7c\u9c7c \u00b7 Harlequin sweetlips juvenile 2"
+  m_TagString: "Untagged"
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4982422882973140937
+Transform:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4464756584338692018}
+  m_LocalRotation: {x: 0, y: 0.833886, z: 0, w: 0.551937}
+  m_LocalPosition: {x: -165.0, y: -3.07533, z: -60.0}
+  m_LocalScale: {x: 1.0, y: 1.0, z: 1.0}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 9132181685123594582}
+  m_LocalEulerAnglesHint: {x: 0.0, y: 0.0, z: 0.0}
+--- !u!114 &4691628866592254350
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4464756584338692018}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: "894d1a900b654a94ab121e4c6b8d7573", type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: "CoralBayNext.Runtime::CoralBayNext.Presentation.ReefSwimSite"
+  model: {fileID: 9099919228900898744, guid: "972abe6b8c4bcf24295e4f1bc4e9ed2c", type: 3}
+  members:
+  - offset: {x: 0.0, y: 0.0, z: 0.0}
+    scale: 1.0
+  waypoints: []
+  seed: 7673
+  turnDegrees: 100
+  cruiseSpeed: 0.21
+  paceVariation: 0
+  schoolRadius: 0.66
+  schoolHalfHeight: 0.1
+  followsSeabed: 0
+  headDown: 1
+--- !u!1 &2293428989779829280
+GameObject:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Component:
+  - component: {fileID: 5793326048549931504}
+  - component: {fileID: 5127651041248710739}
+  m_Layer: 9
+  m_Name: "\u5bbd\u8155\u4e4c\u8d3c \u00b7 Broadclub cuttlefish 2"
+  m_TagString: "Untagged"
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5793326048549931504
+Transform:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2293428989779829280}
+  m_LocalRotation: {x: 0, y: 0.5, z: 0, w: 0.866025}
+  m_LocalPosition: {x: -195.7, y: -2.68551, z: -59.33}
+  m_LocalScale: {x: 1.0, y: 1.0, z: 1.0}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 9132181685123594582}
+  m_LocalEulerAnglesHint: {x: 0.0, y: 0.0, z: 0.0}
+--- !u!114 &5127651041248710739
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2293428989779829280}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: "894d1a900b654a94ab121e4c6b8d7573", type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: "CoralBayNext.Runtime::CoralBayNext.Presentation.ReefSwimSite"
+  model: {fileID: 3067966424188417912, guid: "fafb20eacd73ffc4895e9aeedbc31801", type: 3}
+  members:
+  - offset: {x: 0.0, y: 0.0, z: 0.0}
+    scale: 1.0
+  waypoints: []
+  seed: 7620
+  turnDegrees: 100
+  cruiseSpeed: 0.2
+  paceVariation: 0
+  schoolRadius: 1.35
+  schoolHalfHeight: 0.14
+  followsSeabed: 0
+  headDown: 0
+--- !u!1 &1878014857213866495
+GameObject:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Component:
+  - component: {fileID: 514796602573876950}
+  - component: {fileID: 5300847067681802262}
+  m_Layer: 0
+  m_Name: "Coral lip - butterflyfish pair"
+  m_TagString: "Untagged"
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &514796602573876950
+Transform:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1878014857213866495}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -177.8, y: -1.12, z: -52.1}
+  m_LocalScale: {x: 1.0, y: 1.0, z: 1.0}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8956131698476794844}
+  m_LocalEulerAnglesHint: {x: 0.0, y: 0.0, z: 0.0}
+--- !u!114 &5300847067681802262
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1878014857213866495}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: "894d1a900b654a94ab121e4c6b8d7573", type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: "CoralBayNext.Runtime::CoralBayNext.Presentation.ReefSwimSite"
+  model: {fileID: 3197956390461016351, guid: "8846e4a79f2e2c349af99dc943066ffe", type: 3}
+  members:
+  - offset: {x: 0.200933, y: -0.0571502, z: -0.0998422}
+    scale: 0.959612
+  - offset: {x: -0.200933, y: 0.0571502, z: 0.0998422}
+    scale: 0.921851
+  waypoints:
+  - {x: 0.0, y: 0.0, z: 0.0}
+  - {x: 0.150009, y: -0.12, z: -1.5}
+  - {x: 0.0, y: -0.43, z: -3.75}
+  - {x: -1.8, y: -0.54, z: -4.15}
+  - {x: -2.89999, y: -0.3, z: -4.1}
+  - {x: -1.59999, y: -0.02, z: -3.85}
+  - {x: 0.100006, y: -0.08, z: -2.65}
+  seed: 64
+  turnDegrees: 145
+  cruiseSpeed: 0.17
+  paceVariation: 0
+  schoolRadius: 2.075
+  schoolHalfHeight: 0.45
+  followsSeabed: 0
+  headDown: 0
+--- !u!1 &4321316639369519845
+GameObject:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Component:
+  - component: {fileID: 6531205314452681261}
+  - component: {fileID: 5416825460642623556}
+  m_Layer: 0
+  m_Name: "\u6d45\u7901 \u00b7 Green sea turtle"
+  m_TagString: "Untagged"
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6531205314452681261
+Transform:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4321316639369519845}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -196.0, y: -1.63, z: -56.0}
+  m_LocalScale: {x: 1.0, y: 1.0, z: 1.0}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6932509560109118451}
+  m_LocalEulerAnglesHint: {x: 0.0, y: 0.0, z: 0.0}
+--- !u!114 &5416825460642623556
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4321316639369519845}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: "894d1a900b654a94ab121e4c6b8d7573", type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: "CoralBayNext.Runtime::CoralBayNext.Presentation.ReefSwimSite"
+  model: {fileID: 7957923951337295047, guid: "6cb87e31c9dfa7440a64f9059c0fab58", type: 3}
+  members:
+  - offset: {x: 0.0, y: 0.0, z: 0.0}
+    scale: 1.0
+  waypoints:
+  - {x: 0.0, y: 0.0, z: 0.0}
+  - {x: -1.5, y: -0.22, z: -2.0}
+  - {x: -3.0, y: -1.02, z: -5.0}
+  - {x: -1.5, y: -1.22, z: -6.0}
+  - {x: 1.5, y: -0.87, z: -5.0}
+  - {x: 2.0, y: -0.15, z: -2.5}
+  - {x: 1.2, y: 0.11, z: -0.5}
+  seed: 1702
+  turnDegrees: 54
+  cruiseSpeed: 0.32
+  paceVariation: 0.42
+  schoolRadius: 0
+  schoolHalfHeight: 0
+  followsSeabed: 0
+  headDown: 0
+--- !u!1 &5251975454503190812
+GameObject:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Component:
+  - component: {fileID: 9052117193343052793}
+  - component: {fileID: 5785381584205141458}
+  m_Layer: 0
+  m_Name: "\u6df1\u5761 \u00b7 Scalloped hammerhead"
+  m_TagString: "Untagged"
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9052117193343052793
+Transform:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5251975454503190812}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -191.0, y: -10.75, z: -126.0}
+  m_LocalScale: {x: 1.0, y: 1.0, z: 1.0}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6932509560109118451}
+  m_LocalEulerAnglesHint: {x: 0.0, y: 0.0, z: 0.0}
+--- !u!114 &5785381584205141458
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5251975454503190812}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: "894d1a900b654a94ab121e4c6b8d7573", type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: "CoralBayNext.Runtime::CoralBayNext.Presentation.ReefSwimSite"
+  model: {fileID: 5756462472397322016, guid: "3ce2b70312561ac4f85695955ed7df0d", type: 3}
+  members:
+  - offset: {x: 2.80176, y: -0.666818, z: 2.54897}
+    scale: 1.0
+  - offset: {x: 0.382426, y: -3.63216e-09, z: -1.91213}
+    scale: 0.965
+  - offset: {x: -3.56661, y: 0.666818, z: 1.2753}
+    scale: 0.93
+  waypoints:
+  - {x: 0.0, y: 0.0, z: 0.0}
+  - {x: 10.0, y: -0.5, z: 2.0}
+  - {x: 23.0, y: -1.0, z: 2.0}
+  - {x: 35.0, y: -1.8, z: 1.0}
+  - {x: 41.0, y: -2.6, z: -3.0}
+  - {x: 39.0, y: -3.0, z: -8.0}
+  - {x: 28.0, y: -3.2, z: -11.0}
+  - {x: 13.0, y: -2.8, z: -10.0}
+  - {x: 2.0, y: -1.8, z: -7.0}
+  - {x: -3.0, y: -0.7, z: -4.0}
+  seed: 1718
+  turnDegrees: 41
+  cruiseSpeed: 0.98
+  paceVariation: 0.11
+  schoolRadius: 22
+  schoolHalfHeight: 1.73
+  followsSeabed: 0
+  headDown: 0
+--- !u!1 &5612285504247958933
+GameObject:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Component:
+  - component: {fileID: 2123285585537004793}
+  - component: {fileID: 5883143555352693472}
+  m_Layer: 9
+  m_Name: "\u5bbd\u8155\u4e4c\u8d3c \u00b7 Broadclub cuttlefish 1"
+  m_TagString: "Untagged"
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2123285585537004793
+Transform:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5612285504247958933}
+  m_LocalRotation: {x: 0, y: 0.760406, z: 0, w: -0.649448}
+  m_LocalPosition: {x: -190.67, y: -4.36958, z: -64.33}
+  m_LocalScale: {x: 1.0, y: 1.0, z: 1.0}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 9132181685123594582}
+  m_LocalEulerAnglesHint: {x: 0.0, y: 0.0, z: 0.0}
+--- !u!114 &5883143555352693472
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5612285504247958933}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: "894d1a900b654a94ab121e4c6b8d7573", type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: "CoralBayNext.Runtime::CoralBayNext.Presentation.ReefSwimSite"
+  model: {fileID: 3067966424188417912, guid: "fafb20eacd73ffc4895e9aeedbc31801", type: 3}
+  members:
+  - offset: {x: 0.0, y: 0.0, z: 0.0}
+    scale: 1.0
+  waypoints: []
+  seed: 7461
+  turnDegrees: 100
+  cruiseSpeed: 0.2
+  paceVariation: 0
+  schoolRadius: 1.35
+  schoolHalfHeight: 0.14
+  followsSeabed: 0
+  headDown: 0
+--- !u!1 &275648085463255854
+GameObject:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Component:
+  - component: {fileID: 8018359570277240879}
+  - component: {fileID: 5914279254534670450}
+  m_Layer: 9
+  m_Name: "\u7ea2\u72ee\u5b50\u9c7c \u00b7 Red lionfish 1"
+  m_TagString: "Untagged"
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8018359570277240879
+Transform:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 275648085463255854}
+  m_LocalRotation: {x: 0, y: 0.970296, z: 0, w: -0.241922}
+  m_LocalPosition: {x: -175.85, y: -5.08698, z: -65.0}
+  m_LocalScale: {x: 1.0, y: 1.0, z: 1.0}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 9132181685123594582}
+  m_LocalEulerAnglesHint: {x: 0.0, y: 0.0, z: 0.0}
+--- !u!114 &5914279254534670450
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 275648085463255854}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: "894d1a900b654a94ab121e4c6b8d7573", type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: "CoralBayNext.Runtime::CoralBayNext.Presentation.ReefSwimSite"
+  model: {fileID: 7083130742501100527, guid: "e2278e1ed526ed24d88a5165aaa736dc", type: 3}
+  members:
+  - offset: {x: 0.0, y: 0.0, z: 0.0}
+    scale: 1.0
+  waypoints: []
+  seed: 7408
+  turnDegrees: 100
+  cruiseSpeed: 0.13
+  paceVariation: 0
+  schoolRadius: 0.95
+  schoolHalfHeight: 0.09
+  followsSeabed: 0
+  headDown: 0
+--- !u!1 &5261628856061429126
+GameObject:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Component:
+  - component: {fileID: 1263471597206480348}
+  - component: {fileID: 6255883762490188490}
+  m_Layer: 0
+  m_Name: "\u7901\u576a \u00b7 Blacktip reef shark"
+  m_TagString: "Untagged"
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1263471597206480348
+Transform:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5261628856061429126}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -150.0, y: -1.5, z: -68.0}
+  m_LocalScale: {x: 1.0, y: 1.0, z: 1.0}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6932509560109118451}
+  m_LocalEulerAnglesHint: {x: 0.0, y: 0.0, z: 0.0}
+--- !u!114 &6255883762490188490
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5261628856061429126}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: "894d1a900b654a94ab121e4c6b8d7573", type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: "CoralBayNext.Runtime::CoralBayNext.Presentation.ReefSwimSite"
+  model: {fileID: 452416664028389039, guid: "8ec9bb6528057404181e7a6e1c3a5929", type: 3}
+  members:
+  - offset: {x: 0.0, y: 0.0, z: 0.0}
+    scale: 1.0
+  waypoints:
+  - {x: 0.0, y: 0.0, z: 0.0}
+  - {x: 4.0, y: 0.05, z: -1.0}
+  - {x: 10.0, y: -0.05, z: -2.0}
+  - {x: 15.0, y: -0.15, z: -4.0}
+  - {x: 14.0, y: -0.6, z: -7.0}
+  - {x: 9.0, y: -0.75, z: -8.0}
+  - {x: 3.0, y: -0.6, z: -6.0}
+  - {x: -1.0, y: -0.15, z: -3.0}
+  seed: 1704
+  turnDegrees: 51
+  cruiseSpeed: 0.83
+  paceVariation: 0.08
+  schoolRadius: 0
+  schoolHalfHeight: 0
+  followsSeabed: 0
+  headDown: 0
+--- !u!1 &456592824860240089
+GameObject:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Component:
+  - component: {fileID: 3975989377281878656}
+  - component: {fileID: 7555823697975812092}
+  m_Layer: 0
+  m_Name: "\u7901\u5761 \u00b7 Humphead wrasse"
+  m_TagString: "Untagged"
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3975989377281878656
+Transform:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 456592824860240089}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -146.0, y: -5.7, z: -79.0}
+  m_LocalScale: {x: 1.0, y: 1.0, z: 1.0}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6932509560109118451}
+  m_LocalEulerAnglesHint: {x: 0.0, y: 0.0, z: 0.0}
+--- !u!114 &7555823697975812092
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 456592824860240089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: "894d1a900b654a94ab121e4c6b8d7573", type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: "CoralBayNext.Runtime::CoralBayNext.Presentation.ReefSwimSite"
+  model: {fileID: 112876991094899410, guid: "839a311bd489a2749b9383b6bf0450ae", type: 3}
+  members:
+  - offset: {x: 0.0, y: 0.0, z: 0.0}
+    scale: 1.0
+  waypoints:
+  - {x: 0.0, y: 0.0, z: 0.0}
+  - {x: 4.0, y: -0.4, z: -2.0}
+  - {x: 9.0, y: -0.8, z: -6.0}
+  - {x: 10.0, y: -1.3, z: -9.0}
+  - {x: 6.0, y: -1.8, z: -10.0}
+  - {x: 0.0, y: -1.6, z: -7.0}
+  - {x: -4.0, y: -0.9, z: -4.0}
+  - {x: -3.0, y: -0.3, z: -1.0}
+  seed: 1712
+  turnDegrees: 61
+  cruiseSpeed: 0.5
+  paceVariation: 0.23
+  schoolRadius: 0
+  schoolHalfHeight: 0
+  followsSeabed: 0
+  headDown: 0
+--- !u!1 &9183110580971416864
+GameObject:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Component:
+  - component: {fileID: 5907298674210060216}
+  - component: {fileID: 7698419987528777703}
+  m_Layer: 9
+  m_Name: "\u767d\u663c\u7ae0\u9c7c \u00b7 Day octopus 1"
+  m_TagString: "Untagged"
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5907298674210060216
+Transform:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9183110580971416864}
+  m_LocalRotation: {x: -0.0259936, y: 0.776547, z: -0.029399, w: 0.628836}
+  m_LocalPosition: {x: -197.15, y: -1.40454, z: -42.8811}
+  m_LocalScale: {x: 1.0, y: 1.0, z: 1.0}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 9132181685123594582}
+  m_LocalEulerAnglesHint: {x: 0.0, y: 0.0, z: 0.0}
+--- !u!114 &7698419987528777703
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9183110580971416864}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: "894d1a900b654a94ab121e4c6b8d7573", type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: "CoralBayNext.Runtime::CoralBayNext.Presentation.ReefSwimSite"
+  model: {fileID: 5900213716207984302, guid: "14e5a6b2b1781584f85acccfc56a1096", type: 3}
+  members:
+  - offset: {x: 0.0, y: 0.0, z: 0.0}
+    scale: 1.0
+  waypoints: []
+  seed: 7302
+  turnDegrees: 100
+  cruiseSpeed: 0.105
+  paceVariation: 0
+  schoolRadius: 0.7
+  schoolHalfHeight: 0
+  followsSeabed: 1
+  headDown: 0
+--- !u!1 &1575003078401897098
+GameObject:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Component:
+  - component: {fileID: 8784771731652409487}
+  - component: {fileID: 7736436572418369809}
+  m_Layer: 9
+  m_Name: "\u767d\u663c\u7ae0\u9c7c \u00b7 Day octopus 2"
+  m_TagString: "Untagged"
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8784771731652409487
+Transform:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1575003078401897098}
+  m_LocalRotation: {x: 0.119214, y: 0.385388, z: -0.113811, w: -0.907916}
+  m_LocalPosition: {x: -165.113, y: -7.28188, z: -69.377}
+  m_LocalScale: {x: 1.0, y: 1.0, z: 1.0}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 9132181685123594582}
+  m_LocalEulerAnglesHint: {x: 0.0, y: 0.0, z: 0.0}
+--- !u!114 &7736436572418369809
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1575003078401897098}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: "894d1a900b654a94ab121e4c6b8d7573", type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: "CoralBayNext.Runtime::CoralBayNext.Presentation.ReefSwimSite"
+  model: {fileID: 5900213716207984302, guid: "14e5a6b2b1781584f85acccfc56a1096", type: 3}
+  members:
+  - offset: {x: 0.0, y: 0.0, z: 0.0}
+    scale: 1.0
+  waypoints: []
+  seed: 7514
+  turnDegrees: 100
+  cruiseSpeed: 0.105
+  paceVariation: 0
+  schoolRadius: 0.7
+  schoolHalfHeight: 0
+  followsSeabed: 1
+  headDown: 0
+--- !u!1 &1051215653252828513
+GameObject:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Component:
+  - component: {fileID: 9049267571765814619}
+  - component: {fileID: 8063065093273536099}
+  m_Layer: 9
+  m_Name: "Reef shoulder - snapper school"
+  m_TagString: "Untagged"
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9049267571765814619
+Transform:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1051215653252828513}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -174.0, y: -1.55, z: -57.0}
+  m_LocalScale: {x: 1.0, y: 1.0, z: 1.0}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8956131698476794844}
+  m_LocalEulerAnglesHint: {x: 0.0, y: 0.0, z: 0.0}
+--- !u!114 &8063065093273536099
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1051215653252828513}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: "894d1a900b654a94ab121e4c6b8d7573", type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: "CoralBayNext.Runtime::CoralBayNext.Presentation.ReefSwimSite"
+  model: {fileID: 8981030495033162255, guid: "172dedbc7c7978a40b03537131c979fc", type: 3}
+  members:
+  - offset: {x: 1.24711, y: -0.206061, z: 0.675676}
+    scale: 0.953684
+  - offset: {x: 1.23715, y: 0.0065038, z: 0.117545}
+    scale: 0.996766
+  - offset: {x: 1.32336, y: -0.370492, z: -0.354137}
+    scale: 0.927683
+  - offset: {x: 0.655987, y: -0.155982, z: 0.497932}
+    scale: 0.949631
+  - offset: {x: 0.841554, y: -0.222512, z: -0.135046}
+    scale: 0.922302
+  - offset: {x: 0.873812, y: -0.0806347, z: -0.50657}
+    scale: 0.929407
+  - offset: {x: 0.163098, y: -0.183603, z: 0.458418}
+    scale: 0.963746
+  - offset: {x: 0.219747, y: 0.0497212, z: -0.0471762}
+    scale: 0.927224
+  - offset: {x: 0.27572, y: -0.191645, z: -0.495896}
+    scale: 0.95547
+  - offset: {x: -0.308286, y: 0.103307, z: 0.349291}
+    scale: 0.920133
+  - offset: {x: -0.155955, y: 0.273576, z: -0.16739}
+    scale: 0.903832
+  - offset: {x: -0.133237, y: -0.0974217, z: -0.658777}
+    scale: 0.944896
+  - offset: {x: -0.816284, y: 0.227732, z: 0.44549}
+    scale: 0.900594
+  - offset: {x: -0.709043, y: 0.178433, z: -0.0552033}
+    scale: 0.932298
+  - offset: {x: -0.710896, y: -0.215332, z: -0.59895}
+    scale: 0.989665
+  - offset: {x: -1.32168, y: 0.361127, z: 0.145472}
+    scale: 0.998731
+  - offset: {x: -1.30267, y: -0.267934, z: -0.324035}
+    scale: 0.99261
+  - offset: {x: -1.22287, y: -0.10395, z: -0.76417}
+    scale: 0.938952
+  waypoints:
+  - {x: 0.0, y: 0.0, z: 0.0}
+  - {x: 4.0, y: -0.17, z: 0.5}
+  - {x: 8.5, y: -0.21, z: -1.8}
+  - {x: 7.0, y: -0.49, z: -5.2}
+  - {x: 1.0, y: -0.45, z: -6.0}
+  - {x: -4.0, y: -0.17, z: -3.5}
+  - {x: -4.8, y: 0.12, z: -0.400002}
+  seed: 189
+  turnDegrees: 102
+  cruiseSpeed: 0.49
+  paceVariation: 0
+  schoolRadius: 6.65
+  schoolHalfHeight: 0.425
+  followsSeabed: 0
+  headDown: 0
+--- !u!1 &6631029354297761545
+GameObject:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Component:
+  - component: {fileID: 8826904276125864411}
+  - component: {fileID: 8719043604705568904}
+  m_Layer: 0
+  m_Name: "\u73ca\u745a\u7901\u80a9 \u00b7 Bumphead parrotfish"
+  m_TagString: "Untagged"
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8826904276125864411
+Transform:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6631029354297761545}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -190.0, y: -3.1, z: -61.0}
+  m_LocalScale: {x: 1.0, y: 1.0, z: 1.0}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6932509560109118451}
+  m_LocalEulerAnglesHint: {x: 0.0, y: 0.0, z: 0.0}
+--- !u!114 &8719043604705568904
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6631029354297761545}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: "894d1a900b654a94ab121e4c6b8d7573", type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: "CoralBayNext.Runtime::CoralBayNext.Presentation.ReefSwimSite"
+  model: {fileID: 2854745310604112414, guid: "8619146a9f0d82644aeb50825adf3100", type: 3}
+  members:
+  - offset: {x: 3.43336, y: -0.560329, z: -0.794303}
+    scale: 1.0
+  - offset: {x: 1.48122, y: -0.208144, z: -1.66299}
+    scale: 0.965
+  - offset: {x: 1.00488, y: 0.144041, z: 0.419937}
+    scale: 0.93
+  - offset: {x: -1.00488, y: -0.144041, z: -0.419937}
+    scale: 0.895
+  - offset: {x: -1.48122, y: 0.208144, z: 1.66299}
+    scale: 0.86
+  - offset: {x: -3.43336, y: 0.560329, z: 0.794303}
+    scale: 0.825
+  waypoints:
+  - {x: 0.0, y: 0.0, z: 0.0}
+  - {x: 4.0, y: -0.45, z: -2.0}
+  - {x: 7.0, y: -1.0, z: -5.0}
+  - {x: 6.0, y: -1.25, z: -7.0}
+  - {x: 1.0, y: -1.6, z: -8.0}
+  - {x: -5.0, y: -1.4, z: -6.0}
+  - {x: -6.0, y: -0.7, z: -3.0}
+  - {x: -4.0, y: -0.15, z: -1.0}
+  seed: 1705
+  turnDegrees: 66
+  cruiseSpeed: 0.46
+  paceVariation: 0.39
+  schoolRadius: 6.5
+  schoolHalfHeight: 0.96
+  followsSeabed: 0
+  headDown: 0
+--- !u!1 &698808377930414013
+GameObject:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Component:
+  - component: {fileID: 7892470338264780212}
+  - component: {fileID: 8966171701246892935}
+  m_Layer: 9
+  m_Name: "\u7ea2\u72ee\u5b50\u9c7c \u00b7 Red lionfish 2"
+  m_TagString: "Untagged"
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7892470338264780212
+Transform:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 698808377930414013}
+  m_LocalRotation: {x: 0, y: 0.0610485, z: 0, w: 0.998135}
+  m_LocalPosition: {x: -155.26, y: -2.40532, z: -65.0}
+  m_LocalScale: {x: 1.0, y: 1.0, z: 1.0}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 9132181685123594582}
+  m_LocalEulerAnglesHint: {x: 0.0, y: 0.0, z: 0.0}
+--- !u!114 &8966171701246892935
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 698808377930414013}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: "894d1a900b654a94ab121e4c6b8d7573", type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: "CoralBayNext.Runtime::CoralBayNext.Presentation.ReefSwimSite"
+  model: {fileID: 7083130742501100527, guid: "e2278e1ed526ed24d88a5165aaa736dc", type: 3}
+  members:
+  - offset: {x: 0.0, y: 0.0, z: 0.0}
+    scale: 1.0
+  waypoints: []
+  seed: 7567
+  turnDegrees: 100
+  cruiseSpeed: 0.13
+  paceVariation: 0
+  schoolRadius: 0.95
+  schoolHalfHeight: 0.09
+  followsSeabed: 0
+  headDown: 0

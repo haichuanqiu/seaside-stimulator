@@ -8290,6 +8290,7 @@ GameObject:
   - component: {fileID: 968624854233654802}
   - component: {fileID: 6744266293898844305}
   - component: {fileID: 7354602991263318409}
+  - component: {fileID: 8740157152591018814}
   m_Layer: 0
   m_Name: CrescentEnvironment
   m_TagString: Untagged
@@ -8310,6 +8311,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 8740157152591018813}
   - {fileID: 4616380534557874848}
   - {fileID: 4007341580179360609}
   - {fileID: 3034242195947421010}
@@ -14358,3 +14360,38 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cffaae07c72c4d0981718392ae45f8bc, type: 3}
   m_Name:
   m_EditorClassIdentifier:
+--- !u!114 &8740157152591018814
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5887611488788290580}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: "4d51d79619eab534994aed1da8567dff", type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: ""
+  seabed: {fileID: 1619448048195466597}
+  seaSurface: {fileID: 5107375413825721273}
+  backgroundRange: 36
+  wildlifeRange: 66
+  unloadMargin: 14
+--- !u!1001 &8740157152591018812
+PrefabInstance:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 366675975736868631}
+    m_Modifications: []
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: "83a46a7c489940241be768ec350970c7", type: 3}
+--- !u!4 &8740157152591018813 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8956131698476794844, guid: 83a46a7c489940241be768ec350970c7, type: 3}
+  m_PrefabInstance: {fileID: 8740157152591018812}
+  m_PrefabAsset: {fileID: 0}
