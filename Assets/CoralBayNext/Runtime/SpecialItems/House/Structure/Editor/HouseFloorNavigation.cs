@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using CoralBayNext.Model.Buildings;
 using UnityEngine;
@@ -30,10 +31,26 @@ namespace CoralBayNext.Presentation
         public string ActiveFloorId=>Floors.FirstOrDefault(f=>f.index==Level)?.id;
         public void BindUI()
         {
-            houseNormal=selectHouse.colors.normalColor;floorNormal=nextFloor.colors.normalColor;
-            selectHouse.onClick.AddListener(()=>{if(HouseId!=null)owner.SelectNode(HouseId);});
-            nextFloor.onClick.AddListener(NextFloor);bar.SetActive(false);
-            if(toggleObstructingWalls)toggleObstructingWalls.onClick.AddListener(ToggleWalls);
+            wholeHouse = new HierarchyNavigationButton(selectHouse);
+            currentFloor = new HierarchyNavigationButton(nextFloor);
+            selectHouse.onClick.AddListener(delegate
+            {
+                if (HouseId != null)
+                {
+                    owner.SelectNode(HouseId);
+                }
+            });
+            nextFloor.onClick.AddListener(NextFloor);
+            bar.SetActive(false);
+            if ((bool)toggleObstructingWalls)
+            {
+                BuildActionIcon.Bind(toggleObstructingWalls, BuildActionIcon.Action.WallsFull);
+                wallIcon = toggleObstructingWalls.GetComponent<IconButtonCaption>()?.icon as Image;
+                fullWalls = BuildActionIcon.SpriteFor(BuildActionIcon.Action.WallsFull);
+                cutawayWalls = BuildActionIcon.SpriteFor(BuildActionIcon.Action.WallsCutaway);
+                wallCaption = toggleObstructingWalls.GetComponentInChildren<Text>(true);
+                toggleObstructingWalls.onClick.AddListener(ToggleWalls);
+            }
         }
         void Update()
         {
@@ -56,35 +73,80 @@ namespace CoralBayNext.Presentation
             ApplyVisibility(HouseId, Level);
             RefreshWallButton();
         }
-        void RefreshWallButton()
+        private void RefreshWallButton()
         {
-            if(!toggleObstructingWalls)return;
-            bool show=HouseId!=null&&Level>=0;
-            toggleObstructingWalls.interactable = show;
-            var text=toggleObstructingWalls.GetComponentInChildren<Text>();
-            if (text) text.text = !show ? "墙体全显" : CutawayEnabled ? "遮挡隐藏：开" : "遮挡隐藏：关";
+            if ((bool)toggleObstructingWalls)
+            {
+                bool flag = HouseId != null && Level >= 0;
+                toggleObstructingWalls.interactable = flag;
+                bool flag2 = flag && CutawayEnabled;
+                if ((bool)wallIcon)
+                {
+                    wallIcon.sprite = (flag2 ? cutawayWalls : fullWalls);
+                }
+                if ((bool)wallCaption)
+                {
+                    wallCaption.text = ((!flag) ? "进入楼层后可切换墙体" : (flag2 ? "显示完整墙体" : "隐藏遮挡的墙"));
+                }
+            }
         }
         public void RefreshContext()
         {
-            if(owner.Session==null){ResetContext();return;}
-            var doc=owner.Session.Document;HouseNode house=null;HouseFloorNode selectedFloor=null;
-            for(var node=doc.Find(owner.SelectedId);node!=null;node=doc.Find(node.parentId))
+            if (owner.Session == null)
             {
-                if(node is HouseFloorNode floor)selectedFloor=floor;
-                if(node is HouseNode h){house=h;break;}
+                ResetContext();
+                return;
             }
-            if(house==null){ResetContext();return;}
-            if(HouseId!=house.id){HouseId=house.id;Level=HouseFloorNode.OutdoorIndex;HideObstructingWalls=true;WallsForcedVisible=false;}
-            var floors=Floors;
-            if(owner.SelectedId==house.id)Level=HouseFloorNode.OutdoorIndex;
-            else if(selectedFloor!=null)Level=selectedFloor.index;
-            else if(!floors.Any(f=>f.index==Level)&&floors.Length>0)Level=floors[0].index;
-            houseLabel.text=house.name;
-            currentFloorLabel.text=floors.FirstOrDefault(f=>f.index==Level)?.name??"无楼层";
-            nextFloor.interactable=floors.Length>0;
-            SetSelected(selectHouse,owner.SelectedId==house.id,houseNormal);
-            SetSelected(nextFloor,selectedFloor!=null&&owner.SelectedId==selectedFloor.id,floorNormal);
-            UpdateHeldItem();bar.SetActive(true);lastForcedVisible=WallsForcedVisible;ApplyVisibility(HouseId,Level);RefreshWallButton();
+            BuildingDocument document = owner.Session.Document;
+            HouseNode houseNode = null;
+            HouseFloorNode houseFloorNode = null;
+            for (BuildingNode buildingNode = document.Find(owner.SelectedId); buildingNode != null; buildingNode = document.Find(buildingNode.parentId))
+            {
+                if (buildingNode is HouseFloorNode houseFloorNode2)
+                {
+                    houseFloorNode = houseFloorNode2;
+                }
+                if (buildingNode is HouseNode houseNode2)
+                {
+                    houseNode = houseNode2;
+                    break;
+                }
+            }
+            if (houseNode == null)
+            {
+                ResetContext();
+                return;
+            }
+            if (HouseId != houseNode.id)
+            {
+                HouseId = houseNode.id;
+                Level = -1;
+                HideObstructingWalls = true;
+                WallsForcedVisible = false;
+            }
+            HouseFloorNode[] floors = Floors;
+            if (owner.SelectedId == houseNode.id)
+            {
+                Level = -1;
+            }
+            else if (houseFloorNode != null)
+            {
+                Level = houseFloorNode.index;
+            }
+            else if (!floors.Any((HouseFloorNode f) => f.index == Level) && floors.Length != 0)
+            {
+                Level = floors[0].index;
+            }
+            houseLabel.text = houseNode.name;
+            currentFloorLabel.text = floors.FirstOrDefault((HouseFloorNode f) => f.index == Level)?.name ?? "无楼层";
+            nextFloor.interactable = floors.Length != 0;
+            wholeHouse.SetSelected(owner.SelectedId == houseNode.id);
+            currentFloor.SetSelected(houseFloorNode != null && owner.SelectedId == houseFloorNode.id);
+            UpdateHeldItem();
+            bar.SetActive(true);
+            lastForcedVisible = WallsForcedVisible;
+            ApplyVisibility(HouseId, Level);
+            RefreshWallButton();
         }
         public void NextFloor()
         {
@@ -93,11 +155,7 @@ namespace CoralBayNext.Presentation
             if(current>=0&&owner.SelectedId!=floors[current].id){owner.SelectNode(floors[current].id);return;}
             Switch(floors[(current+1)%floors.Length].index);
         }
-        static void SetSelected(Button button,bool selected,Color normal)
-        {
-            var colors=button.colors;var color=selected?button.colors.pressedColor:normal;
-            colors.normalColor=color;colors.selectedColor=color;colors.highlightedColor=Color.Lerp(color,Color.white,.12f);button.colors=colors;
-        }
+
         public void Switch(int level)
         {
             var floor=Floors.FirstOrDefault(f=>f.index==level);if(floor==null)return;
@@ -126,5 +184,16 @@ namespace CoralBayNext.Presentation
             }
             lastVisibleHouse=activeHouse;
         }
+        private HierarchyNavigationButton wholeHouse;
+
+        private HierarchyNavigationButton currentFloor;
+
+        private Image wallIcon;
+
+        private Sprite fullWalls;
+
+        private Sprite cutawayWalls;
+
+        private Text wallCaption;
     }
 }

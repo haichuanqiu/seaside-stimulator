@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
@@ -61,42 +62,56 @@ namespace CoralBayNext.Presentation
             label.text = caption;
             return button;
         }
-        void ConfigureQualitySettings()
+        private void ConfigureQualitySettings()
         {
-            settingsButton = MenuButton(pausePanel.transform,"设置",new Vector2(0,-118),new Vector2(300,60));
-            settingsButton.onClick.AddListener(()=>ShowSettings(true));
-            qualityPanel = new GameObject("Display settings",typeof(RectTransform),typeof(Image));
-            var card = (RectTransform)qualityPanel.transform;
-            card.SetParent(pausePanel.transform,false);
-            card.sizeDelta = new Vector2(570,275);
-            qualityPanel.GetComponent<Image>().color = new Color(.035f,.19f,.22f,.99f);
-            var title = Instantiate(resume.GetComponentInChildren<Text>(),card);
-            title.text = "设置   /   画质";
-            title.alignment = TextAnchor.MiddleCenter;
-            title.rectTransform.anchorMin = title.rectTransform.anchorMax = title.rectTransform.pivot = new Vector2(.5f,.5f);
-            title.rectTransform.anchoredPosition = Vector2.up*83;
-            title.rectTransform.sizeDelta = new Vector2(450,50);
-            for (int i=0;i<qualityButtons.Length;i++)
+            settingsButton = MenuButton(resume.transform.parent, "画质设置", new Vector2(0f, -39f), new Vector2(276f, 44f));
+            settingsButton.image.color = IslandPaper.Row;
+            settingsButton.onClick.AddListener(delegate
+            {
+                ShowSettings(open: true);
+            });
+            qualityPanel = new GameObject("Display settings", typeof(RectTransform), typeof(Image));
+            RectTransform rectTransform = (RectTransform)qualityPanel.transform;
+            rectTransform.SetParent(pausePanel.transform, false);
+            rectTransform.sizeDelta = new Vector2(570f, 275f);
+            qualityPanel.GetComponent<Image>().color = IslandPaper.Paper;
+            Text text = UnityEngine.Object.Instantiate(resume.GetComponentInChildren<Text>(), rectTransform);
+            text.text = "画质";
+            text.color = IslandPaper.Ink;
+            text.fontStyle = FontStyle.Bold;
+            text.alignment = TextAnchor.MiddleCenter;
+            RectTransform rectTransform2 = text.rectTransform;
+            RectTransform rectTransform3 = text.rectTransform;
+            Vector2 vector2 = (text.rectTransform.pivot = new Vector2(0.5f, 0.5f));
+            Vector2 anchorMin = (rectTransform3.anchorMax = vector2);
+            rectTransform2.anchorMin = anchorMin;
+            text.rectTransform.anchoredPosition = Vector2.up * 83f;
+            text.rectTransform.sizeDelta = new Vector2(450f, 50f);
+            for (int i = 0; i < qualityButtons.Length; i++)
             {
                 int index = i;
-                qualityButtons[i] = MenuButton(card,QualityNames[i],new Vector2((i-1.5f)*124,0),new Vector2(110,55));
-                qualityButtons[i].onClick.AddListener(()=>{
-                    PlayerPrefs.SetInt(QualityPreference,index);
-                    SetUltra(index==3);
+                qualityButtons[i] = MenuButton(rectTransform, QualityNames[i], new Vector2(((float)i - 1.5f) * 124f, 0f), new Vector2(110f, 55f));
+                qualityButtons[i].onClick.AddListener(delegate
+                {
+                    PlayerPrefs.SetInt("CoralBayNext.Display.QualitySelection", index);
+                    SetUltra(index == 3);
                     PlayerPrefs.Save();
                     HighlightQuality(index);
                 });
             }
-            MenuButton(card,"返回",new Vector2(0,-85),new Vector2(150,48)).onClick.AddListener(()=>ShowSettings(false));
+            MenuButton(rectTransform, "返回", new Vector2(0f, -85f), new Vector2(150f, 48f)).onClick.AddListener(delegate
+            {
+                ShowSettings(open: false);
+            });
             qualityPanel.SetActive(false);
         }
-        void HighlightQuality(int selected)
+        private void HighlightQuality(int selected)
         {
-            for(int i=0;i<qualityButtons.Length;i++)
+            for (int i = 0; i < qualityButtons.Length; i++)
             {
-                var button = qualityButtons[i];
-                button.targetGraphic.color = i==selected ? new Color(.98f,.78f,.44f) : new Color(.12f,.33f,.35f);
-                button.GetComponentInChildren<Text>().color = i==selected ? new Color(.09f,.17f,.17f) : Color.white;
+                Button button = qualityButtons[i];
+                button.targetGraphic.color = ((i == selected) ? IslandPaper.Teal : IslandPaper.Row);
+                button.GetComponentInChildren<Text>().color = ((i == selected) ? IslandPaper.Paper : IslandPaper.Ink);
             }
         }
         void ShowSettings(bool open)
@@ -112,24 +127,25 @@ namespace CoralBayNext.Presentation
             }
             else if (pausePanel.activeInHierarchy) settingsButton.Select();
         }
-        void ConfigurePerspectiveSetting()
+        private void ConfigurePerspectiveSetting()
         {
-            var setting = Instantiate(resume, pausePanel.transform);
-            setting.name = "Walk Perspective Setting";
-            var rect = (RectTransform)setting.transform;
-            rect.anchoredPosition = ((RectTransform)resume.transform).anchoredPosition + Vector2.up * 78f;
-            perspectiveLabel = setting.GetComponentInChildren<Text>();
-            setting.onClick = new Button.ButtonClickedEvent();
-            setting.onClick.AddListener(() =>
+            Button button = MenuButton(resume.transform.parent, "视角", new Vector2(0f, 13f), new Vector2(276f, 44f));
+            button.name = "Walk Perspective Setting";
+            button.image.color = IslandPaper.Row;
+            perspectiveLabel = button.GetComponentInChildren<Text>();
+            button.onClick = new Button.ButtonClickedEvent();
+            button.onClick.AddListener(delegate
             {
-                if (!player) return;
-                player.SetThirdPerson(!player.ThirdPerson);
-                RefreshPerspectiveLabel();
+                if ((bool)player)
+                {
+                    player.SetThirdPerson(!player.ThirdPerson);
+                    RefreshPerspectiveLabel();
+                }
             });
         }
-        void RefreshPerspectiveLabel()
+        private void RefreshPerspectiveLabel()
         {
-            perspectiveLabel.text = player.ThirdPerson ? "视角设置 · 第三人称" : "视角设置 · 第一人称";
+            perspectiveLabel.text = (player.ThirdPerson ? "视角 · 第三人称" : "视角 · 第一人称");
         }
 
         public bool TryEnterAt(Vector2 screenPoint)

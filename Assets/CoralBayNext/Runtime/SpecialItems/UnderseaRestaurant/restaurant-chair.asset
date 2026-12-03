@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "\u9910\u6905"
   constructionPrice: 25
   requiresConstruction: 1
-  icon: {fileID: 21300000, guid: a9ef492fe5790734e94805e7bfe1335b, type: 3}
+  icon: {fileID: 21300000, guid: 2750b7f658824f842923e95789bb1da6, type: 3}
   edgeProvider: {fileID: 0}
   itemType: restaurant-chair
   canCreateDirectly: 1

@@ -1,3 +1,5 @@
+using CoralBayNext.Model.Buildings;
+using UnityEngine.InputSystem;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -28,19 +30,22 @@ namespace CoralBayNext.Presentation
         void PresentActions()
         {
             if (!more) return;
-            foreach (var action in new[]{ duplicate, delete, catalogAction, hierarchyAction, detailsToggle })
+            foreach (var action in new[] { duplicate, catalogAction, hierarchyAction, detailsToggle })
                 action.gameObject.SetActive(expandedActions);
+            delete.gameObject.SetActive(true);
             shape.gameObject.SetActive(hasOutline);
             deleteOutlineNode.gameObject.SetActive(hasOutline && shaping);
             resize.gameObject.SetActive(!hasOutline && (expandedActions || resizing));
-            IslandBuildingEditor.Caption(resize,resizing ? "完成缩放" : "调整大小");
+            IslandBuildingEditor.Caption(resize, resizing ? "完成缩放" : "调整大小");
             IslandBuildingEditor.Caption(shape, shaping ? "完成轮廓" : "改轮廓");
             IslandBuildingEditor.Caption(more, expandedActions ? "收起" : "更多");
+            var width = expandedActions ? 400f : shaping ? 268f : 220f;
             var rect = (RectTransform)transform;
-            float width = expandedActions || shaping ? 400 : hasOutline || resizing ? 304 : 256;
-            rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,width);
-            IslandBuildingEditor.TopLeft(more,width-86,55,72,33);
-            ((RectTransform)transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
+            rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+            IslandBuildingEditor.TopLeft(more, width - 55, 55, 42, 34);
+            if (expandedActions) IslandBuildingEditor.TopLeft(delete, 290, 103, 94, 34);
+            else IslandBuildingEditor.TopLeft(delete, width - 105, 55, 42, 34);
+            rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
                 (expandedActions ? 151 : 99) + (details.gameObject.activeSelf ? details.rect.height : 0));
         }
 
@@ -70,49 +75,78 @@ namespace CoralBayNext.Presentation
         public void Bind(IslandBuildingEditor editor)
         {
             owner = editor;
-            editor.RegisterRightPanel(gameObject,BuildingPanelRow.Inspector);
+            editor.RegisterRightPanel(gameObject, BuildingPanelRow.Inspector);
             duplicate.onClick.AddListener(editor.DuplicateSelection);
             delete.onClick.AddListener(editor.DeleteSelection);
-            foreach (var field in new[]{nameField,x,y,z,yaw,scale})
-                FieldCommit.Bind(field, () => editor.propertiesPanel == gameObject ? editor.SelectedId : null,
-                    text => editor.CommitProperty(field,text));
+            InputField[] array = new InputField[6] { nameField, x, y, z, yaw, scale };
+            foreach (InputField field in array)
+            {
+                FieldCommit.Bind(field, () => (editor.propertiesPanel == gameObject) ? editor.SelectedId : null, delegate(string text)
+                {
+                    editor.CommitProperty(field, text);
+                });
+            }
             if (HasActionDock)
             {
-                more = IslandBuildingEditor.PaperButton(detailsToggle,transform,"更多",() =>
+                more = IslandBuildingEditor.PaperButton(detailsToggle, transform, "更多", delegate
                 {
                     expandedActions = !expandedActions;
-                    if (!expandedActions) SetDetails(false);
+                    if (!expandedActions)
+                    {
+                        SetDetails(expanded: false);
+                    }
                     PresentActions();
                 });
-                shape = IslandBuildingEditor.PaperButton(detailsToggle,transform,"改池形",() =>
+                shape = IslandBuildingEditor.PaperButton(detailsToggle, transform, "改池形", delegate
                 {
                     shaping = !shaping;
                     editor.RefreshOutlineEditMode();
                     PresentActions();
                 });
-                resize = IslandBuildingEditor.PaperButton(detailsToggle,transform,"调整大小",() =>
-                { resizing = !resizing; expandedActions = false; SetDetails(false); editor.RefreshSelection(); });
-                IslandBuildingEditor.TopLeft(resize,110,55,110,33);
-                IslandBuildingEditor.TopLeft(more,288,55,96,33);
-                deleteOutlineNode = IslandBuildingEditor.PaperButton(detailsToggle,transform,"删除节点",() => editor.ItemOutlineTool?.DeleteSelected());
-                IslandBuildingEditor.TopLeft(deleteOutlineNode,212,55,94,33);
-                IslandBuildingEditor.TopLeft(shape,110,55,96,33);
-                IslandBuildingEditor.TopLeft(repeatAction,14,55,90,33);
-                IslandBuildingEditor.TopLeft(detailsToggle,288,12,96,33);
-                IslandBuildingEditor.TopLeft(catalogAction,14,103,86,34);
-                IslandBuildingEditor.TopLeft(duplicate,108,103,82,34);
-                IslandBuildingEditor.TopLeft(hierarchyAction,198,103,84,34);
-                IslandBuildingEditor.TopLeft(delete,290,103,94,34);
-                details.anchoredPosition = new Vector2(0,-149);
+                resize = IslandBuildingEditor.PaperButton(detailsToggle, transform, "调整大小", delegate
+                {
+                    resizing = !resizing;
+                    expandedActions = false;
+                    SetDetails(expanded: false);
+                    editor.RefreshSelection();
+                });
+                IslandBuildingEditor.TopLeft(resize, 64f, 55f, 42f, 34f);
+                IslandBuildingEditor.TopLeft(more, 288f, 55f, 96f, 33f);
+                deleteOutlineNode = IslandBuildingEditor.PaperButton(detailsToggle, transform, "删除节点", delegate
+                {
+                    editor.ItemOutlineTool?.DeleteSelected();
+                });
+                IslandBuildingEditor.TopLeft(deleteOutlineNode, 112f, 55f, 42f, 34f);
+                IslandBuildingEditor.TopLeft(shape, 64f, 55f, 42f, 34f);
+                IslandBuildingEditor.TopLeft(repeatAction, 14f, 55f, 42f, 34f);
+                IslandBuildingEditor.TopLeft(detailsToggle, 288f, 12f, 96f, 33f);
+                IslandBuildingEditor.TopLeft(catalogAction, 14f, 103f, 86f, 34f);
+                IslandBuildingEditor.TopLeft(duplicate, 108f, 103f, 82f, 34f);
+                IslandBuildingEditor.TopLeft(hierarchyAction, 198f, 103f, 84f, 34f);
+                IslandBuildingEditor.TopLeft(delete, 290f, 103f, 94f, 34f);
+                details.anchoredPosition = new Vector2(0f, -149f);
                 catalogAction.onClick.AddListener(editor.replaceToggle.onClick.Invoke);
                 hierarchyAction.onClick.AddListener(editor.hierarchyToggle.onClick.Invoke);
                 repeatAction.onClick.AddListener(editor.PlaceSelectedAgain);
             }
-            if (detailsToggle) detailsToggle.onClick.AddListener(() =>
+            BuildActionIcon.Bind(duplicate, BuildActionIcon.Action.Copy);
+            BuildActionIcon.Bind(delete, BuildActionIcon.Action.Trash);
+            BuildActionIcon.Bind(more, BuildActionIcon.Action.Tools);
+            BuildActionIcon.Bind(shape, BuildActionIcon.Action.Edit);
+            BuildActionIcon.Bind(resize, BuildActionIcon.Action.Size);
+            BuildActionIcon.Bind(deleteOutlineNode, BuildActionIcon.Action.Trash);
+            BuildActionIcon.Bind(detailsToggle, BuildActionIcon.Action.Options);
+            BuildActionIcon.Bind(repeatAction, BuildActionIcon.Action.Insert);
+            BuildActionIcon.Bind(catalogAction, BuildActionIcon.Action.Replace);
+            BuildActionIcon.Bind(hierarchyAction, BuildActionIcon.Action.Layers);
+            if ((bool)detailsToggle)
             {
-                SetDetails(!details.gameObject.activeSelf);
-                PresentActions();
-            });
+                detailsToggle.onClick.AddListener(delegate
+                {
+                    SetDetails(!details.gameObject.activeSelf);
+                    PresentActions();
+                });
+            }
         }
 
         public void ShowActions(bool catalog, bool add, bool repeat, BuildingDefinition definition, bool group)

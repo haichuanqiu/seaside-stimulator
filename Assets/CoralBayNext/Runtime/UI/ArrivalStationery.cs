@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using TMPro;
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -54,17 +56,48 @@ namespace CoralBayNext.Presentation
             atlasTab.interactable=!atlasOpen;
         }
         [SerializeField] internal Text loadError;
-        public void Bind(Action accept, Action openBook, Action openBuild, Action openWalk,
-            Action openMap, Action openAtlas, Action collectIncome, Action dismissReport)
+        public void Bind(Action accept, Action openBook, Action openBuild, Action openWalk, Action openMap, Action openAtlas, Action collectIncome, Action dismissReport)
         {
-            acceptButton.onClick.AddListener(() => accept());
-            book.onClick.AddListener(() => openBook());
-            build.onClick.AddListener(() => openBuild());
-            walk.onClick.AddListener(() => openWalk());
-            map.onClick.AddListener(() => openMap());
-            invite.onClick.AddListener(() => openAtlas());
-            collect.onClick.AddListener(() => collectIncome());
-            fileButton.onClick.AddListener(() => dismissReport());
+            BuildActionIcon.Bind(localTab, BuildActionIcon.Action.Pin);
+            BuildActionIcon.Bind(atlasTab, BuildActionIcon.Action.Book);
+            RectTransform rectTransform = (RectTransform)localTab.transform;
+            RectTransform rectTransform2 = (RectTransform)atlasTab.transform;
+            rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 50f);
+            rectTransform2.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 50f);
+            rectTransform.anchoredPosition = new Vector2(-28f, rectTransform.anchoredPosition.y);
+            rectTransform2.anchoredPosition = new Vector2(28f, rectTransform2.anchoredPosition.y);
+            acceptButton.onClick.AddListener(delegate
+            {
+                accept();
+            });
+            book.onClick.AddListener(delegate
+            {
+                openBook();
+            });
+            build.onClick.AddListener(delegate
+            {
+                openBuild();
+            });
+            walk.onClick.AddListener(delegate
+            {
+                openWalk();
+            });
+            map.onClick.AddListener(delegate
+            {
+                openMap();
+            });
+            invite.onClick.AddListener(delegate
+            {
+                openAtlas();
+            });
+            collect.onClick.AddListener(delegate
+            {
+                collectIncome();
+            });
+            fileButton.onClick.AddListener(delegate
+            {
+                dismissReport();
+            });
         }
         [SerializeField] Button acceptButton;
         public void Letter(bool show)=>letter.SetActive(show);

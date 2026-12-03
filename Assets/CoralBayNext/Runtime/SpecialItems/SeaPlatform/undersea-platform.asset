@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: 海下平台
   constructionPrice: 50
   requiresConstruction: 1
-  icon: {fileID: -196075183732294101, guid: d918ffaf56a243c44a1f803a101e0c85, type: 3}
+  icon: {fileID: 21300000, guid: 1e76c6a0284de514bbb1f14d0193fbee, type: 3}
   edgeProvider: {fileID: 11400000, guid: a6aa5d336f474797bb7c18fa3e2a1bdc, type: 2}
   itemType: sea-platform
   canCreateDirectly: 1

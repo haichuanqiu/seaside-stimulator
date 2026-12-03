@@ -15,7 +15,7 @@ MonoBehaviour:
   id: timber-railing
   displayName: "木扶手栏杆"
   constructionPrice: 200
-  icon: {fileID: 8280283582381753635, guid: d918ffaf56a243c44a1f803a101e0c85, type: 3}
+  icon: {fileID: 21300000, guid: 4d320c65c0ed9ca4abea46b31244c2ae, type: 3}
   itemType: boardwalk
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 6075118292588457849, guid: 92c04a7862008ad4b8f318a90969a9dd, type: 3}

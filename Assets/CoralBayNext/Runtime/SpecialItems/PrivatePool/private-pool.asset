@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "\u79C1\u4EBA\u6CF3\u6C60"
   constructionPrice: 100
   requiresConstruction: 1
-  icon: {fileID: -8109306419437637985, guid: d918ffaf56a243c44a1f803a101e0c85, type: 3}
+  icon: {fileID: 21300000, guid: 8ad9ac457163ae04caf8293715d46ce2, type: 3}
   edgeProvider: {fileID: 11400000, guid: a6aa5d336f474797bb7c18fa3e2a1bdc, type: 2}
   itemType: pool
   canCreateDirectly: 1

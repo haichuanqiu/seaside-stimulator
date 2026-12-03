@@ -16,55 +16,68 @@ namespace CoralBayNext.Presentation
         [SerializeField] Text heading, guidance;
         [SerializeField] Button attachHouse;
         [SerializeField] GameObject pathTools, nodeActions, selectMark, addMark, editMark;
-        [SerializeField] string placeHint = "移动鼠标定位末端，单击落点";
-        [SerializeField] string selectHint = "点选整段路径，可调整或删除";
-        [SerializeField] string addHint = "按住路径并拖动，插入控制点";
+        [SerializeField]
+        private string placeHint = "点击放置终点";
+        [SerializeField]
+        private string selectHint = "点选路径";
+        [SerializeField]
+        private string addHint = "拖动路径插点";
         [SerializeField] string editHint = "拖动节点调整路径";
 
         [SerializeField] Color activeFill = new Color32(243, 195, 105, 255);
-        [SerializeField] Color activeInk = new Color32(47, 52, 39, 255);
+
         readonly Color[] restingFill = new Color[3], restingInk = new Color[3];
         Button[] modes;
         [SerializeField] Button moreTools;
         bool toolsOpen;
         CurvePathTool tool;
-        string Hint(bool selecting, bool adding, bool placing)
+        private string Hint(bool selecting, bool adding, bool placing)
         {
             if (tool.EditingRailing && !adding)
-                return placing ? "点击终点 · Esc 取消这段栏杆" : selecting ? "点选栏杆，调整偏移或删除" : "拖动节点调形 · 靠近立柱上的加号接长分支";
-            return placing ? placeHint : selecting ? selectHint : adding ? addHint : tool.EditHint ?? editHint;
+            {
+                return placing ? "点终点 · Esc 取消" : (selecting ? "点选栏杆" : "拖节点 · 柱上 ＋ 接分支");
+            }
+            return placing ? placeHint : (selecting ? selectHint : (adding ? addHint : (tool.EditHint ?? editHint)));
         }
 
         bool selectingNow,addingNow,placingNow,attachNow;
-        Text[] captions;
 
-        void ShowMode(int mode, bool active)
+
+        private void ShowMode(int mode, bool active)
         {
-            modes[mode].image.color = active ? activeFill : restingFill[mode];
-            captions[mode].color = active ? activeInk : restingInk[mode];
+            modes[mode].image.color = (active ? activeFill : restingFill[mode]);
         }
         public Button AttachHouseButton => attachHouse;
         internal void Present(bool selecting, bool adding, bool placing, bool attach)
         {
-            selectingNow=selecting; addingNow=adding; placingNow=placing; attachNow=attach;
+            selectingNow = selecting;
+            addingNow = adding;
+            placingNow = placing;
+            attachNow = attach;
             ShowMode(0, selecting);
             ShowMode(1, adding);
             ShowMode(2, !adding && !selecting);
-            pathTools.SetActive(!placing && (toolsOpen || selecting || adding));
-            if (placing) toolsOpen = false;
+            pathTools.SetActive(!placing && toolsOpen);
+            if (placing)
+            {
+                toolsOpen = false;
+            }
             moreTools.gameObject.SetActive(!placing);
-            heading.text = tool.EditingRailing ? "栏杆编辑" : "路径编辑";
+            string pathName = tool.PathName;
+            heading.text = pathName;
+            IslandBuildingEditor.Caption(selectPathTool, Hint(selecting: true, adding: false, placing: false));
+            IslandBuildingEditor.Caption(addPointsTool, Hint(selecting: false, adding: true, placing: false));
+            IslandBuildingEditor.Caption(editPointsTool, Hint(selecting: false, adding: false, placing: false));
             deletePath.gameObject.SetActive(!placing && tool.HasPathTarget);
             deletePath.interactable = tool.CanUsePathActions;
-            IslandBuildingEditor.Caption(deletePath,tool.EditingRailing ? "拆除栏杆" : "拆除路径");
-            IslandBuildingEditor.Caption(moreTools,toolsOpen ? "收起工具" : "路径工具");
+            IslandBuildingEditor.Caption(deletePath, "拆除整段" + pathName);
+            IslandBuildingEditor.Caption(moreTools, toolsOpen ? "收起" : "工具");
             selectMark.SetActive(selecting);
             addMark.SetActive(adding);
             editMark.SetActive(!selecting && !adding);
-            guidance.text = Hint(selecting,adding,placing);
+            RefreshGuidance();
             attachHouse.gameObject.SetActive(attach);
-            nodeActions.SetActive(!selecting && (pointLabel.gameObject.activeSelf || attach ||
-                remove.gameObject.activeSelf || detach.gameObject.activeSelf));
+            nodeActions.SetActive(!selecting && (pointLabel.gameObject.activeSelf || attach || remove.gameObject.activeSelf || detach.gameObject.activeSelf));
         }
         public override void SetSelected(bool selected)
         {
@@ -74,22 +87,53 @@ namespace CoralBayNext.Presentation
 
         public override void Bind(IslandBuildingEditor owner, SpecialBuildingHandler handler)
         {
-            owner.RegisterRightPanel(pathPanel,BuildingPanelRow.Inspector);
-            var path = (CurvePathBuildingHandler)handler;
-            tool = path.BindTool(this);
-            tool.Bind(owner,path,this);
-            moreTools.onClick.AddListener(() =>
+            owner.RegisterRightPanel(pathPanel, BuildingPanelRow.Inspector);
+            CurvePathBuildingHandler curvePathBuildingHandler = (CurvePathBuildingHandler)handler;
+            tool = curvePathBuildingHandler.BindTool(this);
+            tool.Bind(owner, curvePathBuildingHandler, this);
+            moreTools.onClick.AddListener(delegate
             {
-                toolsOpen=!toolsOpen;
-                Present(selectingNow,addingNow,placingNow,attachNow);
+                toolsOpen = !toolsOpen;
+                Present(selectingNow, addingNow, placingNow, attachNow);
             });
-            modes = new[] { selectPathTool, addPointsTool, editPointsTool };
-            captions = new Text[modes.Length];
+            modes = new Button[3] { selectPathTool, addPointsTool, editPointsTool };
+            BuildActionIcon.Bind(selectPathTool, BuildActionIcon.Action.Select);
+            BuildActionIcon.Bind(addPointsTool, BuildActionIcon.Action.Insert);
+            BuildActionIcon.Bind(editPointsTool, BuildActionIcon.Action.Edit);
+            BuildActionIcon.Bind(deletePath, BuildActionIcon.Action.Trash);
+            BuildActionIcon.Bind(remove, BuildActionIcon.Action.Trash);
+            IslandBuildingEditor.Caption(remove, "删除所选节点");
+            BuildActionIcon.Bind(detach, BuildActionIcon.Action.LinkOff);
+            BuildActionIcon.Bind(editPath, BuildActionIcon.Action.Edit);
+            ((RectTransform)pathPanel.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 240f);
+            IslandBuildingEditor.TopLeft(heading, 38f, 0f, 84f, 34f);
+            IslandBuildingEditor.TopLeft(deletePath, 122f, 0f, 40f, 34f);
+            IslandBuildingEditor.TopLeft(moreTools, 169f, 0f, 43f, 34f);
+            IslandBuildingEditor.TopLeft(pointLabel, 0f, 0f, 117f, 32f);
+            IslandBuildingEditor.TopLeft(remove, 122f, 0f, 40f, 32f);
+            IslandBuildingEditor.TopLeft(detach, 169f, 0f, 43f, 32f);
+            IslandBuildingEditor.TopLeft(attachHouse, 169f, 0f, 43f, 32f);
+            IslandBuildingEditor.TopLeft(adjustmentCaption, 0f, 0f, 120f, 30f);
+            IslandBuildingEditor.TopLeft(widthValue, 122f, 0f, 90f, 30f);
+            IslandBuildingEditor.TopLeft(pathWidth, 0f, 42f, 210f, 34f);
+            BuildActionIcon.Bind(moreTools, BuildActionIcon.Action.Tools);
+            BuildActionIcon.Bind(attachHouse, BuildActionIcon.Action.House);
+            IslandBuildingEditor.Caption(attachHouse, "端点建造");
+            GameObject[] array = new GameObject[3] { selectMark, addMark, editMark };
             for (int i = 0; i < modes.Length; i++)
             {
-                captions[i] = modes[i].GetComponentInChildren<Text>(true);
-                restingInk[i] = captions[i].color;
+                IslandBuildingEditor.TopLeft(modes[i], i * 73, 0f, 66f, 38f);
+                IslandBuildingEditor.TopLeft(array[i].transform, 10f, 34f, 46f, 3f);
                 restingFill[i] = modes[i].image.color;
+            }
+        }
+        private void RefreshGuidance()
+        {
+            bool flag = placingNow || addingNow;
+            guidance.gameObject.SetActive(flag);
+            if (flag)
+            {
+                guidance.text = Hint(selectingNow, addingNow, placingNow);
             }
         }
     }

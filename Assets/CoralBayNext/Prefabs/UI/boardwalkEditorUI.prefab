@@ -2257,7 +2257,7 @@ MonoBehaviour:
   m_CaretColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
   m_CustomCaretColor: 0
   m_SelectionColor: {r: 0.65882355, g: 0.80784315, b: 1, a: 0.7529412}
-  m_Text: 0
+  m_Text: "0"
   m_CaretBlinkRate: 0.85
   m_CaretWidth: 1
   m_ReadOnly: 0
@@ -2477,7 +2477,7 @@ MonoBehaviour:
   m_CaretColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
   m_CustomCaretColor: 0
   m_SelectionColor: {r: 0.65882355, g: 0.80784315, b: 1, a: 0.7529412}
-  m_Text: 0
+  m_Text: "0"
   m_CaretBlinkRate: 0.85
   m_CaretWidth: 1
   m_ReadOnly: 0
@@ -2639,7 +2639,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u6240\u9009\u6808\u9053\u5BBD\u5EA6"
+  m_Text: "\u6808\u9053\u5bbd\u5ea6"
 --- !u!1 &4224352392870033772
 GameObject:
   m_ObjectHideFlags: 0
@@ -2955,7 +2955,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 0
+  m_Text: "0"
 --- !u!1 &5088330473259173878
 GameObject:
   m_ObjectHideFlags: 0
@@ -3096,7 +3096,7 @@ MonoBehaviour:
   m_CaretColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
   m_CustomCaretColor: 0
   m_SelectionColor: {r: 0.65882355, g: 0.80784315, b: 1, a: 0.7529412}
-  m_Text: 1
+  m_Text: "1"
   m_CaretBlinkRate: 0.85
   m_CaretWidth: 1
   m_ReadOnly: 0
@@ -3724,7 +3724,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 0
+  m_Text: "0"
 --- !u!1 &6062428136769212863
 GameObject:
   m_ObjectHideFlags: 0
@@ -3798,9 +3798,9 @@ MonoBehaviour:
   selectMark: {fileID: 2395946113274937015}
   addMark: {fileID: 9219982005577281352}
   editMark: {fileID: 3471526174353098872}
-  placeHint: "\u79FB\u52A8\u9F20\u6807\u5B9A\u4F4D\u672B\u7AEF\uFF0C\u5355\u51FB\u843D\u70B9"
-  selectHint: "\u70B9\u9009\u6574\u6BB5\u8DEF\u5F84\uFF0C\u53EF\u8C03\u6574\u6216\u5220\u9664"
-  addHint: "\u6309\u4F4F\u8DEF\u5F84\u5E76\u62D6\u52A8\uFF0C\u63D2\u5165\u63A7\u5236\u70B9"
+  placeHint: "\u70b9\u51fb\u653e\u7f6e\u7ec8\u70b9"
+  selectHint: "\u70b9\u9009\u8def\u5f84"
+  addHint: "\u62d6\u52a8\u8def\u5f84\u63d2\u70b9"
   editHint: "拖动节点调形，路中插点，边缘拉分支"
   activeFill: {r: 0.9529412, g: 0.7647059, b: 0.4117647, a: 1}
   activeInk: {r: 0.18431373, g: 0.20392157, b: 0.15294118, a: 1}
@@ -4441,7 +4441,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 0
+  m_Text: "0"
 --- !u!1 &7300804489620836895
 GameObject:
   m_ObjectHideFlags: 0
@@ -5100,7 +5100,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 1
+  m_Text: "1"
 --- !u!1 &8072345136577412212
 GameObject:
   m_ObjectHideFlags: 0
@@ -5502,7 +5502,7 @@ MonoBehaviour:
   m_CaretColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
   m_CustomCaretColor: 0
   m_SelectionColor: {r: 0.65882355, g: 0.80784315, b: 1, a: 0.7529412}
-  m_Text: 0
+  m_Text: "0"
   m_CaretBlinkRate: 0.85
   m_CaretWidth: 1
   m_ReadOnly: 0
@@ -5647,7 +5647,7 @@ MonoBehaviour:
   m_CaretColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
   m_CustomCaretColor: 0
   m_SelectionColor: {r: 0.65882355, g: 0.80784315, b: 1, a: 0.7529412}
-  m_Text: 0
+  m_Text: "0"
   m_CaretBlinkRate: 0.85
   m_CaretWidth: 1
   m_ReadOnly: 0
@@ -5789,7 +5789,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 0
+  m_Text: "0"
 --- !u!1 &9219982005577281352
 GameObject:
   m_ObjectHideFlags: 0

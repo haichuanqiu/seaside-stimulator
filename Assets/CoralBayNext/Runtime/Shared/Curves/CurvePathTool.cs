@@ -270,5 +270,20 @@ namespace CoralBayNext.Presentation
             }
             if (IsEditing) Refresh();
         }
+        internal abstract string PathName { get; }
+
+        protected abstract int LastEndpointIndex { get; }
+
+        internal void SelectLastEndpoint()
+        {
+            if (IsEditing && !(editingId != owner.SelectedId))
+            {
+                selectingPath = (addingPoints = false);
+                pickedPathId = null;
+                index = LastEndpointIndex;
+                openedFrame = Time.frameCount;
+                Refresh();
+            }
+        }
     }
 }

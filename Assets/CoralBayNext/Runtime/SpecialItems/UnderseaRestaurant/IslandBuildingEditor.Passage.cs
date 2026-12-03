@@ -60,6 +60,7 @@ namespace CoralBayNext.Presentation
         void InstallPassageCurve(string hostId,BuildingDefinition definition)
         {
             if(!IsPassageCurve(definition))return;
+            string id=System.Guid.NewGuid().ToString("N");
             Session.Execute("设置廊道通行面",doc=>
             {
                 var host=(ItemNode)doc.Require(hostId);
@@ -69,7 +70,6 @@ namespace CoralBayNext.Presentation
                 var start=landings.Position(host,"lower");
                 var end=landings.Position(host,"upper");
                 var pose=new NodeTransform{position=start};
-                string id=System.Guid.NewGuid().ToString("N");
                 if(definition is BezierStairDefinition)
                 {
                     var stair=new BezierStairNode{id=id,parentId=hostId,name=definition.displayName,transform=pose,
@@ -91,7 +91,8 @@ namespace CoralBayNext.Presentation
                 }
             });
             CloseInventoryPanels();
-            SelectNode(hostId);
+            SelectNode(id);
+            if (SelectedId == id) ActiveCurve?.Tool.SelectLastEndpoint();
         }
 
         static void FitPassageWidth(SpatialNode curve,ItemNode host,PassageLandings landings)

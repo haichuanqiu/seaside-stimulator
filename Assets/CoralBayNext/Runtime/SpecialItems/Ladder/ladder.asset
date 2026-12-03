@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "\u6728\u68AF"
   constructionPrice: 100
   requiresConstruction: 1
-  icon: {fileID: 21300000, guid: 63057f68cb683dc47b00a303322f58f6, type: 3}
+  icon: {fileID: 21300000, guid: 143ce905848b74844ab86a0175211f67, type: 3}
   edgeProvider: {fileID: 0}
   itemType: ladder
   canCreateDirectly: 1

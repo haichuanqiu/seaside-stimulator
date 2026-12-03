@@ -33,21 +33,62 @@ namespace CoralBayNext.Presentation
         void OnChanged(){UpdatePause();if(panel&&panel.activeSelf)Refresh();}
         void TogglePause(){if(economy==null)return;try{economy.SetConstructionPaused(!economy.ConstructionPaused,DateTime.UtcNow);}catch(Exception error){Debug.LogError("切换待建暂停状态失败："+error.Message);}}
         void UpdatePause(){if(pauseLabel)pauseLabel.text=economy!=null&&economy.ConstructionPaused?"继续建造":"暂停建造";}
-        void Refresh()
+        private void Refresh()
         {
-            if(economy==null){count.text="经济系统不可用";empty.SetActive(true);return;}
-            var entries=economy.PendingBuildings;
-            var signature=new StringBuilder();foreach(var e in entries)signature.Append(e.islandId).Append('/').Append(e.nodeId).Append('/').Append(e.price).Append(';');
-            if(lastSignature==signature.ToString())return;lastSignature=signature.ToString();
-            foreach(Transform child in content)if(child!=rowTemplate.transform){child.gameObject.SetActive(false);Destroy(child.gameObject);}
-            count.text="待建 "+entries.Length+" 项";empty.SetActive(entries.Length==0);
-            for(int i=0;i<entries.Length;i++)
+            if (economy == null)
             {
-                var entry=entries[i];var row=Instantiate(rowTemplate,content);row.gameObject.SetActive(true);
-                var definition=buildings.FindDefinition(entry.definitionId);var island=islands.islands.FirstOrDefault(x=>x&&x.islandId==entry.islandId);
-                row.title.text=entry.name;row.detail.text=(island?island.displayName:entry.islandId)+(i==0?"  ·  队首":"  ·  排队中");row.price.text=entry.price.ToString("N0");
-                row.icon.sprite=definition?definition.icon:null;row.icon.enabled=row.icon.sprite;
-                if(row.iconFallback)row.iconFallback.SetActive(!row.icon.sprite);
+                count.gameObject.SetActive(true);
+                count.text = "暂时无法读取待建清单";
+                empty.SetActive(false);
+                return;
+            }
+            ConstructionEntry[] pendingBuildings = economy.PendingBuildings;
+            StringBuilder stringBuilder = new StringBuilder();
+            ConstructionEntry[] array = pendingBuildings;
+            foreach (ConstructionEntry constructionEntry in array)
+            {
+                stringBuilder.Append(constructionEntry.islandId).Append('/').Append(constructionEntry.nodeId)
+                    .Append('/')
+                    .Append(constructionEntry.price)
+                    .Append(';');
+            }
+            if (lastSignature == stringBuilder.ToString())
+            {
+                return;
+            }
+            lastSignature = stringBuilder.ToString();
+            RectTransform rectTransform = (RectTransform)panel.transform;
+            float num = Mathf.Min(590, (pendingBuildings.Length == 0) ? 212 : (153 + pendingBuildings.Length * 110));
+            rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, num);
+            ((RectTransform)content.parent).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, num - 149f);
+            RectTransform rectTransform2 = (RectTransform)empty.transform;
+            rectTransform2.anchoredPosition = new Vector2(rectTransform2.anchoredPosition.x, -74f);
+            foreach (Transform item in content)
+            {
+                if (item != rowTemplate.transform)
+                {
+                    item.gameObject.SetActive(false);
+                    UnityEngine.Object.Destroy(item.gameObject);
+                }
+            }
+            count.gameObject.SetActive(pendingBuildings.Length != 0);
+            count.text = "待建 " + pendingBuildings.Length + " 项";
+            empty.SetActive(pendingBuildings.Length == 0);
+            foreach (ConstructionEntry entry in pendingBuildings)
+            {
+                ConstructionListRow constructionListRow = UnityEngine.Object.Instantiate(rowTemplate, content);
+                constructionListRow.gameObject.SetActive(true);
+                BuildingDefinition buildingDefinition = buildings.FindDefinition(entry.definitionId);
+                ArrivalIslandDefinition arrivalIslandDefinition = islands.islands.FirstOrDefault((ArrivalIslandDefinition x) => (bool)x && x.islandId == entry.islandId);
+                constructionListRow.title.text = entry.name;
+                constructionListRow.detail.text = (arrivalIslandDefinition ? arrivalIslandDefinition.displayName : "");
+                constructionListRow.price.text = entry.price.ToString("N0");
+                constructionListRow.icon.sprite = (((bool)buildingDefinition && (bool)buildingDefinition.icon) ? buildingDefinition.icon : BuildActionIcon.SpriteFor(BuildActionIcon.Action.House));
+                constructionListRow.icon.enabled = constructionListRow.icon.sprite;
+                if ((bool)constructionListRow.iconFallback)
+                {
+                    constructionListRow.iconFallback.SetActive(false);
+                }
             }
         }
     }

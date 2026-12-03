@@ -61,4 +61,5 @@ MonoBehaviour:
     position: {x: -41.66, y: -2, z: 56.62}
     fishScale: 1.5
     discoveryDistance: 11
+  localMapSprite: {fileID: 21300000, guid: df3944bb6b564348a7686c490e7f450e, type: 3}
   mapHalfSize: 95

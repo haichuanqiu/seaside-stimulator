@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "\u6F5C\u6D77\u5ECA\u9053\uFF08\u5E26\u697C\u68AF\uFF09"
   constructionPrice: 600
   requiresConstruction: 1
-  icon: {fileID: 21300000, guid: 5961f1ae97ec5bc4eaef8d7d4ad63549, type: 3}
+  icon: {fileID: 21300000, guid: 298907580101c7344af7b4fbeb2f4f64, type: 3}
   edgeProvider: {fileID: 0}
   itemType: stepped-dive-passage
   canCreateDirectly: 1

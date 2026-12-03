@@ -1,3 +1,6 @@
+using System;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -97,47 +100,71 @@ namespace CoralBayNext.Presentation
             b.onClick.AddListener(()=>{page+=delta;PaintGrid();});return b;
         }
 
-        Button CategoryButton(string title,float y,bool tools)
+        private Button CategoryButton(string title, float y, bool tools)
         {
-            var rt=Box(title,sheet,12,y,82,41);
-            var button=Tile(rt);
-            Label(rt,title,0,0,82,41,17,Paper);
-            button.onClick.AddListener(()=>{ toolsTab=tools; OpenBagGrid(); });
+            RectTransform rectTransform = Box(title, sheet, 24f, y, 50f, 41f);
+            Button button = Tile(rectTransform);
+            Label(rectTransform, title, 0f, 0f, 50f, 41f, 17, Paper);
+            button.onClick.AddListener(delegate
+            {
+                toolsTab = tools;
+                OpenBagGrid();
+            });
+            BuildActionIcon.Bind(button, tools ? BuildActionIcon.Action.Tools : BuildActionIcon.Action.House);
             return button;
         }
 
-        void BuildBag()
+        private void BuildBag()
         {
-            sheet=(RectTransform)emptyHand.transform.parent;
-            bagFont=handHint.font;
+            sheet = (RectTransform)emptyHand.transform.parent;
+            bagFont = handHint.font;
             hotbarHands = new Text[quickSlots.Length];
+            Vector2 vector;
+            Vector2 anchorMin;
             for (int i = 0; i < quickSlots.Length; i++)
             {
-                var label = Label(quickSlots[i].selection.transform.parent, "", 0, 0, 28, 18, 13, Paper);
-                var rect = label.rectTransform;
-                rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
-                rect.anchoredPosition = new Vector2(-2,-2);
-                hotbarHands[i] = label;
+                Text text = Label(quickSlots[i].selection.transform.parent, "", 0f, 0f, 28f, 18f, 13, Paper);
+                RectTransform rectTransform = text.rectTransform;
+                vector = (rectTransform.pivot = Vector2.one);
+                anchorMin = (rectTransform.anchorMax = vector);
+                rectTransform.anchorMin = anchorMin;
+                rectTransform.anchoredPosition = new Vector2(-2f, -2f);
+                hotbarHands[i] = text;
             }
-            var legacy=new GameObject("Original item templates",typeof(RectTransform));
-            legacy.SetActive(false);
-            foreach(var child in sheet.Cast<Transform>().ToArray()) child.SetParent(legacy.transform,false);
-            legacy.transform.SetParent(sheet,false);
-            sheet.sizeDelta=new Vector2(710,427);
-            buildingTab=CategoryButton("建筑",58,false);
-            toolTab=CategoryButton("工具",106,true);
-            Label(sheet,"随身背包",20,12,126,36,24,Ink).alignment=TextAnchor.MiddleLeft;
-            pageLabel=Label(sheet,"",551,17,55,30,15,Ink);
-            prevPage=PageButton("‹",610,-1);nextPage=PageButton("›",651,1);
-            for(int i=0;i<PageSize;i++)storage.Add(MakeCell("库存格",106+(i%Columns)*84,58+(i/Columns)*74,-1));
-            instructions=Label(sheet,"",106,282,582,29,16,Ink);
-            for(int i=0;i<quickSlots.Length;i++)beltCells.Add(MakeCell("快捷格 "+(i+1),188+i*84,316,i));
-            Label(sheet,"E / Esc  合上背包",20,389,586,28,14,Ink);
-            dragLabel=Label(sheet,"",0,0,100,26,16,Color.white);
-            dragLabel.gameObject.AddComponent<Shadow>().effectDistance=new Vector2(1,-1);
+            GameObject gameObject = new GameObject("Original item templates", typeof(RectTransform));
+            gameObject.SetActive(false);
+            Transform[] array = sheet.Cast<Transform>().ToArray();
+            foreach (Transform transform in array)
+            {
+                transform.SetParent(gameObject.transform, false);
+            }
+            gameObject.transform.SetParent(sheet, false);
+            sheet.sizeDelta = new Vector2(710f, 427f);
+            buildingTab = CategoryButton("建筑", 58f, tools: false);
+            toolTab = CategoryButton("工具", 106f, tools: true);
+            Label(sheet, "随身背包", 20f, 12f, 126f, 36f, 24, Ink).alignment = TextAnchor.MiddleLeft;
+            pageLabel = Label(sheet, "", 551f, 17f, 55f, 30f, 15, Ink);
+            prevPage = PageButton("‹", 610f, -1);
+            nextPage = PageButton("›", 651f, 1);
+            for (int k = 0; k < 21; k++)
+            {
+                storage.Add(MakeCell("库存格", 106 + k % 7 * 84, 58 + k / 7 * 74, -1));
+            }
+            instructions = Label(sheet, "", 106f, 282f, 582f, 29f, 16, Ink);
+            for (int l = 0; l < quickSlots.Length; l++)
+            {
+                beltCells.Add(MakeCell("快捷格 " + (l + 1), 188 + l * 84, 316f, l));
+            }
+            Label(sheet, "E / Esc 关闭", 20f, 389f, 586f, 28f, 14, Ink);
+            dragLabel = Label(sheet, "", 0f, 0f, 100f, 26f, 16, Color.white);
+            dragLabel.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(1f, -1f);
             dragLabel.gameObject.SetActive(false);
-            aim=Label(transform,"+",0,0,24,24,20,Color.white);
-            var r=aim.rectTransform;r.anchorMin=r.anchorMax=r.pivot=new Vector2(.5f,.5f);r.anchoredPosition=Vector2.zero;
+            aim = Label(transform, "+", 0f, 0f, 24f, 24f, 20, Color.white);
+            RectTransform rectTransform2 = aim.rectTransform;
+            vector = (rectTransform2.pivot = new Vector2(0.5f, 0.5f));
+            anchorMin = (rectTransform2.anchorMax = vector);
+            rectTransform2.anchorMin = anchorMin;
+            rectTransform2.anchoredPosition = Vector2.zero;
             aim.gameObject.SetActive(false);
         }
 
@@ -194,22 +221,28 @@ namespace CoralBayNext.Presentation
             c.button.GetComponent<Image>().color=selected?new Color32(130,93,45,255):key==null?new Color32(189,185,161,255):Ink;
         }
 
-        void PaintGrid()
+        private void PaintGrid()
         {
-            int pages=Mathf.Max(1,(choices.Count+PageSize-1)/PageSize);
-            page=Mathf.Clamp(page,0,pages-1);pageLabel.text=(page+1)+" / "+pages;
-            prevPage.interactable=page>0;nextPage.interactable=page+1<pages;
-            for(int i=0;i<PageSize;i++){int n=page*PageSize+i;string key=n<choices.Count?choices[n]:null;
-                Paint(storage[i],key,key!=null&&key==picked);storage[i].button.interactable=key!=null;}
-            for (int i = 0; i < quickSlots.Length; i++)
+            int num = Mathf.Max(1, (choices.Count + 21 - 1) / 21);
+            page = Mathf.Clamp(page, 0, num - 1);
+            pageLabel.text = page + 1 + " / " + num;
+            prevPage.interactable = page > 0;
+            nextPage.interactable = page + 1 < num;
+            for (int i = 0; i < 21; i++)
             {
-                var key = taskCamera && i == CameraSlot ? CameraKey :
-                    quickSlots[i].item is IWalkInventoryInstance ? InstanceSlot+i : BeltKey(i);
-                Paint(beltCells[i], key == "" ? null : key, i == selectedSlot || i == rightSlot);
-                beltCells[i].hand.text = HandLabel(i == selectedSlot, i == rightSlot);
+                int num2 = page * 21 + i;
+                string text = ((num2 < choices.Count) ? choices[num2] : null);
+                Paint(storage[i], text, text != null && text == picked);
+                storage[i].button.interactable = text != null;
             }
-            Describe(picked,out var name,out _);
-            instructions.text=picked==null?"拖到快捷格分配物品；数字键选右手，Shift + 数字键选左手":name+"  ·  选择快捷格";
+            for (int j = 0; j < quickSlots.Length; j++)
+            {
+                string text2 = (((bool)taskCamera && j == CameraSlot) ? "@camera" : ((quickSlots[j].item is IWalkInventoryInstance) ? ("@held-instance/" + j) : BeltKey(j)));
+                Paint(beltCells[j], (text2 == "") ? null : text2, j == selectedSlot || j == rightSlot);
+                beltCells[j].hand.text = HandLabel(j == selectedSlot, j == rightSlot);
+            }
+            Describe(picked, out var text3, out var _);
+            instructions.text = ((picked == null) ? "拖入快捷格 · 1–5 右手 · Shift + 1–5 左手" : (text3 + "  ·  选择快捷格"));
         }
 
         void AssignBagSlot(int index, bool left = false)

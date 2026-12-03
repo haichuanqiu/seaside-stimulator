@@ -22,15 +22,35 @@ namespace CoralBayNext.Presentation
         public Button PhotoButton => shutter;
         public Button CloseButton => closeButton;
         [SerializeField] Button closeButton, tile;
-        public void Bind(Action close, Action<InspirationDefinition> photograph,
-            Func<InspirationDefinition,bool> isComplete, Func<InspirationDefinition,bool> allowPhoto=null,
-            Func<string,Texture2D> loadPhoto=null)
+        public void Bind(Action close, Action<InspirationDefinition> photograph, Func<InspirationDefinition, bool> isComplete, Func<InspirationDefinition, bool> allowPhoto = null, Func<string, Texture2D> loadPhoto = null)
         {
-            completed=isComplete;
-            canPhotograph=allowPhoto;
-            loadPhotograph=loadPhoto;
-            closeButton.onClick.AddListener(()=>close());
-            shutter.onClick.AddListener(()=>photograph(selected));
+            completed = isComplete;
+            canPhotograph = allowPhoto;
+            loadPhotograph = loadPhoto;
+            closeButton.onClick.AddListener(delegate
+            {
+                close();
+            });
+            shutter.onClick.AddListener(delegate
+            {
+                photograph(selected);
+            });
+            Image[] componentsInChildren = shutter.GetComponentsInChildren<Image>(true);
+            foreach (Image image in componentsInChildren)
+            {
+                if (!(image == shutter.image) && (bool)image.sprite)
+                {
+                    RectTransform rectTransform = image.rectTransform;
+                    Vector2 vector2 = (rectTransform.pivot = Vector2.one * 0.5f);
+                    Vector2 anchorMin = (rectTransform.anchorMax = vector2);
+                    rectTransform.anchorMin = anchorMin;
+                    rectTransform.sizeDelta = Vector2.one * 31f;
+                    rectTransform.anchoredPosition = Vector2.zero;
+                    ((RectTransform)shutter.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 68f);
+                    shutter.gameObject.AddComponent<IconButtonCaption>().Bind(image, caption);
+                    break;
+                }
+            }
         }
         public void Open(IEnumerable<InspirationDefinition> available, InspirationDefinition focus = null)
         {
@@ -64,29 +84,37 @@ namespace CoralBayNext.Presentation
             else Select(selected && entries.Contains(selected) && !completed(selected)
                 ? selected : entries.Find(e=>!completed(e))??entries[0]);
         }
-        void Select(InspirationDefinition entry)
+        private void Select(InspirationDefinition entry)
         {
-            selected=entry;
-            for(int i=0;i<entries.Count;i++)
+            selected = entry;
+            for (int i = 0; i < entries.Count; i++)
             {
-                bool current=entries[i]==entry;
-                rows[i].image.color=current?selectedColor:normalColor;
-                rows[i].GetComponent<InspirationTile>().Tint(current?selectedInk:normalInk);
+                bool flag = entries[i] == entry;
+                rows[i].image.color = (flag ? selectedColor : normalColor);
+                rows[i].GetComponent<InspirationTile>().Tint(flag ? selectedInk : normalInk);
             }
-            if (illustration)
+            if ((bool)illustration)
             {
                 ReleasePreview();
-                var photo = loadPhotograph?.Invoke(entry.id);
-                if (photo) photoPreview = Sprite.Create(photo, new Rect(0,0,photo.width,photo.height), new Vector2(.5f,.5f), 100, 0, SpriteMeshType.FullRect);
-                illustration.sprite = photoPreview ? photoPreview : entry.illustration;
+                Texture2D texture2D = loadPhotograph?.Invoke(entry.id);
+                if ((bool)texture2D)
+                {
+                    photoPreview = Sprite.Create(texture2D, new Rect(0f, 0f, texture2D.width, texture2D.height), new Vector2(0.5f, 0.5f), 100f, 0u, SpriteMeshType.FullRect);
+                }
+                illustration.sprite = (photoPreview ? photoPreview : entry.illustration);
                 illustration.gameObject.SetActive(illustration.sprite);
             }
-            title.text=entry.title;body.text=entry.description;
-            bool done=completed(entry);
-            reward.text=done?"已收录":entry.publicationIncome>0?"发表收入   +"+entry.publicationIncome.ToString("N0"):"";
-            shutter.interactable=canPhotograph?.Invoke(entry)??true;
-            bool recording=entry.detection==InspirationDefinition.Detection.Recording;
-            caption.text=!shutter.interactable?"完成建造并保存后拍摄":recording?(done?"再次录像":"前往录像"):(done?"再次拍摄":"前往拍摄");
+            title.text = entry.title;
+            body.text = entry.description;
+            bool flag2 = completed(entry);
+            reward.text = (flag2 ? "已收录" : ((entry.publicationIncome > 0) ? ("发表收入   +" + entry.publicationIncome.ToString("N0")) : ""));
+            shutter.interactable = canPhotograph?.Invoke(entry) ?? true;
+            if (!shutter.interactable)
+            {
+                reward.text = (string.IsNullOrEmpty(reward.text) ? "保存建造后可拍摄" : (reward.text + "  ·  保存建造后可拍摄"));
+            }
+            bool flag3 = entry.detection == InspirationDefinition.Detection.Recording;
+            caption.text = ((!shutter.interactable) ? "保存建造后可拍摄" : ((!flag3) ? (flag2 ? "再次拍摄" : "拍摄") : (flag2 ? "再次录像" : "录像")));
         }
 
         void OnDisable() => ReleasePreview();

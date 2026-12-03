@@ -1,3 +1,4 @@
+using UnityEngine.EventSystems;
 using System.Linq;
 using System;
 using System.Collections.Generic;
@@ -385,9 +386,14 @@ namespace CoralBayNext.Presentation
                     }
                     else UpdateEndpointPreview(ray);
                 }
-                bool confirm = placingEndpoint
-                    ? mouse.leftButton.wasPressedThisFrame && !overUI
-                    : mouse.leftButton.wasReleasedThisFrame;
+                bool confirm = mouse.leftButton.wasReleasedThisFrame;
+                if (placingEndpoint && confirm)
+                {
+                    float threshold = EventSystem.current ? EventSystem.current.pixelDragThreshold : 5f;
+                    bool openingClick = placementPress.HasValue && (pointer - placementPress.Value).sqrMagnitude < threshold * threshold;
+                    placementPress = null;
+                    confirm = !overUI && !openingClick;
+                }
                 if (confirm)
                 {
                     if (placingEndpoint)
@@ -472,21 +478,22 @@ namespace CoralBayNext.Presentation
 
         public void BeginEndpointPlacement(BoardwalkDefinition railing = null)
         {
-            if (!IsEditing || Current == null || !owner.SelectedObject) return;
-            placementRailing = railing;
-            placementRevision = owner.Session.Revision;
-            insertedPoint = null;
-            index = Current.points.Count - 1;
-            var points = owner.Anchors.LocalPoints(Current);
-            start = preview = owner.SelectedObject.TransformPoint(points[index]);
-            plane = new Plane(Vector3.up, start);
-            pendingAnchor = null;
-            previewDocument = null;
-            moved = false;
-            dragging = placingEndpoint = true;
-            openedFrame = Time.frameCount;
-            Refresh();
-            owner.status.text = Current.IsRailing ? "点击终点放好栏杆，Esc 取消这一段。" : "移动鼠标调整栈道末端，点击确认，Esc 取消调整。";
+            if (base.IsEditing && Current != null && (bool)owner.SelectedObject)
+            {
+                placementRailing = railing;
+                placementRevision = owner.Session.Revision;
+                insertedPoint = null;
+                Mouse current = Mouse.current;
+                placementPress = ((current != null && current.leftButton.isPressed) ? new Vector2?(current.position.ReadValue()) : null);
+                List<Vector3> list = owner.Anchors.LocalPoints(Current);
+                start = (preview = owner.SelectedObject.TransformPoint(list[LastEndpointIndex]));
+                plane = new Plane(Vector3.up, start);
+                pendingAnchor = null;
+                previewDocument = null;
+                moved = false;
+                dragging = (placingEndpoint = true);
+                SelectLastEndpoint();
+            }
         }
 
         Ray lastPreviewRay;
@@ -663,7 +670,7 @@ namespace CoralBayNext.Presentation
             {
                 if (newRail || railing) owner.Session.ExecuteAutomatic(newRail ? "放置栏杆" : "放置带栏杆栈道",Apply,placementRevision);
                 else owner.Session.Execute("更新栈道路径",Apply);
-                if (newPath) index = -1;
+                if (newPath) index = LastEndpointIndex;
             });
         }
 
@@ -875,5 +882,10 @@ namespace CoralBayNext.Presentation
             if (!dragging && hoveredPointPath != null)
                 CurveScreenHandles.Draw(owner.sceneCamera, hoveredPointPosition, new Color(1f, .75f, .2f), 12f);
         }
+        private Vector2? placementPress;
+
+        internal override string PathName => EditingRailing ? "栏杆" : (owner.Anchors.IsFlagstone(Current) ? "石板路" : "栈道");
+
+        protected override int LastEndpointIndex => Current.points.Count - 1;
     }
 }

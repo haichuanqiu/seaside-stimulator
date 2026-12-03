@@ -1,3 +1,6 @@
+using System.Threading.Tasks;
+using UnityEngine.Events;
+using UnityEngine.Rendering;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -193,13 +196,7 @@ namespace CoralBayNext.Presentation
             BindBuildTools();
             BindHandbook();
             replaceToggle.onClick.AddListener(()=>{var selected=Session?.Document.Find(SelectedId);if(InteractionHandlers(selected).Any(h=>h.HandleSelectionAction()))return;hierarchyPanel.SetActive(false);if(CanAddChildren(selected)){OpenScopedBook(selected);}else if(selected is ItemNode){ShowReplacementCatalog();}});
-            hierarchyToggle.onClick.AddListener(() =>
-            {
-                bool open = !hierarchyPanel.activeSelf;
-                CloseInventoryPanels();
-                hierarchyPanel.SetActive(open);
-                Refresh();
-            });
+            BindHierarchy();
             replacementOptionTemplate.gameObject.SetActive(false);
             inventoryOptionTemplate.gameObject.SetActive(false);BuildInventoryMenu();foreach(var handler in Handlers)handler.Bind();
             save.onClick.AddListener(()=>Run(Save));reload.onClick.AddListener(()=>Run(RequestReload));ordinaryProperties.Bind(this);
@@ -247,27 +244,44 @@ namespace CoralBayNext.Presentation
         }
         public void BeginPlacement(string id)
         {
-            bool fromBook = HandbookOpen;
-            if (!PrepareCatalogPlacement(id, out placementParent)) return;
-            if (fromBook) SelectedId = Session.Document.Find(bookScope)?.id;
-            if (!HoldingRailing) railingMode = RailingPlacement.Single;
-            resumeAfterCancel=bookScope!=null && inventoryPanel.activeSelf;
-            placementBookScope=bookScope;
-            if (resumeAfterCancel) bookmarkedItem=id;
-            if (repeatPlacement)
+            bool handbookOpen = HandbookOpen;
+            if (PrepareCatalogPlacement(id, out placementParent))
             {
-                repeatPlacement.SetIsOnWithoutNotify(repeatByItem.TryGetValue(id,out var continuous) && continuous);
-                PaintOption(repeatPlacement,"连续摆放");
+                if (handbookOpen)
+                {
+                    SelectedId = Session.Document.Find(bookScope)?.id;
+                }
+                if (!HoldingRailing)
+                {
+                    railingMode = RailingPlacement.Single;
+                }
+                resumeAfterCancel = bookScope != null && inventoryPanel.activeSelf;
+                placementBookScope = bookScope;
+                if (resumeAfterCancel)
+                {
+                    bookmarkedItem = id;
+                }
+                if ((bool)repeatPlacement)
+                {
+                    repeatPlacement.SetIsOnWithoutNotify(repeatByItem.TryGetValue(id, out var value) && value);
+                    PaintOption(repeatPlacement, "连续摆放");
+                }
+                ClearHammockTool();
+                catalogHeading = 0f;
+                placementDrag = PlacementDrag.None;
+                placingId = id;
+                placing = true;
+                if (handbookOpen && HoldingRailing)
+                {
+                    HighlightBookItem(id);
+                }
+                else
+                {
+                    CloseInventoryPanels();
+                }
+                status.text = FindDefinition(id)?.PlacementTool?.Hint ?? string.Empty;
+                Refresh();
             }
-            ClearHammockTool();
-            catalogHeading = 0;
-            placementDrag=PlacementDrag.None;placingId=id;placing=true;
-            if (fromBook && HoldingRailing) HighlightBookItem(id);
-            else CloseInventoryPanels();
-            status.text=string.IsNullOrEmpty(placementParent)?"点击表面放置物品；Esc 取消。":"点击表面，放置到选中层级；Esc 取消。";
-            if (HoldingRailing) status.text = "";
-            if (FindDefinition(id)?.PlacementTool is { } tool) status.text = tool.Hint;
-            Refresh();
         }
         bool PrepareCatalogPlacement(string id, out string parent)
         {
@@ -286,13 +300,14 @@ namespace CoralBayNext.Presentation
 
         internal void PickUpCatalogItem(BuildingDefinition definition)
         {
-            if (!editing || !inventoryPanel.activeInHierarchy || (Editors.IsEditing && !HandbookOpen)) return;
-            BeginPlacement(definition.id);
-            if (placing)
+            if (editing && inventoryPanel.activeInHierarchy && (!Editors.IsEditing || HandbookOpen))
             {
-                placementDrag = PlacementDrag.CatalogCard;
-                if (definition.PlacementTool == null) status.text = "";
-                PresentToolBar(Session.Document.Find(SelectedId));
+                BeginPlacement(definition.id);
+                if (placing)
+                {
+                    placementDrag = PlacementDrag.CatalogCard;
+                    PresentToolBar(Session.Document.Find(SelectedId));
+                }
             }
         }
 
@@ -1194,74 +1209,133 @@ namespace CoralBayNext.Presentation
         public void BeginHierarchyDrag(string id){if(Session?.Document.Find(id)!=null)status.text="拖到普通层级或根目录。";}
         public void EndHierarchyDrag(){}
         public void MoveHierarchyNode(string id,string parent)=>Run(()=>{var source=Session.Document.Require(id);var target=Session.Document.Find(parent);var policy=HandlerFor(target);if(policy!=null&&!policy.AcceptsChild(target,source))throw new InvalidOperationException("此层级不允许添加该类型的子节点。");if((source.parentId??"")== (parent??""))return;Session.Execute("调整归属",doc=>doc.Reparent(id,parent));SelectedId=id;status.text="已调整归属，请保存布局。";});
-        readonly Dictionary<string,Button> hierarchyRows = new();
+        private readonly Dictionary<string, IslandHierarchyRow> hierarchyRows = new Dictionary<string, IslandHierarchyRow>();
         BuildingSession hierarchySession;
         int hierarchyRevision = -1;
         string hierarchySelection;
-        bool hierarchySpecial;
-        void RefreshHierarchy()
+
+        private void RefreshHierarchy()
         {
-            if (!hierarchyPanel.activeSelf || Session == null) return;
-            bool special = Editors.IsEditing;
-            bool same = hierarchySession == Session && !special && !hierarchySpecial;
-            if (!(same && hierarchyRevision == Session.Revision))
+            if (!hierarchyPanel.activeSelf || Session == null)
             {
-                var item = Session.ChangedItem;
-                if (same && hierarchyRevision + 1 == Session.Revision && item != null && string.IsNullOrEmpty(item.parentId))
+                return;
+            }
+            if (hierarchySession != Session)
+            {
+                expandedHierarchy.Clear();
+                revealHierarchySelection = true;
+            }
+            bool reveal = revealHierarchySelection || hierarchySelection != SelectedId;
+            if (!reveal && !hierarchyDirty && hierarchyRevision == Session.Revision)
+            {
+                return;
+            }
+            BuildingDocument doc = Session.Document;
+            if (reveal)
+            {
+                for (BuildingNode buildingNode = doc.Find(doc.Find(SelectedId)?.parentId); buildingNode != null; buildingNode = doc.Find(buildingNode.parentId))
                 {
-                    if (Session.Document.Find(item.id) == null)
+                    expandedHierarchy.Add(buildingNode.id);
+                }
+                if (revealHierarchySelection && SelectedId != null)
+                {
+                    expandedHierarchy.Add(SelectedId);
+                }
+            }
+            HashSet<string> visible = new HashSet<string>();
+            int index = 0;
+            Row("", "岛上", islandMark, 0, branch: false);
+            Children("", 1);
+            string[] array = hierarchyRows.Keys.Where((string key) => !visible.Contains(key)).ToArray();
+            foreach (string key2 in array)
+            {
+                IslandHierarchyRow islandHierarchyRow = hierarchyRows[key2];
+                islandHierarchyRow.gameObject.SetActive(false);
+                UnityEngine.Object.Destroy(islandHierarchyRow.gameObject);
+                hierarchyRows.Remove(key2);
+            }
+            hierarchySession = Session;
+            hierarchyRevision = Session.Revision;
+            hierarchySelection = SelectedId;
+            hierarchyDirty = (revealHierarchySelection = false);
+            if (reveal && SelectedId != null && hierarchyRows.TryGetValue(SelectedId, out var value))
+            {
+                RevealHierarchyRow(value);
+            }
+            void Children(string parent, int depth)
+            {
+                BuildingNode[] array2 = doc.Children(parent).Where(Listed).OrderByDescending(IsContainer)
+                    .ToArray();
+                Dictionary<(string, string, string), BuildingNode[]> dictionary = (from n in array2
+                    where !IsContainer(n) && !doc.Children(n.id).Any()
+                    group n by (Type: n.Type, AssetId: n.AssetId, name: n.name) into g
+                    where g.Count() >= 3
+                    select g).ToDictionary((IGrouping<(string Type, string AssetId, string name), BuildingNode> g) => g.Key, (IGrouping<(string Type, string AssetId, string name), BuildingNode> g) => g.ToArray());
+                BuildingNode[] array3 = array2;
+                foreach (BuildingNode buildingNode2 in array3)
+                {
+                    if (dictionary.TryGetValue((buildingNode2.Type, buildingNode2.AssetId, buildingNode2.name), out var value2) && !IsContainer(buildingNode2) && !doc.Children(buildingNode2.id).Any())
                     {
-                        if (hierarchyRows.Remove(item.id, out var oldRow))
+                        if (value2[0] == buildingNode2)
                         {
-                            oldRow.gameObject.SetActive(false);
-                            Destroy(oldRow.gameObject);
+                            string text = "collection/" + parent + "/" + buildingNode2.Type + "/" + buildingNode2.AssetId + "/" + buildingNode2.name;
+                            if (reveal && value2.Any((BuildingNode n) => n.id == SelectedId))
+                            {
+                                expandedHierarchy.Add(text);
+                            }
+                            Sprite icon2 = HierarchyIcon(buildingNode2);
+                            Row(text, $"{buildingNode2.name}   ×{value2.Length}", icon2, depth, branch: true, collection: true);
+                            if (expandedHierarchy.Contains(text))
+                            {
+                                for (int k = 0; k < value2.Length; k++)
+                                {
+                                    Row(value2[k].id, $"{buildingNode2.name} · {k + 1}", icon2, depth + 1, branch: false);
+                                }
+                            }
                         }
                     }
                     else
                     {
-                        AddRow(item.id,item.name,1,true);
-                        var nodes = Session.Document.nodes;
-                        if (nodes[nodes.Count - 1].id != item.id)
+                        bool flag = (IsContainer(buildingNode2) || AreaNode.Selection(doc, buildingNode2) != buildingNode2) && doc.Children(buildingNode2.id).Any(Listed);
+                        Row(buildingNode2.id, buildingNode2.name, HierarchyIcon(buildingNode2), depth, flag);
+                        if (flag && expandedHierarchy.Contains(buildingNode2.id))
                         {
-                            var siblings = Session.Document.Children("").ToList();
-                            for (int i=siblings.FindIndex(n=>n.id==item.id)+1;i<siblings.Count;i++)
-                                if (hierarchyRows.TryGetValue(siblings[i].id,out var next))
-                                {
-                                    hierarchyRows[item.id].transform.SetSiblingIndex(next.transform.GetSiblingIndex());
-                                    break;
-                                }
+                            Children(buildingNode2.id, depth + 1);
                         }
                     }
                 }
-                else
-                {
-                    hierarchyRows.Clear();
-                    foreach(Transform child in hierarchyContent)if(child!=rowTemplate.transform){child.gameObject.SetActive(false);Destroy(child.gameObject);}AddRow("","⌂ 根目录",0,false);AddChildren("",1);
-                }
-                hierarchySession=Session; hierarchyRevision=Session.Revision; hierarchySpecial=special;
             }
-            if (hierarchySelection != SelectedId)
+            bool Listed(BuildingNode node)
             {
-                PaintHierarchySelection(hierarchySelection,false);
-                PaintHierarchySelection(SelectedId,true);
-                hierarchySelection=SelectedId;
+                return AreaNode.Selection(doc, node) != node || SelectableNodeId(node.id) == node.id;
+            }
+            void Row(string id, string title, Sprite icon, int depth, bool branch, bool collection = false)
+            {
+                if (!hierarchyRows.TryGetValue(id, out var value3))
+                {
+                    value3 = UnityEngine.Object.Instantiate(rowTemplate, hierarchyContent).GetComponent<IslandHierarchyRow>();
+                    if (collection)
+                    {
+                        value3.BindCollection(this, id);
+                    }
+                    else
+                    {
+                        value3.Bind(this, id);
+                    }
+                    hierarchyRows.Add(id, value3);
+                    value3.gameObject.SetActive(true);
+                }
+                visible.Add(id);
+                if (value3.transform.GetSiblingIndex() != ++index)
+                {
+                    value3.transform.SetSiblingIndex(index);
+                }
+                value3.Show(title, icon, depth, branch, expandedHierarchy.Contains(id), id == SelectedId);
             }
         }
-        void PaintHierarchySelection(string id,bool selected)
-        {
-            if (id==null || !hierarchyRows.TryGetValue(id,out var row)) return;
-            var colors=row.colors;
-            colors.normalColor=selected?new Color(1,.86f,.61f):Color.white;
-            row.colors=colors;
-            row.GetComponentInChildren<Text>().color=selected?new Color(.05f,.23f,.25f):Color.white;
-        }
-        void AddChildren(string parent,int depth){foreach(var node in Session.Document.Children(parent)){if(AreaNode.Selection(Session.Document,node)==node && SelectableNodeId(node.id)!=node.id)continue;AddRow(node.id,(IsContainer(node)?"▸ ":"• ")+node.name,depth,true);if(IsContainer(node) || AreaNode.Selection(Session.Document,node)!=node)AddChildren(node.id,depth+1);}}
-        void AddRow(string id,string label,int depth,bool selectable)
-        {
-            var row=Instantiate(rowTemplate,hierarchyContent);row.gameObject.SetActive(true);var text=row.GetComponentInChildren<Text>();text.text=label;
-            bool selected=selectable&&id==SelectedId;var colors=row.colors;colors.normalColor=selected?new Color(1,.86f,.61f):Color.white;colors.selectedColor=colors.normalColor;row.colors=colors;text.color=selected?new Color(.05f,.23f,.25f):Color.white;
-            hierarchyRows[id]=row;row.GetComponent<IslandHierarchyRow>().Bind(this,id,depth);if(selectable)row.onClick.AddListener(()=>{SelectedId=id;Refresh();});
-        }
+
+
+
         HandbookItemGrid inventoryGrid;
         public void BuildInventoryMenu()=>ShowInventoryChoices(_=>true,definition=>BeginPlacement(definition.id), allowSceneDrop:true);
         public void ShowInventoryChoices(Func<BuildingDefinition,bool> filter,Action<BuildingDefinition> choose, IEnumerable<BuildingDefinition> source=null, bool allowSceneDrop=false)
@@ -1329,9 +1403,9 @@ namespace CoralBayNext.Presentation
         {
             if (!HandbookOpen && scopedInventoryId != null && scopedInventoryId != SelectedId) CloseInventoryPanels();
             if(!CanOpenInventory(Session?.Document.Find(SelectedId))){inventoryPanel.SetActive(false);replacePanel.SetActive(false);}
-            if(!panel||!editing)return;var node=Session?.Document.Find(SelectedId);PresentAreaContext(node);ordinaryProperties.Present(this);Editors.Present(node,Session?.Document);if(propertiesPanel!=ordinaryProperties.gameObject)ordinaryProperties.gameObject.SetActive(false);propertiesPanel.SetActive(!placing&&node!=null&&(HandlerFor(node)?.ShowProperties(node)??true)&&!Editors.IsEditing);bool scopedCatalogOpen = inventoryPanel.activeSelf && scopedInventoryId != null;categoriesPanel.SetActive(!placing && inventoryPanel.activeSelf && (node==null || scopedCatalogOpen));categorySidebar.Present(scopedCatalogOpen ? scopedCategories : null, inventoryCategory);bool docked = propertiesPanel == ordinaryProperties.gameObject && ordinaryProperties.HasActionDock;
+            if(!panel||!editing)return;var node=Session?.Document.Find(SelectedId);PresentAreaContext(node);ordinaryProperties.Present(this);Editors.Present(node,Session?.Document);if(propertiesPanel!=ordinaryProperties.gameObject)ordinaryProperties.gameObject.SetActive(false);propertiesPanel.SetActive(!placing&&node!=null&&!(node is AreaLayerNode)&&(HandlerFor(node)?.ShowProperties(node)??true)&&!Editors.IsEditing);bool scopedCatalogOpen = inventoryPanel.activeSelf && scopedInventoryId != null;categoriesPanel.SetActive(!placing && inventoryPanel.activeSelf && (node==null || scopedCatalogOpen));categorySidebar.Present(scopedCatalogOpen ? scopedCategories : null, inventoryCategory);bool docked = propertiesPanel == ordinaryProperties.gameObject && ordinaryProperties.HasActionDock;
             selectionActions.SetActive(!docked&&!placing&&node!=null&&!scopedCatalogOpen&&!Editors.IsEditing);
-            if(node==null){replacePanel.SetActive(false);hierarchyPanel.SetActive(false);}bool canAdd=CanAddChildren(node);replaceToggle.gameObject.SetActive(CanOpenInventory(node));replaceToggle.interactable=node is ItemNode||canAdd;replaceToggle.GetComponentInChildren<Text>().text=canAdd?"添加":"替换";selection.text=node==null?"未选择物品":node.name;Editors.PresentActions(node);
+            if(node==null) replacePanel.SetActive(false);bool canAdd=CanAddChildren(node);replaceToggle.gameObject.SetActive(CanOpenInventory(node));replaceToggle.interactable=node is ItemNode||canAdd;replaceToggle.GetComponentInChildren<Text>().text=canAdd?"添加":"替换";selection.text=node==null?"未选择物品":node.name;Editors.PresentActions(node);
             if(selectionIcon){var definition=SelectedItemDefinition;selectionIcon.sprite=definition?definition.icon:HandlerFor(node)?.Icon;selectionIcon.enabled=selectionIcon.sprite;}
             RefreshToolControls(node);
             PresentHandbook();
@@ -1357,6 +1431,84 @@ namespace CoralBayNext.Presentation
             groupHandle.transform.position=center;
         }
         void ClearGroupHandle(){if(groupHandle){groupHandle.SetActive(false);Destroy(groupHandle);groupHandle=null;}if(handleMaterial){Destroy(handleMaterial);handleMaterial=null;}}
+        private readonly HashSet<string> expandedHierarchy = new HashSet<string>();
+
+        private bool hierarchyDirty;
+
+        private bool revealHierarchySelection;
+
+        private ScrollRect hierarchyScroll;
+
+        private Sprite islandMark;
+
+        private Sprite groupMark;
+
+        private Sprite itemMark;
+
+        private void BindHierarchy()
+        {
+            hierarchyScroll = hierarchyPanel.GetComponentInChildren<ScrollRect>(true);
+            islandMark = BuildActionIcon.SpriteFor(BuildActionIcon.Action.Pin);
+            groupMark = BuildActionIcon.SpriteFor(BuildActionIcon.Action.Layers);
+            itemMark = BuildActionIcon.SpriteFor(BuildActionIcon.Action.House);
+            hierarchyToggle.onClick.AddListener(delegate
+            {
+                bool active = !hierarchyPanel.activeSelf;
+                CloseInventoryPanels();
+                hierarchyPanel.SetActive(active);
+                revealHierarchySelection = active;
+                Refresh();
+            });
+        }
+
+        internal void SelectHierarchyRow(string id)
+        {
+            SelectedId = id;
+            Refresh();
+        }
+
+        internal void ToggleHierarchyBranch(string id)
+        {
+            if (!expandedHierarchy.Remove(id))
+            {
+                expandedHierarchy.Add(id);
+            }
+            hierarchyDirty = true;
+            RefreshHierarchy();
+        }
+
+        private Sprite HierarchyIcon(BuildingNode node)
+        {
+            BuildingDefinition buildingDefinition = RepeatDefinition(node);
+            if ((bool)buildingDefinition && (bool)buildingDefinition.icon)
+            {
+                return buildingDefinition.icon;
+            }
+            if (node is HouseFloorNode { index: -1 } || node is AreaLayerNode { kind: AreaLayerKind.Exterior })
+            {
+                return islandMark;
+            }
+            if (node is HouseFloorNode || node is GroupNode)
+            {
+                return groupMark;
+            }
+            SpecialBuildingHandler specialBuildingHandler = HandlerFor(node);
+            return ((bool)specialBuildingHandler && (bool)specialBuildingHandler.Icon) ? specialBuildingHandler.Icon : itemMark;
+        }
+
+        private void RevealHierarchyRow(IslandHierarchyRow row)
+        {
+            LayoutRebuilder.ForceRebuildLayoutImmediate(hierarchyScroll.content);
+            Rect rect = hierarchyScroll.viewport.rect;
+            Bounds bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(hierarchyScroll.viewport, row.transform);
+            float num = ((bounds.max.y > rect.yMax) ? (rect.yMax - bounds.max.y) : ((bounds.min.y < rect.yMin) ? (rect.yMin - bounds.min.y) : 0f));
+            float num2 = hierarchyScroll.content.rect.height - rect.height;
+            if (!(num2 <= 0f) && num != 0f)
+            {
+                hierarchyScroll.StopMovement();
+                hierarchyScroll.verticalNormalizedPosition = Mathf.Clamp01(hierarchyScroll.verticalNormalizedPosition - num / num2);
+            }
+        }
     }
 }
 

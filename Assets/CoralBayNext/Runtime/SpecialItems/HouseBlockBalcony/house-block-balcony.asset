@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "\u623F\u5C4B\u4F53\u5757\xB7\u9633\u53F0\u5C4B\u9876"
   constructionPrice: 50
   requiresConstruction: 1
-  icon: {fileID: 8777808745298854074, guid: d918ffaf56a243c44a1f803a101e0c85, type: 3}
+  icon: {fileID: 21300000, guid: b5c589a69d6eb1e4a8a28c69dab2ac26, type: 3}
   edgeProvider: {fileID: 11400000, guid: f24d449d2ab448ab932cb2c5d264ef0d, type: 2}
   itemType: house-block
   canCreateDirectly: 1

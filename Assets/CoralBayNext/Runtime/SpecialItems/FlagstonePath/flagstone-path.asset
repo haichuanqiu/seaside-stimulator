@@ -17,7 +17,7 @@ MonoBehaviour:
   displayName: "\u6D77\u5C9B\u77F3\u677F\u8DEF"
   constructionPrice: 800
   requiresConstruction: 1
-  icon: {fileID: 21300000, guid: 3f3fe38510f64e047b35d0e74e8133e8, type: 3}
+  icon: {fileID: 21300000, guid: fbbb9505857680044b470d76ec2c138f, type: 3}
   itemType: boardwalk
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 6075118292588457849, guid: 92c04a7862008ad4b8f318a90969a9dd, type: 3}

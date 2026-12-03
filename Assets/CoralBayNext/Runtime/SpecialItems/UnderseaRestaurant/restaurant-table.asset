@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "\u9910\u684C"
   constructionPrice: 50
   requiresConstruction: 1
-  icon: {fileID: 21300000, guid: 084c95eeabcf3a948abfa0b898a7d427, type: 3}
+  icon: {fileID: 21300000, guid: 42f9cfaa02a325f40947592f886011fa, type: 3}
   edgeProvider: {fileID: 0}
   itemType: restaurant-table
   canCreateDirectly: 1

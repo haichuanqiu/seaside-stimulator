@@ -9,9 +9,15 @@ namespace CoralBayNext.Presentation
         public Text pointLabel;
         public GameObject pathPanel;
         YachtRouteEditor routeEditor;
-        public override void Bind(IslandBuildingEditor owner,SpecialBuildingHandler handler)
+        public override void Bind(IslandBuildingEditor owner, SpecialBuildingHandler handler)
         {
-            routeEditor=owner.GetComponent<YachtRouteEditor>();routeEditor.Bind(this);
+            owner.RegisterRightPanel(pathPanel, BuildingPanelRow.Inspector);
+            PathPointPanel.Bind(pathPanel, pointLabel, previous, next, insert, remove, close, precisionDetails);
+            BuildActionIcon.Bind(editPath, BuildActionIcon.Action.Edit);
+            BuildActionIcon.Bind(insert, BuildActionIcon.Action.Insert);
+            BuildActionIcon.Bind(remove, BuildActionIcon.Action.Trash);
+            routeEditor = owner.GetComponent<YachtRouteEditor>();
+            routeEditor.Bind(this);
         }
         public override void SetSelected(bool selected)
         {
@@ -19,5 +25,6 @@ namespace CoralBayNext.Presentation
             base.SetSelected(selected&&!editing);
             if(editPath)editPath.gameObject.SetActive(selected&&!editing);
         }
+        public Behaviour[] precisionDetails;
     }
 }

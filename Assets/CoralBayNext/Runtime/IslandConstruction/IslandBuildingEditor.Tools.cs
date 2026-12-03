@@ -1,3 +1,9 @@
+using System.Globalization;
+using System.IO;
+using System.Threading.Tasks;
+using CoralBayNext.Model;
+using UnityEngine.Events;
+using UnityEngine.Rendering;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -298,14 +304,17 @@ namespace CoralBayNext.Presentation
         BuildingDefinition RepeatDefinition(BuildingNode selected) => selected is GroupNode group
             ? catalog.FindDefinition(group.presetId) : DefinitionForNode(selected);
 
-        void ContinuePlacement(Vector3 position, float angle, bool repeat)
+        private void ContinuePlacement(Vector3 position, float angle, bool repeat)
         {
             string id = placingId;
-            bool itemEditorOpened = PlaceSelectedAt(position, angle);
+            status.text = string.Empty;
+            bool flag = PlaceSelectedAt(position, angle);
             RememberPlacedItem(id);
-            placing = repeat && (catalog.Find(id) || catalog.FindDefinition(id) is HouseDefinition);
-            if (itemEditorOpened) return;
-            status.text = placing ? "已放置。点击继续放置同款，Esc 结束。" : "已放置。";
+            placing = repeat && ((bool)catalog.Find(id) || catalog.FindDefinition(id) is HouseDefinition);
+            if (placing && !flag)
+            {
+                PresentToolBar(Session.Document.Find(SelectedId));
+            }
         }
 
         void RememberPlacedItem(string id)
@@ -379,48 +388,57 @@ namespace CoralBayNext.Presentation
                     "lighting-and-plants" => landscapeTool,
                     _ => null
                 };
-                toolBar.Present(tool, catalogAllowsDrop ? "拖出放置 · 点击拿起" : "点选物品");
+                toolBar.Present(tool, catalogAllowsDrop ? "拖出放置 · 点击拿起" : string.Empty);
             }
             else if (placing)
                 toolBar.Present(null, placementDrag == PlacementDrag.CatalogCard
                     ? $"{HeldItemDefinition?.displayName}   ·   松开放置   ·   Esc 取消"
                     : $"{HeldItemDefinition?.displayName}   ·   左键放置   ·   Esc 收起工具");
             else if (ordinaryProperties.OutlineEditorOpen)
-                toolBar.Present(null, "拖动池边节点　·　点边缘插点　·　Esc 完成池形");
+                toolBar.Present(null, "拖节点 · 点边插点 · Esc 完成");
             else if (Editors.IsEditing)
                 toolBar.Present(null, string.Empty);
             else if (selected is SpatialNode && !IsWallMounted(selected))
                 toolBar.Present(selectTool, selected is ItemNode && DefinitionForNode(selected)?.canCreateDirectly == true
-                    ? "拖动移动   ·   , / . 旋转   ·   E 放置同款   ·   Esc 取消选择"
-                    : "拖动移动   ·   , / . 旋转   ·   Esc 取消选择");
+                    ? "拖动 · , / . 旋转 · E 同款 · Esc 取消"
+                    : "拖动 · , / . 旋转 · Esc 取消", optional: true);
             else if (selected != null)
-                toolBar.Present(selectTool, "使用属性面板调整选中项   ·   Esc 取消选择");
+                toolBar.Present(selectTool, "Esc 取消选择", optional: true);
             else
-                toolBar.Present(selectTool, "点击物品以编辑   ·   右键拖动环视   ·   滚轮缩放");
+                toolBar.Present(selectTool, "点选物品 · 右键环视 · 滚轮缩放", optional: true);
         }
 
-        void RefreshToolControls(BuildingNode selected)
+        private void RefreshToolControls(BuildingNode selected)
         {
-            bool indoor=IndoorTools;
-            ToolIcon(buildingTool).sprite=indoor&&windowIcon?windowIcon:buildingsIcon;
-            ToolIcon(furnitureTool).sprite=!indoor&&outdoorFurnitureIcon?outdoorFurnitureIcon:furnitureIcon;
-            buildingTool.GetComponent<BuildToolCaption>().SetCaption(indoor?"1 · 门窗与楼梯":"1 · 建筑与平台");
-            furnitureTool.GetComponent<BuildToolCaption>().SetCaption(indoor?"3 · 室内家具":"3 · 户外家具");
+            bool indoorTools = IndoorTools;
+            ToolIcon(buildingTool).sprite = ((indoorTools && (bool)windowIcon) ? windowIcon : buildingsIcon);
+            ToolIcon(furnitureTool).sprite = ((!indoorTools && (bool)outdoorFurnitureIcon) ? outdoorFurnitureIcon : furnitureIcon);
+            buildingTool.GetComponent<BuildToolCaption>().SetCaption(indoorTools ? "1 · 门窗与楼梯" : "1 · 建筑与平台");
+            furnitureTool.GetComponent<BuildToolCaption>().SetCaption(indoorTools ? "3 · 室内家具" : "3 · 户外家具");
             boardwalkTool.GetComponent<BuildToolCaption>().SetCaption("2 · 码头与道路");
             landscapeTool.GetComponent<BuildToolCaption>().SetCaption("4 · 灯光与绿植");
-            boardwalkTool.gameObject.SetActive(!indoor);
-            if (repeatPlacement) repeatPlacement.gameObject.SetActive(placing && (catalog.Find(placingId) || catalog.FindDefinition(placingId) is HouseDefinition));
-            PresentToolBar(selected);
-            if (saveLabel) saveLabel.text = HasUnsavedChanges ? saveCaption + " *" : saveCaption;
-            undo.interactable = Session?.CanUndo == true;
-            redo.interactable = Session?.CanRedo == true;
-            group.gameObject.SetActive(!placing && (selected is SpatialNode || selected is GroupNode));
-            ungroup.gameObject.SetActive(!placing && selected?.GetType()==typeof(GroupNode));
-            if (recentTool) recentTool.interactable = recentItems.Count > 0;
-            if (placeSame)
+            boardwalkTool.gameObject.SetActive(!indoorTools);
+            if ((bool)repeatPlacement)
             {
-                var definition = RepeatDefinition(selected);
-                placeSame.gameObject.SetActive(!placing && selected is ItemNode or GroupNode && definition && definition.canCreateDirectly);
+                repeatPlacement.gameObject.SetActive(placing && ((bool)catalog.Find(placingId) || catalog.FindDefinition(placingId) is HouseDefinition));
+            }
+            PresentToolBar(selected);
+            if ((bool)unsavedMark)
+            {
+                unsavedMark.enabled = HasUnsavedChanges;
+            }
+            undo.interactable = Session?.CanUndo ?? false;
+            redo.interactable = Session?.CanRedo ?? false;
+            group.gameObject.SetActive(!placing && (selected is SpatialNode || selected is GroupNode));
+            ungroup.gameObject.SetActive(!placing && selected?.GetType() == typeof(GroupNode));
+            if ((bool)recentTool)
+            {
+                recentTool.interactable = recentItems.Count > 0;
+            }
+            if ((bool)placeSame)
+            {
+                BuildingDefinition buildingDefinition = RepeatDefinition(selected);
+                placeSame.gameObject.SetActive(!placing && (selected is ItemNode || selected is GroupNode) && (bool)buildingDefinition && buildingDefinition.canCreateDirectly);
             }
         }
     }

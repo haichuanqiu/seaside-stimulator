@@ -15,7 +15,7 @@ MonoBehaviour:
   id: sea-house-open
   displayName: "\u6D77\u4E0A\u5E73\u53F0\xB7\u65E0\u9876\u623F\u5C4B"
   constructionPrice: 100
-  icon: {fileID: -8365192381116829839, guid: d918ffaf56a243c44a1f803a101e0c85, type: 3}
+  icon: {fileID: 21300000, guid: dc78b1da21fe0234899addd6fdd9082c, type: 3}
   itemType: house
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 5863681649422867112, guid: e90a197d4c5eaaf459b332dfec956e8f, type: 3}

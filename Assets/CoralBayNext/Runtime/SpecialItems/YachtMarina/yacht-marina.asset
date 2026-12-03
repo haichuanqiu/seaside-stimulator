@@ -15,7 +15,7 @@ MonoBehaviour:
   id: yacht-marina
   displayName: "\u5E06\u8239\u7801\u5934"
   constructionPrice: 1000
-  icon: {fileID: -8467616827942353606, guid: d918ffaf56a243c44a1f803a101e0c85, type: 3}
+  icon: {fileID: 21300000, guid: bd88acbbbbc4878459f59dedf0a70497, type: 3}
   itemType: 
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 15993122399161053, guid: c81b8d8cdd9c541479cfc68f18a61388, type: 3}

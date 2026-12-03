@@ -15,7 +15,7 @@ MonoBehaviour:
   id: starter-cottage
   displayName: "栈桥小屋"
   constructionPrice: 100
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 97caee0c2dbe57b4caac4c1a13fd1890, type: 3}
   itemType: house
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 5863681649422867112, guid: e90a197d4c5eaaf459b332dfec956e8f, type: 3}

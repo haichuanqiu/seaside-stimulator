@@ -1,3 +1,12 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Threading.Tasks;
+using CoralBayNext.Model;
+using UnityEngine.Events;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 using System.Collections.Generic;
 using System.Linq;
 using CoralBayNext.Model.Buildings;
@@ -283,50 +292,90 @@ namespace CoralBayNext.Presentation
             rightPanels.Register((RectTransform)view.transform,row,order);
         }
 
-        void BindHandbook()
+        private void BindHandbook()
         {
-            var header = (RectTransform)close.transform.parent;
-            RegisterRightPanel(header.gameObject,BuildingPanelRow.Commands);
-            Caption(close,"完成布置");
-            returnFromDetail = PaperButton(close,header,"返回整屋",() =>
+            RectTransform rectTransform = (RectTransform)close.transform.parent;
+            RegisterRightPanel(rectTransform.gameObject, BuildingPanelRow.Commands);
+            Caption(close, "完成布置");
+            returnFromDetail = PaperButton(close, rectTransform, "返回整屋", delegate
             {
-                var house = GetComponent<HouseBuildingHandler>()?.UI as HouseEditorUI;
-                if (ActiveCurve is CurvePathBuildingHandler path) path.PausePointEditing();
-                else if (house && house.BuildingMode) house.ReturnToWholeHouse();
+                HouseEditorUI houseEditorUI = GetComponent<HouseBuildingHandler>()?.UI as HouseEditorUI;
+                CurvePathBuildingHandler activeCurve = ActiveCurve;
+                if ((object)activeCurve != null)
+                {
+                    activeCurve.PausePointEditing();
+                }
+                else if ((bool)houseEditorUI && houseEditorUI.BuildingMode)
+                {
+                    houseEditorUI.ReturnToWholeHouse();
+                }
             });
             returnFromDetail.gameObject.SetActive(false);
-            options = PaperButton(undo, header, "建造选项", () => SetBuildOptions(!optionsOpen));
+            options = PaperButton(undo, rectTransform, "建造选项", delegate
+            {
+                SetBuildOptions(!optionsOpen);
+            });
             handbook = PaperButton(close, toolBar.transform, "建造手册", ToggleHandbook);
             handbook.transform.SetAsFirstSibling();
-            var layout = handbook.GetComponent<LayoutElement>() ?? handbook.gameObject.AddComponent<LayoutElement>();
-            layout.preferredWidth = 142;
-            layout.preferredHeight = 46;
-            sections = PaperButton(save, inventoryPanel.transform, "分类目录", () =>
+            LayoutElement layoutElement = handbook.GetComponent<LayoutElement>() ?? handbook.gameObject.AddComponent<LayoutElement>();
+            layoutElement.preferredWidth = 52f;
+            layoutElement.preferredHeight = 46f;
+            sections = PaperButton(save, inventoryPanel.transform, "分类目录", delegate
             {
-                if(indexOpen && trail.Count>0) BackPage();
-                else OpenPage(index:!indexOpen);
+                if (indexOpen && trail.Count > 0)
+                {
+                    BackPage();
+                }
+                else
+                {
+                    OpenPage(null, !indexOpen);
+                }
             });
-            recentPage = PaperButton(save, inventoryPanel.transform, "最近使用", () =>
+            recentPage = PaperButton(save, inventoryPanel.transform, "最近使用", delegate
             {
-                OpenPage(recent:true);
+                OpenPage(null, index: false, recent: true);
             });
-            TopLeft(sections, 16, 94, 134, 32);
-            TopLeft(recentPage, 160, 94, 136, 32);
-            // The index and product cards occupy the same page of the book.
-            categoriesPanel.transform.SetParent(inventoryPanel.transform,false);
-            TopLeft(categoriesPanel.transform,16,134,280,376);
-            categoriesPanel.GetComponent<Image>().color = new Color32(246,237,212,255);
-            var list = categoriesPanel.GetComponent<VerticalLayoutGroup>();
-            if (list) { list.spacing = 2; list.childForceExpandHeight = false; }
-            var cover = PaperButton(save,inventoryPanel.transform,"合上",ToggleHandbook);
-            previous = PaperButton(save,inventoryPanel.transform,"返回",BackPage);
-            TopLeft(previous,171,11,60,32);
-            TopLeft(cover,237,11,59,32);
-            continuousRail = QuickTab(() => ToggleRailingMode(RailingPlacement.AlongEdges));
-            freeRail = QuickTab(() => ToggleRailingMode(RailingPlacement.Free));
-            var viewport = inventoryScroll.viewport;
-            viewport.offsetMax = new Vector2(viewport.offsetMax.x, -136);
-            SetBuildOptions(false);
+            categoriesPanel.transform.SetParent(inventoryPanel.transform, false);
+            TopLeft(categoriesPanel.transform, 16f, 134f, 280f, 376f);
+            categoriesPanel.GetComponent<Image>().color = new Color32(246, 237, 212, 255);
+            VerticalLayoutGroup component = categoriesPanel.GetComponent<VerticalLayoutGroup>();
+            if ((bool)component)
+            {
+                component.spacing = 2f;
+                component.childForceExpandHeight = false;
+            }
+            Button button = PaperButton(save, inventoryPanel.transform, "合上", ToggleHandbook);
+            previous = PaperButton(save, inventoryPanel.transform, "返回", BackPage);
+            continuousRail = QuickTab(delegate
+            {
+                ToggleRailingMode(RailingPlacement.AlongEdges);
+            });
+            freeRail = QuickTab(delegate
+            {
+                ToggleRailingMode(RailingPlacement.Free);
+            });
+            RectTransform viewport = inventoryScroll.viewport;
+            viewport.offsetMax = new Vector2(viewport.offsetMax.x, -136f);
+            BuildActionIcon.Bind(undo, BuildActionIcon.Action.Undo);
+            BuildActionIcon.Bind(options, BuildActionIcon.Action.Options);
+            BuildActionIcon.Bind(returnFromDetail, BuildActionIcon.Action.Back);
+            BuildActionIcon.Bind(redo, BuildActionIcon.Action.Redo);
+            BuildActionIcon.Bind(save, BuildActionIcon.Action.Save);
+            unsavedMark = BuildActionIcon.Stamp(save.transform, "Unsubmitted changes", Vector2.one, new Vector2(-6f, -6f), 7f);
+            unsavedMark.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            unsavedMark.color = new Color32(255, 186, 86, 255);
+            unsavedMark.enabled = HasUnsavedChanges;
+            BuildActionIcon.Bind(reload, BuildActionIcon.Action.Restore);
+            BuildActionIcon.Bind(close, BuildActionIcon.Action.Done);
+            BuildActionIcon.Bind(handbook, BuildActionIcon.Action.Book);
+            BuildActionIcon.Bind(previous, BuildActionIcon.Action.Back);
+            BuildActionIcon.Bind(button, BuildActionIcon.Action.Close);
+            BuildActionIcon.Bind(recentPage, BuildActionIcon.Action.Recent);
+            TopLeft(previous, 210f, 10f, 37f, 34f);
+            TopLeft(button, 253f, 10f, 37f, 34f);
+            TopLeft(sections, 16f, 94f, 226f, 36f);
+            TopLeft(recentPage, 250f, 94f, 46f, 36f);
+            SetBuildOptions(open: false);
         }
 
         Button QuickTab(UnityEngine.Events.UnityAction action)
@@ -338,17 +387,19 @@ namespace CoralBayNext.Presentation
             return button;
         }
 
-        void SetBuildOptions(bool open)
+        private void SetBuildOptions(bool open)
         {
             optionsOpen = open;
-            Caption(options, open ? "收起选项" : "建造选项");
-            TopLeft(undo, 8, 7, 70, 40);
-            TopLeft(options, 84, 7, 108, 40);
-            TopLeft(close, open ? 508 : 198, 7, 200, 40);
-            TopLeft(returnFromDetail, open ? 508 : 198, 7, 200, 40);
-            TopLeft(redo, 198, 7, 60, 40);
-            TopLeft(save, 264, 7, 104, 40);
-            TopLeft(reload, 374, 7, 128, 40);
+            Caption(options, open ? "收起" : "选项");
+            TopLeft(undo, 7f, 7f, 42f, 40f);
+            TopLeft(options, 54f, 7f, 42f, 40f);
+            TopLeft(redo, 101f, 7f, 42f, 40f);
+            TopLeft(save, 148f, 7f, 42f, 40f);
+            TopLeft(reload, 195f, 7f, 42f, 40f);
+            int num = (open ? 242 : 101);
+            TopLeft(close, num, 7f, 48f, 40f);
+            TopLeft(returnFromDetail, num, 7f, 48f, 40f);
+            options.image.color = (open ? ((Color)new Color32(198, 166, 109, 255)) : undo.image.color);
             Caption(undo, "撤销");
             Caption(redo, "重做");
             Caption(reload, "恢复上次提交");
@@ -358,14 +409,18 @@ namespace CoralBayNext.Presentation
             save.gameObject.SetActive(open);
             reload.gameObject.SetActive(open);
             autoAlignment.gameObject.SetActive(open);
-            if (panel.transform.Find("Island Clock") is Transform clock) clock.gameObject.SetActive(open);
-            var budget = (RectTransform)constructionBudget.transform.parent;
-            budget.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,open ? 310 : 180);
-            budget.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,open ? 92 : 44);
-            if (budget.Find("Budget title") is Transform title) title.gameObject.SetActive(open);
-            TopLeft(constructionBudget,open ? 16 : 42,open ? 30 : 6,open ? 284 : 132,open ? 60 : 32);
+            panel.transform.Find("Island Clock")?.gameObject.SetActive(open);
+            RectTransform rectTransform = (RectTransform)constructionBudget.transform.parent;
+            rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, open ? 310 : 180);
+            rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, open ? 92 : 44);
+            rectTransform.Find("Budget title")?.gameObject.SetActive(open);
+            TopLeft(constructionBudget, open ? 16 : 42, open ? 30 : 6, open ? 284 : 132, open ? 60 : 32);
             budgetSessionRevision = -1;
-            if (editing) { Refresh(); UpdateConstructionBudget(); }
+            if (editing)
+            {
+                Refresh();
+                UpdateConstructionBudget();
+            }
         }
 
         void ToggleHandbook()
@@ -375,14 +430,16 @@ namespace CoralBayNext.Presentation
             ReadPage(bookmarks.TryGetValue(bookScope,out var page) ? page : new BookPage { index=true,scroll=1 });
         }
 
-        void PresentBuildHeader(bool special,string returnCaption)
+        private void PresentBuildHeader(bool special, string returnCaption)
         {
-            bool showReturn=returnCaption!=null;
+            bool flag = returnCaption != null;
             close.gameObject.SetActive(!special);
-            returnFromDetail.gameObject.SetActive(showReturn);
-            if(showReturn)Caption(returnFromDetail,returnCaption);
-            ((RectTransform)close.transform.parent).SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
-                (optionsOpen ? 716 : 406) - (special && !showReturn ? 206 : 0));
+            returnFromDetail.gameObject.SetActive(flag);
+            if (flag)
+            {
+                Caption(returnFromDetail, returnCaption);
+            }
+            ((RectTransform)close.transform.parent).SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, (optionsOpen ? 244 : 103) + ((flag || !special) ? 53 : 0));
         }
 
         internal void RefreshPathShortcuts(CurvePathTool path)
@@ -437,6 +494,7 @@ namespace CoralBayNext.Presentation
             group.gameObject.SetActive(optionsOpen && !special && group.gameObject.activeSelf);
             ungroup.gameObject.SetActive(optionsOpen && !special && ungroup.gameObject.activeSelf);
         }
+        private Image unsavedMark;
     }
 }
 

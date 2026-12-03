@@ -25,5 +25,10 @@ namespace CoralBayNext.Presentation
         }
         public override void CreateView(BuildingNode node, GameObject root) => Instantiate(slideDefinition.basePrefab,root.transform,false);
         public override void SyncView(BuildingNode node, GameObject root, BuildingDocument document, PathAnchorResolver anchors) => root.GetComponentInChildren<WaterSlideView>().Sync((SlideNode)node, slideDefinition);
+        public override bool BeginPlacedItemEdit(BuildingDefinition definition)
+        {
+            Editor.Begin(lastEndpoint: true);
+            return IsEditing;
+        }
     }
 }

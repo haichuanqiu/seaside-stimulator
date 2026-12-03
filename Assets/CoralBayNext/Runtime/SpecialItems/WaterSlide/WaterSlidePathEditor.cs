@@ -51,8 +51,7 @@ namespace CoralBayNext.Presentation
         }
         public void Begin()
         {
-            if(!(owner.Session?.Document.Find(owner.SelectedId) is SlideNode))return;
-            editingId=owner.SelectedId; index=0; owner.propertiesPanel.SetActive(false); slidePanel.SetActive(true); owner.RefreshSelection(); Refresh();
+            Begin(lastEndpoint: false);
         }
         public void End()
         {
@@ -100,7 +99,7 @@ namespace CoralBayNext.Presentation
         }
         void Update()
         {
-            if(!IsEditing)return;
+            if(!IsEditing || Time.frameCount == openedFrame)return;
             if(Keyboard.current?.escapeKey.wasPressedThisFrame==true){if(dragging){Restore();dragging=false;Refresh();}else{End();owner.RefreshSelection();}return;}
             if(!dragging && index>=0 && slideRemove.interactable && CurveScreenHandles.DeletePressed){slideRemove.onClick.Invoke();return;}
             var mouse=Mouse.current;if(mouse==null||!owner.SelectedObject)return;
@@ -133,6 +132,21 @@ namespace CoralBayNext.Presentation
             if(Event.current.type!=EventType.Repaint||!IsEditing||!owner.sceneCamera||!owner.SelectedObject)return;
             height.Draw(owner.sceneCamera,dragging?preview:owner.SelectedObject.TransformPoint(Current.points[index]),dragging&&height.Active);
             for(int i=0;i<Current.points.Count;i++)CurveScreenHandles.Draw(owner.sceneCamera,dragging&&i==index?preview:owner.SelectedObject.TransformPoint(Current.points[i]),i==index?new Color(1,.75f,.2f):new Color(.3f,1,.8f),10);
+        }
+        private int openedFrame;
+
+        internal void Begin(bool lastEndpoint)
+        {
+            if (owner.Session?.Document.Find(owner.SelectedId) is SlideNode slideNode)
+            {
+                editingId = slideNode.id;
+                index = (lastEndpoint ? (slideNode.points.Count - 1) : 0);
+                openedFrame = Time.frameCount;
+                owner.propertiesPanel.SetActive(false);
+                slidePanel.SetActive(true);
+                owner.RefreshSelection();
+                Refresh();
+            }
         }
     }
 }

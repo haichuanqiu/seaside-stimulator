@@ -15,25 +15,36 @@ namespace CoralBayNext.Presentation
         public ItemChoiceCard row;
         readonly List<ItemChoiceCard> rows = new();
 
-        public void Open(IEnumerable<BuildingDefinition> definitions, Predicate<BuildingDefinition> available,
-            Func<BuildingDefinition,bool> newlyUnlocked)
+        readonly List<Image> statusMarks = new();
+
+        public void Open(IEnumerable<BuildingDefinition> definitions, Predicate<BuildingDefinition> available, Func<BuildingDefinition, bool> newlyUnlocked)
         {
-            int i = 0;
-            foreach (var d in definitions.OrderByDescending(d => newlyUnlocked?.Invoke(d) == true)
-                         .ThenByDescending(d => available(d)).ThenBy(d => d.displayName))
+            var lockedMark = BuildActionIcon.SpriteFor(BuildActionIcon.Action.Lock);
+            var newMark = BuildActionIcon.SpriteFor(BuildActionIcon.Action.Star);
+            int used = 0, unlocked = 0;
+            foreach (var item in definitions.OrderByDescending(d => newlyUnlocked?.Invoke(d) ?? false)
+                .ThenByDescending(d => available(d)).ThenBy(d => d.displayName))
             {
-                if (i == rows.Count) rows.Add(Instantiate(row, content, false));
-                var card = rows[i++];
-                card.Bind(d, () => {});
-                bool unlocked = available(d);
-                card.label.text = d.displayName + "\n" + (!unlocked ? "未解锁" :
-                    newlyUnlocked?.Invoke(d) == true ? "新解锁" : "已解锁");
-                if (card.icon) card.icon.color = unlocked ? Color.white : new Color(.51f,.55f,.55f,1);
-                card.button.interactable = false;
-                card.gameObject.SetActive(true);
+                if (used == rows.Count)
+                {
+                    var card = Instantiate(row, content, false);
+                    rows.Add(card);
+                    statusMarks.Add(BuildActionIcon.Stamp(card.transform, "Collection status", Vector2.one,
+                        new Vector2(-14, -14), 22));
+                }
+                var entry = rows[used];
+                bool owned = available(item);
+                if (owned) unlocked++;
+                entry.Bind(item, null, showPrice: false);
+                var badge = statusMarks[used++];
+                badge.sprite = !owned ? lockedMark : newlyUnlocked?.Invoke(item) == true ? newMark : null;
+                badge.enabled = badge.sprite;
+                entry.icon.color = owned ? Color.white : new Color(.51f,.55f,.55f,1);
+                entry.button.interactable = false;
+                entry.gameObject.SetActive(true);
             }
-            for (; i<rows.Count; i++) rows[i].gameObject.SetActive(false);
-            heading.text = newlyUnlocked != null ? "新解锁的建造预设" : "建造预设手册";
+            for (int i = used; i < rows.Count; i++) rows[i].gameObject.SetActive(false);
+            heading.text = newlyUnlocked != null ? "新解锁的预设" : $"预设手册    {unlocked} / {used}";
             panel.SetActive(true);
         }
     }

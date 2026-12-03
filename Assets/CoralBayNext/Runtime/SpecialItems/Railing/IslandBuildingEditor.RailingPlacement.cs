@@ -1,3 +1,12 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Threading.Tasks;
+using CoralBayNext.Model;
+using UnityEngine.Events;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 using System.Linq;
 using CoralBayNext.Model.Buildings;
 using UnityEngine;
@@ -102,49 +111,65 @@ namespace CoralBayNext.Presentation
             return range.y - range.x > .0001f;
         }
 
-        void PlaceRailingOnEdge(BuildingDefinition style, BuildingNode host, SnapCurveEdge edge, Vector2 range, string parent)
+        private void PlaceRailingOnEdge(BuildingDefinition style, BuildingNode host, SnapCurveEdge edge, Vector2 range, string parent)
         {
-            if (!Available(style)) return;
-            bool fromBook = draggedCatalogRail == style;
-            bool continuous = !fromBook && railingMode == RailingPlacement.AlongEdges;
-            var existing = Session.Document.nodes.OfType<BoardwalkNode>().FirstOrDefault(rail =>
-                rail.curve is OffsetBezierPath { fittedToEdge:true } fit && fit.edgeHostId == host.id &&
-                fit.edgeKey == edge.Key && Mathf.Approximately(fit.edgeFrom,range.x) && Mathf.Approximately(fit.edgeTo,range.y));
-            if (existing != null && continuous) return;
-            string placedId = existing?.id;
-            if (existing == null || existing.definitionId != style.id)
+            if (!Available(style))
             {
-                Session.Execute(existing == null ? "沿边放置栏杆" : "更换栏杆", doc =>
+                return;
+            }
+            bool flag = draggedCatalogRail == style;
+            bool continuous = !flag && railingMode == RailingPlacement.AlongEdges;
+            BoardwalkNode existing = Session.Document.nodes.OfType<BoardwalkNode>().FirstOrDefault((BoardwalkNode rail) => rail.curve is OffsetBezierPath { fittedToEdge: not false } offsetBezierPath && offsetBezierPath.edgeHostId == host.id && offsetBezierPath.edgeKey == edge.Key && Mathf.Approximately(offsetBezierPath.edgeFrom, range.x) && Mathf.Approximately(offsetBezierPath.edgeTo, range.y));
+            if (existing != null && continuous)
+            {
+                return;
+            }
+            string placedId = existing?.id;
+            bool flag2 = existing != null && existing.definitionId == style.id;
+            if (!flag2)
+            {
+                Session.Execute((existing == null) ? "沿边放置栏杆" : "更换栏杆", delegate(BuildingDocument doc)
                 {
                     if (existing != null)
                     {
-                        var rail = (BoardwalkNode)doc.Require(existing.id);
-                        rail.definitionId = style.id;
-                        rail.name = style.displayName;
-                        return;
+                        BoardwalkNode boardwalkNode = (BoardwalkNode)doc.Require(existing.id);
+                        boardwalkNode.definitionId = style.id;
+                        boardwalkNode.name = style.displayName;
                     }
-                    var target = doc.Require(host.id);
-                    var hostType = DefinitionForNode(target);
-                    var resolver = CreateAnchorResolver(doc);
-                    var currentEdge = hostType.edgeProvider.Edges(doc,target,hostType,resolver).First(e => e.Key == edge.Key);
-                    var attachParent = target is HouseBlockNode or ItemNode { HasEditableOutline:true } ? target.id :
-                        continuous || string.IsNullOrEmpty(parent) ? target.parentId : parent;
-                    var path = currentEdge.Fit(style,target.id,attachParent,range);
-                    doc.nodes.Add(path);
-                    hostType.edgeProvider.AfterPlacement(doc,resolver);
-                    placedId = path.id;
+                    else
+                    {
+                        BuildingNode buildingNode = doc.Require(host.id);
+                        BuildingDefinition buildingDefinition = DefinitionForNode(buildingNode);
+                        PathAnchorResolver resolver = CreateAnchorResolver(doc);
+                        SnapCurveEdge snapCurveEdge = buildingDefinition.edgeProvider.Edges(doc, buildingNode, buildingDefinition, resolver).First((SnapCurveEdge e) => e.Key == edge.Key);
+                        bool flag3 = ((buildingNode is HouseBlockNode || buildingNode is ItemNode { HasEditableOutline: not false }) ? true : false);
+                        string parent2 = (flag3 ? buildingNode.id : ((continuous || string.IsNullOrEmpty(parent)) ? buildingNode.parentId : parent));
+                        BoardwalkNode boardwalkNode2 = snapCurveEdge.Fit(style, buildingNode.id, parent2, range);
+                        doc.nodes.Add(boardwalkNode2);
+                        buildingDefinition.edgeProvider.AfterPlacement(doc, resolver);
+                        placedId = boardwalkNode2.id;
+                    }
                 });
             }
             RememberPlacedItem(style.id);
-            if (continuous || fromBook || HandbookOpen)
+            if (continuous || (existing != null && (flag || HandbookOpen)))
             {
-                status.text = existing == null ? "已铺一段 · 可撤销" : existing.definitionId == style.id ?
-                    "这段已有同款栏杆。" : "已更换栏杆 · 可撤销";
+                if (flag2)
+                {
+                    status.text = "这段已有同款栏杆。";
+                }
                 return;
             }
             placing = false;
-            CloseInventoryPanels();
+            if (!HandbookOpen)
+            {
+                CloseInventoryPanels();
+            }
             SelectNode(placedId);
+            if (existing == null && SelectedId == placedId)
+            {
+                ActiveCurve?.Tool.SelectLastEndpoint();
+            }
         }
     }
 }

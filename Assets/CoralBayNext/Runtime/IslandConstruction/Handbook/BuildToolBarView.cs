@@ -12,21 +12,7 @@ namespace CoralBayNext.Presentation
         string instructions;
         BuildToolCaption hovered;
 
-        public void Present(Button tool, string line)
-        {
-            if (active != tool)
-            {
-                if (active) active.targetGraphic.color = original;
-                active = tool;
-                if (active)
-                {
-                    original = active.targetGraphic.color;
-                    active.targetGraphic.color = activeColor;
-                }
-            }
-            instructions = line;
-            RefreshHint();
-        }
+
 
         public void Hover(BuildToolCaption caption)
         {
@@ -39,6 +25,62 @@ namespace CoralBayNext.Presentation
             if (hovered == caption) Hover(null);
         }
 
-        void RefreshHint() => hint.text = hovered ? hovered.Caption : instructions;
+        private void RefreshHint()
+        {
+            bool flag = optional && (bool)help && !hovered;
+            string text = (hovered ? hovered.Caption : ((flag && !expanded) ? string.Empty : instructions));
+            RectTransform rectTransform = (RectTransform)hint.transform.parent;
+            rectTransform.gameObject.SetActive(flag || !string.IsNullOrEmpty(text));
+            if ((bool)help)
+            {
+                help.gameObject.SetActive(flag);
+                if (fullWidth > 0f)
+                {
+                    rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, (flag && !expanded) ? 30f : fullWidth);
+                }
+            }
+            hint.text = text;
+        }
+        [SerializeField]
+        private Button help;
+
+        private bool optional;
+
+        private bool expanded;
+
+        private float fullWidth;
+
+        private void Awake()
+        {
+            fullWidth = ((RectTransform)hint.transform.parent).rect.width;
+            if ((bool)help)
+            {
+                help.onClick.AddListener(delegate
+                {
+                    expanded = !expanded;
+                    RefreshHint();
+                });
+            }
+        }
+
+        public void Present(Button tool, string line, bool optional = false)
+        {
+            if (active != tool)
+            {
+                if ((bool)active)
+                {
+                    active.targetGraphic.color = original;
+                }
+                active = tool;
+                if ((bool)active)
+                {
+                    original = active.targetGraphic.color;
+                    active.targetGraphic.color = activeColor;
+                }
+            }
+            instructions = line;
+            this.optional = optional;
+            RefreshHint();
+        }
     }
 }

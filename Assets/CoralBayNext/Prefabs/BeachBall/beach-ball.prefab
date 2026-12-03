@@ -154,7 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.WalkBeachBall
   ageInterest: {child: 2.2, youth: 1.4, adult: 0.8}
-  icon: {fileID: 21300000, guid: e98bbdd70b1b3994bab94e5f238affd2, type: 3}
+  icon: {fileID: 21300000, guid: 0c6eeb8ab418a3041816e698e27f00eb, type: 3}
 --- !u!1 &3827533928306136906
 GameObject:
   m_ObjectHideFlags: 0

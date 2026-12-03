@@ -9,13 +9,28 @@ namespace CoralBayNext.Presentation
         public InputField x,y,z,width;
         public Text pointLabel;
         public GameObject pathPanel;
-        public override void Bind(IslandBuildingEditor owner,SpecialBuildingHandler handler)
+        public override void Bind(IslandBuildingEditor owner, SpecialBuildingHandler handler)
         {
-            var editor=owner.GetComponent<WaterSlidePathEditor>();
-            editor.editSlide=editPath;editor.slideClose=close;editor.slidePrevious=previous;editor.slideNext=next;
-            editor.slideInsert=insert;editor.slideRemove=remove;
-            editor.slideX=x;editor.slideY=y;editor.slideZ=z;editor.slideWidth=width;
-            editor.slidePointLabel=pointLabel;editor.slidePanel=pathPanel;editor.BindUI();
+            owner.RegisterRightPanel(pathPanel, BuildingPanelRow.Inspector);
+            PathPointPanel.Bind(pathPanel, pointLabel, previous, next, insert, remove, close, precisionDetails);
+            BuildActionIcon.Bind(editPath, BuildActionIcon.Action.Edit);
+            BuildActionIcon.Bind(insert, BuildActionIcon.Action.Insert);
+            BuildActionIcon.Bind(remove, BuildActionIcon.Action.Trash);
+            WaterSlidePathEditor component = owner.GetComponent<WaterSlidePathEditor>();
+            component.editSlide = editPath;
+            component.slideClose = close;
+            component.slidePrevious = previous;
+            component.slideNext = next;
+            component.slideInsert = insert;
+            component.slideRemove = remove;
+            component.slideX = x;
+            component.slideY = y;
+            component.slideZ = z;
+            component.slideWidth = width;
+            component.slidePointLabel = pointLabel;
+            component.slidePanel = pathPanel;
+            component.BindUI();
         }
+        public Behaviour[] precisionDetails;
     }
 }

@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "潜海廊道"
   constructionPrice: 500
   requiresConstruction: 1
-  icon: {fileID: 21300000, guid: 5961f1ae97ec5bc4eaef8d7d4ad63549, type: 3}
+  icon: {fileID: 21300000, guid: b2a36c21c53734e4d9cff47554bc6d0e, type: 3}
   edgeProvider: {fileID: 11400000, guid: 332b773985684c939f714533151c8a41, type: 2}
   itemType: restaurant-deck
   canCreateDirectly: 1

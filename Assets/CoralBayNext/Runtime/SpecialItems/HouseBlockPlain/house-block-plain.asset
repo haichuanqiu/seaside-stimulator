@@ -15,7 +15,7 @@ MonoBehaviour:
   id: house-block-plain
   displayName: "\u623F\u5C4B\u4F53\u5757\xB7\u666E\u901A\u5E73\u9876"
   constructionPrice: 50
-  icon: {fileID: 2133730712530428187, guid: d918ffaf56a243c44a1f803a101e0c85, type: 3}
+  icon: {fileID: 21300000, guid: 6c6b22bff838b5f4aa656066ed6dcffb, type: 3}
   itemType: house-block
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 5667538311364146962, guid: 8f859365b68cc9e4e8176674643456f2, type: 3}

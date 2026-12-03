@@ -15,6 +15,7 @@ MonoBehaviour:
   id: sunrise-landmark
   displayName: 沙滩日出
   constructionPrice: 0
+  icon: {fileID: 21300000, guid: a0ed3ddf743f4a1e96d6deef3ce54d20, type: 3}
   requiresConstruction: 0
   canCreateDirectly: 0
   prefab: {fileID: 100, guid: 6d455ac3325048b8ad83204d4dc0c83e, type: 3}

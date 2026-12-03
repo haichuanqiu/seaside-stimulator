@@ -37,7 +37,7 @@ namespace CoralBayNext.Presentation
             }
         }
 
-        internal override string EditHint => "拖动节点调形，路中插点，端点可吸附边缘";
+        internal override string EditHint => "拖节点 · 路中插点 · 端点吸附";
 
         protected override void SelectionChanged() => resolvedFrame = hoverSpan = -1;
 
@@ -329,5 +329,8 @@ namespace CoralBayNext.Presentation
                     i == index ? new Color(1,.75f,.2f) : new Color(.3f,1,.8f),i % 3 == 0 ? 10 : 6,i == index);
             }
         }
+        internal override string PathName => "楼梯";
+
+        protected override int LastEndpointIndex => Last;
     }
 }

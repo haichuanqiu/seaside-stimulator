@@ -1,3 +1,4 @@
+using UnityEngine.SceneManagement;
 using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -34,28 +35,48 @@ namespace CoralBayNext.Presentation
         bool dragged, busy;
         [SerializeField] Button foldButton;
         [SerializeField] Text labelTemplate;
-        public void Bind(ArrivalFlow owner, Action<int> travelTo, Action dismiss,
-            Func<ArrivalFlow.Island,bool> canUnlock)
+        public void Bind(ArrivalFlow owner, Action<int> travelTo, Action dismiss, Func<ArrivalFlow.Island, bool> canUnlock)
         {
-            flow=owner;
-            visit=travelTo;
-            unlocked=canUnlock;
-            close.onClick.AddListener(()=>dismiss());
-            foldButton.onClick.AddListener(()=>Select(-1));
-            preview.onClick.AddListener(OpenPreview);
-            backFromPreview.onClick.AddListener(()=>ClosePreview());
-            travel.onClick.AddListener(()=>{if(!busy&&selected>=0)visit(selected);});
-            chartTable=Instantiate(tablePrefab);
-            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(chartTable,gameObject.scene);
-            chartCamera=chartTable.GetComponentInChildren<Camera>(true);
-            chart=chartTable.GetComponentInChildren<IslandChartGraphic>(true);
-            access=new Access[flow.islands.Length];
-            chart.Bind(flow,access);
-            labels=new Text[access.Length];
-            for(int i=0;i<labels.Length;i++)
+            flow = owner;
+            visit = travelTo;
+            unlocked = canUnlock;
+            close.onClick.AddListener(delegate
             {
-                labels[i]=Instantiate(labelTemplate,viewport,false);
+                dismiss();
+            });
+            foldButton.onClick.AddListener(delegate
+            {
+                Select(-1);
+            });
+            preview.onClick.AddListener(OpenPreview);
+            backFromPreview.onClick.AddListener(delegate
+            {
+                ClosePreview();
+            });
+            travel.onClick.AddListener(delegate
+            {
+                if (!busy && selected >= 0)
+                {
+                    visit(selected);
+                }
+            });
+            BuildActionIcon.Bind(preview, BuildActionIcon.Action.Pin);
+            chartTable = UnityEngine.Object.Instantiate(tablePrefab);
+            SceneManager.MoveGameObjectToScene(chartTable, gameObject.scene);
+            chartCamera = chartTable.GetComponentInChildren<Camera>(true);
+            chart = chartTable.GetComponentInChildren<IslandChartGraphic>(true);
+            access = new Access[flow.islands.Length];
+            chart.Bind(flow, access);
+            labels = new Text[access.Length];
+            statusMarks = new Image[access.Length];
+            ownedStamp = BuildActionIcon.SpriteFor(BuildActionIcon.Action.Done);
+            saleStamp = BuildActionIcon.SpriteFor(BuildActionIcon.Action.Coin);
+            lockedStamp = BuildActionIcon.SpriteFor(BuildActionIcon.Action.Lock);
+            for (int i = 0; i < labels.Length; i++)
+            {
+                labels[i] = UnityEngine.Object.Instantiate(labelTemplate, viewport, false);
                 labels[i].gameObject.SetActive(true);
+                statusMarks[i] = BuildActionIcon.Stamp(labels[i].transform, "Island status", Vector2.one * 0.5f, Vector2.zero, 18f);
             }
             chartTable.SetActive(false);
         }
@@ -91,16 +112,20 @@ namespace CoralBayNext.Presentation
             float distance=halfHeight/Mathf.Tan(.5f*chartCamera.fieldOfView*Mathf.Deg2Rad);
             chartCamera.transform.SetPositionAndRotation(aim-rotation*Vector3.forward*distance,rotation);
         }
-        void PositionLabels()
+        private void PositionLabels()
         {
-            for(int i=0;i<labels.Length;i++)
+            for (int i = 0; i < labels.Length; i++)
             {
-                var d=flow.islands[i].definition;
-                var foot=IslandChartGraphic.Center(d)-Vector2.up*(d.chartRadius*1.14f+5);
-                var uv=chartCamera.WorldToViewportPoint(chartTable.transform.TransformPoint(foot));
-                var label=labels[i];
-                label.enabled=uv.z>0&&uv.x>=0&&uv.x<=1&&uv.y>=0&&uv.y<=1;
-                if(label.enabled)label.rectTransform.anchoredPosition=Vector2.Scale(uv,viewport.rect.size);
+                ArrivalIslandDefinition definition = flow.islands[i].definition;
+                Vector2 vector = IslandChartGraphic.Center(definition) - Vector2.up * (definition.chartRadius * 1.14f + 5f);
+                Vector3 vector2 = chartCamera.WorldToViewportPoint(chartTable.transform.TransformPoint(vector));
+                Text text = labels[i];
+                text.enabled = vector2.z > 0f && vector2.x >= 0f && vector2.x <= 1f && vector2.y >= 0f && vector2.y <= 1f;
+                statusMarks[i].enabled = text.enabled;
+                if (text.enabled)
+                {
+                    text.rectTransform.anchoredPosition = Vector2.Scale((Vector2)vector2, viewport.rect.size);
+                }
             }
         }
         void Select(int index)
@@ -109,30 +134,54 @@ namespace CoralBayNext.Presentation
             selected=index;chart.selected=index;chart.Refresh();paper.gameObject.SetActive(index>=0);
             close.interactable=true;heading.text="群岛海图";Refresh();
         }
-        void Refresh()
+        private void Refresh()
         {
-            if(!wallet)return;
-            wallet.text="资金   "+(flow.Economy?.Wallet??0).ToString("N0");
-            for(int i=0;i<access.Length;i++)
+            if (!wallet)
             {
-                var island=flow.islands[i];
-                var state=AccessFor(island);
-                if(access[i]!=state){access[i]=state;chart.Refresh();}
-                string status=state switch { Access.Owned=>"已拥有", Access.ForSale=>"可购买", Access.TooExpensive=>"资金不足", _=>"未开放" };
-                bool enabled=CanTravel(state);
-                var label=labels[i];
-                label.color=enabled?enabledLabel:disabledLabel;
-                label.text=$"<b>{island.name}</b>\n<size=14>{status}</size>";
+                return;
             }
-            if(selected<0)return;
-            var item=flow.islands[selected];
-            preview.interactable=!busy && item.definition.chartPreview;
-            var account=flow.Economy.GetIsland(item.definition.islandId);
-            nameLabel.text=item.name;description.text=string.Join("  ·  ",item.definition.terrainFeatures)+"\n\n"+item.definition.chartNote;
-            price.text=item.owned?"已拥有    ·    累计预订 "+account.Bookings.ToString("N0"):item.price.ToString("N0")+"  贝币";
-            var selectedAccess=access[selected];
-            actionLabel.text=selectedAccess switch {Access.Owned=>"前往岛屿",Access.ForSale=>"购买并登岛",Access.TooExpensive=>"资金不足",_=>"尚未开放"};
-            travel.interactable=!busy&&CanTravel(selectedAccess);
+            wallet.text = "资金   " + (flow.Economy?.Wallet ?? 0).ToString("N0");
+            for (int i = 0; i < this.access.Length; i++)
+            {
+                ArrivalFlow.Island island = flow.islands[i];
+                Access access = AccessFor(island);
+                if (this.access[i] != access)
+                {
+                    this.access[i] = access;
+                    chart.Refresh();
+                }
+                bool flag = CanTravel(access);
+                Text text = labels[i];
+                text.color = (flag ? enabledLabel : disabledLabel);
+                text.text = "<b>" + island.name + "</b>";
+                Image image = statusMarks[i];
+                image.sprite = access switch
+                {
+                    Access.Locked => lockedStamp,
+                    Access.Owned => ownedStamp,
+                    _ => saleStamp,
+                };
+                image.color = (flag ? Color.white : disabledLabel);
+                image.rectTransform.anchoredPosition = new Vector2((0f - text.preferredWidth) * 0.5f - 13f, 0f);
+            }
+            if (selected >= 0)
+            {
+                ArrivalFlow.Island island2 = flow.islands[selected];
+                preview.interactable = !busy && (bool)island2.definition.chartPreview;
+                IslandEconomySnapshot island3 = flow.Economy.GetIsland(island2.definition.islandId);
+                nameLabel.text = island2.name;
+                description.text = string.Join("  ·  ", island2.definition.terrainFeatures) + "\n\n" + island2.definition.chartNote;
+                price.text = (island2.owned ? ("已拥有    ·    累计预订 " + island3.Bookings.ToString("N0")) : (island2.price.ToString("N0") + "  贝币"));
+                Access access2 = this.access[selected];
+                actionLabel.text = access2 switch
+                {
+                    Access.Owned => "前往岛屿",
+                    Access.ForSale => "购买并登岛",
+                    Access.TooExpensive => "资金不足",
+                    _ => "尚未开放",
+                };
+                travel.interactable = !busy && CanTravel(access2);
+            }
         }
         void OpenPreview()
         {
@@ -210,5 +259,12 @@ namespace CoralBayNext.Presentation
             }
             Select(nearest);
         }
+        private Image[] statusMarks;
+
+        private Sprite ownedStamp;
+
+        private Sprite saleStamp;
+
+        private Sprite lockedStamp;
     }
 }

@@ -46,5 +46,10 @@ namespace CoralBayNext.Presentation
             pausedId = null;
             if (Tool && Tool.IsEditing) Tool.End();
         }
+        public override bool BeginPlacedItemEdit(BuildingDefinition definition)
+        {
+            Tool.SelectLastEndpoint();
+            return IsEditing;
+        }
     }
 }

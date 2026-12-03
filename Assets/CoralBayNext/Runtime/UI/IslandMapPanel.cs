@@ -99,12 +99,28 @@ namespace CoralBayNext.Presentation
         public Func<bool> CanOpen { get; set; }
         public void Open()
         {
-            if(CanOpen!=null && !CanOpen())return;
-            if(!islands||!islands.CurrentIsland||!nature||nature.CurrentProgress==null||!navigation)return;
-            EnsureMap();ResetView();previousSection=navigation.Current;
-            var player=IslandWalkPlayer.Active;wasMenuOpen=player&&player.MenuOpen;if(player)player.SetMenuOpen(true);
-            if(miniMap)miniMap.SetActive(false);navigation.Show(IslandUINavigation.Section.Map);
-            if(selected)selected.text="点击标记查看信息";Rebuild();
+            if ((CanOpen == null || CanOpen()) && (bool)islands && (bool)islands.CurrentIsland && (bool)nature && nature.CurrentProgress != null && (bool)navigation)
+            {
+                EnsureMap();
+                ResetView();
+                previousSection = navigation.Current;
+                IslandWalkPlayer active = IslandWalkPlayer.Active;
+                wasMenuOpen = (bool)active && active.MenuOpen;
+                if ((bool)active)
+                {
+                    active.SetMenuOpen(true);
+                }
+                if ((bool)miniMap)
+                {
+                    miniMap.SetActive(false);
+                }
+                navigation.Show(IslandUINavigation.Section.Map);
+                if ((bool)selected)
+                {
+                    selected.text = string.Empty;
+                }
+                Rebuild();
+            }
         }
         public void Close()
         {
@@ -119,26 +135,73 @@ namespace CoralBayNext.Presentation
             configuredIsland=null;BindPlayer(null);
         }
         void OnNatureChanged(){if(islands&&islands.CurrentIsland&&nature&&nature.CurrentProgress!=null)Rebuild();}
-        void Rebuild()
+        private void Rebuild()
         {
-            if(!islands||!islands.CurrentIsland||!nature||nature.CurrentProgress==null)return;
-            var island=islands.CurrentIsland;var sites=nature.Sites;
-            if(islandName)islandName.text=island.displayName;
-            if(terrain)terrain.text="地形特色\n"+(island.terrainFeatures==null||island.terrainFeatures.Length==0?"海岛 · 浅海":string.Join(" · ",island.terrainFeatures));
-            if(known)known.text="已知海洋生态\n"+string.Join(" · ",sites.Select(s=>s.displayName).Distinct());
-            if(progress)progress.text="自然资源发现  "+sites.Count(s=>nature.IsDiscovered(s.id))+" / "+sites.Length;
-            for(int i=0;i<siteMarkers.Length;i++)
+            if (!islands || !islands.CurrentIsland || !nature || nature.CurrentProgress == null)
             {
-                var button=siteMarkers[i];if(!button)continue;bool active=i<sites.Length;button.gameObject.SetActive(active);button.onClick.RemoveAllListeners();
-                if(!active)continue;var site=sites[i];bool found=nature.IsDiscovered(site.id);var label=button.GetComponentInChildren<Text>(true);label.text=found?"●":"?";
-                var image=button.GetComponent<Image>();image.color=found?new Color(.18f,.72f,.55f,1):new Color(.05f,.34f,.4f,1);
-                button.onClick.AddListener(()=>selected.text=nature.IsDiscovered(site.id)?site.displayName+"\n已发现":"未知海洋生态\n尚未发现");
+                return;
             }
-            for(int i=0;i<miniSiteMarkers.Length;i++)
+            ArrivalIslandDefinition currentIsland = islands.CurrentIsland;
+            NatureDiscoveryPoint[] sites = nature.Sites;
+            if ((bool)islandName)
             {
-                var label=miniSiteMarkers[i];if(!label)continue;bool active=i<sites.Length;label.gameObject.SetActive(active);if(active)label.text=nature.IsDiscovered(sites[i].id)?"●":"?";
+                islandName.text = currentIsland.displayName;
             }
-            if(sites.Length>siteMarkers.Length||sites.Length>miniSiteMarkers.Length)Debug.LogError("地图标记数量不足，请在场景中增加预置标记。");
+            if ((bool)terrain)
+            {
+                terrain.text = ((currentIsland.terrainFeatures == null || currentIsland.terrainFeatures.Length == 0) ? "海岛 · 浅海" : string.Join(" · ", currentIsland.terrainFeatures));
+            }
+            if ((bool)known)
+            {
+                known.text = string.Join(" · ", (from s in sites
+                    where nature.IsDiscovered(s.id)
+                    select s.displayName).Distinct());
+            }
+            if ((bool)progress)
+            {
+                progress.text = "已发现  " + sites.Count((NatureDiscoveryPoint s) => nature.IsDiscovered(s.id)) + " / " + sites.Length;
+            }
+            for (int i = 0; i < siteMarkers.Length; i++)
+            {
+                Button button = siteMarkers[i];
+                if (!button)
+                {
+                    continue;
+                }
+                bool flag = i < sites.Length;
+                button.gameObject.SetActive(flag);
+                button.onClick.RemoveAllListeners();
+                if (flag)
+                {
+                    NatureDiscoveryPoint site = sites[i];
+                    bool flag2 = nature.IsDiscovered(site.id);
+                    Text componentInChildren = button.GetComponentInChildren<Text>(true);
+                    componentInChildren.text = (flag2 ? "●" : "?");
+                    Image component = button.GetComponent<Image>();
+                    component.color = (flag2 ? new Color(0.18f, 0.72f, 0.55f, 1f) : new Color(0.05f, 0.34f, 0.4f, 1f));
+                    button.onClick.AddListener(delegate
+                    {
+                        selected.text = (nature.IsDiscovered(site.id) ? (site.displayName + "\n已发现") : "未知生态");
+                    });
+                }
+            }
+            for (int j = 0; j < miniSiteMarkers.Length; j++)
+            {
+                Text text = miniSiteMarkers[j];
+                if ((bool)text)
+                {
+                    bool flag3 = j < sites.Length;
+                    text.gameObject.SetActive(flag3);
+                    if (flag3)
+                    {
+                        text.text = (nature.IsDiscovered(sites[j].id) ? "●" : "?");
+                    }
+                }
+            }
+            if (sites.Length > siteMarkers.Length || sites.Length > miniSiteMarkers.Length)
+            {
+                Debug.LogError("地图标记数量不足，请在场景中增加预置标记。");
+            }
             PositionMarkers();
         }
         void Update()

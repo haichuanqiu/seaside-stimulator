@@ -9,6 +9,7 @@ namespace CoralBayNext.Presentation
         public Image icon;
         public Text label;
         [SerializeField] Text price;
+        [SerializeField] Image selectionFrame;
         [SerializeField] Sprite fallbackIcon;
         [SerializeField] Color fallbackInk = new Color32(52, 93, 87, 255);
         public BuildingDefinition Definition { get; private set; }
@@ -16,23 +17,28 @@ namespace CoralBayNext.Presentation
         bool bound;
         public void Highlight(bool selected)
         {
+            if (selectionFrame) selectionFrame.enabled = selected;
             var colors = defaultColors;
-            if (selected) colors.normalColor = new Color32(233,206,150,255);
+            if (selected && !selectionFrame) colors.normalColor = new Color32(233,206,150,255);
             button.colors = colors;
         }
 
-        public void Bind(BuildingDefinition definition,Action choose)
+        public void Bind(BuildingDefinition definition,Action choose,bool showPrice = true)
         {
             Definition = definition;
             if (!bound) { defaultColors = button.colors; bound = true; }
             string cost = definition.constructionPrice.ToString("N0");
-            label.text = price ? definition.displayName : definition.displayName + "  ·  " + cost;
-            if (price) price.text = cost;
+            label.text = price || !showPrice ? definition.displayName : definition.displayName + "  ·  " + cost;
+            if (price)
+            {
+                price.gameObject.SetActive(showPrice);
+                price.text = cost;
+            }
             icon.sprite = definition.icon ? definition.icon : fallbackIcon;
             if (fallbackIcon) icon.color = definition.icon ? Color.white : fallbackInk;
             icon.enabled = icon.sprite;
             button.onClick.RemoveAllListeners();
-            button.onClick.AddListener(()=>choose());
+            if (choose != null) button.onClick.AddListener(()=>choose());
         }
     }
 }

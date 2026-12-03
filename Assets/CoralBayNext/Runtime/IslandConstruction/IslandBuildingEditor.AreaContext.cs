@@ -1,3 +1,12 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Threading.Tasks;
+using CoralBayNext.Model;
+using UnityEngine.Events;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 using System;
 using System.Linq;
 using CoralBayNext.Model.Buildings;
@@ -24,54 +33,95 @@ namespace CoralBayNext.Presentation
             if (areaBar) areaBar.SetActive(false);
         }
 
-        void PresentAreaContext(BuildingNode selected)
+        private void PresentAreaContext(BuildingNode selected)
         {
-            var doc=Session.Document;
-            AreaLayerNode layer=null;
-            AreaNode area=null;
-            for (var n=selected;n!=null;n=doc.Find(n.parentId))
+            BuildingDocument document = Session.Document;
+            AreaLayerNode areaLayerNode = null;
+            AreaNode areaNode = null;
+            for (BuildingNode buildingNode = selected; buildingNode != null; buildingNode = document.Find(buildingNode.parentId))
             {
-                if (n is AreaLayerNode l) layer=l;
-                if (n is AreaNode a) { area=a; break; }
+                if (buildingNode is AreaLayerNode areaLayerNode2)
+                {
+                    areaLayerNode = areaLayerNode2;
+                }
+                if (buildingNode is AreaNode areaNode2)
+                {
+                    areaNode = areaNode2;
+                    break;
+                }
             }
-            if (selected == null) area=doc.Find(activeAreaId) as AreaNode;
-            if (area == null) { ClearAreaContext(); return; }
-            if (selected != null) areaIndoors=layer?.kind == AreaLayerKind.Interior;
-            activeAreaId=area.id;
-            if (!areaBar) BindAreaBar();
+            if (selected == null)
+            {
+                areaNode = document.Find(activeAreaId) as AreaNode;
+            }
+            if (areaNode == null)
+            {
+                ClearAreaContext();
+                return;
+            }
+            if (selected != null)
+            {
+                areaIndoors = areaLayerNode != null && areaLayerNode.kind == AreaLayerKind.Interior;
+            }
+            activeAreaId = areaNode.id;
+            if (!areaBar)
+            {
+                BindAreaBar();
+            }
             areaBar.SetActive(true);
-            areaName.text=area.name;
-            areaSpace.text=areaIndoors ? "室内" : "室外";
+            areaName.text = areaNode.name;
+            areaSpace.text = (areaIndoors ? "室内" : "室外");
+            areaButton.SetSelected(selected == areaNode);
+            layerButton.SetSelected(selected is AreaLayerNode areaLayerNode3 && areaLayerNode3.kind != AreaLayerKind.Structure);
         }
 
-        void BindAreaBar()
+        private void BindAreaBar()
         {
-            var source=(HouseEditorUI)GetComponent<HouseBuildingHandler>().houseDefinition.editorUIPrefab;
-            areaBar=Instantiate(source.floorBar,panel.transform,false);
-            areaBar.name="Area context";
-            RegisterRightPanel(areaBar,BuildingPanelRow.Navigation);
-            var originals=source.floorBar.GetComponentsInChildren<Button>(true);
-            var buttons=areaBar.GetComponentsInChildren<Button>(true);
-            Button Copy(Button original)=>buttons[Array.IndexOf(originals,original)];
-            var whole=Copy(source.selectHouse);
-            var space=Copy(source.nextFloor);
-            var furnish=Copy(source.toggleObstructingWalls);
-            areaName=whole.GetComponentInChildren<Text>(true);
-            areaSpace=space.GetComponentInChildren<Text>(true);
-            Caption(furnish,"布置此处");
-            whole.onClick.AddListener(()=>
+            HouseEditorUI houseEditorUI = (HouseEditorUI)GetComponent<HouseBuildingHandler>().houseDefinition.editorUIPrefab;
+            areaBar = UnityEngine.Object.Instantiate(houseEditorUI.floorBar, panel.transform, false);
+            areaBar.name = "Area context";
+            RegisterRightPanel(areaBar, BuildingPanelRow.Navigation);
+            Button[] originals = houseEditorUI.floorBar.GetComponentsInChildren<Button>(true);
+            Button[] buttons = areaBar.GetComponentsInChildren<Button>(true);
+            Button button = Copy(houseEditorUI.selectHouse);
+            Button button2 = Copy(houseEditorUI.nextFloor);
+            Button button3 = Copy(houseEditorUI.toggleObstructingWalls);
+            areaButton = new HierarchyNavigationButton(button);
+            layerButton = new HierarchyNavigationButton(button2);
+            areaName = button.GetComponentInChildren<Text>(true);
+            areaSpace = button2.GetComponentInChildren<Text>(true);
+            Caption(button3, "布置此处");
+            BuildActionIcon.Bind(button3, BuildActionIcon.Action.Furnish);
+            button.onClick.AddListener(delegate
             {
-                CloseInventoryPanels(); placing=false;
+                CloseInventoryPanels();
+                placing = false;
                 SelectNode(activeAreaId);
             });
-            space.onClick.AddListener(()=>
+            button2.onClick.AddListener(delegate
             {
-                CancelDrag(); ClearSelectionHandles(); CloseInventoryPanels(); placing=false;
-                areaIndoors=!areaIndoors;
-                SelectedId=null;
-                Refresh();
+                CancelDrag();
+                ClearSelectionHandles();
+                CloseInventoryPanels();
+                placing = false;
+                areaIndoors = !areaIndoors;
+                AreaLayerNode areaLayerNode = ActiveAreaLayer();
+                if (areaLayerNode != null)
+                {
+                    SelectNode(areaLayerNode.id);
+                }
             });
-            furnish.onClick.AddListener(()=>OpenPage(areaIndoors ? "indoor-furniture" : "outdoor-furniture"));
+            button3.onClick.AddListener(delegate
+            {
+                OpenPage(areaIndoors ? "indoor-furniture" : "outdoor-furniture");
+            });
+            Button Copy(Button original)
+            {
+                return buttons[Array.IndexOf(originals, original)];
+            }
         }
+        private HierarchyNavigationButton areaButton;
+
+        private HierarchyNavigationButton layerButton;
     }
 }

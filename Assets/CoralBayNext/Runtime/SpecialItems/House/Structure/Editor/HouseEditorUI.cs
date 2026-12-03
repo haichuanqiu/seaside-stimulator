@@ -236,6 +236,19 @@ namespace CoralBayNext.Presentation
             deleteStructure=IslandBuildingEditor.PaperButton(selectStructure,inspectorRect,"删除体块",DeleteSelectedBlock);
             IslandBuildingEditor.TopLeft(deleteStructure,253,20,117,34);
             StyleRemove(deleteStructure);
+            BuildActionIcon.Bind(enterBuildingMode, BuildActionIcon.Action.Tools);
+            BuildActionIcon.Bind(houseHierarchy, BuildActionIcon.Action.Layers);
+            BuildActionIcon.Bind(floorHierarchy, BuildActionIcon.Action.Layers);
+            BuildActionIcon.Bind(furnishFloor, BuildActionIcon.Action.House);
+            BuildActionIcon.Bind(addStructure, BuildActionIcon.Action.Insert);
+            BuildActionIcon.Bind(selectStructure, BuildActionIcon.Action.Select);
+            BuildActionIcon.Bind(adjustTab, BuildActionIcon.Action.Options);
+            BuildActionIcon.Bind(replaceTab, BuildActionIcon.Action.Replace);
+            BuildActionIcon.Bind(deleteStructure, BuildActionIcon.Action.Trash);
+            BuildActionIcon.Bind(deleteOutlineNode, BuildActionIcon.Action.Trash);
+            BuildActionIcon.Bind(extendPlatform, BuildActionIcon.Action.Insert);
+            BuildActionIcon.Bind(editPlatformOutline, BuildActionIcon.Action.Edit);
+            BuildActionIcon.Bind(stackFloor, BuildActionIcon.Action.Layers);
             BuildSceneMenu();
             turnOrientation.onClick.AddListener(TurnOrientation);
             if(stackFloor)
@@ -296,7 +309,7 @@ namespace CoralBayNext.Presentation
                 if(view){structureViewActive=true;view.SetStructureEditing(true);}
             }
             yield return 0;
-            owner.status.text="点选构件 · 右击可操作";
+            owner.status.text="右击构件可打开操作菜单。";
             RefreshBuildingMode();
         }
         internal void ReturnToWholeHouse()
@@ -427,7 +440,7 @@ namespace CoralBayNext.Presentation
 
                 foreach(var candidate in AvailableBlocks())
                 {
-                    var id=candidate.id;Choice(candidate,()=>{pendingDefinition=id;owner.status.text="点击当前别墅的平台或露台放置，Esc 取消。";RefreshBuildingMode();},pendingDefinition==id);
+                    var id=candidate.id;Choice(candidate,()=>{pendingDefinition=id;owner.status.text="放在当前房屋的平台或露台上。";RefreshBuildingMode();},pendingDefinition==id);
                 }
                 return;
             }

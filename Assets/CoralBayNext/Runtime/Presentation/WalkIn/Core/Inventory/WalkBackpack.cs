@@ -1,3 +1,8 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -154,22 +159,25 @@ namespace CoralBayNext.Presentation
         }
 
         string slotHint;
-        void RefreshSlots()
+        private void RefreshSlots()
         {
-            slotHint = !unlocked ? "5 拿起 / 收起任务相机" : taskCamera ? "1–5 右手    Shift+1–4 左手    5 拿起 / 收起相机" : "1–5 右手    Shift+1–5 左手";
+            slotHint = ((!taskCamera) ? string.Empty : (CameraInHand ? "5 收起相机" : "5 拿起相机"));
             handHint.text = slotHint;
             for (int i = 0; i < quickSlots.Length; i++)
             {
-                var slot = quickSlots[i];
-                var entry = System.Array.Find(slots, candidate => candidate.item == slot.item);
-                bool cameraSlot = taskCamera && i == CameraSlot;
-                slot.icon.sprite = cameraSlot ? rightCamera.GetComponent<Image>().sprite : slot.item ? slot.item.ShortcutIcon(entry.icon) : entry.icon;
-                slot.icon.enabled = slot.icon.sprite && (unlocked || cameraSlot);
-                bool left = unlocked && !cameraSlot && i == selectedSlot;
-                bool right = (unlocked || cameraSlot) && i == rightSlot;
-                slot.selection.GetComponent<Image>().color = right ? new Color32(236,188,107,255) : new Color32(99,200,184,255);
-                slot.selection.SetActive(left || right);
-                if (hotbarHands != null) hotbarHands[i].text = HandLabel(left, right);
+                QuickSlot slot = quickSlots[i];
+                Slot slot2 = Array.Find(slots, (Slot candidate) => candidate.item == slot.item);
+                bool flag = (bool)taskCamera && i == CameraSlot;
+                slot.icon.sprite = (flag ? rightCamera.GetComponent<Image>().sprite : (slot.item ? slot.item.ShortcutIcon(slot2.icon) : slot2.icon));
+                slot.icon.enabled = (bool)slot.icon.sprite && (unlocked || flag);
+                bool flag2 = unlocked && !flag && i == selectedSlot;
+                bool flag3 = (unlocked || flag) && i == rightSlot;
+                slot.selection.GetComponent<Image>().color = (flag3 ? new Color32(236, 188, 107, 255) : new Color32(99, 200, 184, 255));
+                slot.selection.SetActive(flag2 || flag3);
+                if (hotbarHands != null)
+                {
+                    hotbarHands[i].text = HandLabel(flag2, flag3);
+                }
             }
         }
         void Close()

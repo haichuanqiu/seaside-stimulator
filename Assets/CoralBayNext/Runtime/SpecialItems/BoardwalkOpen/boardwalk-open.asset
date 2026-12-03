@@ -16,7 +16,7 @@ MonoBehaviour:
   id: boardwalk-open
   displayName: "\u65e0\u680f\u6746\u6728\u6808\u9053"
   constructionPrice: 800
-  icon: {fileID: 8280283582381753635, guid: d918ffaf56a243c44a1f803a101e0c85, type: 3}
+  icon: {fileID: 21300000, guid: 7f3e1e01b00f64f4db488ad21dc50078, type: 3}
   itemType: boardwalk
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 6075118292588457849, guid: 92c04a7862008ad4b8f318a90969a9dd, type: 3}

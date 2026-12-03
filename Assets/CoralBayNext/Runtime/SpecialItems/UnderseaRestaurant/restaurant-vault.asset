@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "\u6C34\u4E0B\u89C2\u666F\u9910\u5385\u8231"
   constructionPrice: 600
   requiresConstruction: 1
-  icon: {fileID: 21300000, guid: 292bbfb5ceed4e7478acb87b06b08472, type: 3}
+  icon: {fileID: 21300000, guid: e06414242dcbcca4aaf7c5bebe4415ba, type: 3}
   edgeProvider: {fileID: 0}
   itemType: restaurant-vault
   canCreateDirectly: 1
