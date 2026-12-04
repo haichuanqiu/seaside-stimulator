@@ -52,7 +52,37 @@ namespace CoralBayNext.Presentation
         CharacterController body;Camera view;Vector3 home;float yaw,pitch=10,vertical,ignoreUntil;
         public static IslandWalkPlayer Active {get;private set;}
         public bool IsSwimming {get;private set;}
+        public bool TryGetWaterContactLimb(bool left, out Vector3 position)
+        {
+            position = default;
+            if (!ThirdPerson || !avatarVisible || avatar == null) return false;
+            var bone = IsSwimming
+                ? (left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand)
+                : (left ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot);
+            var limb = avatar.Rig.GetBoneTransform(bone);
+            if (!limb) return false;
+            position = limb.position;
+            return true;
+        }
         public bool IsDiving => swimmingMovement.IsDiving;
+        public bool TryGetWadingLeg(bool left, float surface, out Vector3 waterline, out float soleY)
+        {
+            waterline = default;
+            soleY = 0;
+            if (!TryGetWaterContactLimb(left,out var ankle) || IsSwimming) return false;
+            var knee = avatar.Rig.GetBoneTransform(left ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg);
+            if (!knee) return false;
+            soleY = ankle.y-.07f*avatar.Rig.humanScale;
+            var lower = ankle;
+            var upper = knee.position;
+            if (surface>upper.y)
+            {
+                var hip = avatar.Rig.GetBoneTransform(left ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg);
+                if (hip) { lower = upper; upper = hip.position; }
+            }
+            waterline = Vector3.Lerp(lower,upper,Mathf.InverseLerp(lower.y,upper.y,surface));
+            return true;
+        }
         readonly WalkSwimming swimmingMovement = new();
         float diveHeadingYaw;
         bool avatarVisible = true;

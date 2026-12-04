@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Coastal water
+  m_Shader: {fileID: 4800000, guid: edf381aa70e0fd44697c8fd97cbb4d23, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _PlanarReflection:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Spectrum:
+        m_Texture: {fileID: 2800000, guid: 62e2b642904d7694c8834b3e8be97ec2, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BroadWaveScale: 0.009
+    - _BroadWaveStrength: 0.014
+    - _Caustics: 1.25
+    - _ClarityDistanceScale: 3.5
+    - _DetailFadeEnd: 220
+    - _DetailFadeStart: 35
+    - _DetailStrength: 0.41
+    - _DiveVisibilityScale: 2.4
+    - _FarRippleStrength: 0.025
+    - _FarSkyVariation: 0.09
+    - _FoamStrength: 0.85
+    - _FoamWidth: 0.32
+    - _ReflectionSaturation: 0.55
+    - _Refraction: 0.018
+    - _Roughness: 0.54
+    - _SunStrength: 0.8
+    m_Colors:
+    - _Absorption: {r: 0.48, g: 0.105, b: 0.115, a: 0}
+    - _DiveDaylightColor: {r: 0.19, g: 0.57, b: 0.83, a: 1}
+    - _ScatterColor: {r: 0.08, g: 0.2, b: 0.22, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

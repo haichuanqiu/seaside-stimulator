@@ -15,6 +15,7 @@ Shader "GoodWater/Physical Lagoon"
         _FoamStrength("Shore foam", Range(0,1)) = 0.85
         _FoamWidth("Shore foam depth", Range(0.05,2)) = 0.32
         _Caustics("Shallow caustic intensity", Range(0,2)) = 1.25
+        [HideInInspector] _CausticPatternFrequency("Seabed pattern frequency multiplier", Float) = 1
         _ReflectionSaturation("Sky reflection saturation", Range(0,1)) = 0.55
         _SunStrength("Sun glint strength", Range(0,2)) = 0.8
         [Header(Distant Ocean)]
@@ -43,7 +44,7 @@ Shader "GoodWater/Physical Lagoon"
             #pragma fragment Frag
             #pragma target 3.5
             #pragma multi_compile_fog
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #include "GoodWaterWaves.hlsl"
             #include "GoodWaterFoamFilm.hlsl"
@@ -484,7 +485,7 @@ Shader "GoodWater/Physical Lagoon"
             #pragma target 3.5
             #pragma vertex DiveVertex
             #pragma fragment DiveFragment
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #include "GoodWaterWaves.hlsl"
             #include "GoodWaterInteraction.hlsl"
@@ -572,7 +573,7 @@ Shader "GoodWater/Physical Lagoon"
                     if (distanceInWater < 40)
                     {
                         lighting *= max(.25, 1 + SeabedCaustics(receiver, below, 0, sun));
-                        float3 directSun = _CoralBayDaylight.y > .5 ? _CoralBaySunDirection.xyz : sun.direction;
+                        float3 directSun = sun.direction;
                         float fallback = 1 - _HasFocusedSun * (1-smoothstep(2.2,5.8,below));
                         if (_CoralBayUltraQuality<.5 && daylight>.02 && below<19 && fallback>.01)
                         {
@@ -791,9 +792,9 @@ Shader "GoodWater/Physical Lagoon"
                 if(depth<=0 || depth>7) return float4(0,0,w.world.y,0);
                 float4 contact=ContactWave(w.world.xz);
                 float2 drift=float2(sin(_GWTime*.17),cos(_GWTime*.13));
-                float2 spectrum=SAMPLE_TEXTURE2D_LOD(_Spectrum,sampler_Spectrum,w.rest/32+drift*.013,1).rg;
+                float2 spectrum=SAMPLE_TEXTURE2D_LOD(_Spectrum,sampler_Spectrum,w.rest*(_CausticPatternFrequency/32)+drift*.013,1).rg;
                 float3 interaction=ObjectInteraction(w,contact.w);
-                float2 slopes=ShoalRippleSlope(w,depth) + contact.yz + interaction.yz + spectrum*_DetailStrength*lerp(.36,1,w.coast.x);
+                float2 slopes=ShoalRippleSlope(w,depth,_CausticPatternFrequency) + contact.yz + interaction.yz + spectrum*_DetailStrength*lerp(.36,1,w.coast.x);
                 float3 normal=normalize(w.normal+float3(-slopes.x,0,-slopes.y));
                 float foam=0;
                 if(depth<1.55*_FoamWidth || w.coast.y>.23) foam=LagoonFoam(w,depth).x;
@@ -812,6 +813,7 @@ Shader "GoodWater/Physical Lagoon"
             #pragma vertex ProjectSunlight
             #pragma fragment FocusedFlux
             #include "GoodWaterWaves.hlsl"
+            #include "GoodWaterSunProjection.hlsl"
             TEXTURE2D(_SandElevation); SAMPLER(sampler_SandElevation);
             TEXTURE2D(_SunlightSurface); SAMPLER(sampler_SunlightSurface);
             float4 _BeamRegion;
@@ -832,8 +834,8 @@ Shader "GoodWater/Physical Lagoon"
                 float4 optics=SAMPLE_TEXTURE2D_LOD(_SunlightSurface,sampler_SunlightSurface,entryUV,0);
                 source.y=optics.z;
                 float3 normal=float3(optics.x,sqrt(saturate(1-dot(optics.xy,optics.xy))),optics.y);
-                float3 ray=refract(-_FocusSunDir,normal,.75);
-                float2 drift=ray.xz/max(.25,-ray.y);
+                float2 correction=FocusRayCorrection(_FocusSunDir,ShadowRaySlope(_FocusSunDir));
+                float2 drift=correction+RefractedRaySlope(_FocusSunDir,normal);
                 float ground=SAMPLE_TEXTURE2D_LOD(_SandElevation,sampler_SandElevation,uv,0).r;
                 float3 hit=source;
                 hit.xz+=drift*clamp(source.y-ground,0,6);

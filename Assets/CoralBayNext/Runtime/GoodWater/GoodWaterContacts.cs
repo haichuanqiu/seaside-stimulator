@@ -20,10 +20,10 @@ namespace GoodWater
             public Vector3 previous;
             public float travelled, lastStamp;
             public bool initialized, wet;
+            public CoralBayNext.Presentation.IslandWalkPlayer player;
         }
         int count;
         float discoverAt;
-
         public void Tick(GoodWaterSurface water)
         {
             float now = Time.time;
@@ -31,7 +31,8 @@ namespace GoodWater
             {
                 if (now - births[i] <= Lifetime)
                 {
-                    packets[i].z = now - births[i];
+                    float age = now - births[i];
+                    packets[i].z = age;
                     continue;
                 }
                 --count;
@@ -64,6 +65,7 @@ namespace GoodWater
                 if (!collider.enabled || !collider.gameObject.activeInHierarchy)
                 {
                     state.initialized = false;
+                    state.travelled = 0;
                     continue;
                 }
                 var bounds = collider.bounds;
@@ -78,8 +80,8 @@ namespace GoodWater
                     bool plunge = state.previous.y - bounds.extents.y >= surface && bounds.max.y < surface;
                     state.travelled += wet ? step : 0;
                     bool entered = wet && !state.wet && (step > .008f || Mathf.Abs(delta.y) > .015f);
-                    if (entered || plunge ||
-                        (wet && state.travelled >= Mathf.Max(0.32f, radius) && now - state.lastStamp >= 0.12f))
+                    if ((entered && (!state.player || Mathf.Abs(delta.y)>step)) || plunge || (!state.player &&
+                        wet && state.travelled >= Mathf.Max(0.32f, radius) && now - state.lastStamp >= 0.12f))
                     {
                         float speed = (step + Mathf.Abs(delta.y)) / Mathf.Max(Time.deltaTime, 0.001f);
                         float amplitude = Mathf.Clamp(0.045f + speed * 0.020f, 0.06f, 0.29f);
@@ -91,7 +93,10 @@ namespace GoodWater
                         state.lastStamp = now;
                     }
                 }
-                if (!wet) state.travelled = 0;
+                if (!wet || delta.sqrMagnitude >= 64f || step <= .08f*Time.deltaTime || state.player)
+                {
+                    state.travelled = 0;
+                }
                 state.previous = p;
                 state.wet = wet;
                 state.initialized = true;
@@ -103,7 +108,7 @@ namespace GoodWater
         void Register(GoodWaterSurface water, Collider c)
         {
             if (c.gameObject.scene == water.gameObject.scene && !sources.ContainsKey(c))
-                sources.Add(c, new Contact());
+                sources.Add(c, new Contact { player = c.GetComponent<CoralBayNext.Presentation.IslandWalkPlayer>() });
         }
 
         void Emit(Vector3 p, float radius, float amplitude, float now, Vector2 heading)
@@ -142,6 +147,13 @@ namespace GoodWater
             block.SetVectorArray("_ContactHeadings", headings);
         }
 
+        // Keep water-height queries in step with ContactArrival in GoodWaterWaves.hlsl.
+        static float Arrival(float distance, float sourceRadius, float speed, float age)
+        {
+            float localAge = age - Mathf.Max(0, distance - sourceRadius) / speed;
+            return Mathf.SmoothStep(0, 1, localAge / .18f);
+        }
+
         public float Height(Vector2 p)
         {
             float height = 0;
@@ -159,7 +171,8 @@ namespace GoodWater
                 float width = 0.34f + radius * 0.42f + age * 0.12f;
                 float u = (distance - radius * 0.65f - age * 1.7f) / width;
                 if (Mathf.Abs(u) > 3) continue;
-                height += .28f * packet.w * weight * Mathf.Exp(-.48f*u*u - age*.95f)
+                float impactArrival = Arrival(distance, radius*.65f, 2.05f, age);
+                height += impactArrival * .28f * packet.w * weight * Mathf.Exp(-.48f*u*u - age*.95f)
                     * Mathf.Clamp01((Lifetime-age)*3)
                     * (1-Mathf.SmoothStep(0,1,Mathf.Abs(u)-2));
             }

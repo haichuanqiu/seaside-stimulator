@@ -13776,6 +13776,9 @@ MonoBehaviour:
   followCamera: 0
   shoreElevations: {fileID: 2800000, guid: b391508fdd08f8842bdc9af1de574e5b, type: 2}
   causticView: 0
+  causticPatternScale: 4.5
+  swimRippleInterval: 0.75
+  swimRippleSpacing: 0.9
   firstPersonCamera: {fileID: 0}
   closeCameraHeight: 14
   closePrecision: 3

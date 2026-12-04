@@ -1,0 +1,6 @@
+{
+    "name": "Seaside.ReefIsles",
+    "rootNamespace": "Seaside.ReefIsles",
+    "references": ["CoralBayNext.Runtime", "GoodWater.Runtime", "Unity.InputSystem"],
+    "autoReferenced": true
+}

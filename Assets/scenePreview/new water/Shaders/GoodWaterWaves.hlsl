@@ -23,6 +23,7 @@ CBUFFER_START(UnityPerMaterial)
     float _DiveVisibilityScale;
     float _ClarityDistanceScale;
     float _Roughness, _DetailStrength, _Refraction, _FoamStrength, _FoamWidth, _Caustics;
+    float _CausticPatternFrequency;
     float _ReflectionSaturation, _SunStrength;
     float _DetailFadeStart, _DetailFadeEnd, _FarRippleStrength;
     float _BroadWaveStrength, _BroadWaveScale, _FarSkyVariation;
@@ -49,11 +50,42 @@ float QuietHeight(float2 p, float time)
     return 0.018*sin(0.19*p.x+0.041*p.y)*cos(0.147*p.y-0.06*p.x)*sin(0.72*time+0.4*cos(0.13*p.y))
         +0.011*cos(0.12*p.x-0.24*p.y)*sin(0.163*p.x+0.09*p.y)*cos(0.94*time);
 }
-// x = elevation, yz = gradient, w = local freshly churned water.
-float4 ContactWave(float2 p)
+// Match GoodWaterContacts.Arrival. Only the water reached from this contact can respond.
+float ContactArrival(float distance, float sourceRadius, float speed, float age)
 {
+    float localAge = age - max(0, distance-sourceRadius)/speed;
+    return smoothstep(0, .18, localAge);
+}
+TEXTURE2D(_WadingHeight); SAMPLER(sampler_WadingHeight);
+float4 _WadingGrid; // first texel edge in world XZ, inverse span, cell spacing
+float4 WadingWave(float2 p, bool forEmission)
+{
+    float2 uv=(p-_WadingGrid.xy)*_WadingGrid.z;
+    if (_WadingGrid.z==0 || any(uv<=0) || any(uv>=1)) return 0;
+    // Cubic B-spline reconstruction of packed height, slopes and light, using four bilinear taps.
+    float texel=_WadingGrid.w*_WadingGrid.z;
+    float2 cell=uv/texel-.5, base=floor(cell), f=cell-base, u=1-f;
+    float2 w0=u*u*u/6, w3=f*f*f/6;
+    float2 w1=(4-6*f*f+3*f*f*f)/6;
+    float2 g=w0+w1;
+    float2 lo=(base-.5+w1/g)*texel;
+    float2 hi=(base+1.5+w3/(1-g))*texel;
+    float4 a=lerp(SAMPLE_TEXTURE2D_LOD(_WadingHeight,sampler_WadingHeight,float2(hi.x,lo.y),0),
+                  SAMPLE_TEXTURE2D_LOD(_WadingHeight,sampler_WadingHeight,lo,0),g.x);
+    float4 b=lerp(SAMPLE_TEXTURE2D_LOD(_WadingHeight,sampler_WadingHeight,hi,0),
+                  SAMPLE_TEXTURE2D_LOD(_WadingHeight,sampler_WadingHeight,float2(lo.x,hi.y),0),g.x);
+    float4 wading=lerp(b,a,g.y);
+    if (!forEmission) wading.w=3*max(0,wading.x);
+    return wading;
+}
+// x = elevation, yz = gradient, w = local freshly churned water.
+float4 ContactWave(float2 p, bool forEmission, out float2 surfaceSlope)
+{
+    float4 wading=WadingWave(p,forEmission);
+    surfaceSlope=wading.yz;
+    if (forEmission) wading.yz*=.065;
+    if (_ContactCount==0 || any(p<_ContactBounds.xy) || any(p>_ContactBounds.zw)) return wading;
     float4 result=0;
-    if (_ContactCount==0 || any(p<_ContactBounds.xy) || any(p>_ContactBounds.zw)) return result;
     [loop] for(int j=0;j<_ContactCount;j++)
     {
         float4 packet=_ContactPackets[j];
@@ -68,6 +100,8 @@ float4 ContactWave(float2 p)
         if(distSq>limit*limit) continue;
         float dist=sqrt(distSq), u=(dist-front)/width;
         if(abs(u)>3) continue;
+        packet.w*=ContactArrival(dist,radius*.65,2.05,age);
+        if (packet.w<=0) continue;
         float s,c; sincos(3.2*u,s,c);
         // Moving contacts spread to the sides and trail behind the body.
         // A vertical entry has no heading and produces a single radial disturbance.
@@ -82,7 +116,15 @@ float4 ContactWave(float2 p)
         result.w=max(result.w,froth);
     }
     result.yz*=0.58/(1+0.55*length(result.yz));
+    surfaceSlope+=result.yz;
+    result.xyz+=wading.xyz;
+    result.w=max(result.w,wading.w);
     return result;
+}
+float4 ContactWave(float2 p)
+{
+    float2 surfaceSlope;
+    return ContactWave(p,false,surfaceSlope);
 }
 #include "GoodWaterFoamFilm.hlsl"
 #include "GoodWaterCutouts.hlsl"
@@ -153,13 +195,14 @@ Varyings WaterSurfaceAt(float3 p)
     float elevation=0;
     float lead=0, totalWeight=0;
     float2 incoming=0;
-    [unroll] for(int i=0;i<8;i++)
+    [loop] for(int i=0;i<8;i++)
     {
         float4 wave=_LagoonSwells[i];
         float2 outward=wave.xy, tangent=float2(-outward.y,outward.x);
         float along=dot(q,outward), across=dot(q,tangent);
         float lane=across-6*sin(i*2.31)-4*sin(_GWTime*0.16+i*1.73);
         float packet=smoothstep(9,23,along)*(1-smoothstep(3.5,19,abs(lane)));
+        if (packet==0) continue;
         float k=TWO_PI/wave.w;
         float omega=sqrt(9.81*k);
         float skew=0.30*sin(i*1.79+0.8);
@@ -215,7 +258,7 @@ float2 SmoothWaveSlope(float2 uv, float mip)
 
 // Short travelling waves riding the swell. Both the visible surface and transmitted
 // sunlight use these slopes. Steeper packets form on the approaching face of the breaker.
-float2 ShoalRippleSlope(Varyings w, float depth)
+float2 ShoalRippleSlope(Varyings w, float depth, float frequency)
 {
     float2 p=w.rest + .38*w.incoming*w.coast.y;
     float2 uv=SandHistoryUV(p)-.5;
@@ -223,7 +266,9 @@ float2 ShoalRippleSlope(Varyings w, float depth)
     bool ultra=_CoralBayUltraQuality>.5;
     if (ultra) region=1;
     if (region<=0 || depth<=.02 || depth>=(ultra?20:6)) return 0;
-    float t=_GWTime;
+    // Scale the oscillations after the world-space coverage lookup.
+    p*=frequency;
+    float t=_GWTime*frequency;
     // Each band samples many wave directions and wavelengths. Ripples travel
     // through broad, slowly drifting packets with different crest spacing.
     float2 packetUV=p*.14 - t*float2(.027,.016);
@@ -241,6 +286,11 @@ float2 ShoalRippleSlope(Varyings w, float depth)
     return slope
          *region*lerp(.72,1.45,load)*_WaveScale*_DetailStrength/.41
          *smoothstep(.02,.22,depth)*(1-smoothstep(ultra?8:3,ultra?20:6,depth));
+}
+
+float2 ShoalRippleSlope(Varyings w, float depth)
+{
+    return ShoalRippleSlope(w,depth,1);
 }
 
 // Return coverage and lighting variation for both the live wash and its print on the sand.

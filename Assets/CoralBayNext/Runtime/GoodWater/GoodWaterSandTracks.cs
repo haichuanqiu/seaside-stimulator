@@ -6,14 +6,15 @@ namespace GoodWater
     internal sealed class GoodWaterSandTracks
     {
         public float CarriedWater { get; private set; }
-        float distanceSinceStep;
+        float stepProgress;
         float footSide = 1f;
+        public float StridePhase => (footSide>0 ? stepProgress : 1f+stepProgress)*Mathf.PI;
         bool wasOnFoot = true;
 
         public void Reset(float moisture = 0f)
         {
             CarriedWater = moisture;
-            distanceSinceStep = 0f;
+            stepProgress = 0f;
             footSide = 1f;
             wasOnFoot = true;
         }
@@ -28,20 +29,23 @@ namespace GoodWater
         }
 
         public void Record(GoodWaterSurface water, CharacterController walker, Vector3 start, Vector3 end, bool onFoot,
-            float stepSpacing = 0.72f, float imprintDepth = 0.065f, float waterPerStep = 0.13f)
+            float stepSpacing = 0.72f, float imprintDepth = 0.065f, float waterPerStep = 0.13f, bool waterSteps = false)
         {
             onFoot &= walker.enabled;
             bool walkedSegment = wasOnFoot && onFoot;
             wasOnFoot = onFoot;
             if (!walkedSegment)
             {
-                distanceSinceStep = 0f;
+                stepProgress = 0f;
                 return;
             }
 
             var bounds = walker.bounds;
             float bodyRadius = Mathf.Min(bounds.extents.x,bounds.extents.z);
             var soleOffset = new Vector3(bounds.center.x,bounds.min.y,bounds.center.z)-walker.transform.position;
+            float speed = waterSteps ? new Vector2(end.x-start.x,end.z-start.z).magnitude / Mathf.Max(Time.deltaTime,.001f) : 0;
+            if (waterSteps && water && water.UndisturbedHeight(end) > bounds.min.y)
+                stepSpacing = Mathf.Max(stepSpacing, speed * Mathf.Lerp(.42f,.28f,Mathf.InverseLerp(1.6f,5.5f,speed)));
             // A grounded capsule can stand a little above its contact point on a slope.
             // In the air only accept contact within the controller's skin.
             float tolerance = walker.isGrounded ? bodyRadius : walker.skinWidth+.015f;
@@ -70,7 +74,7 @@ namespace GoodWater
                 tracks.UpdateMoisture(waterDepth,dt);
                 if (walking && wasWalking)
                     tracks.StampTrail(water,physics,previous,feet,radius,radius,.65f,.72f,.065f,.13f);
-                else tracks.distanceSinceStep = 0f;
+                else tracks.stepProgress = 0f;
                 previous = feet;
                 wasWalking = walking;
             }
@@ -81,13 +85,13 @@ namespace GoodWater
         {
             var travel = new Vector2(end.x-start.x,end.z-start.z);
             float distance = travel.magnitude;
-            if (!water || distance > 8f) { distanceSinceStep = 0f; return; }
+            if (!water || distance > 8f) { stepProgress = 0f; return; }
             if (distance <= 0f) return;
             travel /= distance;
             float spacing = Mathf.Max(.1f,stepSpacing);
             float radius = Mathf.Clamp(bodyRadius*.57f,.13f,.18f);
             float probeAbove = bodyRadius+.05f;
-            for (float along = spacing - distanceSinceStep; along <= distance && distance > 0f; along += spacing)
+            for (float along = (1f-stepProgress)*spacing; along <= distance; along += spacing)
             {
                 float side = footSide;
                 footSide = -footSide;
@@ -99,7 +103,7 @@ namespace GoodWater
                 if (water.WriteSandStep(hit, radius, imprintDepth, exposed ? CarriedWater : 0f, travel, side) && exposed)
                     CarriedWater = Mathf.Max(0f, CarriedWater - waterPerStep);
             }
-            distanceSinceStep = (distanceSinceStep + distance) % spacing;
+            stepProgress = Mathf.Repeat(stepProgress + distance/spacing,1f);
         }
     }
 }

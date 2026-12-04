@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Fitted meadow blades
+  m_Shader: {fileID: 4800000, guid: b2af479e0052a5042ba79bf3139a60c2, type: 3}
+  m_Parent: {fileID: 2100000, guid: 879dafee8a674055bd832a8f7c09f965, type: 2}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - MEADOW_FIELD_TILE
+  - _MEADOW_AERIAL
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _DensityMap:
+        m_Texture: {fileID: 2800000, guid: 69714f3530cc77d468b00a49d6699d89, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MeadowSurfaceY:
+        m_Texture: {fileID: 2800000, guid: da91a8b83408472459c5f50e63b9cf55, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats: []
+    m_Colors:
+    - _FieldMapping: {r: -102.025, g: -17.425, b: 0.00242748, a: 0.00633513}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

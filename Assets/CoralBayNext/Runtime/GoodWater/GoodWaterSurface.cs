@@ -10,6 +10,8 @@ namespace GoodWater
     public sealed class GoodWaterSurface : MonoBehaviour, CoralBayNext.Presentation.IIslandSeaSurface, CoralBayNext.Presentation.ISandTrackSource, CoralBayNext.Presentation.ISurfaceTagSource, CoralBayNext.Presentation.IIslandEnvironmentConsumer
     {
         float islandWaveHeight = 1f, islandWaveSpeed = 1f;
+        // Optional authored shoreline front, sampled in beach-local world metres and wave-clock seconds.
+        public System.Func<Vector2, Vector4, float, float, Vector2> WadingFrontVelocity { get; set; }
         float EffectiveWaveScale => waveScale * islandWaveHeight;
         public void ApplyEnvironment(CoralBayNext.Presentation.IslandEnvironmentSettings settings)
         {
@@ -36,8 +38,15 @@ namespace GoodWater
         public LayerMask reflectionLayers = ~(1 << 4);
         public bool followCamera = true;
         public Texture2D shoreElevations;
+        [Header("Swimming wake")]
+        [Tooltip("Minimum seconds between strong swimming ripples. Zero uses continuous forcing.")]
+        [Min(0f)] public float swimRippleInterval;
+        [Tooltip("Minimum immersed stroke or body travel relative to the water between strong ripples (metres).")]
+        [Min(0f)] public float swimRippleSpacing;
         [Header("Shallow water caustics")]
         public CausticView causticView = CausticView.Automatic;
+        [Tooltip("World spacing of the seabed light pattern. 2 doubles the spacing between neighbouring bands.")]
+        [Range(.5f, 6f)] public float causticPatternScale = 1f;
         [Tooltip("Optional camera that always computes caustics only for visible water pixels.")]
         public Camera firstPersonCamera;
         [Min(1)] public float closeCameraHeight = 14;
@@ -129,6 +138,7 @@ namespace GoodWater
         public CoralBayNext.Presentation.ISandWalkerTracks CreateWalkerTracks(PhysicsScene physics, float bodyRadius) =>
             new GoodWaterSandTracks.Resident(this, physics, bodyRadius);
         Vector3 previousFoot;
+        GoodWaterWadingPatch wadingPatch;
         public float MeanSeaLevel => transform.position.y;
         public float WaveOffset(Vector3 point) => SampleHeight(point) - transform.position.y;
 
@@ -156,6 +166,8 @@ namespace GoodWater
 
         public void EndWalk()
         {
+            wadingPatch?.Release();
+            wadingPatch = null;
             resortWalker = null;
             resortPlayer = null;
             walkingCamera = null;
@@ -175,13 +187,72 @@ namespace GoodWater
             if (resortWalker)
             {
                 Vector3 foot = resortWalker.transform.position;
+                resortTracks.Record(this, resortWalker, previousFoot, foot, !resortPlayer || !resortPlayer.IsSwimming,
+                    waterSteps: resortPlayer != null);
                 if (resortWalker.enabled)
+                {
                     resortTracks.UpdateMoisture(SampleHeight(foot) - resortWalker.bounds.min.y, dt);
-                resortTracks.Record(this, resortWalker, previousFoot, foot, !resortPlayer || !resortPlayer.IsSwimming);
+                    var bounds = resortWalker.bounds;
+                    float depth = UndisturbedHeight(foot)-bounds.min.y;
+                    bool swimming = resortPlayer && resortPlayer.IsSwimming;
+                    bool wet = resortPlayer && depth>.012f && depth<bounds.size.y+(swimming ? .12f : 0);
+                    Vector2 end = new Vector2(bounds.center.x,bounds.center.z);
+                    Vector2 travel = new Vector2(foot.x-previousFoot.x,foot.z-previousFoot.z);
+                    if (wet && wadingPatch==null)
+                        wadingPatch = new GoodWaterWadingPatch();
+                    if (wadingPatch!=null)
+                    {
+                        float radius = Mathf.Min(bounds.extents.x,bounds.extents.z);
+                        float surface = bounds.min.y+depth;
+                        Vector3 left = Vector3.zero, right = Vector3.zero;
+                        float torso = 0;
+                        if (wet && swimming)
+                        {
+                            left = SwimmingHand(true,surface);
+                            right = SwimmingHand(false,surface);
+                            torso = Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.12f,.15f,bounds.max.y-surface))
+                                * Mathf.InverseLerp(0,radius,depth);
+                        }
+                        else if (wet)
+                        {
+                            left = WadingLeg(true,bounds,radius,surface);
+                            right = WadingLeg(false,bounds,radius,surface);
+                        }
+                        float sampleTime = WaveTime-.5f*dt*waveSpeed*islandWaveSpeed;
+                        wadingPatch.Advance(end-travel,end,left,right,dt,radius,depth,wet,swimming,torso,this,sampleTime);
+                    }
+                }
+                else if (wadingPatch!=null)
+                {
+                    wadingPatch.Release();
+                    wadingPatch=null;
+                }
                 previousFoot = foot;
             }
             foreach (var atlas in footprintAtlases.Values)
                 atlas.Display(Time.time,Mathf.Max(.1f,footprintLifetime),SandDryTimes);
+        }
+        Vector3 SwimmingHand(bool left, float surface)
+        {
+            if (!resortPlayer.TryGetWaterContactLimb(left,out var point)) return Vector3.zero;
+            float depth = surface-point.y;
+            point.y = Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.055f,.055f,depth))
+                * (1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.12f,.48f,depth)));
+            return point;
+        }
+        // XZ locates the leg at the waterline. Y stores how much of its cross-section is immersed.
+        Vector3 WadingLeg(bool left, Bounds bounds, float radius, float surface)
+        {
+            if (!resortPlayer.TryGetWadingLeg(left,surface,out var point,out float sole))
+            {
+                float phase = resortTracks.StridePhase + (left ? 0 : Mathf.PI);
+                var body = resortWalker.transform;
+                point = bounds.center + body.right*((left ? -1 : 1)*radius*.53f)
+                        + body.forward*(Mathf.Cos(phase)*radius*.75f);
+                sole = bounds.min.y + Mathf.Max(0,Mathf.Sin(phase))*.13f;
+            }
+            point.y = Mathf.InverseLerp(0,.12f,surface-sole);
+            return point;
         }
         static readonly int GlassView = Shader.PropertyToID("_GWGlassView");
         struct CameraState { public UniversalAdditionalCameraData data; public CameraOverrideOption depth, color; public Vector4 previousGlassView; }
@@ -199,6 +270,11 @@ namespace GoodWater
         double nextRepaint;
         void PreviewWaves()
         {
+            if (!this)
+            {
+                UnityEditor.EditorApplication.update -= PreviewWaves;
+                return;
+            }
             if (Application.isPlaying || !gameObject.scene.isLoaded || UnityEditor.EditorApplication.timeSinceStartup < nextRepaint) return;
             nextRepaint = UnityEditor.EditorApplication.timeSinceStartup + 1.0 / 24;
             UnityEditor.SceneView.RepaintAll();
@@ -340,6 +416,8 @@ namespace GoodWater
             }
             block.SetFloat("_DiveCameraLevel", eyeWaterLevel);
             block.SetInt("_ContactCount", 0);
+            if (wadingPatch!=null && wadingPatch.Active) wadingPatch.Bind(block);
+            else block.SetVector("_WadingGrid", Vector4.zero);
             contacts?.Bind(block);
             if (obstacles == null) obstacles = new GoodWaterObstacles(surface);
             obstacles.Update(camera,surface,block,Time.realtimeSinceStartupAsDouble,Budget);
@@ -389,14 +467,18 @@ namespace GoodWater
             }
             block.SetFloat("_HasSandElevation", shoreHistory != null && block.GetTexture("_SandElevation") ? 1 : 0);
             block.SetFloat("_HasFocusedSun",0);
+            block.SetFloat("_CausticPatternFrequency", 1f / Mathf.Max(.5f, causticPatternScale));
             block.SetFloat("_CloseFocusQuality",0);
             var sun = RenderSettings.sun;
-            Vector3 sunlight = sun ? -sun.transform.forward : Vector3.down;
+            Vector3 solarDirection = sun ? -sun.transform.forward : Vector3.down;
             if (Shader.GetGlobalVector("_CoralBayDaylight").y > .5f)
-                sunlight = Shader.GetGlobalVector("_CoralBaySunDirection");
+                solarDirection = Shader.GetGlobalVector("_CoralBaySunDirection");
             else if (!Application.isPlaying && sky && sky.HasProperty("_SunDirection"))
-                sunlight = ((Vector3)sky.GetVector("_SunDirection")).normalized;
-            if (sunlight.y > .025f && (Ultra || block.GetFloat("_HasSandElevation") > 0) &&
+                solarDirection = ((Vector3)sky.GetVector("_SunDirection")).normalized;
+            // The clock controls daylight availability; the shadow-casting light sets the atlas direction.
+            Vector3 sunlight = sun && sun.isActiveAndEnabled && sun.type == LightType.Directional
+                ? -sun.transform.forward : solarDirection;
+            if (solarDirection.y > .025f && sunlight.y > .025f && (Ultra || block.GetFloat("_HasSandElevation") > 0) &&
                 surface.sharedMaterial.GetFloat("_Caustics") > 0)
             {
                 bool close = walkView || (!managed && (causticView == CausticView.CloseOrFirstPerson ||
@@ -529,7 +611,8 @@ namespace GoodWater
         /// <summary>Upper water surface at a world position, including local contact waves.</summary>
         public float SampleHeight(Vector3 worldPosition)
         {
-            return UndisturbedHeight(worldPosition) + (contacts?.Height(new Vector2(worldPosition.x, worldPosition.z)) ?? 0);
+            var p = new Vector2(worldPosition.x,worldPosition.z);
+            return UndisturbedHeight(worldPosition) + (contacts?.Height(p) ?? 0) + (wadingPatch?.Height(p) ?? 0);
         }
 
         internal float UndisturbedHeight(Vector3 worldPosition)
@@ -553,21 +636,64 @@ namespace GoodWater
             if (terrainDrivenShore && shorelineTerrain && shoreElevations)
             {
                 Vector2 p=target-origin;
-                float h=shoreElevations.GetPixelBilinear(((p.x-mapping.x)*mapping.z+64)/128,
-                    ((p.y-mapping.y)*mapping.w+32)/128).r;
+                float h=ShoreElevation(p,mapping);
                 float coast=Ramp(-4,-.6f,h)*(1-Ramp(.6f,2,h));
-                float phase=h*2.3f+.052f*p.x+.023f*p.y-1.48f*time+.65f*Mathf.Sin(.071f*p.y);
                 return transform.position.y+lap+EffectiveWaveScale*Mathf.Lerp(QuietHeight(target,time),
-                    (.22f+shoreRunup*.48f)*Mathf.Sin(phase)+.065f*Mathf.Sin(2*phase-.6f),coast);
+                    BreakerElevation(p,h,time),coast);
             }
-            var rest=target;
-            // Contact and swimming queries only. The renderer evaluates its waves on the GPU.
+            var rest=SwellRestPosition(target,origin,mapping,time);
+            return transform.position.y+lap+SwellHeight(rest,origin,mapping,time,out _);
+        }
+
+        float ShoreElevation(Vector2 p, Vector4 mapping) => shoreElevations.GetPixelBilinear(
+            ((p.x-mapping.x)*mapping.z+64)/128,((p.y-mapping.y)*mapping.w+32)/128).r;
+
+        float BreakerElevation(Vector2 p, float bed, float time)
+        {
+            float phase=bed*2.3f+.052f*p.x+.023f*p.y-1.48f*time+.65f*Mathf.Sin(.071f*p.y);
+            return (.22f+shoreRunup*.48f)*Mathf.Sin(phase)+.065f*Mathf.Sin(2*phase-.6f);
+        }
+
+        Vector2 SwellRestPosition(Vector2 target, Vector2 origin, Vector4 mapping, float time)
+        {
+            Vector2 rest=target;
             for (int i=0;i<2;i++)
             {
                 SwellHeight(rest,origin,mapping,time,out var shift);
                 rest=target-shift;
             }
-            return transform.position.y+lap+SwellHeight(rest,origin,mapping,time,out _);
+            return rest;
+        }
+
+        // World metres per game second in the local frame used by the wading simulation.
+        internal Vector2 WaveFlow(Vector2 target, float time)
+        {
+            float rate = waveSpeed*islandWaveSpeed;
+            if (rate==0 || (EffectiveWaveScale==0 && WadingFrontVelocity==null)) return Vector2.zero;
+            Vector3 anchor = transform.parent ? transform.parent.position : Vector3.zero;
+            var origin = new Vector2(anchor.x,anchor.z);
+            var mapping = ShoreMapping(anchor);
+            if (terrainDrivenShore && shorelineTerrain && shoreElevations)
+            {
+                Vector2 p=target-origin;
+                if (WadingFrontVelocity != null) return WadingFrontVelocity(p,mapping,time,rate);
+                float bed=ShoreElevation(p,mapping);
+                float coast=Ramp(-4,-.6f,bed)*(1-Ramp(.6f,2,bed));
+                if (coast<=0) return Vector2.zero;
+                // Central differences in world metres include both axes of the authored terrain scaling.
+                float dx=ShoreElevation(p+.5f*Vector2.right,mapping)-ShoreElevation(p-.5f*Vector2.right,mapping);
+                float dz=ShoreElevation(p+.5f*Vector2.up,mapping)-ShoreElevation(p-.5f*Vector2.up,mapping);
+                Vector2 gradient=2.3f*new Vector2(dx,dz)+new Vector2(.052f,.023f+.65f*.071f*Mathf.Cos(.071f*p.y));
+                float eta=EffectiveWaveScale*coast*BreakerElevation(p,bed,time);
+                // Long-wave orbital velocity reverses under the trough; regularize swash at the dry edge.
+                return gradient.normalized*(rate*eta*Mathf.Sqrt(9.81f/Mathf.Max(.25f,-bed))*Ramp(0,.08f,eta-bed));
+            }
+            // Differentiate the rendered horizontal displacement at the same water parcel.
+            var rest=SwellRestPosition(target,origin,mapping,time);
+            const float halfInterval=.025f;
+            SwellHeight(rest,origin,mapping,time-halfInterval,out var before);
+            SwellHeight(rest,origin,mapping,time+halfInterval,out var after);
+            return (after-before)*(rate/(2*halfInterval));
         }
 
         float HullDistance(Vector3 point, float range)

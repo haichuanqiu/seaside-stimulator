@@ -174,7 +174,7 @@ namespace CoralBayNext.Presentation
                 bool flag3 = (unlocked || flag) && i == rightSlot;
                 slot.selection.GetComponent<Image>().color = (flag3 ? new Color32(236, 188, 107, 255) : new Color32(99, 200, 184, 255));
                 slot.selection.SetActive(flag2 || flag3);
-                if (hotbarHands != null)
+                if (hotbarHands != null && i < hotbarHands.Length && hotbarHands[i])
                 {
                     hotbarHands[i].text = HandLabel(flag2, flag3);
                 }

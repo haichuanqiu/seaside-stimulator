@@ -49,9 +49,8 @@ float2 DiveCellJitter(float2 cell)
 // the nearest two cell sites to form junctions, then modulate local focus.
 float DiveDapple(float3 p, float depth, float path, float3 sunDir)
 {
-    float3 toLight = -refract(-sunDir,float3(0,1,0),.75);
-    float2 entry = p.xz + toLight.xz * depth / max(.5,toLight.y);
-    float t = .32 * _GWTime;
+    float2 entry = (p.xz - ShadowRaySlope(sunDir) * depth) * _CausticPatternFrequency;
+    float t = .32 * _GWTime * _CausticPatternFrequency;
     float2 q = entry * .81 + float2(.11,-.07) * t;
     q += .34 * sin(float2(dot(entry,float2(.72,.48)), dot(entry,float2(-.39,.85))) + float2(t,-.81*t));
     q += .12 * sin(q.yx * 2.64 + float2(-.63*t,.54*t));
