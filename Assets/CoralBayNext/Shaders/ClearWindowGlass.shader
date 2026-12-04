@@ -8,6 +8,7 @@ Shader "Resort/Clear Window Glass"
         [PerRendererData] _ExteriorCoating ("Exterior coating enabled", Float) = 0
         _Roughness ("Reflection roughness", Range(0, 1)) = 0.12
         [Toggle(_DEPTH_BLUE)] _DepthBlue ("Submerged viewing glass", Float) = 0
+        [Toggle] _FlatWindow ("Flat outward-facing window", Float) = 0
         _DepthBlueColor ("Distant water blue", Color) = (0.035,0.43,0.74,1)
         _DepthBlueStart ("Clear distance (m)", Float) = 4
         _DepthBlueEnd ("Full tint distance (m)", Float) = 30
@@ -46,6 +47,7 @@ Shader "Resort/Clear Window Glass"
                 half4 _DepthBlueColor;
                 float _DepthBlueStart, _DepthBlueEnd;
                 half _DepthBlueStrength;
+                half _FlatWindow;
                 float4 _InteriorOrigin;
             CBUFFER_END
 
@@ -95,7 +97,9 @@ Shader "Resort/Clear Window Glass"
                 // The unreflected fraction transmits the scene already drawn behind the pane.
                 #if defined(_DEPTH_BLUE)
                 float3 radial = input.positionWS - TransformObjectToWorld(_InteriorOrigin.xyz);
-                if (_GWGlassView.x > .5 && dot(normal, radial) < 0 && input.positionWS.y < _GWGlassView.y)
+                // Vaults use inward-facing curved normals; flat window cubes use +Z as exterior.
+                bool interiorFace = _FlatWindow > .5 ? dot(outward, view) < 0 : dot(normal, radial) < 0;
+                if (_GWGlassView.x > .5 && interiorFace && input.positionWS.y < _GWGlassView.y)
                 {
                     float raw = SampleSceneDepth(screenUV);
                     float path = max(_DepthBlueEnd, _DepthBlueStart + .01);
@@ -113,7 +117,8 @@ Shader "Resort/Clear Window Glass"
                     half tint = (1 - reflectance) * _DepthBlueStrength *
                         smoothstep(_DepthBlueStart, max(_DepthBlueEnd, _DepthBlueStart + .01), path);
                     float3 shafts = WaterLightShafts(input.positionWS, -view, path, GetMainLight(), _GWGlassView.y, _GWGlassView.z);
-                    return half4(environment * reflectance + _DepthBlueColor.rgb * tint * (1 + shafts), reflectance + tint);
+                    half3 waterColor = _DepthBlueColor.rgb * WaterAmbientStrength();
+                    return half4(environment * reflectance + waterColor * tint * (1 + shafts), reflectance + tint);
                 }
                 #endif
                 return half4(environment * reflectance, reflectance);

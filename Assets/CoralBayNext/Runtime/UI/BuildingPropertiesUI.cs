@@ -19,9 +19,7 @@ namespace CoralBayNext.Presentation
         [SerializeField] float collapsedHeight = 106;
         string showingId;
         bool hasOutline;
-        Button more, shape, resize, deleteOutlineNode;
-        bool resizing;
-        public bool ResizeHandles => !HasActionDock || resizing;
+        Button more, shape, deleteOutlineNode;
         bool expandedActions, shaping;
         public bool OutlineEditorOpen => hasOutline && shaping;
         IslandBuildingEditor owner;
@@ -35,8 +33,6 @@ namespace CoralBayNext.Presentation
             delete.gameObject.SetActive(true);
             shape.gameObject.SetActive(hasOutline);
             deleteOutlineNode.gameObject.SetActive(hasOutline && shaping);
-            resize.gameObject.SetActive(!hasOutline && (expandedActions || resizing));
-            IslandBuildingEditor.Caption(resize, resizing ? "完成缩放" : "调整大小");
             IslandBuildingEditor.Caption(shape, shaping ? "完成轮廓" : "改轮廓");
             IslandBuildingEditor.Caption(more, expandedActions ? "收起" : "更多");
             var width = expandedActions ? 400f : shaping ? 268f : 220f;
@@ -53,7 +49,6 @@ namespace CoralBayNext.Presentation
         {
             if (!gameObject.activeInHierarchy) return false;
             if (shaping) { shaping = false; editor.RefreshOutlineEditMode(); }
-            else if (resizing) { resizing=false; editor.RefreshSelection(); }
             else if (details && details.gameObject.activeSelf) SetDetails(false);
             else if (expandedActions) expandedActions = false;
             else return false;
@@ -103,14 +98,6 @@ namespace CoralBayNext.Presentation
                     editor.RefreshOutlineEditMode();
                     PresentActions();
                 });
-                resize = IslandBuildingEditor.PaperButton(detailsToggle, transform, "调整大小", delegate
-                {
-                    resizing = !resizing;
-                    expandedActions = false;
-                    SetDetails(expanded: false);
-                    editor.RefreshSelection();
-                });
-                IslandBuildingEditor.TopLeft(resize, 64f, 55f, 42f, 34f);
                 IslandBuildingEditor.TopLeft(more, 288f, 55f, 96f, 33f);
                 deleteOutlineNode = IslandBuildingEditor.PaperButton(detailsToggle, transform, "删除节点", delegate
                 {
@@ -133,7 +120,6 @@ namespace CoralBayNext.Presentation
             BuildActionIcon.Bind(delete, BuildActionIcon.Action.Trash);
             BuildActionIcon.Bind(more, BuildActionIcon.Action.Tools);
             BuildActionIcon.Bind(shape, BuildActionIcon.Action.Edit);
-            BuildActionIcon.Bind(resize, BuildActionIcon.Action.Size);
             BuildActionIcon.Bind(deleteOutlineNode, BuildActionIcon.Action.Trash);
             BuildActionIcon.Bind(detailsToggle, BuildActionIcon.Action.Options);
             BuildActionIcon.Bind(repeatAction, BuildActionIcon.Action.Insert);
@@ -172,7 +158,7 @@ namespace CoralBayNext.Presentation
             bool pool = editor.Session?.Document.Find(editor.SelectedId) is CoralBayNext.Model.Buildings.ItemNode { HasEditableOutline: true };
             if (details && (showingId != editor.SelectedId || hasOutline != pool))
             {
-                expandedActions = shaping = resizing = false;
+                expandedActions = shaping = false;
                 hasOutline = pool;
                 SetDetails(false);
             }

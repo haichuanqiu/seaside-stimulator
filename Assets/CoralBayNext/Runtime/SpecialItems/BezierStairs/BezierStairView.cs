@@ -11,15 +11,15 @@ namespace CoralBayNext.Presentation
         float width;
         float geometryScale;
 
-        // Walk In uses a 1.75 m tall capsule with a 0.28 m radius.
-        const float HeadClearance = 2.10f;
-        const float SideClearance = .40f;
+        // Allow the 1.93 m Walk In capsule and its radius to pass the slab edge.
+        const float HeadClearance = 2.50f;
+        const float SideClearance = .05f;
+        const float LongitudinalClearance = .40f;
         const float MaxStepRise = .28f;
 
         internal static Vector3 EvaluateSpan(Vector3[] controls, int span, float t)
         {
-            int i = 3 * span;
-            return BezierPath.EvaluateCubic(controls[i], controls[i+1], controls[i+2], controls[i+3], t);
+            return BezierStairNode.Evaluate(controls, span, t);
         }
 
         bool indoor;
@@ -49,7 +49,7 @@ namespace CoralBayNext.Presentation
                 step.transform.localRotation = Quaternion.LookRotation(run);
                 step.transform.localScale = new Vector3(width, .2f, run.magnitude + .06f);
                 step.GetComponent<Renderer>().sharedMaterial = material;
-                if (inside && points[^1].y > points[0].y) AddClearance(start, end, run, last);
+                if (inside && Mathf.Abs(points[^1].y - points[0].y) > .001f) AddClearance(start, end, run, last);
             });
         }
 
@@ -98,30 +98,38 @@ namespace CoralBayNext.Presentation
             }
         }
 
-        void AddClearance(Vector3 start, Vector3 end, Vector3 run, bool atLanding)
+        void AddClearance(Vector3 start, Vector3 end, Vector3 run, bool last)
         {
             // Cut the actual slabs reached by the clearance above each tread.
-            // Keep the lower floor intact and leave solid floor ahead of the last step.
-            float bottom = Mathf.Max(points[0].y + .02f / geometryScale, end.y - .18f / geometryScale);
-            float top = end.y + HeadClearance / geometryScale;
+            // Keep the lower floor intact, but provide capsule clearance at both landings.
+            float lowerLanding = Mathf.Min(points[0].y, points[^1].y);
+            float bottom = Mathf.Max(lowerLanding + .02f / geometryScale, Mathf.Min(start.y, end.y) - .18f / geometryScale);
+            float top = Mathf.Max(start.y, end.y) + HeadClearance / geometryScale;
             if (top <= bottom) return;
 
             float padding = SideClearance / geometryScale;
-            float front = atLanding ? 0f : padding;
-            var center = (start + end) * .5f + run.normalized * ((front - padding) * .5f);
+            float along = LongitudinalClearance / geometryScale;
+            bool ascending = points[^1].y > points[0].y;
+            // Do not remove the upper landing beyond the final tread.
+            float front = ascending ? Mathf.Min(along, Mathf.Max(0, Vector3.Dot(points[^1]-end,run.normalized))) : along;
+            float back = ascending ? along : Mathf.Min(along, Mathf.Max(0, Vector3.Dot(start-points[0],run.normalized)));
+            if (ascending && last) front = 0;
+            var center = (start + end) * .5f + run.normalized * ((front - back) * .5f);
             center.y = (bottom + top) * .5f;
 
             var opening = new GameObject("Stair Floor Clearance");
             opening.transform.SetParent(geometry.transform, false);
             opening.transform.localPosition = center;
-            opening.transform.localRotation = Quaternion.LookRotation(run);
+            // Negative-space deck cutters project local X/Y along local Z.
+            opening.transform.localRotation = Quaternion.LookRotation(Vector3.up, run.normalized);
 
             var box = opening.AddComponent<BoxCollider>();
             box.isTrigger = true;
-            box.size = new Vector3(width + 2f * padding, top - bottom, run.magnitude + padding + front);
+            box.size = new Vector3(width + 2f * padding, run.magnitude + back + front, top - bottom);
             var cutter = opening.AddComponent<RuntimeNegativeSpace>();
             cutter.volume = box;
             cutter.floorOpening = true;
+            cutter.cutSupportingDeck = true;
         }
     }
 }

@@ -1159,12 +1159,17 @@ namespace CoralBayNext.Presentation
         void Delete()
         {
             if (SelectedId == null) return;
+            var document = Session.Document;
+            string fallback = null;
+            for (var parent = document.Find(document.Find(SelectedId)?.parentId); parent != null; parent = document.Find(parent.parentId))
+                if (parent.GetType() != typeof(GroupNode) && IsContainer(parent)) { fallback = parent.id; break; }
             var boardwalk = GetComponent<BoardwalkBuildingHandler>()?.boardwalkEditor;
             var endpoint = boardwalk && Session.Document.Find(SelectedId) is HouseNode
                 ? boardwalk.LinkedEndpoint(SelectedId) : default;
             Layout.Remove(SelectedId);
-            SelectedId = null;
+            SelectedId = Session.Document.Find(fallback) != null ? fallback : null;
             if (endpoint.path != null) boardwalk.SelectEndpoint(endpoint.path, endpoint.point);
+            else Refresh();
             status.text = endpoint.path != null ? "已删除水屋，可从原端点继续建造。" : "已删除，请保存布局。";
         }
         void Group(){if(SelectedId!=null)SelectedId=Session.Group(SelectedId);}
@@ -1414,7 +1419,7 @@ namespace CoralBayNext.Presentation
             RefreshHierarchy();foreach(var button in new[]{duplicate,delete,group})button.interactable=node!=null;ungroup.interactable=node?.GetType()==typeof(GroupNode);
             if(node==null){ClearGroupHandle();if(transformHandles)transformHandles.Refresh(sceneCamera,null);return;}
             var item=node as SpatialNode;var position=item!=null?item.transform.position:Session.Document.Center(node.id);
-            if(node is GroupNode&&Session.Document.ItemsIn(node.id).Any())ShowGroupHandle(node.id,position);else ClearGroupHandle();if(transformHandles){bool wall=IsWallMounted(node);bool pool=node is ItemNode { itemId: "private-pool" };bool passage=node is ItemNode && DefinitionForNode(node) is PassageDefinition;transformHandles.Refresh(sceneCamera,!placing&&!ordinaryProperties.OutlineEditorOpen&&node is SpatialNode&&!IsChair(node)&&!IsHammock(node)&&(HandlerFor(node)?.ShowTransformHandles(node)??true)&&!Editors.IsEditing?SelectedObject:null,wall?HandleScaleMode.Wall:pool?HandleScaleMode.Footprint:passage?HandleScaleMode.Volume:HandleScaleMode.Uniform,false,null,wall?(Func<Transform,bool>)(target=>ConstrainManipulation(node,target)):null,enableRotation:!wall,revealOnApproach:true,allowResize:passage || propertiesPanel!=ordinaryProperties.gameObject || ordinaryProperties.ResizeHandles);}
+            if(node is GroupNode&&Session.Document.ItemsIn(node.id).Any())ShowGroupHandle(node.id,position);else ClearGroupHandle();if(transformHandles){bool wall=IsWallMounted(node);bool pool=node is ItemNode { itemId: "private-pool" };bool passage=node is ItemNode && DefinitionForNode(node) is PassageDefinition;transformHandles.Refresh(sceneCamera,!placing&&!ordinaryProperties.OutlineEditorOpen&&node is SpatialNode&&!IsChair(node)&&!IsHammock(node)&&(HandlerFor(node)?.ShowTransformHandles(node)??true)&&!Editors.IsEditing?SelectedObject:null,wall?HandleScaleMode.Wall:pool?HandleScaleMode.Footprint:passage?HandleScaleMode.Volume:HandleScaleMode.Uniform,false,null,wall?(Func<Transform,bool>)(target=>ConstrainManipulation(node,target)):null,enableRotation:!wall,revealOnApproach:!wall);}
             nameField.SetTextWithoutNotify(node.name);x.SetTextWithoutNotify(position.x.ToString("0.##",CultureInfo.InvariantCulture));y.SetTextWithoutNotify(position.y.ToString("0.##",CultureInfo.InvariantCulture));z.SetTextWithoutNotify(position.z.ToString("0.##",CultureInfo.InvariantCulture));yaw.SetTextWithoutNotify((item!=null?item.transform.yaw:0).ToString("0.##",CultureInfo.InvariantCulture));scale.SetTextWithoutNotify((item!=null?item.transform.scale:1).ToString("0.##",CultureInfo.InvariantCulture));scale.interactable=HandlerFor(node)?.AllowScale(node)??true;
         }
         void ShowGroupHandle(string id,Vector3 center)

@@ -74,7 +74,73 @@ namespace CoralBayNext.Presentation
         void LateUpdate()
         {
             Rebuild();
+            SyncRoomWaterAndDecks();
             DrawSelectedRoof();
+        }
+
+        readonly Dictionary<HouseBlockView, WalkDryVolume> roomAir = new();
+        readonly List<RuntimeCutSurface> roomDecks = new();
+        static readonly List<Vector2> airRectangle = new() { new(-.5f,-.5f), new(.5f,-.5f), new(.5f,.5f), new(-.5f,.5f) };
+
+        void SyncRoomWaterAndDecks()
+        {
+            Collect();
+            var live = new HashSet<HouseBlockView>();
+            foreach (var room in rooms)
+            {
+                if (!room || room.openPavilion || room.GetComponentInParent<HouseRoomConnectivity>(true) != this) continue;
+                live.Add(room);
+                if (!roomAir.TryGetValue(room, out var air) || !air)
+                {
+                    var go = new GameObject("Room dry volume");
+                    go.transform.SetParent(room.transform, false);
+                    air = go.AddComponent<WalkDryVolume>();
+                    air.Footprint = new DryFootprint(airRectangle);
+                    roomAir[room] = air;
+                }
+                air.transform.localPosition = Vector3.up * room.wallBase;
+                air.transform.localRotation = Quaternion.identity;
+                air.transform.localScale = new Vector3(room.width, room.wallHeight, room.depth);
+            }
+            foreach (var room in roomAir.Keys.ToArray())
+                if (!room || !live.Contains(room))
+                {
+                    if (roomAir[room]) Destroy(roomAir[room].gameObject);
+                    roomAir.Remove(room);
+                }
+            roomDecks.Clear();
+            GetComponentsInChildren(true, roomDecks);
+            foreach (var deck in roomDecks)
+            {
+                if (!deck || !deck.acceptsFloorInsets || deck.axis != CutAxis.Y ||
+                    deck.GetComponentInParent<HouseRoomConnectivity>(true) != this) continue;
+                bool changed = false;
+                foreach (var previous in deck.houseCuts.Keys.ToArray())
+                    if (!previous || !live.Contains(previous)) changed |= deck.houseCuts.Remove(previous);
+                var bounds = deck.OriginalBounds;
+                foreach (var room in live)
+                {
+                    var matrix = deck.transform.worldToLocalMatrix * room.transform.localToWorldMatrix;
+                    float halfX = room.width * .5f, halfZ = room.depth * .5f;
+                    float bottom = room.wallBase, top = bottom + room.wallHeight;
+                    float minY = float.PositiveInfinity, maxY = float.NegativeInfinity;
+                    var points = new List<Vector2>(4);
+                    foreach (var corner in new[] { new Vector2(-halfX,-halfZ), new Vector2(halfX,-halfZ), new Vector2(halfX,halfZ), new Vector2(-halfX,halfZ) })
+                    {
+                        var low = matrix.MultiplyPoint3x4(new Vector3(corner.x,bottom,corner.y));
+                        var high = matrix.MultiplyPoint3x4(new Vector3(corner.x,top,corner.y));
+                        minY = Mathf.Min(minY, low.y, high.y); maxY = Mathf.Max(maxY, low.y, high.y);
+                        points.Add(new Vector2(low.x,low.z));
+                    }
+                    if (maxY <= bounds.min.y || minY >= bounds.max.y)
+                    { changed |= deck.houseCuts.Remove(room); continue; }
+                    var path = RuntimeCutSurface.Path(points);
+                    if (Clipper.Area(path) < 0) path.Reverse();
+                    if (!deck.houseCuts.TryGetValue(room,out var old) || !old.SequenceEqual(path))
+                    { deck.houseCuts[room] = path; changed = true; }
+                }
+                if (changed) deck.Rebuild();
+            }
         }
 
         internal void QueueSelectedRoof(string blockId, Material material, Camera camera)

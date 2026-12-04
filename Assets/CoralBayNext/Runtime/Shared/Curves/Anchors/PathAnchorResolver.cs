@@ -27,7 +27,7 @@ namespace CoralBayNext.Presentation
         internal Vector3[] StairControls(BezierStairNode stair)
         {
             var points = stair.path.GetControlPoints();
-            if (stair.startAnchor == null && stair.endAnchor == null) return points;
+            if (stair.startAnchor == null && stair.endAnchor == null) { BezierStairNode.SimplifyControls(points); return points; }
             var pose = stair.transform;
             var local = Matrix4x4.TRS(pose.position, Quaternion.Euler(0, pose.yaw, 0), Vector3.one * pose.scale).inverse;
             void ResolveEnd(int end, int handle, StairEdgeAnchor anchor)
@@ -37,6 +37,15 @@ namespace CoralBayNext.Presentation
                 var point = local.MultiplyPoint3x4(edge.WorldPoint(anchor.t));
                 points[handle] += point - points[end];
                 points[end] = point;
+                float d=.001f/Mathf.Max(1,edge.SpanCount);
+                var tangent=local.MultiplyVector(edge.WorldPoint(Mathf.Min(1,anchor.t+d))-edge.WorldPoint(Mathf.Max(0,anchor.t-d)));
+                var normal=Vector3.Cross(Vector3.up,tangent).normalized;
+                var offset=points[handle]-point;
+                if(normal.sqrMagnitude>.001f)
+                {
+                    if(Vector3.Dot(normal,offset)<0)normal=-normal;
+                    points[handle]=point+normal*Vector3.ProjectOnPlane(offset,Vector3.up).magnitude;
+                }
             }
             ResolveEnd(0, 1, stair.startAnchor);
             ResolveEnd(points.Length - 1, points.Length - 2, stair.endAnchor);
@@ -47,6 +56,7 @@ namespace CoralBayNext.Presentation
                 for(int i=1;i<points.Length-1;i++)
                     points[i]=Vector3.Lerp(points[0],points[points.Length-1],(float)i/(points.Length-1));
             }
+            BezierStairNode.SimplifyControls(points);
             return points;
         }
 

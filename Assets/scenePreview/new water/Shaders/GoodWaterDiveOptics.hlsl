@@ -1,5 +1,6 @@
 // Distances are in world metres, using the lagoon material's clarity in both views.
 float _DiveCameraLevel;
+#include "Assets/CoralBayNext/Shaders/WaterLightShafts.hlsl"
 float3 NightWaterAmbient()
 {
     // Carry the island's horizon light into the water column, with red absorbed first.
@@ -18,13 +19,13 @@ float3 DiveWaterLight(float3 direction, float depth, Light sun)
     float3 blue = _DiveDaylightColor.rgb * float3(.34,.79,.79);
     float3 skylight = _DiveDaylightColor.rgb * float3(1.45,1.78,1.05);
     float3 noon = lerp(blue, skylight, horizon * .80) + sunGlow * float3(.11,.22,.17);
-    float3 night = .08 * _ScatterColor.rgb + NightWaterAmbient() * lerp(.72,1.12,horizon);
+    float ambient = WaterAmbientStrength();
+    float3 night = .08 * _ScatterColor.rgb * ambient + NightWaterAmbient() * lerp(.72,1.12,horizon);
     if (_CoralBayDaylight.y > .5)
         night += float3(.06,.18,.21) * sun.color * saturate(sun.direction.y) * _CoralBayDaylight.w;
-    return lerp(night, noon, DiveDaylight(sun)) * (.32 + .68 * exp(-.025 * depth));
+    return lerp(night, noon * ambient, DiveDaylight(sun)) * (.32 + .68 * exp(-.025 * depth));
 }
 
-#include "Assets/CoralBayNext/Shaders/WaterLightShafts.hlsl"
 float3 DiveLightShafts(float3 eye, float3 ray, float metres, Light sun)
 {
     return WaterLightShafts(eye, ray, metres, sun, _SeaLevel, _GWTime);

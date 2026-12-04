@@ -127,6 +127,8 @@ namespace CoralBayNext.Presentation
                 owner.Session.Execute("调整体块",doc=>
                 {
                     var node=(HouseBlockNode)doc.Require(id);
+                    var oldFloorHeights=doc.Children(node.parentId).OfType<HouseBlockNode>()
+                        .GroupBy(part=>part.floorIndex).ToDictionary(group=>group.Key,group=>group.First().transform.position.y);
                     foreach(var other in doc.Children(node.parentId).OfType<HouseBlockNode>().Where(other=>other.floorIndex==node.floorIndex&&other.id!=node.id))
                     {
                         var otherPosition=other.transform.position;
@@ -162,6 +164,20 @@ namespace CoralBayNext.Presentation
                     var house=doc.Find(node.parentId) as HouseNode;
                     var floor=doc.Children(node.parentId).OfType<HouseFloorNode>().FirstOrDefault(f=>f.index==node.floorIndex);
                     if(house!=null&&floor!=null)floor.elevation=(position.y-house.transform.position.y)/house.transform.scale;
+                    foreach(var level in doc.Children(node.parentId).OfType<HouseFloorNode>())
+                    {
+                        if(!oldFloorHeights.TryGetValue(level.index,out var oldHeight))continue;
+                        var movedBlock=doc.Children(node.parentId).OfType<HouseBlockNode>().FirstOrDefault(part=>part.floorIndex==level.index);
+                        if(movedBlock==null)continue;
+                        float deltaY=movedBlock.transform.position.y-oldHeight;
+                        if(Mathf.Abs(deltaY)<.00001f)continue;
+                        foreach(var child in doc.ItemsIn(level.id))
+                        {
+                            // Explicit fixture edits above already moved these items.
+                            if(manageFixtures&&changes.Any(change=>change.id==child.id))continue;
+                            child.transform.position+=Vector3.up*deltaY;
+                        }
+                    }
                 });
             });
         }

@@ -22,6 +22,8 @@ namespace CoralBayNext.Presentation
             if(generated){Destroy(generated);generated=null;}
         }
         internal readonly Dictionary<RuntimeNegativeSpace,Path64> cuts=new Dictionary<RuntimeNegativeSpace,Path64>();
+        internal readonly Dictionary<HouseBlockView,Path64> houseCuts=new Dictionary<HouseBlockView,Path64>();
+        internal Bounds OriginalBounds { get { Capture(); return original.bounds; } }
         internal bool IntersectsRoomCut(RuntimeNegativeSpace source)
         {
             if(buildingPipeline&&source&&source.volume)
@@ -111,8 +113,8 @@ namespace CoralBayNext.Presentation
         internal void Rebuild()
         {
             if(buildingPipeline){SetBuildingPipeline(buildingPipeline,buildingPreview);return;}
-            Capture();if(cuts.Count==0 && platformInsets.Count==0 && outline==null){Restore();return;}
-            var clips=new Paths64();foreach(var path in cuts.Values)clips.Add(path);
+            Capture();if(cuts.Count==0 && houseCuts.Count==0 && platformInsets.Count==0 && outline==null){Restore();return;}
+            var clips=new Paths64();foreach(var path in cuts.Values)clips.Add(path);foreach(var path in houseCuts.Values)clips.Add(path);
             var subject = Subject();
             var deck = clips.Count == 0 ? subject : Clipper.Difference(subject,clips,FillRule.NonZero);
             var result = CutChildPlatforms(deck,out var risers);
@@ -121,7 +123,7 @@ namespace CoralBayNext.Presentation
             if(!collision)collision=gameObject.AddComponent<MeshCollider>();collision.sharedMesh=null;collision.enabled=mesh.vertexCount>0;if(mesh.vertexCount>0)collision.sharedMesh=mesh;
             originalCollider.enabled=false;GetComponent<MeshFilter>().sharedMesh=mesh;if(generated)Destroy(generated);generated=mesh;
         }
-        internal void Restore(){if(buildingPipeline){SetBuildingPipeline(buildingPipeline,buildingPreview);return;}if(!original)return;if(outline!=null || platformInsets.Count!=0){Rebuild();return;}GetComponent<MeshFilter>().sharedMesh=original;if(originalCollider)originalCollider.enabled=originalEnabled;if(collision){collision.sharedMesh=null;collision.enabled=false;}if(generated)Destroy(generated);generated=null;}
+        internal void Restore(){if(buildingPipeline){SetBuildingPipeline(buildingPipeline,buildingPreview);return;}if(!original)return;if(outline!=null || platformInsets.Count!=0 || houseCuts.Count!=0){Rebuild();return;}GetComponent<MeshFilter>().sharedMesh=original;if(originalCollider)originalCollider.enabled=originalEnabled;if(collision){collision.sharedMesh=null;collision.enabled=false;}if(generated)Destroy(generated);generated=null;}
         void OnDestroy(){if(proxy)Destroy(proxy.gameObject);if(generated)Destroy(generated);}
         static Vector3 Point3(Vector2 p,float d,CutAxis a)=>a==CutAxis.X?new Vector3(d,p.x,p.y):a==CutAxis.Y?new Vector3(p.x,d,p.y):new Vector3(p.x,p.y,d);
         static Vector2 Project(Vector3 p,CutAxis a)=>a==CutAxis.X?new Vector2(p.y,p.z):a==CutAxis.Y?new Vector2(p.x,p.z):new Vector2(p.x,p.y);

@@ -3,6 +3,12 @@
 #ifndef GOODWATER_ULTRA_DECLARED
 float _CoralBayUltraQuality;
 #endif
+// Trilight ambient colours already contain the day/night controller's intensity.
+// Normalize against the island's typical daytime horizon in linear light.
+float WaterAmbientStrength()
+{
+    return max(0, Luminance(max(0, SampleSH(float3(0, 0, 1))))) / .35;
+}
 float3 WaterLightShafts(float3 eye, float3 ray, float metres, Light sun, float seaLevel, float waveTime)
 {
     float3 toSun = _CoralBayDaylight.y > .5 ? _CoralBaySunDirection.xyz : sun.direction;

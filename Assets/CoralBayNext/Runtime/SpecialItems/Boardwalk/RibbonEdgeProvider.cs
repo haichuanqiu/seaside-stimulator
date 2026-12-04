@@ -35,9 +35,11 @@ namespace CoralBayNext.Presentation
             readonly RibbonBezierPath path;
             readonly BezierPath.ResolvedKnots knots;
             readonly int side;
+            readonly Vector3[] controls;
             public StairEdge(BezierStairNode stair,RibbonBezierPath path,int side)
             {
                 this.stair=stair;this.path=path;this.side=side;
+                controls=path.GetControlPoints();
                 knots=new BezierPath.ResolvedKnots(path.Points);
                 foreach(var point in path.Points)knots.Add(point.position);
             }
@@ -47,8 +49,9 @@ namespace CoralBayNext.Presentation
             public override float LateralOffset=>side*stair.width*Frame.scale*.5f;
             public override Vector3 WorldPoint(float t)
             {
-                var tangent=BezierPath.Evaluate(knots,Mathf.Min(1,t+.001f))-BezierPath.Evaluate(knots,Mathf.Max(0,t-.001f));
-                var point=BezierPath.Evaluate(knots,t)*Frame.scale+Vector3.Cross(Vector3.up,tangent).normalized*LateralOffset;
+                Vector3 Sample(float value) { float scaled=Mathf.Clamp01(value)*SpanCount; int span=Mathf.Min((int)scaled,SpanCount-1); return BezierStairNode.Evaluate(controls,span,scaled-span); }
+                var tangent=Sample(Mathf.Min(1,t+.001f))-Sample(Mathf.Max(0,t-.001f));
+                var point=Sample(t)*Frame.scale+Vector3.Cross(Vector3.up,tangent).normalized*LateralOffset;
                 return Frame.position+Quaternion.Euler(0,Frame.yaw,0)*point;
             }
             protected override List<BoardwalkPointData> CreateGuide()=>path.Points.ConvertAll(p=>p.Copy());
