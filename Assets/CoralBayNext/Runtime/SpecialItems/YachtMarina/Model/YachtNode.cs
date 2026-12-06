@@ -17,7 +17,7 @@ namespace CoralBayNext.Model.Buildings
         public List<Vector3> points=new List<Vector3>{Vector3.zero,new Vector3(0,0,20),new Vector3(25,0,35),new Vector3(35,0,0)};
         public override string AssetId => definitionId;
         public override string Type => YachtNode.Kind;
-        public override BuildingNode Copy()=>new YachtNode{id=id,parentId=parentId,name=name,definitionId=definitionId,transform=transform.Copy(),speed=speed,points=points.ToList()};
+        public override BuildingNode Copy()=>new YachtNode{id=id,parentId=parentId,definitionId=definitionId,transform=transform.Copy(),speed=speed,points=points.ToList()};
     }
     [Preserve] public sealed class YachtNodeCodec : SpecialNodeCodec
     {

@@ -1,0 +1,690 @@
+{
+  "version": 1,
+  "documentId": "postmark-villa-study",
+  "nodes": [
+    {
+      "type": "house",
+      "id": "postmark-lagoon-house",
+      "parentId": "",
+      "name": "浅湾池畔水屋",
+      "transform": {
+        "position": {
+          "x": -7.0,
+          "y": 1.0,
+          "z": 6.0
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "definitionId": "sea-house-open"
+    },
+    {
+      "type": "houseFloor",
+      "id": "postmark-lagoon-inside",
+      "parentId": "postmark-lagoon-house",
+      "name": "客房",
+      "index": 0,
+      "elevation": 0.1872
+    },
+    {
+      "type": "houseFloor",
+      "id": "postmark-lagoon-outside",
+      "parentId": "postmark-lagoon-house",
+      "name": "池畔露台",
+      "index": -1,
+      "elevation": 0.0
+    },
+    {
+      "type": "house-block",
+      "id": "postmark-lagoon-room",
+      "parentId": "postmark-lagoon-house",
+      "name": "砂灰色双坡客房",
+      "transform": {
+        "position": {
+          "x": -7.0,
+          "y": 1.0,
+          "z": 6.0
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "surfaceColors": {
+        "fascia": "F8F3E9",
+        "floor": "987155",
+        "roof": "C5A57C",
+        "wall": "99877C"
+      },
+      "surfaceMaterials": {
+        "fascia": "paint",
+        "floor": "wood",
+        "wall": "plaster"
+      },
+      "definitionId": "house-block-ridge",
+      "roofMaterialId": "shingle",
+      "floorIndex": 0,
+      "coreOnly": true,
+      "dimensions": {
+        "x": 1.0,
+        "y": 0.72,
+        "z": 0.88
+      },
+      "frontEave": 0.0,
+      "backEave": 0.0,
+      "coneHeightMultiplier": 3.0,
+      "coneRadiusScale": 1.0,
+      "ridgeRise": 2.18,
+      "ridgeOverhang": 1.02
+    },
+    {
+      "type": "item",
+      "id": "postmark-lagoon-deck",
+      "parentId": "postmark-lagoon-house",
+      "name": "带楼梯缺口的木露台",
+      "transform": {
+        "position": {
+          "x": -7.0,
+          "y": 1.0,
+          "z": 6.0
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "itemId": "sea-platform",
+      "platformOutline": [
+        [
+          [
+            -0.140462011,
+            -1.0082922,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            true,
+            true,
+            0.0
+          ]
+        ],
+        [
+          [
+            0.421821982,
+            -1.0082922,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            true,
+            true,
+            0.0
+          ]
+        ],
+        [
+          [
+            0.421821982,
+            0.401215,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            true,
+            true,
+            0.0
+          ]
+        ],
+        [
+          [
+            -0.345628351,
+            0.401215,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            true,
+            true,
+            0.0
+          ],
+          [
+            -0.345628351,
+            -0.480757356,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            true,
+            true,
+            0.33333333333333331
+          ],
+          [
+            -0.140462011,
+            -0.480757356,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            true,
+            true,
+            0.66666666666666663
+          ]
+        ]
+      ]
+    },
+    {
+      "type": "item",
+      "id": "postmark-lagoon-entry",
+      "parentId": "postmark-lagoon-outside",
+      "name": "栈道入口",
+      "transform": {
+        "position": {
+          "x": -6.35,
+          "y": 1.225,
+          "z": 11.95
+        },
+        "yaw": 180.0,
+        "scale": 1.0
+      },
+      "itemId": "house-entrance",
+      "dryHeight": 2.0
+    },
+    {
+      "type": "item",
+      "id": "postmark-lagoon-front-window",
+      "parentId": "postmark-lagoon-inside",
+      "name": "海景落地窗",
+      "transform": {
+        "position": {
+          "x": -9.23,
+          "y": 2.65999985,
+          "z": 2.568
+        },
+        "yaw": 180.0,
+        "scale": 1.0
+      },
+      "itemId": "villa-window",
+      "dimensions": {
+        "x": 0.75,
+        "y": 0.73,
+        "z": 1.0
+      },
+      "openings": [
+        {
+          "center": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "size": {
+            "x": 4.2,
+            "y": 3.5,
+            "z": 1.0
+          }
+        }
+      ],
+      "surfaceMaterials": {
+        "frame": "paint"
+      },
+      "surfaceColors": {
+        "frame": "F4F1EA"
+      },
+      "curtainsOpen": true
+    },
+    {
+      "type": "item",
+      "id": "postmark-lagoon-front-door",
+      "parentId": "postmark-lagoon-inside",
+      "name": "池畔玻璃推拉门",
+      "transform": {
+        "position": {
+          "x": -4.98,
+          "y": 2.63999987,
+          "z": 2.568
+        },
+        "yaw": 180.0,
+        "scale": 1.0
+      },
+      "itemId": "villa-glass-door",
+      "dimensions": {
+        "x": 0.65,
+        "y": 0.76,
+        "z": 1.0
+      },
+      "openings": [
+        {
+          "center": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "size": {
+            "x": 5.4,
+            "y": 3.5,
+            "z": 1.0
+          }
+        }
+      ],
+      "surfaceMaterials": {
+        "frame": "paint"
+      },
+      "surfaceColors": {
+        "frame": "F4F1EA"
+      },
+      "curtainsOpen": true
+    },
+    {
+      "type": "item",
+      "id": "postmark-lagoon-rear-door",
+      "parentId": "postmark-lagoon-inside",
+      "name": "栈道侧玻璃门",
+      "transform": {
+        "position": {
+          "x": -6.35,
+          "y": 2.58,
+          "z": 9.432
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "itemId": "villa-glazed-leaf",
+      "dimensions": {
+        "x": 1.05,
+        "y": 1.03,
+        "z": 1.0
+      },
+      "openings": [
+        {
+          "center": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "size": {
+            "x": 1.105,
+            "y": 2.48,
+            "z": 1.0
+          }
+        }
+      ],
+      "surfaceMaterials": {
+        "frame": "paint"
+      },
+      "surfaceColors": {
+        "frame": "F4F1EA"
+      }
+    },
+    {
+      "type": "item",
+      "id": "postmark-lagoon-swim",
+      "parentId": "postmark-lagoon-outside",
+      "name": "海蓝瓷砖泳池",
+      "transform": {
+        "position": {
+          "x": -6.07,
+          "y": 1.31999993,
+          "z": -3.10000038
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "itemId": "private-pool",
+      "dimensions": {
+        "x": 1.12,
+        "y": 1.0,
+        "z": 1.27
+      },
+      "surfaceMaterials": {
+        "bottom": "pool-tile",
+        "inside": "pool-tile",
+        "outside": "pool-tile",
+        "rim": "travertine"
+      },
+      "surfaceColors": {
+        "outside": "169EC1",
+        "inside": "38BBD0",
+        "bottom": "46C6D6",
+        "rim": "ECE6D9"
+      }
+    },
+    {
+      "type": "item",
+      "id": "postmark-lagoon-seat-a",
+      "parentId": "postmark-lagoon-outside",
+      "name": "池边躺椅",
+      "transform": {
+        "position": {
+          "x": -9.76,
+          "y": 1.25,
+          "z": 1.13000011
+        },
+        "yaw": 180.0,
+        "scale": 1.0
+      },
+      "itemId": "sun-lounger"
+    },
+    {
+      "type": "item",
+      "id": "postmark-lagoon-seat-b",
+      "parentId": "postmark-lagoon-outside",
+      "name": "池边躺椅",
+      "transform": {
+        "position": {
+          "x": -8.09,
+          "y": 1.25,
+          "z": 1.13000011
+        },
+        "yaw": 180.0,
+        "scale": 1.0
+      },
+      "itemId": "sun-lounger"
+    },
+    {
+      "type": "item",
+      "id": "postmark-lagoon-low-table",
+      "parentId": "postmark-lagoon-outside",
+      "name": "露台茶几",
+      "transform": {
+        "position": {
+          "x": -11.42,
+          "y": 1.245,
+          "z": 2.06
+        },
+        "yaw": 90.0,
+        "scale": 1.0
+      },
+      "itemId": "slatted-wood-table",
+      "dimensions": {
+        "x": 0.68,
+        "y": 0.64,
+        "z": 0.68
+      }
+    },
+    {
+      "type": "item",
+      "id": "postmark-lagoon-foliage",
+      "parentId": "postmark-lagoon-outside",
+      "name": "露台绿植",
+      "transform": {
+        "position": {
+          "x": -11.85,
+          "y": 1.43000007,
+          "z": 3.38
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "itemId": "indoor-plant"
+    },
+    {
+      "type": "item",
+      "id": "postmark-lagoon-bed",
+      "parentId": "postmark-lagoon-inside",
+      "name": "客房双人床",
+      "transform": {
+        "position": {
+          "x": -8.85,
+          "y": 1.29,
+          "z": 7.25
+        },
+        "yaw": 180.0,
+        "scale": 1.0
+      },
+      "itemId": "bed"
+    },
+    {
+      "type": "item",
+      "id": "postmark-lagoon-landing",
+      "parentId": "postmark-lagoon-deck",
+      "name": "下海歇脚台",
+      "transform": {
+        "position": {
+          "x": -12.46255,
+          "y": 0.170000017,
+          "z": -2.37963629
+        },
+        "yaw": 45.0,
+        "scale": 1.0
+      },
+      "itemId": "sea-platform",
+      "dimensions": {
+        "x": 0.152,
+        "y": 1.0,
+        "z": 0.112
+      }
+    },
+    {
+      "type": "boardwalk",
+      "id": "postmark-lagoon-east-screen",
+      "parentId": "postmark-lagoon-deck",
+      "name": "露台私密木屏",
+      "transform": {
+        "position": {
+          "x": -7.0,
+          "y": 1.0,
+          "z": 6.0
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "panelHeight": 1.92,
+      "definitionId": "solid-timber-railing",
+      "curveKind": "Offset",
+      "width": 0.0,
+      "lateralOffset": 0.0,
+      "fittedToEdge": true,
+      "edgeHostId": "postmark-lagoon-deck",
+      "edgeKey": "side-1",
+      "edgeFrom": 0.145,
+      "edgeTo": 0.78,
+      "points": [
+        {
+          "id": "8312260c72f84c939bc8af7a325accf6",
+          "outgoing": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 2.692365
+          },
+          "position": {
+            "x": 6.12,
+            "y": 0.24000001,
+            "z": -11.3756809
+          }
+        },
+        {
+          "id": "3a58d6cfd7bc464a9e0e0a98eb3d4a02",
+          "incoming": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": -3.72663736
+          },
+          "position": {
+            "x": 6.12,
+            "y": 0.24,
+            "z": 2.63124132
+          }
+        }
+      ],
+      "anchorsFromEnd": false,
+      "anchorPhase": 0.5
+    },
+    {
+      "type": "boardwalk",
+      "id": "postmark-lagoon-west-screen",
+      "parentId": "postmark-lagoon-deck",
+      "name": "露台私密木屏",
+      "transform": {
+        "position": {
+          "x": -7.0,
+          "y": 1.0,
+          "z": 6.0
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "panelHeight": 1.8,
+      "definitionId": "solid-timber-railing",
+      "curveKind": "Offset",
+      "width": 0.0,
+      "lateralOffset": 0.0,
+      "fittedToEdge": true,
+      "edgeHostId": "postmark-lagoon-deck",
+      "edgeKey": "side-3",
+      "edgeFrom": 0.06,
+      "edgeTo": 0.325,
+      "points": [
+        {
+          "id": "a01b2682588543d181c3ce7eea2316c0",
+          "outgoing": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": -2.511119
+          },
+          "position": {
+            "x": -5.85,
+            "y": 0.24,
+            "z": 3.83476448
+          }
+        },
+        {
+          "id": "abb617dd735a4c8ea2e71a9bc2f06cde",
+          "incoming": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.414692461
+          },
+          "position": {
+            "x": -5.85,
+            "y": 0.24,
+            "z": -5.930272
+          }
+        }
+      ],
+      "anchorsFromEnd": false,
+      "anchorPhase": 0.5
+    },
+    {
+      "type": "bezier-stairs",
+      "id": "postmark-lagoon-upper-steps",
+      "parentId": "postmark-lagoon-outside",
+      "name": "贝塞尔曲线楼梯",
+      "transform": {
+        "position": {
+          "x": -12.0408115,
+          "y": 0.410000026,
+          "z": -1.8591882
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "startAnchor": {
+        "hostId": "postmark-lagoon-landing",
+        "edgeKey": "side-2",
+        "t": 0.5
+      },
+      "endAnchor": {
+        "hostId": "postmark-lagoon-deck",
+        "edgeKey": "side-3",
+        "t": 0.5
+      },
+      "points": [
+        {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        {
+          "x": 0.5063486,
+          "y": 0.276666641,
+          "z": 0.506348252
+        },
+        {
+          "x": 0.790811539,
+          "y": 0.553333342,
+          "z": 1.19310379
+        },
+        {
+          "x": 0.790811539,
+          "y": 0.83,
+          "z": 1.90918827
+        }
+      ],
+      "width": 1.65
+    },
+    {
+      "type": "bezier-stairs",
+      "id": "postmark-lagoon-sea-steps",
+      "parentId": "postmark-lagoon-outside",
+      "name": "贝塞尔曲线楼梯",
+      "transform": {
+        "position": {
+          "x": -14.9107981,
+          "y": -0.480000019,
+          "z": -3.61079741
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "endAnchor": {
+        "hostId": "postmark-lagoon-landing",
+        "edgeKey": "side-0",
+        "t": 0.5
+      },
+      "points": [
+        {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        {
+          "x": 0.7160845,
+          "y": 0.296666682,
+          "z": 0.0
+        },
+        {
+          "x": 1.40283966,
+          "y": 0.593333364,
+          "z": 0.2844634
+        },
+        {
+          "x": 1.90918827,
+          "y": 0.890000045,
+          "z": 0.7908118
+        }
+      ],
+      "width": 1.65
+    },
+    {
+      "type": "item",
+      "id": "postmark-lagoon-swing",
+      "parentId": "postmark-lagoon-outside",
+      "name": "檐下吊篮",
+      "transform": {
+        "position": {
+          "x": -1.75,
+          "y": 1.94,
+          "z": 3.45
+        },
+        "yaw": 205.0,
+        "scale": 1.0
+      },
+      "itemId": "hanging-chair",
+      "hammockEnds": [
+        {
+          "node": "postmark-lagoon-house",
+          "environment": null,
+          "point": {
+            "x": 5.25,
+            "y": 3.88939333,
+            "z": -2.55000019
+          },
+          "worldPoint": {
+            "x": -1.75,
+            "y": 4.88939333,
+            "z": 3.44999981
+          },
+          "fallback": {
+            "x": -1.75,
+            "y": 4.88939333,
+            "z": 3.44999981
+          }
+        }
+      ]
+    }
+  ]
+}

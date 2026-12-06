@@ -18,7 +18,13 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         sealed class Entry { public BuildingPartResult Source, Result; public string Generator; }
         readonly Dictionary<string,ISurfaceMaterialGenerator> generators=new Dictionary<string,ISurfaceMaterialGenerator>();
         readonly Dictionary<string,Entry> cache=new Dictionary<string,Entry>();
-        public SurfaceMaterialPipeline(){Register(new ThatchSurfaceGenerator());}
+        public SurfaceMaterialPipeline()
+        {
+            Register(new ThatchSurfaceGenerator());
+            Register(new LaidRoofCourses(LaidRoofCourses.Finish.Clay));
+            Register(new LaidRoofCourses(LaidRoofCourses.Finish.SplitWood));
+            Register(new LaidRoofCourses(LaidRoofCourses.Finish.Slate));
+        }
         public void Register(ISurfaceMaterialGenerator generator)
         { if(generator==null||string.IsNullOrEmpty(generator.Id)||generators.ContainsKey(generator.Id))throw new InvalidOperationException("Invalid surface generator.");generators.Add(generator.Id,generator); }
         public ISurfaceMaterialGenerator Resolve(string id) => string.IsNullOrEmpty(id) ? null :
@@ -50,17 +56,24 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         static BuildingPartResult GenerateCone(BuildingPartResult source,BuildingPart part,CoreOccupancyData core)
         {
             var surfaces=new List<PlanarSurface>(source.Surfaces);
-            float wallThickness=core!=null?core.WallThickness:.1f;
-            float halfWidth=part.WallWidth*.5f+wallThickness+.35f,halfLength=part.WallLength*.5f+wallThickness+.35f;
-            float radius=Mathf.Max(Mathf.Max(part.Width,part.Length)*.6f,Mathf.Sqrt(halfWidth*halfWidth+halfLength*halfLength)/Mathf.Cos(Mathf.PI/12f));
+            var rim=source.RadialEaves;
+            var ends=new float[rim.Length];
+            float perimeter=0;
+            for(int i=0;i<rim.Length;i++)
+            {
+                perimeter+=Vector3.Distance(rim[i],rim[(i+1)%rim.Length]);
+                ends[i]=perimeter;
+            }
+            float radius=part.WallOutline==null ? Vector3.Distance(part.Center,rim[0]) : perimeter/(2*Mathf.PI);
             var peak=part.Center+part.AxisY*part.RidgeHeight;
             Vector3 OnCone(float around,float radial,float lift)
             {
-                float wrapped=Mathf.Repeat(around,12f);int facet=Mathf.FloorToInt(wrapped);
-                float a=facet*Mathf.PI/6f,b=(facet+1)*Mathf.PI/6f;
-                var e0=part.AxisX*Mathf.Cos(a)+part.AxisZ*Mathf.Sin(a);
-                var e1=part.AxisX*Mathf.Cos(b)+part.AxisZ*Mathf.Sin(b);
-                return peak+(part.Center+Vector3.Lerp(e0,e1,wrapped-facet)*radius-peak)*radial+part.AxisY*lift;
+                float distance=Mathf.Repeat(around,perimeter);
+                int facet=Array.BinarySearch(ends,distance);
+                if(facet<0)facet=~facet;
+                float start=facet==0?0:ends[facet-1];
+                var eave=Vector3.Lerp(rim[facet],rim[(facet+1)%rim.Length],(distance-start)/(ends[facet]-start));
+                return Vector3.LerpUnclamped(peak,eave,radial)+part.AxisY*lift;
             }
             void Triangle(Vector3 a,Vector3 b,Vector3 c,float ta,float tb,float tc,float shade)
             {
@@ -79,12 +92,12 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             {
                 float outer=(layer+1f)/layers;bool isEave=layer==layers-1;
                 float inner=Mathf.Max(.008f,layer/(float)layers-.065f);
-                int count=Mathf.Clamp(Mathf.RoundToInt(2*Mathf.PI*radius*outer/.20f),24,160);float step=12f/count;
+                int count=Mathf.Clamp(Mathf.RoundToInt(2*Mathf.PI*radius*outer/.20f),24,160);float step=perimeter/count;
                 for(int j=0;j<count;j++)
                 {
                     int seed=layer*7381+j*193+71;float r0=Random01(seed),r1=Random01(seed+17),r2=Random01(seed+43);
                     float center=(j+.5f+(layer%2)*.5f+(r0-.5f)*.38f)*step,width=step*Mathf.Lerp(.55f,.78f,r1);
-                    float angle=center*Mathf.PI/6f,rowWave=Mathf.Sin(angle*3f+layer*2.17f)*layerStep*.12f;
+                    float angle=center*(2*Mathf.PI/perimeter),rowWave=Mathf.Sin(angle*3f+layer*2.17f)*layerStep*.12f;
                     float start=Mathf.Max(.008f,inner+rowWave+layerStep*Mathf.Lerp(-.22f,.22f,Random01(seed+83)));
                     float end=outer+rowWave+layerStep*Mathf.Lerp(-.38f,.48f,r2);
                     if(isEave)end=1.015f+rowWave*.5f+layerStep*Mathf.Lerp(0f,.55f,r2);
@@ -121,7 +134,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         { unchecked { uint h=(uint)(x*73856093 ^ y*19349663 ^ face*83492791);h^=h>>16;h*=0x7feb352d;h^=h>>15;return (h&0xffffff)/16777215f; } }
         public BuildingPartResult Generate(BuildingPartResult source,BuildingPart part,CoreOccupancyData core)
         {
-            if(part.Kind==BuildingPartKind.ConeRoof)return GenerateCone(source,part,core);
+            if(part.Kind==BuildingPartKind.ConeRoof && source.RadialEaves!=null)return GenerateCone(source,part,core);
             var output=new List<PlanarSurface>(source.Surfaces);int face=0;
             var fringeEdges=new HashSet<string>();
             bool OnSegment(Vector3 point,Vector3 start,Vector3 end)
@@ -130,10 +143,25 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 float t=Vector3.Dot(point-start,delta)/lengthSquared;
                 return t>=-.001f&&t<=1.001f&&(point-(start+Mathf.Clamp01(t)*delta)).sqrMagnitude<.0004f;
             }
+            Vector2[] customEaves=null;
+            if(part.Kind==BuildingPartKind.AdjustableRidgeRoof && part.WallOutline!=null)
+                customEaves=HousePlanGeometry.RidgeEaves(HousePlanGeometry.Walls(part),(part.Width-part.WallWidth)*.5f,
+                    (part.Length-part.WallLength)*.5f,part.RidgeBackInset,part.RidgeFrontInset);
             bool RoofEdge(Vector3 a,Vector3 b)
             {
                 if(part.Kind!=BuildingPartKind.AdjustableRidgeRoof)
                     return Mathf.Abs(a.y-part.Center.y)<.02f&&Mathf.Abs(b.y-part.Center.y)<.02f;
+                if(customEaves!=null)
+                {
+                    a.y=b.y=part.Center.y;
+                    for(int i=0;i<customEaves.Length;i++)
+                    {
+                        var start=HousePlanGeometry.World(part,customEaves[i]);
+                        var end=HousePlanGeometry.World(part,customEaves[(i+1)%customEaves.Length]);
+                        if(OnSegment(a,start,end) && OnSegment(b,start,end))return true;
+                    }
+                    return false;
+                }
                 float x=part.Width*.5f,z=part.Length*.5f;
                 Vector3 P(float px,float py,float pz)=>part.Center+part.AxisX*px+part.AxisY*py+part.AxisZ*pz;
                 var leftNear=P(-x,0,-z);var rightNear=P(x,0,-z);var leftFar=P(-x,0,z);var rightFar=P(x,0,z);

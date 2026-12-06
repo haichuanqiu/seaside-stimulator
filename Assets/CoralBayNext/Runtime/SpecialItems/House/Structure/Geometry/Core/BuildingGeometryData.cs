@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Collections.ObjectModel;
 using Clipper2Lib;
 using UnityEngine;
@@ -17,17 +18,20 @@ namespace CoralBayNext.Presentation.BuildingGeometry
     internal sealed class CoreVolumeParameters
     {
         public int FloorIndex;
+        public Vector2[] Footprint;
         public Vector3 Center, Size;
     }
-    internal enum BuildingPartKind { ConeRoof, Balcony, AdjustableRidgeRoof }
+    public enum BuildingPartKind { ConeRoof, Balcony, AdjustableRidgeRoof, FlatRoof }
     internal sealed class BuildingPartParameters
     {
         public string Id;
         public int FloorIndex;
         public BuildingPartKind Kind;
+        public Vector2[] Footprint;
         public Vector3 Center;
         public float Length, Width, RidgeHeight, WallLength, WallWidth;
         public float RidgeFrontInset, RidgeBackInset;
+        public float ConeRadiusScale=1f;
     }
     internal sealed class Opening
     {
@@ -40,8 +44,10 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         public readonly int FloorIndex;
         public readonly float BottomY, TopY;
         public readonly PolygonSet2D Footprint;
-        public CoreVolume(int floor, float bottom, float top, PolygonSet2D footprint)
-        { FloorIndex = floor; BottomY = bottom; TopY = top; Footprint = footprint; }
+        public readonly string OwnerId;
+        public readonly Vector3[] Corners;
+        public CoreVolume(int floor, float bottom, float top, PolygonSet2D footprint, string ownerId=null, Vector3[] corners=null)
+        { FloorIndex = floor; BottomY = bottom; TopY = top; Footprint = footprint; OwnerId=ownerId; Corners=corners; }
     }
     internal sealed class BuildingPart
     {
@@ -49,19 +55,30 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         public readonly int FloorIndex;
         public readonly BuildingPartKind Kind;
         public readonly Vector3 Center, AxisX, AxisY, AxisZ;
+        public readonly Vector2[] WallOutline;
         public readonly float Length, Width, RidgeHeight, WallLength, WallWidth;
-        public readonly float RidgeFrontInset, RidgeBackInset;
+        public readonly float RidgeFrontInset, RidgeBackInset, ConeRadiusScale;
         public BuildingPart(BuildingPartParameters p, Matrix4x4 matrix, string id)
         {
-            Id=id; FloorIndex=p.FloorIndex; Kind=p.Kind; Center=matrix.MultiplyPoint3x4(p.Center);
+            Id=id; FloorIndex=p.FloorIndex; Kind=p.Kind; ConeRadiusScale=p.ConeRadiusScale; Center=matrix.MultiplyPoint3x4(p.Center);
             var x=matrix.MultiplyVector(Vector3.right);var y=matrix.MultiplyVector(Vector3.up);var z=matrix.MultiplyVector(Vector3.forward);
+            if(p.Footprint!=null)
+            {
+                WallOutline=new Vector2[p.Footprint.Length];
+                for(int i=0;i<WallOutline.Length;i++)
+                {
+                    var point=p.Footprint[i];
+                    var world=matrix.MultiplyPoint3x4(new Vector3(point.x*p.WallWidth,p.Center.y,point.y*p.WallLength));
+                    WallOutline[i]=new Vector2(world.x,world.z);
+                }
+            }
             AxisX=x.normalized;AxisY=y.normalized;AxisZ=z.normalized;
             Length=p.Length*z.magnitude;Width=p.Width*x.magnitude;RidgeHeight=p.RidgeHeight*y.magnitude;
             WallLength=p.WallLength*z.magnitude;WallWidth=p.WallWidth*x.magnitude;
             RidgeFrontInset=p.RidgeFrontInset*z.magnitude;RidgeBackInset=p.RidgeBackInset*z.magnitude;
         }
-        public bool SameParameters(BuildingPart p) => p != null && Id==p.Id && FloorIndex==p.FloorIndex && Kind==p.Kind && AxisX.Equals(p.AxisX) && AxisY.Equals(p.AxisY) && AxisZ.Equals(p.AxisZ) && Center.Equals(p.Center) && Length==p.Length && Width==p.Width && RidgeHeight==p.RidgeHeight && WallLength==p.WallLength && WallWidth==p.WallWidth && RidgeFrontInset==p.RidgeFrontInset && RidgeBackInset==p.RidgeBackInset;
-        public bool SameExceptHeight(BuildingPart p) => p != null && Id==p.Id && FloorIndex==p.FloorIndex && Kind==p.Kind && AxisX.Equals(p.AxisX) && AxisY.Equals(p.AxisY) && AxisZ.Equals(p.AxisZ) && Center.Equals(p.Center) && Length==p.Length && Width==p.Width && WallLength==p.WallLength && WallWidth==p.WallWidth && RidgeFrontInset==p.RidgeFrontInset && RidgeBackInset==p.RidgeBackInset;
+        public bool SameParameters(BuildingPart p) => SameExceptConeDimensions(p) && RidgeHeight==p.RidgeHeight && ConeRadiusScale==p.ConeRadiusScale;
+        public bool SameExceptConeDimensions(BuildingPart p) => p != null && (WallOutline==p.WallOutline || WallOutline!=null && p.WallOutline!=null && WallOutline.SequenceEqual(p.WallOutline)) && Id==p.Id && FloorIndex==p.FloorIndex && Kind==p.Kind && AxisX.Equals(p.AxisX) && AxisY.Equals(p.AxisY) && AxisZ.Equals(p.AxisZ) && Center.Equals(p.Center) && Length==p.Length && Width==p.Width && WallLength==p.WallLength && WallWidth==p.WallWidth && RidgeFrontInset==p.RidgeFrontInset && RidgeBackInset==p.RidgeBackInset;
     }
     internal sealed class ResolvedBuildingData
     {
@@ -171,12 +188,13 @@ namespace CoralBayNext.Presentation.BuildingGeometry
     internal sealed class BuildingPartResult
     {
         public readonly string PartId;
+        public readonly Vector3[] RadialEaves;
         public readonly int FloorIndex;
         public readonly IReadOnlyList<PlanarSurface> Surfaces;
         public readonly IReadOnlyList<GeneratedSegment> Segments;
         public readonly IReadOnlyList<GeneratedObject> Objects;
-        public BuildingPartResult(string id,List<PlanarSurface> surfaces,int floor=0,List<GeneratedSegment> segments=null,List<GeneratedObject> objects=null)
-        { PartId=id;FloorIndex=floor;Surfaces=surfaces.AsReadOnly(); Segments=(segments??new List<GeneratedSegment>()).AsReadOnly(); Objects=(objects??new List<GeneratedObject>()).AsReadOnly(); }
+        public BuildingPartResult(string id,List<PlanarSurface> surfaces,int floor=0,List<GeneratedSegment> segments=null,List<GeneratedObject> objects=null,Vector3[] radialEaves=null)
+        { RadialEaves=radialEaves;PartId=id;FloorIndex=floor;Surfaces=surfaces.AsReadOnly(); Segments=(segments??new List<GeneratedSegment>()).AsReadOnly(); Objects=(objects??new List<GeneratedObject>()).AsReadOnly(); }
     }
     internal sealed class BuildingGeometryResult
     {

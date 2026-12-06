@@ -26,9 +26,104 @@ namespace CoralBayNext.Presentation
             this.content = content;
         }
 
-        internal string Place(BuildingDefinition definition, string parent, Vector3 position, float placementYaw, HammockEnd[] ends)
+        // The snapshot is in placement-local space. Each click creates new node IDs, including
+        // for children such as the ladder belonging to a pool or the furniture in a preset.
+        internal sealed class PlacementCopy
         {
-            PreparePlacement(definition, ref position, ends);
+            readonly BuildingDocument sample = new();
+            readonly string rootId;
+            internal readonly Vector3 Size;
+            internal readonly float Heading;
+
+            internal PlacementCopy(BuildingDocument document, BuildingNode root, PathAnchorResolver anchors)
+            {
+                rootId = root.id;
+                var origin = document.World(rootId);
+                Heading = root is AreaNode area ? area.heading : origin.Yaw;
+                Size = root is ItemNode item ? item.dimensions * item.transform.scale : Vector3.one;
+                var ids = document.SubtreeIds(rootId);
+                foreach (var id in ids)
+                {
+                    var source = document.Require(id);
+                    var node = source.Copy();
+                    if (id == rootId) node.parentId = "";
+                    if (node is BoardwalkNode path)
+                    {
+                        List<Vector3> resolved = null;
+                        for (int i=0;i<path.points.Count;i++)
+                        {
+                            var knot = path.points[i];
+                            if (knot.target == null || ids.Contains(knot.target.targetId)) continue;
+                            resolved ??= anchors.LocalPoints((BoardwalkNode)source);
+                            knot.position = resolved[i];
+                            knot.target = null;
+                        }
+                    }
+                    if (node is ItemNode { hammockEnds: {} ends })
+                        for (int i=0;i<ends.Length;i++)
+                            if (!ids.Contains(ends[i].nodeId))
+                            {
+                                ends[i].nodeId = null;
+                                ends[i].environmentPath = null;
+                            }
+                    Move(node,origin.Position,Vector3.zero,-Heading);
+                    sample.nodes.Add(node);
+                }
+            }
+
+            static void Move(BuildingNode node,Vector3 from,Vector3 to,float yaw)
+            {
+                var rotation = Quaternion.Euler(0,yaw,0);
+                if (node is SpatialNode spatial)
+                {
+                    spatial.transform.position = to + rotation * (spatial.transform.position-from);
+                    spatial.transform.yaw = Mathf.Repeat(spatial.transform.yaw+yaw,360f);
+                }
+                if (node is AreaNode area) area.heading = Mathf.Repeat(area.heading+yaw,360f);
+                if (node is ItemNode { hammockEnds: {} ends })
+                    for (int i=0;i<ends.Length;i++)
+                        if (ends[i].worldPoint is Vector3 point) ends[i].worldPoint = to + rotation * (point-from);
+            }
+
+            internal BuildingDocument Instantiate(string parent,Vector3 position,float yaw,Vector3 size,HammockEnd[] ends,out BuildingNode root)
+            {
+                var result = new BuildingDocument();
+                var ids = sample.nodes.ToDictionary(n=>n.id,n=>Guid.NewGuid().ToString("N"));
+                foreach (var node in sample.nodes)
+                {
+                    var copy = BuildingSession.CopyWithIds(node,ids);
+                    Move(copy,Vector3.zero,position,yaw);
+                    result.nodes.Add(copy);
+                }
+                root = result.Require(ids[rootId]);
+                root.parentId = parent ?? "";
+                if (root is ItemNode item)
+                {
+                    if (!size.Equals(Size)) item.dimensions = size / item.transform.scale;
+                    item.openings = Array.Empty<Opening>();
+                    if (ends != null) item.hammockEnds = (HammockEnd[])ends.Clone();
+                }
+                return result;
+            }
+        }
+
+        internal string Place(BuildingDefinition definition, string parent, Vector3 position, float placementYaw, HammockEnd[] ends,Vector3? dimensions=null,PlacementCopy template=null)
+        {
+            PreparePlacement(definition,parent, ref position, ends);
+            if (template != null && definition is BuildingItemDefinition repeated)
+            {
+                var parts = template.Instantiate(parent,position,placementYaw,dimensions ?? template.Size,ends,out var root);
+                if (parts.nodes.Count == 1 && root is ItemNode leaf && session.CanEditLeaf)
+                {
+                    ConfigureItem(session.Document,leaf,repeated);
+                    session.EditLeaf(leaf,true);
+                }
+                else session.Execute(definition.displayName,doc=>{
+                    doc.nodes.AddRange(parts.nodes);
+                    if (root is ItemNode itemRoot) ConfigureItem(doc,itemRoot,repeated);
+                });
+                return root.id;
+            }
             string createdId = null;
             if (definition is BuildingItemDefinition item)
             {
@@ -38,6 +133,7 @@ namespace CoralBayNext.Presentation
                     return createdId;
                 }
                 var node = CreateItem(item,parent,position,placementYaw,ends);
+                node.dimensions=dimensions ?? Vector3.one;
                 if (session.CanEditLeaf)
                 {
                     ConfigureItem(session.Document,node,item);
@@ -78,26 +174,29 @@ namespace CoralBayNext.Presentation
             }
             return createdId;
         }
-        internal void PlaceWalkIn(BuildingDefinition definition,string parent,Vector3 position,float yaw,HammockEnd[] ends)
+        internal void PlaceWalkIn(BuildingDefinition definition,string parent,Vector3 position,float yaw,HammockEnd[] ends,Vector3? dimensions=null)
         {
             if (!(definition is BuildingItemDefinition item) || item.prefab.TryGetComponent<FurnishedBuildingPreset>(out _))
             {
-                Place(definition,parent,position,yaw,ends);
+                Place(definition,parent,position,yaw,ends,dimensions);
                 return;
             }
-            PreparePlacement(definition,ref position,ends);
+            PreparePlacement(definition,parent,ref position,ends);
             var node = CreateItem(item,parent,position,yaw,ends);
+            node.dimensions=dimensions ?? Vector3.one;
             ConfigureItem(session.Document,node,item);
             session.AppendForSave(node);
         }
 
-        void PreparePlacement(BuildingDefinition definition, ref Vector3 position, HammockEnd[] ends)
+        internal bool IsWallFixture(BuildingDefinition definition,string parent) => definition && definition.HasTag("wall-mounted") && session.Document.Find(parent) is HouseFloorNode {index:>=0};
+
+        void PreparePlacement(BuildingDefinition definition,string parent, ref Vector3 position, HammockEnd[] ends)
         {
             if(!available(definition)||!definition.canCreateDirectly)throw new InvalidOperationException("Item cannot be created: "+definition?.id);
             var tool = definition.PlacementTool;
             if (tool == null)
             {
-                if(definition.id!=ItemNode.UnderseaPlatformId) position.y=PlacementHeight(position,0f);
+                if(definition.id!=ItemNode.UnderseaPlatformId && !IsWallFixture(definition,parent)) position.y=PlacementHeight(position,0f);
             }
             else if ((ends?.Length ?? 0) != tool.RequiredSupports) throw new InvalidOperationException(tool.Hint);
         }
@@ -112,10 +211,12 @@ namespace CoralBayNext.Presentation
 
         static ItemNode CreateItem(BuildingItemDefinition definition,string parent,Vector3 position,float yaw,HammockEnd[] ends)
         {
-            return new ItemNode { id = Guid.NewGuid().ToString("N"), itemId = definition.id,
-                name = definition.displayName, parentId = parent ?? "",
+            var node=new ItemNode { id = Guid.NewGuid().ToString("N"), itemId = definition.id,
+                parentId = parent ?? "",
                 transform = new NodeTransform { position = position, yaw = Mathf.Repeat(yaw,360f) },
                 hammockEnds = ends == null ? null : (HammockEnd[])ends.Clone() };
+            if(definition.id==PoolAssembly.Ladder){node.ladderStart=PoolAssembly.LadderFoot;node.ladderLanding=Vector3.zero;}
+            return node;
         }
 
         internal string AddAttachedItem(BuildingDocument doc, BuildingItemDefinition definition, string parent,

@@ -80,7 +80,7 @@ namespace CoralBayNext.Presentation
                 constructionListRow.gameObject.SetActive(true);
                 BuildingDefinition buildingDefinition = buildings.FindDefinition(entry.definitionId);
                 ArrivalIslandDefinition arrivalIslandDefinition = islands.islands.FirstOrDefault((ArrivalIslandDefinition x) => (bool)x && x.islandId == entry.islandId);
-                constructionListRow.title.text = entry.name;
+                constructionListRow.title.text = buildingDefinition ? buildingDefinition.displayName : entry.definitionId;
                 constructionListRow.detail.text = (arrivalIslandDefinition ? arrivalIslandDefinition.displayName : "");
                 constructionListRow.price.text = entry.price.ToString("N0");
                 constructionListRow.icon.sprite = (((bool)buildingDefinition && (bool)buildingDefinition.icon) ? buildingDefinition.icon : BuildActionIcon.SpriteFor(BuildActionIcon.Action.House));

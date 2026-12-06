@@ -20,7 +20,7 @@ namespace CoralBayNext.Presentation
         public override string Create(BuildingSession session, string definitionId, string parentId, Vector3 position)
         {
             var id = Guid.NewGuid().ToString("N");
-            session.Execute("放置水滑梯", d => d.nodes.Add(new SlideNode { id = id, parentId = parentId, name = slideDefinition.displayName, definitionId = DefinitionId, transform = new NodeTransform { position = position } }));
+            session.Execute("放置水滑梯", d => d.nodes.Add(new SlideNode { id = id, parentId = parentId, definitionId = DefinitionId, transform = new NodeTransform { position = position } }));
             return id;
         }
         public override void CreateView(BuildingNode node, GameObject root) => Instantiate(slideDefinition.basePrefab,root.transform,false);

@@ -213,6 +213,7 @@ namespace CoralBayNext.Presentation
         }
 
         protected virtual void BeforeInput() { }
+        protected virtual bool EditHeightHandle(Mouse mouse,Vector2 pointer,bool overUI)=>false;
         protected abstract void EditPath(Mouse mouse, Vector2 pointer, Ray ray, bool overUI);
         protected void Update()
         {
@@ -225,6 +226,7 @@ namespace CoralBayNext.Presentation
             var pointer = mouse.position.ReadValue();
             var ray = owner.sceneCamera.ScreenPointToRay(pointer);
             bool overUI = owner.PointerInsideHandbook(pointer) || (EventSystem.current && EventSystem.current.IsPointerOverGameObject());
+            if(EditHeightHandle(mouse,pointer,overUI)){owner.ConsumeCurveInput();return;}
             if (selectingPath)
             {
                 if (mouse.leftButton.wasPressedThisFrame && !overUI) PickPath(ray);
@@ -270,7 +272,7 @@ namespace CoralBayNext.Presentation
             }
             if (IsEditing) Refresh();
         }
-        internal abstract string PathName { get; }
+        internal BuildingDefinition PathDefinition => owner.FindDefinition(owner.Session?.Document.Find(editingId)?.AssetId ?? handler.DefinitionId);
 
         protected abstract int LastEndpointIndex { get; }
 

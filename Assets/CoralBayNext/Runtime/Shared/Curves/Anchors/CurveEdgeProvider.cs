@@ -45,6 +45,7 @@ namespace CoralBayNext.Presentation
     {
         public abstract string Key { get; }
         public abstract int SpanCount { get; }
+        internal virtual float RemapStation(SnapCurveEdge previous,float t)=>t;
         // Uniform span parameter [0,1], including portions excluded by Ranges.
         public abstract Vector3 WorldPoint(float t);
         static readonly IReadOnlyList<Vector2> wholeEdge = System.Array.AsReadOnly(new[] { new Vector2(0,1) });
@@ -86,7 +87,7 @@ namespace CoralBayNext.Presentation
         {
             var path = new BoardwalkNode
             {
-                id = System.Guid.NewGuid().ToString("N"), definitionId = item.id, name = item.displayName,
+                id = System.Guid.NewGuid().ToString("N"), definitionId = item.id,
                 parentId = parent, transform = Frame.Copy(),
                 curve = new OffsetBezierPath
                 {

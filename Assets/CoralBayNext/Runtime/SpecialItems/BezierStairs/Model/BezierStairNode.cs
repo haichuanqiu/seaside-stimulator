@@ -11,6 +11,8 @@ namespace CoralBayNext.Model.Buildings
     {
         public string hostId, edgeKey;
         public float t;
+        // Vertical distance from the attached edge, in stair-local metres.
+        public float heightOffset;
         public StairEdgeAnchor Copy() => (StairEdgeAnchor)MemberwiseClone();
     }
 
@@ -18,48 +20,90 @@ namespace CoralBayNext.Model.Buildings
     {
         public const string DefinitionId = "bezier-stairs";
         public static Vector3[] DefaultControls() => new[] { Vector3.zero, new Vector3(0, 1, 2.5f), new Vector3(2.5f, 2, 5), new Vector3(5, 3, 5) };
-        // Height follows horizontal distance, independently of the cubic control heights.
+        // Each flight interpolates between its two knot heights by horizontal distance.
         public static Vector3 Evaluate(Vector3[] controls, int span, float t)
         {
             const int samples = 32;
             float total = 0, distance = 0;
-            var previous = controls[0];
-            int spans = (controls.Length-1)/3;
-            for (int s=0; s<spans; s++)
+            int k=3*span;
+            var previous = controls[k];
+            for (int i=1; i<=samples; i++)
             {
-                for (int i=1; i<=samples; i++)
-                {
-                    float end = i/(float)samples;
-                    var point = BezierPath.EvaluateCubic(controls[3*s],controls[3*s+1],controls[3*s+2],controls[3*s+3],end);
-                    float length = Vector2.Distance(new Vector2(previous.x,previous.z),new Vector2(point.x,point.z));
-                    total += length;
-                    if (s<span || (s==span && end<=t)) distance += length;
-                    else if (s==span && end-1f/samples<t) distance += length*Mathf.Clamp01((t-(end-1f/samples))*samples);
-                    previous = point;
-                }
+                var point = BezierPath.EvaluateCubic(controls[k],controls[k+1],controls[k+2],controls[k+3],i/(float)samples);
+                float length = Vector2.Distance(new Vector2(previous.x,previous.z),new Vector2(point.x,point.z));
+                total += length;
+                distance += length*Mathf.Clamp01(t*samples-(i-1));
+                previous = point;
             }
-            var result = BezierPath.EvaluateCubic(controls[3*span],controls[3*span+1],controls[3*span+2],controls[3*span+3],t);
-            result.y = Mathf.Lerp(controls[0].y,controls[^1].y,total>.00001f ? distance/total : (span+t)/spans);
+            var result = BezierPath.EvaluateCubic(controls[k],controls[k+1],controls[k+2],controls[k+3],t);
+            result.y = Mathf.Lerp(controls[k].y,controls[k+3].y,total>.00001f ? distance/total : t);
             return result;
         }
 
-        public static void SimplifyControls(Vector3[] controls)
+        public const float ReturnTurnDot = -.70710678f;
+
+        // Separate free outer endpoints into parallel lanes. A fixed end determines its lane;
+        // when both ends are fixed the landing must accommodate the available approach angles.
+        static void SeparateReturnFlights(Vector3[] controls,RibbonBezierPath path,bool startFixed,bool endFixed,float width)
         {
+            for (int i=3;i<controls.Length-1;i+=3)
+            {
+                int turn=path.Points[i/3].rightAngleTurn;
+                bool moveFirst=i==3 && !startFixed, moveLast=i+3==controls.Length-1 && !endFixed;
+                if (turn==0 || (!moveFirst && !moveLast)) continue;
+                var before=Vector3.ProjectOnPlane(controls[i]-controls[i-3],Vector3.up);
+                var after=Vector3.ProjectOnPlane(controls[i+3]-controls[i],Vector3.up);
+                if (Vector3.Dot(before.normalized,after.normalized)>=ReturnTurnDot) continue;
+                var axis=(before-after).normalized;
+                var side=Vector3.Cross(Vector3.up,axis);
+                float spacing=Vector3.Dot(before+after,side);
+                float half=ReturnHalfWidth(width,before,after,axis);
+                if (Mathf.Abs(spacing)>=2f*half-.0001f) continue;
+                float sign=Mathf.Abs(spacing)>.0001f ? Mathf.Sign(spacing) : turn;
+                if (!moveFirst || !moveLast)
+                {
+                    var fixedOffset=moveFirst ? after : -before;
+                    var towardsKnot=-fixedOffset.normalized;
+                    float sine=(moveFirst ? sign : -sign)*half/fixedOffset.magnitude;
+                    axis=towardsKnot*Mathf.Sqrt(1f-sine*sine)+Vector3.Cross(Vector3.up,towardsKnot)*sine;
+                    side=Vector3.Cross(Vector3.up,axis);
+                }
+                if (moveFirst) controls[i-3]+=side*(Vector3.Dot(before,side)-sign*half);
+                if (moveLast) controls[i+3]+=side*(sign*half-Vector3.Dot(after,side));
+            }
+        }
+
+        public static float ReturnHalfWidth(float width,Vector3 before,Vector3 after,Vector3 axis) =>
+            Mathf.Min(width*.5f,.35f*Mathf.Min(Vector3.Dot(before,axis),-Vector3.Dot(after,axis)));
+
+        public static void SimplifyControls(Vector3[] controls,RibbonBezierPath path,bool startFixed=false,bool endFixed=false,float? width=null)
+        {
+            SeparateReturnFlights(controls,path,startFixed,endFixed,width ?? path.Width);
             int last=controls.Length-1;
             // Intermediate tangents are derived from adjacent knots, not editable handles.
             for(int i=3;i<last;i+=3)
             {
+                int turn=path.Points[i/3].rightAngleTurn;
+                if(turn!=0)
+                {
+                    controls[i-1]=Vector3.Lerp(controls[i],controls[i-3],1f/3f);
+                    controls[i+1]=Vector3.Lerp(controls[i],controls[i+3],1f/3f);
+                    continue;
+                }
                 var tangent=(controls[i+3]-controls[i-3])/6f;
                 controls[i-1]=controls[i]-tangent;
                 controls[i+1]=controls[i]+tangent;
             }
-            var heights=new float[controls.Length];
-            for(int i=0;i<controls.Length;i++)
+            if (path.Points.Count > 2)
             {
-                int span=Mathf.Min(i/3,(controls.Length-4)/3);
-                heights[i]=Evaluate(controls,span,(i-3*span)/3f).y;
+                if (path.Points[1].rightAngleTurn != 0) controls[1]=Vector3.Lerp(controls[0],controls[3],1f/3f);
+                if (path.Points[^2].rightAngleTurn != 0) controls[^2]=Vector3.Lerp(controls[^1],controls[^4],1f/3f);
             }
-            for(int i=1;i<last;i++)controls[i].y=heights[i];
+            for(int k=0;k<last;k+=3)
+            {
+                controls[k+1].y=Evaluate(controls,k/3,1f/3f).y;
+                controls[k+2].y=Evaluate(controls,k/3,2f/3f).y;
+            }
         }
         public StairEdgeAnchor startAnchor, endAnchor;
         public RibbonBezierPath path = new RibbonBezierPath { Adjustment = 1.5f };
@@ -70,7 +114,7 @@ namespace CoralBayNext.Model.Buildings
 
         public override BuildingNode Copy() => new BezierStairNode
         {
-            id = id, parentId = parentId, name = name, transform = transform.Copy(),
+            id = id, parentId = parentId, transform = transform.Copy(),
             path = (RibbonBezierPath)path.Copy(),
             startAnchor = startAnchor?.Copy(), endAnchor = endAnchor?.Copy()
         };
@@ -81,8 +125,8 @@ namespace CoralBayNext.Model.Buildings
     public sealed class BezierStairNodeCodec : SpecialNodeCodec
     {
         public override string Type => BezierStairNode.DefinitionId;
-        public override string[] Fields => new[] { "points", "width", "startAnchor", "endAnchor" };
-        public override string[] OptionalFields => new[] { "startAnchor", "endAnchor" };
+        public override string[] Fields => new[] { "points", "width", "startAnchor", "endAnchor", "cornerTurns" };
+        public override string[] OptionalFields => new[] { "startAnchor", "endAnchor", "cornerTurns" };
 
         public override void RemapCopiedReferences(BuildingNode node, System.Collections.Generic.IReadOnlyDictionary<string, string> ids)
         {
@@ -113,7 +157,9 @@ namespace CoralBayNext.Model.Buildings
             {
                 if (pair.Item2 == null) continue;
                 writer.WritePropertyName(pair.Item1);
-                new JObject { ["hostId"] = pair.Item2.hostId, ["edgeKey"] = pair.Item2.edgeKey, ["t"] = pair.Item2.t }.WriteTo(writer);
+                var anchor = new JObject { ["hostId"] = pair.Item2.hostId, ["edgeKey"] = pair.Item2.edgeKey, ["t"] = pair.Item2.t };
+                if(pair.Item2.heightOffset!=0f)anchor["heightOffset"]=pair.Item2.heightOffset;
+                anchor.WriteTo(writer);
             }
             writer.WritePropertyName("points");
             writer.WriteStartArray();
@@ -121,6 +167,11 @@ namespace CoralBayNext.Model.Buildings
             writer.WriteEndArray();
             writer.WritePropertyName("width");
             writer.WriteValue(stair.width);
+            if(stair.path.Points.Any(p=>p.rightAngleTurn!=0))
+            {
+                writer.WritePropertyName("cornerTurns");
+                new JArray(stair.path.Points.Select(p=>p.rightAngleTurn)).WriteTo(writer);
+            }
         }
 
         public override void Read(JObject data, BuildingNode node)
@@ -128,8 +179,21 @@ namespace CoralBayNext.Model.Buildings
             var stair = (BezierStairNode)node;
             stair.path.SetControlPoints(((JArray)data["points"]).Select(ReadVector).ToArray());
             stair.width = (float)data["width"];
+            if(data["cornerTurns"] is JToken turns)
+            {
+                if(turns is not JArray list || list.Count!=stair.path.Points.Count)
+                    throw new JsonSerializationException("Invalid stair corners.");
+                for(int i=0;i<list.Count;i++)
+                {
+                    if(list[i].Type!=JTokenType.Integer || (int)list[i] is < -1 or > 1 ||
+                        ((i==0 || i==list.Count-1) && (int)list[i]!=0))
+                        throw new JsonSerializationException("Invalid stair corner.");
+                    stair.path.Points[i].rightAngleTurn=(int)list[i];
+                }
+            }
             StairEdgeAnchor ReadAnchor(JToken a) => a is JObject ? new StairEdgeAnchor {
-                hostId = (string)a["hostId"], edgeKey = (string)a["edgeKey"], t = (float)a["t"]
+                hostId = (string)a["hostId"], edgeKey = (string)a["edgeKey"], t = (float)a["t"],
+                heightOffset = (float?)a["heightOffset"] ?? 0f
             } : null;
             stair.startAnchor = ReadAnchor(data["startAnchor"]);
             stair.endAnchor = ReadAnchor(data["endAnchor"]);
@@ -139,6 +203,7 @@ namespace CoralBayNext.Model.Buildings
         {
             var stair = (BezierStairNode)node;
             if (!definitionExists(Type) || stair.path.Points.Count < 2 ||
+                !float.IsFinite(stair.startAnchor?.heightOffset ?? 0f) || !float.IsFinite(stair.endAnchor?.heightOffset ?? 0f) ||
                 !(stair.width >= 0.25f && stair.width <= 20f) ||
                 stair.path.GetControlPoints().Any(p => !(p.sqrMagnitude <= 10000f)))
                 throw new InvalidOperationException("楼梯曲线参数无效。");

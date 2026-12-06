@@ -12,6 +12,7 @@ namespace Seaside.ReefIsles
         static readonly int WidthId = Shader.PropertyToID("_CrestWidth");
         static readonly int ScallopId = Shader.PropertyToID("_CrestScallop");
         static readonly int SpacingId = Shader.PropertyToID("_CrestArcSpacing");
+        static readonly int TravelId = Shader.PropertyToID("_Travel");
         readonly GoodWater.GoodWaterSurface water;
         readonly Material tide;
 
@@ -32,8 +33,7 @@ namespace Seaside.ReefIsles
             float wave = Floor(clock);
             float cycle = clock-wave;
 
-            // The same visibility window as the moving blue band. A deposited violet trail
-            // can persist after that band passes without continuing to push the character.
+            // The passing swell has a finite window; old light deposited on the sand has no flow.
             Vector2 bank = beach*.24f + wave*new Vector2(2.71f,-1.83f);
             float peak = .53f+.085f*(Noise(bank*.62f)-.5f)-.06f;
             float end = .8f+.5f*Lerp(.14f,.32f,Noise(bank*1.37f+13.6f*Vector2.one));
@@ -52,8 +52,17 @@ namespace Seaside.ReefIsles
             };
             var centre = shape.At(beach);
             float distance = shape.Distance(centre,time,out float width);
-            float coverage = shelf*window*(1-Ramp(1.8f,3.3f,Abs(distance)/Max(.001f,width)));
+            float across = distance/Max(.001f,width); // positive behind the lip
+            float coverage = shelf*window*Ramp(-3.3f,-1.8f,across);
             if (coverage<=0) return Vector2.zero;
+
+            // The crest is a moving contour. Water behind it continues shoreward over
+            // the material's travel distance for this passage, even after the contour has left.
+            float passageSeconds = (end-peak)*Tau/PhaseRate;
+            float rushSpeed = Min(PhaseRate/centre.slope,tide.GetFloat(TravelId)/passageSeconds);
+            Vector2 rush = centre.inland*rushSpeed;
+            float rimWeight = 1-Ramp(0,3.3f,across);
+            if (rimWeight<=0) return rate*coverage*rush;
 
             // Keep the packet ID fixed across all taps, including either side of a phase wrap.
             const float dx=.06f, dt=.0125f;
@@ -63,13 +72,15 @@ namespace Seaside.ReefIsles
             float z = shape.Distance(shape.At(beach+Vector2.up*dx),time,out _)
                     - shape.Distance(shape.At(beach-Vector2.up*dx),time,out _);
             Vector2 gradient = new Vector2(x,z)/(2*dx);
-            // D_t + velocity . grad(D) = 0. In a locally flat field there is no trackable normal.
+            // D_t + velocity . grad(D) = 0. Use the shoreward flow where the contour normal is ill-defined.
             float g2 = gradient.sqrMagnitude;
-            return -rate*coverage*change*gradient*(Ramp(0,.01f,g2)/Max(.0001f,g2));
+            Vector2 lip = -change*gradient/Max(.0001f,g2);
+            return rate*coverage*Vector2.Lerp(rush,lip,rimWeight*Ramp(0,.01f,g2));
         }
 
         struct Point
         {
+            public Vector2 inland;
             public float clockAtZero, slope, lobe, alongA, alongB, axisMix;
         }
 
@@ -94,7 +105,7 @@ namespace Seaside.ReefIsles
                 Vector2 next=.70710678f*new Vector2(axis.x-axis.y,axis.x+axis.y);
                 Vector2 seed=beach+wave*new Vector2(2.71f,-1.83f);
                 return new Point {
-                    clockAtZero=WaveClock(beach,bed,0), slope=slope,
+                    clockAtZero=WaveClock(beach,bed,0), slope=slope, inland=inland,
                     lobe=.5f*(Noise(seed*.48f)+Noise(seed*.48f-.48f*inland)),
                     alongA=Vector2.Dot(seed,axis), alongB=Vector2.Dot(seed,next), axisMix=Ramp(0,1,Frac(sector))
                 };

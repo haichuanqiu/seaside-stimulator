@@ -14,6 +14,7 @@ namespace CoralBayNext.Presentation
         public GameObject pathPanel;
         [Header("Path tool presentation")]
         [SerializeField] Text heading, guidance;
+        [SerializeField] Image headingIcon;
         [SerializeField] Button attachHouse;
         [SerializeField] GameObject pathTools, nodeActions, selectMark, addMark, editMark;
         [SerializeField]
@@ -63,14 +64,17 @@ namespace CoralBayNext.Presentation
                 toolsOpen = false;
             }
             moreTools.gameObject.SetActive(!placing);
-            string pathName = tool.PathName;
-            heading.text = pathName;
+            var definition = tool.PathDefinition;
+            heading.text = definition.displayName;
+            headingIcon.sprite = definition.icon;
+            headingIcon.preserveAspect = true;
+            headingIcon.color = Color.white;
             IslandBuildingEditor.Caption(selectPathTool, Hint(selecting: true, adding: false, placing: false));
             IslandBuildingEditor.Caption(addPointsTool, Hint(selecting: false, adding: true, placing: false));
             IslandBuildingEditor.Caption(editPointsTool, Hint(selecting: false, adding: false, placing: false));
             deletePath.gameObject.SetActive(!placing && tool.HasPathTarget);
             deletePath.interactable = tool.CanUsePathActions;
-            IslandBuildingEditor.Caption(deletePath, "拆除整段" + pathName);
+            IslandBuildingEditor.Caption(deletePath, "拆除整段");
             IslandBuildingEditor.Caption(moreTools, toolsOpen ? "收起" : "工具");
             selectMark.SetActive(selecting);
             addMark.SetActive(adding);
@@ -105,10 +109,10 @@ namespace CoralBayNext.Presentation
             IslandBuildingEditor.Caption(remove, "删除所选节点");
             BuildActionIcon.Bind(detach, BuildActionIcon.Action.LinkOff);
             BuildActionIcon.Bind(editPath, BuildActionIcon.Action.Edit);
-            ((RectTransform)pathPanel.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 240f);
-            IslandBuildingEditor.TopLeft(heading, 38f, 0f, 84f, 34f);
-            IslandBuildingEditor.TopLeft(deletePath, 122f, 0f, 40f, 34f);
-            IslandBuildingEditor.TopLeft(moreTools, 169f, 0f, 43f, 34f);
+            ((RectTransform)pathPanel.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 322f);
+            IslandBuildingEditor.TopLeft(heading, 38f, 0f, 164f, 34f);
+            IslandBuildingEditor.TopLeft(deletePath, 205f, 0f, 40f, 34f);
+            IslandBuildingEditor.TopLeft(moreTools, 252f, 0f, 43f, 34f);
             IslandBuildingEditor.TopLeft(pointLabel, 0f, 0f, 117f, 32f);
             IslandBuildingEditor.TopLeft(remove, 122f, 0f, 40f, 32f);
             IslandBuildingEditor.TopLeft(detach, 169f, 0f, 43f, 32f);

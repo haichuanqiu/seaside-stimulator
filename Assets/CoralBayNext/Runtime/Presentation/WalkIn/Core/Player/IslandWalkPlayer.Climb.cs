@@ -9,15 +9,19 @@ namespace CoralBayNext.Presentation
         Vector3 climbLip,climbEnd;
         float blockedTime;
         Collider[] ladderRails;
+        bool releaseLadderKey;
         bool TryClimb(bool requested,Vector3 input,float surface,bool swimming,float dt)
         {
             if(climbPhase==0)
             {
-                if(!requested)return false;
-                var ladder=WalkLadder.Reach(transform.position,swimming);
+                if(!requested){releaseLadderKey=false;return false;}
+                if(releaseLadderKey)return false;
+                var down=swimming ? null : WalkLadder.ReachFromDeck(transform.position,input);
+                var ladder=down ? down : WalkLadder.Reach(transform.position,swimming);
                 if(ladder)
                 {
-                    climbLip=ladder.Lip;climbEnd=ladder.Landing;
+                    climbLip=ladder.Lip;climbEnd=down ? ladder.StartPoint : ladder.Landing;
+                    releaseLadderKey=true;
                     ladderRails=ladder.GetComponentsInChildren<Collider>();
                     foreach(var rail in ladderRails)Physics.IgnoreCollision(body,rail,true);
                 }

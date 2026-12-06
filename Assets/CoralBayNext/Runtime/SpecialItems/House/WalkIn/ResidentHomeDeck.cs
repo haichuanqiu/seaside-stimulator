@@ -26,7 +26,7 @@ namespace CoralBayNext.Presentation
                 roomOwner = home;
             }
             foreach (var room in rooms)
-                if (room && room.isActiveAndEnabled && room.interior.Contains(
+                if (room && room.isActiveAndEnabled && room.Contains(
                     room.transform.InverseTransformPoint(point + Vector3.up * .4f))) return false;
             return true;
         }

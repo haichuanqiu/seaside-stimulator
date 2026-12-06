@@ -3791,6 +3791,7 @@ MonoBehaviour:
   pointLabel: {fileID: 6938651426458726914}
   pathPanel: {fileID: 8072345136577412212}
   heading: {fileID: 8697460677103257358}
+  headingIcon: {fileID: 4634319685406865290}
   guidance: {fileID: 574836886199932089}
   attachHouse: {fileID: 6783872659474314103}
   pathTools: {fileID: 8965745495714733707}

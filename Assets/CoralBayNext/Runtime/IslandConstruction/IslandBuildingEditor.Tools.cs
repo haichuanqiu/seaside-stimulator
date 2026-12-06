@@ -296,19 +296,20 @@ namespace CoralBayNext.Presentation
             var selected = Session?.Document.Find(SelectedId);
             var definition = RepeatDefinition(selected);
             if (!Available(definition) || !definition.canCreateDirectly) return;
-            float heading = SelectedObject ? SelectedObject.eulerAngles.y : 0;
-            BeginPlacement(definition.id);
-            if (placing) { catalogHeading = heading; Refresh(); }
+            var template = new BuildingLayoutCommands.PlacementCopy(Session.Document,selected,Anchors);
+            BeginPlacement(definition.id,template);
+            if (placing && selected is GroupNode && Session.Document.IsInside(placementParent,selected.id))
+                placementParent = selected.parentId ?? "";
         }
 
         BuildingDefinition RepeatDefinition(BuildingNode selected) => selected is GroupNode group
             ? catalog.FindDefinition(group.presetId) : DefinitionForNode(selected);
 
-        private void ContinuePlacement(Vector3 position, float angle, bool repeat)
+        private void ContinuePlacement(Vector3 position, float angle, bool repeat,Vector3? dimensions=null)
         {
             string id = placingId;
             status.text = string.Empty;
-            bool flag = PlaceSelectedAt(position, angle);
+            bool flag = PlaceSelectedAt(position, angle,dimensions);
             RememberPlacedItem(id);
             placing = repeat && ((bool)catalog.Find(id) || catalog.FindDefinition(id) is HouseDefinition);
             if (placing && !flag)
@@ -338,7 +339,7 @@ namespace CoralBayNext.Presentation
             float factor = node is ItemNode item
                 ? selection.lossyScale.x / Mathf.Max(.001f, item.dimensions.x)
                 : selection.lossyScale.x;
-            scale.SetTextWithoutNotify(Number(IsWallMounted(node) || node is ItemNode { itemId: "private-pool" } ? node.transform.scale : factor));
+            scale.SetTextWithoutNotify(Number(IsWallMounted(node) || node is ItemNode { HasFootprintHandles:true } ? node.transform.scale : factor));
 
             string Number(float value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
         }
@@ -398,10 +399,10 @@ namespace CoralBayNext.Presentation
                 toolBar.Present(null, "拖节点 · 点边插点 · Esc 完成");
             else if (Editors.IsEditing)
                 toolBar.Present(null, string.Empty);
-            else if (selected is SpatialNode && !IsWallMounted(selected))
+            else if (selected is SpatialNode && !IsWallMounted(selected) && !IsHammock(selected))
                 toolBar.Present(selectTool, selected is ItemNode && DefinitionForNode(selected)?.canCreateDirectly == true
-                    ? "拖动 · , / . 旋转 · E 同款 · Esc 取消"
-                    : "拖动 · , / . 旋转 · Esc 取消", optional: true);
+                    ? "右键 / R 对齐 · 按住 T 旋转 · E 同款 · Esc 取消"
+                    : "右键 / R 对齐 · 按住 T 旋转 · Esc 取消", optional: true);
             else if (selected != null)
                 toolBar.Present(selectTool, "Esc 取消选择", optional: true);
             else

@@ -171,6 +171,7 @@ namespace CoralBayNext.Presentation
         {
             DrawPassageLandings();
             DrawPlatformAir();
+            DrawWaterLevel();
             DrawItemShape();
             DrawChairHandles();
             if(Event.current.type==EventType.Repaint && sceneCamera && TryGetHouseCenter(out var houseCenter))

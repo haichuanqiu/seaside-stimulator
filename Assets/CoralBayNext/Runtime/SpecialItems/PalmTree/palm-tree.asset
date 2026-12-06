@@ -26,5 +26,5 @@ MonoBehaviour:
   tags:
   - lighting-and-plants
   - plant
-  prefab: {fileID: 8850432064422112529, guid: 13b27bc3a35ab6f4b86441ebf98caeb7, type: 3}
+  prefab: {fileID: 8850432064422112529, guid: 0e18cb822b0549a4ba4e3acc004b732d, type: 3}
   supportsStructuralPlacement: 0

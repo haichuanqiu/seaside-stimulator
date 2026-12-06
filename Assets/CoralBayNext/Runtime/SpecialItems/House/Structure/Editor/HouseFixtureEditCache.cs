@@ -68,17 +68,53 @@ namespace CoralBayNext.Presentation
         public void RestoreFloor(IslandBuildingEditor owner,string houseId,int floor,bool includeUpperFloors=false)
         {
             var blocks=owner.Session.Document.Children(houseId).OfType<HouseBlockNode>().Where(b=>b.floorIndex==floor||(includeUpperFloors&&b.floorIndex>floor)).ToArray();
-            foreach(var block in blocks)Restore(owner,block.id);
+            RestoreBlocks(owner,blocks.Select(b=>b.id),false);
         }
         public void Restore(IslandBuildingEditor owner,string blockId,bool preservePosition=false)
+            => RestoreBlocks(owner,new[]{blockId},preservePosition);
+
+        void RestoreBlocks(IslandBuildingEditor owner,IEnumerable<string> blockIds,bool preservePosition)
+        {
+            if(entries.Count==0)return;
+            var ids=blockIds.ToArray();
+            if(ids.Length==0)return;
+            if(owner.TryGetNodeObject(ids[0],out var first))
+            {
+                var house=first.GetComponentInParent<HouseView>();
+                if(house&&house.TryGetComponent<HouseRoomConnectivity>(out var connectivity))connectivity.RefreshFixtureOccupancy();
+            }
+            var restored=new List<(Entry entry,Vector3 position,float yaw)>();
+            var rejected=new List<Entry>();
+            foreach(var id in ids)CollectRestorations(owner,id,preservePosition,restored,rejected);
+            if(restored.Count==0&&rejected.Count==0)return;
+            int revision=owner.Session.Revision;
+            owner.Session.ExecuteAutomatic("更新墙上物品",doc=>
+            {
+                var removed=doc.nodes.Where(n=>rejected.Any(e=>doc.IsInside(n.id,e.item.id))).ToArray();
+                foreach(var node in removed)doc.nodes.Remove(node);
+                foreach(var result in restored)
+                {
+                    var item=doc.Find(result.entry.item.id) as ItemNode;
+                    if(item==null)
+                    {
+                        item=(ItemNode)result.entry.item.Copy();doc.nodes.Add(item);
+                        foreach(var child in result.entry.children)if(doc.Find(child.id)==null)doc.nodes.Add(child.Copy());
+                    }
+                    item.transform.position=result.position;
+                    item.transform.yaw=result.yaw;
+                }
+            },revision);
+            foreach(var entry in rejected)entry.displaced=true;
+            foreach(var result in restored)result.entry.displaced=false;
+        }
+
+        void CollectRestorations(IslandBuildingEditor owner,string blockId,bool preservePosition,
+            List<(Entry entry,Vector3 position,float yaw)> restored,List<Entry> rejected)
         {
             if(entries.Count==0||!(owner.Session.Document.Find(blockId) is HouseBlockNode block)||!owner.TryGetNodeObject(blockId,out var blockRoot))return;
             var definition=owner.FindDefinition(block.definitionId) as HouseBlockDefinition;if(!definition)return;
-            var house=blockRoot.GetComponentInParent<HouseView>();if(house&&house.TryGetComponent<HouseRoomConnectivity>(out var connectivity))connectivity.RefreshFixtureOccupancy();
             var view=definition;var size=Vector3.Scale(new Vector3(view.width,view.wallHeight,view.depth),block.dimensions)*block.transform.scale;
             var rotation=Quaternion.Euler(0,block.transform.yaw,0);var walls=blockRoot.GetComponentsInChildren<RuntimeCutSurface>(true).Where(s=>s.GetComponent<HouseVisualPart>()&&s.GetComponent<HouseVisualPart>().kind==HouseVisualPartKind.Wall).ToArray();
-            var restored=new List<(Entry entry,Vector3 position)>();
-            var rejected=new List<Entry>();
             foreach(var pair in entries.ToArray())
             {
                 var entry=pair.Value;if(entry.floor!=block.floorIndex||entry.blockId!=blockId)continue;
@@ -133,30 +169,13 @@ namespace CoralBayNext.Presentation
                     }
                     if(!fits)
                     {if(current!=null)rejected.Add(entry);continue;}
-                    restored.Add((entry,position));
+                    float yaw=Mathf.Repeat(block.transform.yaw+entry.relativeYaw,360);
+                    if(current==null || (current.transform.position-position).sqrMagnitude>.00000001f || Mathf.Abs(Mathf.DeltaAngle(current.transform.yaw,yaw))>.0001f)
+                        restored.Add((entry,position,yaw));
+                    else entry.displaced=false;
                 }
                 finally{if(Application.isPlaying)UnityEngine.Object.Destroy(preview);else UnityEngine.Object.DestroyImmediate(preview);}
             }
-            if(restored.Count==0&&rejected.Count==0)return;
-            int revision=owner.Session.Revision;
-            owner.Session.ExecuteAutomatic("更新墙上物品",doc=>
-            {
-                var removed=doc.nodes.Where(n=>rejected.Any(e=>doc.IsInside(n.id,e.item.id))).ToArray();
-                foreach(var node in removed)doc.nodes.Remove(node);
-                foreach(var result in restored)
-                {
-                    var item=doc.Find(result.entry.item.id) as ItemNode;
-                    if(item==null)
-                    {
-                        item=(ItemNode)result.entry.item.Copy();doc.nodes.Add(item);
-                        foreach(var child in result.entry.children)if(doc.Find(child.id)==null)doc.nodes.Add(child.Copy());
-                    }
-                    item.transform.position=result.position;
-                    item.transform.yaw=Mathf.Repeat(block.transform.yaw+result.entry.relativeYaw,360);
-                }
-            },revision);
-            foreach(var entry in rejected)entry.displaced=true;
-            foreach(var result in restored)result.entry.displaced=false;
         }
     }
 }

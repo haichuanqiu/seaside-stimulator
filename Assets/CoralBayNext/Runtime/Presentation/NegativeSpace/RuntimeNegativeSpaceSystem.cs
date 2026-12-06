@@ -129,7 +129,6 @@ namespace CoralBayNext.Presentation
                 if (append && deckOpenings.Count > 0)
                     foreach (var deck in surfaces)
                         if (deck && deck.acceptsFloorInsets && !currentSurfaces.Contains(deck) &&
-                            deckOpenings.Any(o => o.GetComponentInParent<HouseView>() == deck.GetComponentInParent<HouseView>()) &&
                             SyncDeckOpenings(deck, knownDeckOpenings)) dirty.Add(deck);
                 Physics.SyncTransforms();
                 foreach(var source in currentSources)
@@ -159,15 +158,15 @@ namespace CoralBayNext.Presentation
         static bool SyncDeckOpenings(RuntimeCutSurface deck, HashSet<RuntimeNegativeSpace> openings)
         {
             bool changed = false;
-            var house = deck.GetComponentInParent<HouseView>();
             foreach (var previous in deck.cuts.Keys.ToArray())
                 if (!previous || (previous.floorOpening && !openings.Contains(previous)))
                     changed |= deck.cuts.Remove(previous);
 
             foreach (var opening in openings)
             {
-                var contour = house && opening.GetComponentInParent<HouseView>() == house
-                    ? deck.ProjectSource(opening) : null;
+                // Collect already groups decks and openings by house, including free-standing island decks.
+                if (!opening) continue;
+                var contour = opening.isActiveAndEnabled ? deck.ProjectSource(opening) : null;
                 if (contour == null)
                     changed |= deck.cuts.Remove(opening);
                 else if (!deck.cuts.TryGetValue(opening, out var old) || !old.SequenceEqual(contour))

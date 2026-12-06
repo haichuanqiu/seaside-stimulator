@@ -14,7 +14,7 @@ namespace CoralBayNext.Presentation
         public Material ropeMaterial;
         [Min(.1f)] public float postSpacing=1.6f;
         [Min(0)] public float junctionMinDistance=.6f;
-        const float PostHeight = .8f;
+        float PostHeight => lastDefinition && lastDefinition.solidWoodRail ? displayedPath.panelHeight-.12f : .8f;
         const float RopeHeight = .69f;
         const float PostHalfWidth = .07f;
         readonly List<(Vector3 foot, float parameter, bool shared)> railingPosts = new();
@@ -196,6 +196,7 @@ namespace CoralBayNext.Presentation
                 if(knot.incoming.HasValue)signature.Append("|in:").Append(knot.id).Append(knot.incoming.Value.ToString("R",CultureInfo.InvariantCulture));
                 if(knot.outgoing.HasValue)signature.Append("|out:").Append(knot.id).Append(knot.outgoing.Value.ToString("R",CultureInfo.InvariantCulture));
             }
+            if(definition && definition.solidWoodRail)signature.Append("|panel:").Append(node.panelHeight.ToString("R",CultureInfo.InvariantCulture));
             string key = signature.ToString();
             var pose = transform.localToWorldMatrix;
             bool geometryChanged=key!=last || pose!=lastPose || environment!=lastEnvironment || definition!=lastDefinition;
@@ -392,7 +393,7 @@ namespace CoralBayNext.Presentation
                                 float u=Mathf.Lerp(previous.parameter,t,(float)i/count);
                                 var b=i==count?foot:resolver.SurfacePoint(node,points,u);
                                 var edge=Vector3.Cross(b-a,Vector3.up).normalized*.045f;
-                                var top=Vector3.up*(PostHeight+.12f);
+                                var top=Vector3.up*node.panelHeight;
                                 int shade=(i*13+railingPosts.Count)%woodCount;
                                 Quad(a-edge,a-edge+top,b-edge+top,b-edge,shade);
                                 Quad(b+edge,b+edge+top,a+edge+top,a+edge,shade);
@@ -453,11 +454,11 @@ namespace CoralBayNext.Presentation
         Vector3[] moveVertices, moveNormals;
         Vector2[] moveUv;
         MeshFilter moveFilter;
-        public void PreviewMove(BoardwalkNode path, PathAnchorResolver anchors)
+        public void PreviewMove(BoardwalkNode path, BuildingDocument preview, PathAnchorResolver anchors)
         {
             if (path.IsRailing || (lastDefinition && lastDefinition.flagstoneMaterial))
             {
-                Sync(path,lastDefinition,null,anchors,lastEnvironment);
+                Sync(path,lastDefinition,preview,anchors,lastEnvironment);
                 return;
             }
             var points = anchors.LocalPoints(path);

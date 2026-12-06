@@ -15,11 +15,13 @@ namespace CoralBayNext.Presentation
             public Matrix4x4 localMatrix;
             public bool fitPost, fitFromFoot;
             public Material[] materials;
+            public MaterialPropertyBlock[] paint;
         }
 
         MaterialPropertyBlock invalidTint;
         GameObject previewSource;
         BuildingDefinition previewDefinition;
+        BuildingLayoutCommands.PlacementCopy previewCopy;
         readonly List<PreviewPart> previewParts = new List<PreviewPart>();
 
         LineRenderer railingEdge;
@@ -52,7 +54,7 @@ namespace CoralBayNext.Presentation
             guideSelectionRoot = null;
         }
 
-        void OnDisable() { ClearSelectedOffsetGuide(); CancelCatalogRailDrag(); }
+        void OnDisable() { EndHeldTurn(false); ClearSelectedOffsetGuide(); CancelCatalogRailDrag(); }
 
         bool TryPlacementEdge(BuildingDefinition item, Vector2 pointer, out BuildingNode host, out SnapCurveEdge edge, out Vector2 range)
         {
@@ -186,7 +188,7 @@ namespace CoralBayNext.Presentation
                 return;
             }
             if (HoldingRailing && railingMode == RailingPlacement.AlongEdges) return;
-            bool valid = TryPlacementPose(definition, pointer, ref parent, out var point, out var angle, out _, out var hit);
+            bool valid = TryPlacementPose(definition, pointer, ref parent, out var point, out var angle, out _, out var hit,out var dimensions);
             if (HoldingRailing)
             {
                 if (valid) HighlightRailingStart(point);
@@ -200,15 +202,18 @@ namespace CoralBayNext.Presentation
                 invalidTint.SetColor("_BaseColor", tint);
                 invalidTint.SetColor("_Color", tint);
             }
-            if (previewDefinition != definition)
+            if (previewDefinition != definition || previewCopy != placementCopy)
             {
                 ClearPlacementPreview();
                 previewDefinition = definition;
+                previewCopy = placementCopy;
                 previewSource = new GameObject("Placement preview source");
                 previewSource.hideFlags = HideFlags.DontSave;
                 try
                 {
-                    if (definition is BuildingItemDefinition item)
+                    if (previewCopy != null)
+                        BuildDocumentPreview(previewCopy.Instantiate("",Vector3.zero,0,previewCopy.Size,null,out _));
+                    else if (definition is BuildingItemDefinition item)
                         Instantiate(item.prefab, previewSource.transform, false);
                     else
                         BuildSpecialPreview(definition);
@@ -218,7 +223,20 @@ namespace CoralBayNext.Presentation
                     {
                         var renderer = filter.GetComponent<MeshRenderer>();
                         if (!renderer || !renderer.enabled || !filter.sharedMesh) continue;
-                        previewParts.Add(new PreviewPart { mesh = filter.sharedMesh, materials = renderer.sharedMaterials,
+                        var materials = renderer.sharedMaterials;
+                        MaterialPropertyBlock[] paint = null;
+                        if (renderer.HasPropertyBlock())
+                        {
+                            paint = new MaterialPropertyBlock[materials.Length];
+                            for (int i=0;i<paint.Length;i++)
+                            {
+                                var block = new MaterialPropertyBlock();
+                                renderer.GetPropertyBlock(block,i);
+                                if (block.isEmpty) renderer.GetPropertyBlock(block);
+                                if (!block.isEmpty) paint[i] = block;
+                            }
+                        }
+                        previewParts.Add(new PreviewPart { mesh = filter.sharedMesh, materials = materials, paint = paint,
                             fitPost = support && support.Matches(filter.transform), fitFromFoot = support && support.FromFoot, localMatrix = filter.transform.localToWorldMatrix });
                     }
                 }
@@ -228,7 +246,10 @@ namespace CoralBayNext.Presentation
                     previewSource.SetActive(false);
                 }
             }
-            var pose = Matrix4x4.TRS(point, Quaternion.Euler(0, angle, 0), Vector3.one);
+            // Copied geometry already includes the original size. Apply only destination fitting here.
+            if (previewCopy != null)
+                dimensions = new Vector3(dimensions.x/previewCopy.Size.x,dimensions.y/previewCopy.Size.y,dimensions.z/previewCopy.Size.z);
+            var pose = Matrix4x4.TRS(point, Quaternion.Euler(0, angle, 0), dimensions);
             foreach (var part in previewParts)
             {
                 var matrix = pose * part.localMatrix;
@@ -240,7 +261,7 @@ namespace CoralBayNext.Presentation
                 }
                 for (int i = 0; part.mesh && i < Mathf.Min(part.materials.Length, part.mesh.subMeshCount); i++)
                     if (part.materials[i])
-                        Graphics.RenderMesh(new RenderParams(part.materials[i]) { camera = sceneCamera, receiveShadows = true, matProps = valid ? null : invalidTint }, part.mesh, i, matrix);
+                        Graphics.RenderMesh(new RenderParams(part.materials[i]) { camera = sceneCamera, receiveShadows = true, matProps = valid ? part.paint?[i] : invalidTint }, part.mesh, i, matrix);
             }
         }
 
@@ -249,7 +270,11 @@ namespace CoralBayNext.Presentation
             // Build the definition once in an isolated document, including child geometry of assembled houses.
             var sample = new BuildingSession(new BuildingDocument(), DefinitionExists);
             HandlerFor(definition.id).Create(sample, definition.id, "", Vector3.zero);
-            var doc = sample.Document;
+            BuildDocumentPreview(sample.Document);
+        }
+
+        void BuildDocumentPreview(BuildingDocument doc)
+        {
             var roots = new Dictionary<string, GameObject>();
             var anchors = new PathAnchorResolver(doc, (id, socket) => null, FindDefinition);
             foreach (var node in doc.nodes.OrderBy(n => Depth(doc, n)))
@@ -257,7 +282,7 @@ namespace CoralBayNext.Presentation
                 var parent = doc.Find(node.parentId);
                 var holder = parent == null ? previewSource.transform :
                     HandlerFor(parent)?.ChildParent(parent, roots[parent.id]) ?? roots[parent.id].transform;
-                var root = new GameObject(node.name);
+                var root = new GameObject(DisplayName(node));
                 roots.Add(node.id, root);
                 root.transform.SetParent(holder, false);
                 var key = NodeDefinitionId(node);
@@ -286,6 +311,7 @@ namespace CoralBayNext.Presentation
         {
             previewParts.Clear();
             previewDefinition = null;
+            previewCopy = null;
             if (previewSource) Destroy(previewSource);
             previewSource = null;
         }

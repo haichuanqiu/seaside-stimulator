@@ -134,7 +134,6 @@ namespace CoralBayNext.Presentation
                     {
                         BoardwalkNode boardwalkNode = (BoardwalkNode)doc.Require(existing.id);
                         boardwalkNode.definitionId = style.id;
-                        boardwalkNode.name = style.displayName;
                     }
                     else
                     {

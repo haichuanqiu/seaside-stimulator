@@ -43,7 +43,18 @@ namespace CoralBayNext.Presentation
         }
         public void ReleaseUI()
         {
-            if(UI){CloseEditor();UI.gameObject.SetActive(false);Destroy(UI.gameObject);}
+            if(UI)
+            {
+                CloseEditor();
+                var owner=Owner;
+                // The selected special panel temporarily supplies the editor's property
+                // controls. Restore the persistent controls before destroying that panel.
+                if(owner && owner.ordinaryProperties && owner.propertiesPanel &&
+                    (owner.propertiesPanel == UI.gameObject || owner.propertiesPanel.transform.IsChildOf(UI.transform)))
+                    owner.ordinaryProperties.Present(owner);
+                UI.gameObject.SetActive(false);
+                Destroy(UI.gameObject);
+            }
             UI=null;uiPrefab=null;
         }
         public abstract string DefinitionId { get; }
@@ -81,7 +92,7 @@ namespace CoralBayNext.Presentation
         public virtual void RefreshContext(BuildingNode selected, BuildingNode ancestor) { }
         public virtual bool AcceptsChild(BuildingNode parent, BuildingNode child)=>CanAddChildren(parent);
         public virtual bool PreparePlacement(string definitionId,BuildingNode selected,ref string parentId)=>true;
-        public virtual bool TryResolvePlacement(BuildingDefinition definition,string parentId,RaycastHit hit,ref Vector3 position,ref float yaw,out string reason){reason=null;return true;}
+        public virtual bool TryResolvePlacement(BuildingDefinition definition,string parentId,RaycastHit hit,ref Vector3 position,ref float yaw,ref Vector3 dimensions,out string reason){reason=null;return true;}
         public virtual bool TryGetDragPlane(BuildingNode node,Transform target,out Plane plane){plane=default;return false;}
         public virtual bool ConstrainManipulation(BuildingNode node,Transform target)=>true;
         public virtual void Bind() { }

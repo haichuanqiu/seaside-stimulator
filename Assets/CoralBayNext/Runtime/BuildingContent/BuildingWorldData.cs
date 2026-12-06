@@ -33,6 +33,25 @@ namespace CoralBayNext.Presentation
 
         public bool DefinitionExists(string id) => Find(id)?.IsAvailable == true;
         public BuildingDefinition DefinitionForNode(BuildingNode node) => Find(node?.AssetId);
+        public string DisplayName(BuildingNode node)
+        {
+            if (node == null) return null;
+            string id = node is GroupNode group ? group.presetId : node.AssetId;
+            if (!string.IsNullOrEmpty(id)) return Find(id)?.displayName ?? id;
+            return node switch
+            {
+                HouseFloorNode { index: HouseFloorNode.OutdoorIndex } => "室外",
+                HouseFloorNode { index: HouseFloorNode.RoofIndex } => "屋顶",
+                HouseFloorNode floor => $"{floor.index + 1}层",
+                AreaLayerNode { kind: AreaLayerKind.Structure } => "硬装",
+                AreaLayerNode { kind: AreaLayerKind.Interior } => "室内软装",
+                AreaLayerNode { kind: AreaLayerKind.Exterior } => "室外软装",
+                AreaNode => "区域",
+                GroupNode => "普通层级",
+                _ => node.Type
+            };
+        }
+
         bool CanRestore(BuildingDocument document, BuildingNode node)
         {
             if (node.AssetId == null) return node is not SpatialNode;

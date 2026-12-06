@@ -11,12 +11,13 @@ namespace CoralBayNext.Model.Buildings
     public sealed class AreaNode : GroupNode
     {
         public override string Type => "area";
-        public override BuildingNode Copy() => new AreaNode { id=id,parentId=parentId,name=name,presetId=presetId,shortcutTags=(string[])shortcutTags.Clone() };
+        public float heading;
+        public override BuildingNode Copy() => new AreaNode { id=id,parentId=parentId,presetId=presetId,heading=heading,shortcutTags=(string[])shortcutTags.Clone() };
 
         public AreaLayerNode AddLayer(BuildingDocument document,AreaLayerKind kind)
         {
             var layer=new AreaLayerNode { id=Guid.NewGuid().ToString("N"),parentId=id,
-                name=kind switch { AreaLayerKind.Structure => "硬装", AreaLayerKind.Interior => "室内软装", _ => "室外软装" }, kind=kind };
+                kind=kind };
             document.nodes.Add(layer);
             return layer;
         }
@@ -35,14 +36,15 @@ namespace CoralBayNext.Model.Buildings
     {
         public AreaLayerKind kind;
         public override string Type => "area-layer";
-        public override BuildingNode Copy() => new AreaLayerNode { id=id,parentId=parentId,name=name,kind=kind };
+        public override BuildingNode Copy() => new AreaLayerNode { id=id,parentId=parentId,kind=kind };
     }
 
     [Preserve]
     public sealed class AreaCodec : SpecialNodeCodec
     {
         public override string Type => "area";
-        public override string[] Fields => Array.Empty<string>();
+        public override string[] Fields => new[] { "heading" };
+        public override string[] OptionalFields => Fields;
         public override BuildingNode Create() => new AreaNode();
         public override void Validate(BuildingNode node,BuildingDocument document,Func<string,bool> definitionExists)
         {
@@ -51,8 +53,12 @@ namespace CoralBayNext.Model.Buildings
                     .SequenceEqual(new[]{AreaLayerKind.Structure,AreaLayerKind.Interior,AreaLayerKind.Exterior}))
                 throw new InvalidOperationException("区域需要硬装、室内和室外三个层。");
         }
-        public override void Write(JsonWriter writer,BuildingNode node) { }
-        public override void Read(JObject data,BuildingNode node) { }
+        public override void Write(JsonWriter writer,BuildingNode node)
+        {
+            writer.WritePropertyName("heading");
+            writer.WriteValue(((AreaNode)node).heading);
+        }
+        public override void Read(JObject data,BuildingNode node) => ((AreaNode)node).heading=(float?)data["heading"] ?? 0f;
     }
 
     [Preserve]

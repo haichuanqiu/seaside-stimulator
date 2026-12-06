@@ -26,13 +26,13 @@ namespace CoralBayNext.Presentation
         {
             return CreateBlock(session,Definition(definitionId),parentId,new WorldPose(position,0,1),Vector3.one,0);
         }
-        static string CreateBlock(BuildingSession session,HouseBlockDefinition type,string parent,WorldPose pose,Vector3 dimensions,int floor)
+        static string CreateBlock(BuildingSession session,HouseBlockDefinition type,string parent,WorldPose pose,Vector3 dimensions,int floor,Vector2[] footprint=null)
         {
             var block=new HouseBlockNode
             {
-                id=Guid.NewGuid().ToString("N"),parentId=parent,name=type.displayName,definitionId=type.id,
+                id=Guid.NewGuid().ToString("N"),parentId=parent,definitionId=type.id,
                 transform=new NodeTransform{position=pose.Position,yaw=pose.Yaw,scale=pose.Scale},
-                floorIndex=floor,dimensions=dimensions,roofMaterialId=type.RoofMaterial(null)?.id,
+                floorIndex=floor,dimensions=dimensions,footprint=(Vector2[])footprint?.Clone(),roofMaterialId=type.RoofMaterial(null)?.id,
                 frontEave=type.defaultEave,backEave=type.defaultEave
             };
             session.Execute("创建房屋体块",doc=>type.AddBlock(doc,block));
@@ -44,7 +44,7 @@ namespace CoralBayNext.Presentation
             var template = Definition(block.definitionId);
             var geometry = new GameObject("Core Volume");
             geometry.transform.SetParent(root.transform, false);
-            var view=geometry.AddComponent<HouseBlockView>();view.BuildCore(template);view.DefinitionId=block.definitionId;view.Definition=Definition(block.definitionId);
+            var view=geometry.AddComponent<HouseBlockView>();view.BuildCore(template);
         }
         public override string CreateReplacement(BuildingSession session,BuildingNode previous,BuildingDefinition target,WorldPose pose)
         {
@@ -52,7 +52,7 @@ namespace CoralBayNext.Presentation
                 return base.CreateReplacement(session,previous,target,pose);
             var old=Definition(block.definitionId);
             var dimensions=Vector3.Scale(block.dimensions,new Vector3(old.width/next.width,old.wallHeight/next.wallHeight,old.depth/next.depth));
-            return CreateBlock(session,next,block.parentId,pose,dimensions,block.floorIndex);
+            return CreateBlock(session,next,block.parentId,pose,dimensions,block.floorIndex,block.footprint);
         }
         public override System.Collections.Generic.IEnumerable<string> ReplacementRemovals(BuildingNode previous,BuildingDefinition target)=>
             Array.Empty<string>();
@@ -60,6 +60,7 @@ namespace CoralBayNext.Presentation
         {
             var data=(HouseBlockNode)node;var view=root.GetComponentInChildren<HouseBlockView>();view.transform.localScale=data.dimensions;view.Sync(data);view.floorIndex=data.floorIndex;
             if (!view.TryGetComponent<WalkRoom>(out var room)) room = view.gameObject.AddComponent<WalkRoom>();
+            room.block=view;
             room.enabled = !view.terrace && !view.openPavilion;
             room.interior = new Bounds(Vector3.up * (view.wallBase + view.wallHeight * .5f),
                 new Vector3(view.width, view.wallHeight, view.depth));

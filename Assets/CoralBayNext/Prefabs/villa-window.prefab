@@ -1,5 +1,95 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1462826376929089681
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9222163604922416207}
+  - component: {fileID: 9212191467838567086}
+  - component: {fileID: 5303137022006478782}
+  m_Layer: 0
+  m_Name: Bronze curtain rail
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9222163604922416207
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1462826376929089681}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 713097451033199516}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &9212191467838567086
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1462826376929089681}
+  m_Mesh: {fileID: -3844470567359682976, guid: 41c7668bdc243184f9f5eafc3d5177c4, type: 2}
+--- !u!23 &5303137022006478782
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1462826376929089681}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 73c4afa809683f746b9f1864d2f48445, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &1854334248983113896
 GameObject:
   m_ObjectHideFlags: 0
@@ -113,6 +203,20 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &7134985000000010000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1854334248983113896}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09c2892db6da4582a637af790939d55d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
+  tags:
+  - opaque
 --- !u!1 &1964757539136860803
 GameObject:
   m_ObjectHideFlags: 0
@@ -279,6 +383,111 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &7134985000000010001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2082011996161886081}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09c2892db6da4582a637af790939d55d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
+  tags:
+  - opaque
+--- !u!1 &2560003033141834273
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7329212667387677959}
+  - component: {fileID: 5067892179177795975}
+  - component: {fileID: 6555040672503633711}
+  m_Layer: 0
+  m_Name: Linen panels
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7329212667387677959
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2560003033141834273}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 713097451033199516}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &5067892179177795975
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2560003033141834273}
+  m_Mesh: {fileID: 4300000, guid: 41c7668bdc243184f9f5eafc3d5177c4, type: 2}
+--- !u!23 &6555040672503633711
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2560003033141834273}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: fd191130119cd3743be71c06a02c01a3, type: 2}
+  - {fileID: 2100000, guid: 73c4afa809683f746b9f1864d2f48445, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &4047242397018147050
 GameObject:
   m_ObjectHideFlags: 0
@@ -392,6 +601,20 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &7134985000000010002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4047242397018147050}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09c2892db6da4582a637af790939d55d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
+  tags:
+  - transparent
 --- !u!1 &4127389887084308612
 GameObject:
   m_ObjectHideFlags: 0
@@ -406,6 +629,8 @@ GameObject:
   - component: {fileID: 7923420280473344920}
   - component: {fileID: 1704924506149057064}
   - component: {fileID: 7134985000000010003}
+  - component: {fileID: 4397165783840483264}
+  - component: {fileID: 1910763388566480530}
   m_Layer: 0
   m_Name: villa-window
   m_TagString: Untagged
@@ -435,6 +660,8 @@ Transform:
   - {fileID: 7433356730121066612}
   - {fileID: 3105226083660585747}
   - {fileID: 4949837731012861295}
+  - {fileID: 7329212667387677959}
+  - {fileID: 9222163604922416207}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &85183895062302180
@@ -452,12 +679,12 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 4.3399997, y: 3.585, z: 0.42}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 4.4399996, y: 3.6104999, z: 0.65854245}
+  m_Center: {x: 0, y: 0.01274991, z: -0.11927125}
 --- !u!114 &8324958692050020126
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -471,6 +698,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.RuntimeNegativeSpace
   volume: {fileID: 6837284255394601339}
+  floorOpening: 0
+  cutSupportingDeck: 0
 --- !u!114 &7923420280473344920
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -498,6 +727,58 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: acdeae200f957e54d90be44b67e54d46, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseWallFixtureClip
+--- !u!114 &7134985000000010003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4127389887084308612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09c2892db6da4582a637af790939d55d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
+  tags:
+  - transparent
+--- !u!114 &4397165783840483264
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4127389887084308612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30a703b588afd0a43ab6c5da57268d30, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.LinenWindowCurtains
+  travelSeconds: 1.2
+  panels: {fileID: 5067892179177795975}
+  openPanels: {fileID: 3863046172084682592, guid: 41c7668bdc243184f9f5eafc3d5177c4, type: 2}
+  closedPanels: {fileID: 4300000, guid: 41c7668bdc243184f9f5eafc3d5177c4, type: 2}
+--- !u!114 &1910763388566480530
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4127389887084308612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 771c8a7ced8afc0418414df27929ecb2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.ItemFinishView
+  catalog: {fileID: 11400000, guid: 488f328585fe4aa688c597b085c2d446, type: 2}
+  framePieces:
+  - {fileID: 8319224300806059479}
+  - {fileID: 7050370209118304784}
+  - {fileID: 8225383452493913460}
+  - {fileID: 2373890144713586058}
+  - {fileID: 4161875328132938628}
+  - {fileID: 6038678459757155976}
+  - {fileID: 6927447689547180592}
+  pool: 0
 --- !u!1 &4427438914270110004
 GameObject:
   m_ObjectHideFlags: 0
@@ -611,6 +892,20 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &7134985000000010004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4427438914270110004}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09c2892db6da4582a637af790939d55d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
+  tags:
+  - opaque
 --- !u!1 &4571408399986396457
 GameObject:
   m_ObjectHideFlags: 0
@@ -724,6 +1019,20 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &7134985000000010005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4571408399986396457}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09c2892db6da4582a637af790939d55d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
+  tags:
+  - opaque
 --- !u!1 &6500871880195343853
 GameObject:
   m_ObjectHideFlags: 0
@@ -837,6 +1146,20 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &7134985000000010006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6500871880195343853}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09c2892db6da4582a637af790939d55d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
+  tags:
+  - opaque
 --- !u!1 &6614507603819750036
 GameObject:
   m_ObjectHideFlags: 0
@@ -950,6 +1273,20 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &7134985000000010007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6614507603819750036}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09c2892db6da4582a637af790939d55d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
+  tags:
+  - opaque
 --- !u!1 &7300219126575319409
 GameObject:
   m_ObjectHideFlags: 0
@@ -1063,118 +1400,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &7134985000000010000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1854334248983113896}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 09c2892db6da4582a637af790939d55d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
-  tags:
-  - opaque
---- !u!114 &7134985000000010001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2082011996161886081}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 09c2892db6da4582a637af790939d55d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
-  tags:
-  - opaque
---- !u!114 &7134985000000010002
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4047242397018147050}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 09c2892db6da4582a637af790939d55d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
-  tags:
-  - transparent
---- !u!114 &7134985000000010003
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4127389887084308612}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 09c2892db6da4582a637af790939d55d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
-  tags:
-  - transparent
---- !u!114 &7134985000000010004
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4427438914270110004}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 09c2892db6da4582a637af790939d55d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
-  tags:
-  - opaque
---- !u!114 &7134985000000010005
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4571408399986396457}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 09c2892db6da4582a637af790939d55d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
-  tags:
-  - opaque
---- !u!114 &7134985000000010006
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6500871880195343853}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 09c2892db6da4582a637af790939d55d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
-  tags:
-  - opaque
---- !u!114 &7134985000000010007
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6614507603819750036}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 09c2892db6da4582a637af790939d55d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
-  tags:
-  - opaque
 --- !u!114 &7134985000000010008
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: house-block-ridge
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseBlockDefinition
   id: house-block-ridge
+  roofShape: 2
   displayName: "\u623F\u5C4B\u4F53\u5757\xB7\u53EF\u8C03\u5C4B\u810A"
   constructionPrice: 50
   icon: {fileID: 21300000, guid: b7289d9205e500a428a43392a1e31213, type: 3}
@@ -30,16 +31,29 @@ MonoBehaviour:
   wallHeight: 4.95
   editableEaves: 1
   defaultEave: 0
+  finishes: {fileID: 11400000, guid: 488f328585fe4aa688c597b085c2d446, type: 2}
   roofMaterials:
+  - id: clay
+    displayName: "赤陶筒瓦"
+    material: {fileID: 2100000, guid: f8c2862d84324ab79792b69e8c981573, type: 2}
+    generatorId: laid-clay
   - id: thatch
-    displayName: "\u8305\u8349"
+    displayName: "棕榈茅草"
     material: {fileID: 2100000, guid: 61312591f29743d9922949af36ed8b40, type: 2}
     generatorId: thatch
+  - id: shingle
+    displayName: "木瓦"
+    material: {fileID: 2100000, guid: 33ed0668a45a4f3a9ec5c63f37ab3d94, type: 2}
+    generatorId: split-wood
+  - id: slate
+    displayName: "板岩瓦"
+    material: {fileID: 2100000, guid: aa0fcb2a9dc54acd9be82947757dfafd, type: 2}
+    generatorId: cut-slate
+  - id: metal
+    displayName: "立边金属板"
+    material: {fileID: 2100000, guid: 155607e9089f4744be8272cd4b569256, type: 2}
+    generatorId:
   - id: brick
-    displayName: "\u7816\u5757"
-    material: {fileID: 2100000, guid: d4e27d28e7464af09c4c9c1bc2ca0081, type: 2}
-    generatorId: 
-  - id: tile
-    displayName: "\u74E6\u7247"
-    material: {fileID: 2100000, guid: d4e27d28e7464af09c4c9c1bc2ca0082, type: 2}
-    generatorId: 
+    displayName: "红砖"
+    material: {fileID: 2100000, guid: 522e201833f1448cafbcbae566699b64, type: 2}
+    generatorId:

@@ -5,7 +5,9 @@ namespace CoralBayNext.Presentation
     public sealed partial class IslandWalkPlayer
     {
         WalkFacility seat, aimedSeat;
-        internal bool HasFacilityAction => aimedSeat;
+        WalkWindowOpening aimedOpening, heldOpening;
+        bool holdToOpen;
+        internal bool HasFacilityAction => aimedSeat || aimedOpening;
         internal bool FacilityUsesHands => seat && seat.UsesHands;
         internal WalkAvatar VisibleAvatar => ThirdPerson && cameraDistance > .48f ? avatar : null;
         internal RectTransform VisibleFacilityPrompt => facilityPrompt && facilityPrompt.gameObject.activeInHierarchy ? facilityPrompt : null;
@@ -25,7 +27,12 @@ namespace CoralBayNext.Presentation
             vertical = 0;
         }
 
-        bool UseSeat(bool interact, bool jump, Vector3 movement, float dt)
+        void ClearOpeningAim()
+        {
+            heldOpening = aimedOpening = null;
+        }
+
+        bool UseFacilities(bool interact, bool held, bool jump, Vector3 movement, float dt)
         {
             if (!ReferenceEquals(seat, null))
             {
@@ -48,6 +55,21 @@ namespace CoralBayNext.Presentation
             }
             if (aimedSeat && (!aimedSeat.UseWhenAimed || !aimedSeat.AvailableTo(this) ||
                 Vector3.Distance(transform.position, aimedSeat.UsePosition) > aimedSeat.Reach)) aimedSeat = null;
+            // A casement moves when its sash is touched. Glass in front of a curtain only blocks the ray.
+            aimedOpening = !aimedSeat && hit.collider ? hit.collider.GetComponentInParent<WalkCasementWindow>() : null;
+            var opening = WalkWindowOpening.AimAtOpening(ray, limit);
+            if (opening)
+            {
+                aimedOpening = opening;
+                aimedSeat = null;
+            }
+            if (!held || heldOpening != aimedOpening) heldOpening = null;
+            if (interact && aimedOpening)
+            {
+                heldOpening = aimedOpening;
+                holdToOpen = heldOpening.OpenNext;
+            }
+            if (heldOpening && held) heldOpening.MoveWhileHeld(holdToOpen, dt);
             if (!aimedSeat || aimedSeat != displayed || !interact || !aimedSeat.Begin(this, transform.position)) return false;
             seatEntry = transform.position;
             seat = aimedSeat;
@@ -61,17 +83,19 @@ namespace CoralBayNext.Presentation
 
         void UpdateFacilityPrompt()
         {
-            if ((!aimedSeat || !aimedSeat.AvailableTo(this)) || seat || slide || Paused || MenuOpen || climbPhase!=0)
+            if (heldOpening || (!aimedOpening && (!aimedSeat || !aimedSeat.AvailableTo(this))) || seat || slide || Paused || MenuOpen || climbPhase!=0)
             {
                 if (facilityPrompt) facilityPrompt.gameObject.SetActive(false);
                 return;
             }
             if (!facilityPrompt) CreateFacilityPrompt();
-            var screen = view.WorldToScreenPoint(aimedSeat.UsePosition + Vector3.up * .62f + view.transform.right * .35f);
+            var anchor = aimedOpening ? aimedOpening.transform.position : aimedSeat.UsePosition + Vector3.up * .62f;
+            var screen = view.WorldToScreenPoint(anchor + view.transform.right * .35f);
             facilityPrompt.gameObject.SetActive(screen.z > 0);
             if (screen.z <= 0) return;
             var area = WalkPromptLayout.VisibleArea(view);
-            facilityLayout.Fit("[F]  " + aimedSeat.UseAction, area, 320);
+            var action = aimedOpening ? aimedOpening.Action : aimedSeat.UseAction;
+            facilityLayout.Fit("[F]  " + action, area, 320);
             facilityLayout.Place(screen, Vector2.zero, area);
         }
 

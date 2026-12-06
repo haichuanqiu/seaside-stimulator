@@ -6,12 +6,13 @@ namespace CoralBayNext.Presentation.BuildingGeometry
 {
     internal static class FloorCeilingSolver
     {
+        internal const float FloorTopOffset=.1f;
         public static FloorCeilingResult Solve(CoreOccupancyData core,IReadOnlyList<Opening> openings)
         {
             var floors=new List<PlanarSurface>();var ceilings=new List<PlanarSurface>();
             foreach(var floor in core.Floors)
             {
-                Slab(floor,floor.BottomY+.1f-.12f,floor.BottomY+.1f,"timber:"+floor.FloorIndex,"Floor "+floor.FloorIndex,floor.FloorIndex,SurfaceKind.Floor,floors,openings);
+                Slab(floor,floor.BottomY+FloorTopOffset-.12f,floor.BottomY+FloorTopOffset,"timber:"+floor.FloorIndex,"Floor "+floor.FloorIndex,floor.FloorIndex,SurfaceKind.Floor,floors,openings);
                 Slab(floor,floor.TopY-.2f,floor.TopY-.2f+.12f,"wall:"+floor.FloorIndex,"Ceiling "+floor.FloorIndex,floor.FloorIndex+1,SurfaceKind.Ceiling,ceilings,openings);
             }
             return new FloorCeilingResult(floors,ceilings);

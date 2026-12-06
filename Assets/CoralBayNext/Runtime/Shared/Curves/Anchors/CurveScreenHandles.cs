@@ -41,6 +41,13 @@ namespace CoralBayNext.Presentation
             public Vector3 Position(Vector3 start, Vector2 pointer) =>
                 start + Vector3.up * ((pointer.y - startY) * unitsPerPixel);
 
+            public void DrawGrip(Camera camera, Vector3 point, bool held)
+            {
+                Draw(camera,point,held);
+                var color=held ? Color.white : new Color(.3f,1f,.8f,Mathf.Lerp(.7f,1f,amount));
+                CurveScreenHandles.Draw(camera,point,color,Mathf.Lerp(5f,8f,amount));
+            }
+
             public void Draw(Camera camera, Vector3 point, bool held)
             {
                 var mouse = UnityEngine.InputSystem.Mouse.current;
@@ -65,6 +72,35 @@ namespace CoralBayNext.Presentation
             }
         }
 
+        // Keep the grip a fixed size on screen, including when the axis points towards the camera.
+        static Vector2 ArrowDirection(Camera camera,Vector3 point,Vector3 axis)
+        {
+            Vector2 direction=camera.WorldToScreenPoint(point+axis.normalized)-camera.WorldToScreenPoint(point);
+            return direction.sqrMagnitude>.25f ? direction.normalized : Mathf.Abs(axis.normalized.y)>.5f ? Vector2.up : Vector2.right;
+        }
+        internal static float ArrowDistance(Camera camera,Vector3 point,Vector3 axis,Vector2 pointer)
+        {
+            var origin=camera.WorldToScreenPoint(point);
+            if(origin.z<=0)return float.PositiveInfinity;
+            var delta=pointer-(Vector2)origin;
+            var dir=ArrowDirection(camera,point,axis);
+            return (delta-dir*Mathf.Clamp(Vector2.Dot(delta,dir),0f,33f)).magnitude;
+        }
+        internal static void DrawArrow(Camera camera,Vector3 point,Vector3 axis,Color color)
+        {
+            var screen=camera.WorldToScreenPoint(point);
+            if(screen.z<=0)return;
+            var dir=ArrowDirection(camera,point,axis);
+            var origin=new Vector2(screen.x,Screen.height-screen.y);
+            var matrix=GUI.matrix;
+            var old=GUI.color;
+            GUIUtility.RotateAroundPivot(Mathf.Atan2(-dir.y,dir.x)*Mathf.Rad2Deg,origin);
+            GUI.color=color;
+            GUI.DrawTexture(new Rect(origin.x-4,origin.y-4,8,8),Dot);
+            GUI.DrawTexture(new Rect(origin.x,origin.y-2,24,4),Texture2D.whiteTexture);
+            for(int i=0;i<12;i++)GUI.DrawTexture(new Rect(origin.x+23+i,origin.y-6+i*.5f,1,12-i),Texture2D.whiteTexture);
+            GUI.color=old;GUI.matrix=matrix;
+        }
         static Texture2D dot;
         internal static Texture2D Dot
         {

@@ -27,14 +27,14 @@ namespace CoralBayNext.Presentation
         internal Vector3[] StairControls(BezierStairNode stair)
         {
             var points = stair.path.GetControlPoints();
-            if (stair.startAnchor == null && stair.endAnchor == null) { BezierStairNode.SimplifyControls(points); return points; }
+            if (stair.startAnchor == null && stair.endAnchor == null) { BezierStairNode.SimplifyControls(points,stair.path,true,true); return points; }
             var pose = stair.transform;
             var local = Matrix4x4.TRS(pose.position, Quaternion.Euler(0, pose.yaw, 0), Vector3.one * pose.scale).inverse;
             void ResolveEnd(int end, int handle, StairEdgeAnchor anchor)
             {
                 var edge = ResolveStairAnchor(anchor);
                 if (edge == null) return;
-                var point = local.MultiplyPoint3x4(edge.WorldPoint(anchor.t));
+                var point = local.MultiplyPoint3x4(edge.WorldPoint(anchor.t)) + Vector3.up * anchor.heightOffset;
                 points[handle] += point - points[end];
                 points[end] = point;
                 float d=.001f/Mathf.Max(1,edge.SpanCount);
@@ -51,12 +51,13 @@ namespace CoralBayNext.Presentation
             ResolveEnd(points.Length - 1, points.Length - 2, stair.endAnchor);
             if(stair.startAnchor?.hostId is string hostId && stair.endAnchor?.hostId==hostId &&
                 stair.startAnchor.edgeKey!=stair.endAnchor.edgeKey &&
-                definition(document.Find(hostId)?.AssetId)?.edgeProvider is PassageLandings)
+                definition(document.Find(hostId)?.AssetId)?.edgeProvider is PassageLandings &&
+                !stair.path.Points.Any(p=>p.rightAngleTurn!=0))
             {
                 for(int i=1;i<points.Length-1;i++)
                     points[i]=Vector3.Lerp(points[0],points[points.Length-1],(float)i/(points.Length-1));
             }
-            BezierStairNode.SimplifyControls(points);
+            BezierStairNode.SimplifyControls(points,stair.path,true,true);
             return points;
         }
 
@@ -98,7 +99,6 @@ namespace CoralBayNext.Presentation
             this.definition = definition;
         }
 
-        internal HouseBlockDefinition BlockDefinition(HouseBlockNode block)=>(HouseBlockDefinition)definition(block.definitionId);
         readonly Transform terrain;
         readonly Dictionary<string,bool> stoneDefinitions = new();
         internal bool IsFlagstone(BoardwalkNode node)
@@ -236,13 +236,6 @@ namespace CoralBayNext.Presentation
             try
             {
                 var target=point.target;if(target==null)return FitWorld(owner,ToWorld(owner,point.position));
-                if(target.anchor==HouseBlockNode.BalconyCorner)
-                {
-                    var block=(HouseBlockNode)document.Require(target.targetId);
-                    var type=(HouseBlockDefinition)definition(block.definitionId);
-                    int corner=int.Parse(target.pointId);
-                    return BalconyEdgeProvider.Corner(block,type,corner)+Quaternion.Euler(0,block.transform.yaw,0)*target.offset;
-                }
                 if (target.anchor == "socket") return SocketPoint(target) - Vector3.up * (BoardwalkViewCurrent.DeckHeight * owner.transform.scale);
                 var other=document.Require(target.targetId) as BoardwalkNode;if(other==null)throw new InvalidOperationException("锚点目标不是栈道。");
                 int i=other.points.FindIndex(p=>p.id==target.pointId);if(i<0)throw new InvalidOperationException("目标控制点不存在。");

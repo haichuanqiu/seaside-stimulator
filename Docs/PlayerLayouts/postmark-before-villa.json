@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "documentId": "postmark-layout",
+  "nodes": [
+    {
+      "type": "item",
+      "id": "14faeebc1dfa4f8b9b8bde62fd368935",
+      "parentId": "",
+      "name": "海上平台",
+      "transform": {
+        "position": {
+          "x": -13.6508961,
+          "y": 0.3,
+          "z": 13.83598
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "itemId": "sea-platform"
+    }
+  ]
+}

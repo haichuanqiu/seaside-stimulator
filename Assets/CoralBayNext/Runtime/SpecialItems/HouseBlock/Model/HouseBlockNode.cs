@@ -12,29 +12,35 @@ namespace CoralBayNext.Model.Buildings
         public const string Kind = "house-block";
         public string definitionId;
         public string roofMaterialId;
-        public const string RoofSlot="roof";
-        public const string BalconyCorner="balcony-corner";
+        public const string RoofSlot="roof", WallSlot="wall", FloorSlot="floor", CeilingSlot="ceiling";
         public Dictionary<string,string> surfaceMaterials=new Dictionary<string,string>();
+        public Dictionary<string,string> surfaceColors = new();
         public string MaterialId(string slot)=>slot==RoofSlot ? roofMaterialId : surfaceMaterials.TryGetValue(slot,out var id) ? id : null;
         public void SetMaterial(string slot,string id)
         {
+            surfaceColors.Remove(slot);
             if(slot==RoofSlot)roofMaterialId=id;
             else surfaceMaterials[slot]=id;
         }
         public int floorIndex;
         public bool coreOnly=true;
+        // Normalized local XZ outline. The entire storey shares a single vertical extrusion.
+        public Vector2[] footprint;
         public Vector3 dimensions = Vector3.one;
         public float frontEave = .6f, backEave = .6f;
         public float coneHeightMultiplier = 3f;
+        public const float MinConeRadiusScale=.5f, MaxConeRadiusScale=3f;
+        public float coneRadiusScale=1f;
+        public float ridgeRise=1f, ridgeOverhang=.5f;
         public override string AssetId => definitionId;
         public override string Type => HouseBlockNode.Kind;
-        public override BuildingNode Copy() => new HouseBlockNode { id=id, parentId=parentId, name=name, transform=transform.Copy(), definitionId=definitionId, roofMaterialId=roofMaterialId, surfaceMaterials=new Dictionary<string,string>(surfaceMaterials), floorIndex=floorIndex, coreOnly=coreOnly, dimensions=dimensions, frontEave=frontEave, backEave=backEave, coneHeightMultiplier=coneHeightMultiplier };
+        public override BuildingNode Copy() => new HouseBlockNode { id=id, parentId=parentId, transform=transform.Copy(), definitionId=definitionId, roofMaterialId=roofMaterialId, surfaceMaterials=new Dictionary<string,string>(surfaceMaterials), surfaceColors=new Dictionary<string,string>(surfaceColors), floorIndex=floorIndex, coreOnly=coreOnly, dimensions=dimensions, footprint=(Vector2[])footprint?.Clone(), frontEave=frontEave, backEave=backEave, coneHeightMultiplier=coneHeightMultiplier, coneRadiusScale=coneRadiusScale, ridgeRise=ridgeRise, ridgeOverhang=ridgeOverhang };
     }
     [Preserve] public sealed class HouseBlockNodeCodec : SpecialNodeCodec
     {
         public override string Type => HouseBlockNode.Kind;
-        public override string[] Fields => new[]{"definitionId","roofMaterialId","surfaceMaterials","frontEave","backEave","floorIndex","dimensions","coreOnly","coneHeightMultiplier"};
-        public override string[] OptionalFields => new[]{"roofMaterialId","surfaceMaterials"};
+        public override string[] Fields => new[]{"definitionId","roofMaterialId","surfaceMaterials","surfaceColors","frontEave","backEave","floorIndex","dimensions","coreOnly","coneHeightMultiplier","coneRadiusScale","footprint","ridgeRise","ridgeOverhang"};
+        public override string[] OptionalFields => new[]{"roofMaterialId","surfaceMaterials","surfaceColors","footprint","coneRadiusScale","ridgeRise","ridgeOverhang"};
         public override BuildingNode Create() => new HouseBlockNode();
         public override bool AcceptsChild(BuildingNode parent,BuildingNode child)=>child is BoardwalkNode {IsRailing:true};
         public override void Validate(BuildingNode node, BuildingDocument document, Func<string,bool> definitionExists)
@@ -47,28 +53,63 @@ namespace CoralBayNext.Model.Buildings
         }
         internal static void ValidateGeometry(HouseBlockNode n,Func<string,bool> definitionExists)
         {
+            if(n.footprint!=null && !HouseFootprint.Valid(n.footprint))
+                throw new InvalidOperationException("房屋轮廓需要至少三个顶点，边不能交叉或重叠。");
             if(!(n.dimensions.x>=.1f&&n.dimensions.x<=10&&n.dimensions.y>=.1f&&n.dimensions.y<=10&&n.dimensions.z>=.1f&&n.dimensions.z<=10))throw new InvalidOperationException("房屋体块尺寸必须在 0.1 至 10 倍之间。");
             if(!(n.coneHeightMultiplier>=.1f&&n.coneHeightMultiplier<=8f))throw new InvalidOperationException("圆锥屋顶高度倍率必须在 0.1 至 8 之间。");
+            if(!(n.coneRadiusScale>=HouseBlockNode.MinConeRadiusScale && n.coneRadiusScale<=HouseBlockNode.MaxConeRadiusScale))throw new InvalidOperationException("圆锥屋顶半径超出范围。");
+            if(!(n.ridgeRise>=.1f && n.ridgeRise<=8 && n.ridgeOverhang>=0 && n.ridgeOverhang<=5))throw new InvalidOperationException("双坡屋顶尺寸超出范围。");
             float minimum=n.definitionId=="house-block-ridge"?-5f:0f;
             if(string.IsNullOrEmpty(n.definitionId)||!definitionExists(n.definitionId)||!(n.frontEave>=minimum&&n.frontEave<=5)||!(n.backEave>=minimum&&n.backEave<=5))throw new InvalidOperationException("房屋体块定义无效或屋顶控制点超出范围。");
         }
         public override void Write(JsonWriter writer,BuildingNode node)
         {
-            var surfaces=((HouseBlockNode)node).surfaceMaterials;
-            if(surfaces.Count>0)
+            var shape=((HouseBlockNode)node).footprint;
+            if(shape!=null)
             {
-                writer.WritePropertyName("surfaceMaterials");
-                writer.WriteStartObject();
-                foreach(var pair in surfaces.OrderBy(p=>p.Key,StringComparer.Ordinal)){writer.WritePropertyName(pair.Key);writer.WriteValue(pair.Value);}
-                writer.WriteEndObject();
+                writer.WritePropertyName("footprint");
+                writer.WriteStartArray();
+                foreach(var point in shape)
+                {
+                    writer.WriteStartArray();
+                    writer.WriteValue(point.x);
+                    writer.WriteValue(point.y);
+                    writer.WriteEndArray();
+                }
+                writer.WriteEndArray();
             }
+            WriteMap(writer, "surfaceColors", ((HouseBlockNode)node).surfaceColors);
+            WriteMap(writer, "surfaceMaterials", ((HouseBlockNode)node).surfaceMaterials);
             var n=(HouseBlockNode)node;writer.WritePropertyName("definitionId");writer.WriteValue(n.definitionId);writer.WritePropertyName("roofMaterialId");writer.WriteValue(n.roofMaterialId??"");writer.WritePropertyName("floorIndex");writer.WriteValue(n.floorIndex);writer.WritePropertyName("coreOnly");writer.WriteValue(n.coreOnly);writer.WritePropertyName("dimensions");WriteVector(writer,n.dimensions);writer.WritePropertyName("frontEave");writer.WriteValue(n.frontEave);writer.WritePropertyName("backEave");writer.WriteValue(n.backEave);writer.WritePropertyName("coneHeightMultiplier");writer.WriteValue(n.coneHeightMultiplier);
+            writer.WritePropertyName("coneRadiusScale");writer.WriteValue(n.coneRadiusScale);
+            writer.WritePropertyName("ridgeRise");writer.WriteValue(n.ridgeRise);
+            writer.WritePropertyName("ridgeOverhang");writer.WriteValue(n.ridgeOverhang);
+        }
+        static void WriteMap(JsonWriter writer, string name, Dictionary<string,string> values)
+        {
+            if(values.Count==0)return;
+            writer.WritePropertyName(name);
+            writer.WriteStartObject();
+            foreach(var pair in values.OrderBy(p=>p.Key,StringComparer.Ordinal))
+            {
+                writer.WritePropertyName(pair.Key);
+                writer.WriteValue(pair.Value);
+            }
+            writer.WriteEndObject();
         }
         public override void Read(JObject data,BuildingNode node)
         {
+            if(data["footprint"] is JArray shape)
+                ((HouseBlockNode)node).footprint=shape.Select(point=>point is JArray pair && pair.Count==2
+                    ? new Vector2((float)pair[0],(float)pair[1]) : throw new JsonException("Invalid XZ vertex.")).ToArray();
+            if(data["surfaceColors"] is JObject colors)
+                foreach(var pair in colors.Properties())((HouseBlockNode)node).surfaceColors[pair.Name]=(string)pair.Value;
             if(data["surfaceMaterials"] is JObject surfaces)
                 foreach(var pair in surfaces.Properties())((HouseBlockNode)node).surfaceMaterials[pair.Name]=(string)pair.Value;
             var n=(HouseBlockNode)node;n.definitionId=(string)data["definitionId"];n.roofMaterialId=(string)data["roofMaterialId"];n.floorIndex=(int)data["floorIndex"];n.coreOnly=(bool)data["coreOnly"];n.dimensions=ReadVector(data["dimensions"]);n.frontEave=(float)data["frontEave"];n.backEave=(float)data["backEave"];n.coneHeightMultiplier=(float)data["coneHeightMultiplier"];
+            n.ridgeRise=(float?)data["ridgeRise"] ?? 1f;
+            n.ridgeOverhang=(float?)data["ridgeOverhang"] ?? .5f;
+            n.coneRadiusScale=(float?)data["coneRadiusScale"] ?? 1f;
         }
     }
 }

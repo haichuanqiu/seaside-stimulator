@@ -72,7 +72,7 @@ namespace CoralBayNext.Presentation
                 var pose=new NodeTransform{position=start};
                 if(definition is BezierStairDefinition)
                 {
-                    var stair=new BezierStairNode{id=id,parentId=hostId,name=definition.displayName,transform=pose,
+                    var stair=new BezierStairNode{id=id,parentId=hostId,transform=pose,
                         startAnchor=new StairEdgeAnchor{hostId=hostId,edgeKey="lower"},
                         endAnchor=new StairEdgeAnchor{hostId=hostId,edgeKey="upper"}};
                     var span=end-start;
@@ -82,7 +82,7 @@ namespace CoralBayNext.Presentation
                 else if(definition is BoardwalkDefinition type)
                 {
 
-                    var deck=new BoardwalkNode{id=id,parentId=hostId,name=type.displayName,definitionId=type.id,transform=pose};
+                    var deck=new BoardwalkNode{id=id,parentId=hostId,definitionId=type.id,transform=pose};
                     deck.points[0].target=new PathAnchorReference{anchor="socket",targetId=hostId,pointId="passage-lower"};
                     deck.points[1].target=new PathAnchorReference{anchor="socket",targetId=hostId,pointId="passage-upper"};
                     doc.nodes.Add(deck);

@@ -18,6 +18,10 @@ namespace CoralBayNext.Presentation
         int selectedSide=-1,selectedIndex,selectionState;
         internal bool HasSelection=>selectedSide>=0;
         float hoverT;
+        int rightSide=-1,rightSpan,rightState;
+        Vector2 rightStart;
+        readonly float clickThreshold;
+        internal const string Hint="左键加曲线点，右键加直线点。拖动节点调整轮廓。";
 
         internal bool DeleteSelected()
         {
@@ -43,7 +47,10 @@ namespace CoralBayNext.Presentation
         Vector2 dragOffset;
         bool hoverKnot,changedOutline;
         internal OutlineEditTool(IslandBuildingEditor editor,string id,Transform frame,Action<ItemNode,PlatformOutline> preview,Action<ItemNode,PlatformOutline> commit)
-        {owner=editor;outlineHost=id;this.frame=frame;this.preview=preview;this.commit=commit;}
+        {owner=editor;outlineHost=id;this.frame=frame;this.preview=preview;this.commit=commit;
+            var orbit=owner.sceneCamera.GetComponent<IslandOrbitCamera>();
+            clickThreshold=orbit ? orbit.RightDragThreshold : 4f;
+        }
         internal void Cancel()
         {
             if(workingOutline!=null && frame && owner.Session?.Document.Find(outlineHost) is ItemNode item) preview(item,item.platformOutline);
@@ -91,6 +98,29 @@ namespace CoralBayNext.Presentation
                 }
         }
 
+        bool StraightClick(ItemNode item,PlatformOutline shape,Vector2 pointer,bool pressed,bool released)
+        {
+            if(pressed)
+            {
+                rightSide=hoverKnot ? -1 : hoverSide;
+                rightSpan=hoverSpan;
+                rightStart=pointer;
+                rightState=owner.Session.StateId;
+            }
+            if((pointer-rightStart).sqrMagnitude>clickThreshold*clickThreshold)rightSide=-1;
+            if(!released || rightSide<0)return false;
+            int side=rightSide;
+            rightSide=-1;
+            if(hoverKnot || side!=hoverSide || rightSpan!=hoverSpan || rightState!=owner.Session.StateId)return false;
+            if(shape.sides[side].Count>=23){owner.status.text="这条边的节点已满。";return true;}
+            var result=shape.Copy();
+            int index=result.Split(side,hoverSpan,hoverT,true);
+            if(!result.Valid()){owner.status.text="直线会使轮廓相交。";return true;}
+            commit(item,result);
+            selectedSide=side;selectedIndex=index;selectionState=owner.Session.StateId;
+            return true;
+        }
+
         internal bool UpdateOutline(bool modal=true)
         {
             if(owner.Session.Document.Find(outlineHost) is not ItemNode item || !frame) { Cancel();return false; }
@@ -103,9 +133,11 @@ namespace CoralBayNext.Presentation
             var pointer=mouse.position.ReadValue();
             if(workingOutline==null)
             {
-                if(EventSystem.current && EventSystem.current.IsPointerOverGameObject()) {hoverSide=-1;return modal;}
+                if(EventSystem.current && EventSystem.current.IsPointerOverGameObject()) {rightSide=hoverSide=-1;return modal;}
                 var shape=item.platformOutline ?? PlatformOutline.Rectangle();
                 PickOutline(shape,pointer);
+                if(StraightClick(item,shape,pointer,mouse.rightButton.wasPressedThisFrame,mouse.rightButton.wasReleasedThisFrame))return true;
+                if(mouse.rightButton.isPressed)return modal;
                 if(mouse.leftButton.wasPressedThisFrame && hoverSide<0)selectedSide=-1;
                 if(!mouse.leftButton.wasPressedThisFrame || hoverSide<0 || !OutlinePointer(pointer,out var local)) return modal;
                 if(!hoverKnot && shape.sides[hoverSide].Count>=23) {owner.status.text="这条边的节点已满。";return true;}
@@ -156,6 +188,8 @@ namespace CoralBayNext.Presentation
             var originalMatrix=GUI.matrix; var originalColor=GUI.color;
             Color edge = new Color(1f,.94f,.76f);
             Color accent = new Color(1f,.71f,.22f);
+            var highlight=hoverSide>=0 && hoverSpan<shape.sides[hoverSide].Count
+                ? shape.SnapSpans(hoverSide,hoverSpan) : default;
             for(int s=0;s<4;s++)
                 for(int span=0;span<shape.sides[s].Count;span++)
                 {
@@ -167,7 +201,7 @@ namespace CoralBayNext.Presentation
                         {
                             var start=new Vector2(previous.x,Screen.height-previous.y);
                             var delta=new Vector2(next.x-previous.x,previous.y-next.y);
-                            GUI.color=hoverSide==s ? accent : edge;
+                            GUI.color=hoverSide==s && span>=highlight.x && span<highlight.y ? accent : edge;
                             GUIUtility.RotateAroundPivot(Mathf.Atan2(delta.y,delta.x)*Mathf.Rad2Deg,start);
                             GUI.DrawTexture(new Rect(start.x,start.y-1,delta.magnitude,2),Texture2D.whiteTexture);
                             GUI.matrix=originalMatrix;

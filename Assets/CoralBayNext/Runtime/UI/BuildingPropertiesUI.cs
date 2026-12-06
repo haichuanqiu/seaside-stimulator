@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace CoralBayNext.Presentation
 {
-    public sealed class BuildingPropertiesUI : MonoBehaviour
+    public sealed partial class BuildingPropertiesUI : MonoBehaviour
     {
         public InputField x,y,z,yaw,scale,nameField;
         public Text selection;
@@ -19,7 +19,7 @@ namespace CoralBayNext.Presentation
         [SerializeField] float collapsedHeight = 106;
         string showingId;
         bool hasOutline;
-        Button more, shape, deleteOutlineNode;
+        Button more, shape, deleteOutlineNode, curtainState;
         bool expandedActions, shaping;
         public bool OutlineEditorOpen => hasOutline && shaping;
         IslandBuildingEditor owner;
@@ -33,22 +33,29 @@ namespace CoralBayNext.Presentation
             delete.gameObject.SetActive(true);
             shape.gameObject.SetActive(hasOutline);
             deleteOutlineNode.gameObject.SetActive(hasOutline && shaping);
+            var window = owner.Session?.Document.Find(owner.SelectedId) as ItemNode;
+            bool hasCurtains = window?.HasCurtains == true;
+            curtainState.gameObject.SetActive(hasCurtains);
+            if (hasCurtains) IslandBuildingEditor.Caption(curtainState, window.curtainsOpen ? "窗帘默认开" : "窗帘默认关");
             IslandBuildingEditor.Caption(shape, shaping ? "完成轮廓" : "改轮廓");
             IslandBuildingEditor.Caption(more, expandedActions ? "收起" : "更多");
-            var width = expandedActions ? 400f : shaping ? 268f : 220f;
+            int brushX = hasCurtains ? 168 : hasOutline ? (shaping ? 160 : 112) : 64;
+            PresentFinishEntry(brushX);
+            var width = expandedActions ? 400f : finishesOpen ? 378f : finishView ? brushX+162f : shaping ? 268f : hasCurtains ? 274f : 220f;
             var rect = (RectTransform)transform;
             rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
             IslandBuildingEditor.TopLeft(more, width - 55, 55, 42, 34);
             if (expandedActions) IslandBuildingEditor.TopLeft(delete, 290, 103, 94, 34);
             else IslandBuildingEditor.TopLeft(delete, width - 105, 55, 42, 34);
             rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
-                (expandedActions ? 151 : 99) + (details.gameObject.activeSelf ? details.rect.height : 0));
+                (expandedActions ? 151 : 99) + FinishPanelHeight() + (details.gameObject.activeSelf ? details.rect.height : 0));
         }
 
         internal bool CloseLayer(IslandBuildingEditor editor)
         {
             if (!gameObject.activeInHierarchy) return false;
-            if (shaping) { shaping = false; editor.RefreshOutlineEditMode(); }
+            if (finishesOpen) finishesOpen=false;
+            else if (shaping) { shaping = false; editor.RefreshOutlineEditMode(); }
             else if (details && details.gameObject.activeSelf) SetDetails(false);
             else if (expandedActions) expandedActions = false;
             else return false;
@@ -73,7 +80,8 @@ namespace CoralBayNext.Presentation
             editor.RegisterRightPanel(gameObject, BuildingPanelRow.Inspector);
             duplicate.onClick.AddListener(editor.DuplicateSelection);
             delete.onClick.AddListener(editor.DeleteSelection);
-            InputField[] array = new InputField[6] { nameField, x, y, z, yaw, scale };
+            if (nameField) nameField.interactable = false;
+            InputField[] array = { x, y, z, yaw, scale };
             foreach (InputField field in array)
             {
                 FieldCommit.Bind(field, () => (editor.propertiesPanel == gameObject) ? editor.SelectedId : null, delegate(string text)
@@ -83,6 +91,7 @@ namespace CoralBayNext.Presentation
             }
             if (HasActionDock)
             {
+                BindFinishPanel();
                 more = IslandBuildingEditor.PaperButton(detailsToggle, transform, "更多", delegate
                 {
                     expandedActions = !expandedActions;
@@ -104,6 +113,18 @@ namespace CoralBayNext.Presentation
                     editor.ItemOutlineTool?.DeleteSelected();
                 });
                 IslandBuildingEditor.TopLeft(deleteOutlineNode, 112f, 55f, 42f, 34f);
+                curtainState = IslandBuildingEditor.PaperButton(detailsToggle, transform, "窗帘默认关", () =>
+                {
+                    var id = editor.SelectedId;
+                    if (editor.Session.Document.Find(id) is not ItemNode { HasCurtains: true }) return;
+                    editor.Session.Execute("切换窗帘默认开合", document =>
+                    {
+                        var window = (ItemNode)document.Require(id);
+                        window.curtainsOpen = !window.curtainsOpen;
+                    });
+                    PresentActions();
+                });
+                IslandBuildingEditor.TopLeft(curtainState, 64f, 55f, 98f, 34f);
                 IslandBuildingEditor.TopLeft(shape, 64f, 55f, 42f, 34f);
                 IslandBuildingEditor.TopLeft(repeatAction, 14f, 55f, 42f, 34f);
                 IslandBuildingEditor.TopLeft(detailsToggle, 288f, 12f, 96f, 33f);
@@ -129,6 +150,7 @@ namespace CoralBayNext.Presentation
             {
                 detailsToggle.onClick.AddListener(delegate
                 {
+                    finishesOpen=false;
                     SetDetails(!details.gameObject.activeSelf);
                     PresentActions();
                 });
@@ -158,7 +180,8 @@ namespace CoralBayNext.Presentation
             bool pool = editor.Session?.Document.Find(editor.SelectedId) is CoralBayNext.Model.Buildings.ItemNode { HasEditableOutline: true };
             if (details && (showingId != editor.SelectedId || hasOutline != pool))
             {
-                expandedActions = shaping = false;
+                expandedActions = shaping = finishesOpen = false;
+                finishSlotIndex=0;
                 hasOutline = pool;
                 SetDetails(false);
             }

@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Collections.Generic;
 using CoralBayNext.Model.Buildings;
 using UnityEngine;
 
@@ -8,6 +9,17 @@ namespace CoralBayNext.Presentation
     {
         GameObject geometry;
         Vector3[] points;
+        int[] turns;
+        Mesh landingMesh;
+        readonly List<int> treadSpans = new();
+        internal int? HitFlight(RaycastHit hit)
+        {
+            if (hit.collider is not MeshCollider collider || !landingMesh || collider.sharedMesh != landingMesh ||
+                hit.triangleIndex < 0) return null;
+            // BuildLandings emits six quad faces per tread or landing, in collider triangle order.
+            return treadSpans[hit.triangleIndex / 12];
+        }
+        internal StairLandingLayout Layout { get; private set; }
         float width;
         float geometryScale;
 
@@ -23,10 +35,13 @@ namespace CoralBayNext.Presentation
         }
 
         bool indoor;
-        public void Present(float stairWidth, Material material, Vector3[] resolved, bool inside)
+        public void Present(float stairWidth, Material material, Vector3[] resolved, bool inside, RibbonBezierPath path = null)
         {
             float scale = Mathf.Max(.001f, Mathf.Abs(transform.lossyScale.y));
-            if (points != null && width == stairWidth && geometryScale == scale && indoor == inside && points.SequenceEqual(resolved)) return;
+            var cornerTurns = path?.Points.Select(p => p.rightAngleTurn).ToArray() ?? System.Array.Empty<int>();
+            if (points != null && width == stairWidth && geometryScale == scale && indoor == inside &&
+                points.SequenceEqual(resolved) && turns.SequenceEqual(cornerTurns)) return;
+            turns = cornerTurns;
             geometryScale = scale;
             indoor = inside;
             points = (Vector3[])resolved.Clone();
@@ -35,11 +50,19 @@ namespace CoralBayNext.Presentation
             {
                 geometry.SetActive(false);
                 geometry.transform.SetParent(null, false);
-                Destroy(geometry);
+                Release(geometry);
             }
+            Release(landingMesh);
+            landingMesh = null;
+            treadSpans.Clear();
             geometry = new GameObject("Stair Geometry");
             geometry.transform.SetParent(transform, false);
-
+            Layout = turns.Any(turn => turn != 0) ? new StairLandingLayout(points,turns,width) : null;
+            if (Layout != null)
+            {
+                BuildLandings(material);
+                return;
+            }
             ForEachTread(points, scale, inside, (start, end, run, last) =>
             {
                 var step = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -49,8 +72,63 @@ namespace CoralBayNext.Presentation
                 step.transform.localRotation = Quaternion.LookRotation(run);
                 step.transform.localScale = new Vector3(width, .2f, run.magnitude + .06f);
                 step.GetComponent<Renderer>().sharedMaterial = material;
-                if (inside && Mathf.Abs(points[^1].y - points[0].y) > .001f) AddClearance(start, end, run, last);
+                if (inside && Mathf.Abs(points[^1].y - points[0].y) > .001f) AddClearance(start, end, run, last,width);
             });
+        }
+
+        static void Release(Object value)
+        {
+            if (!value) return;
+            if (Application.isPlaying) Destroy(value);
+            else DestroyImmediate(value);
+        }
+        void OnDestroy() => Release(landingMesh);
+
+        void BuildLandings(Material material)
+        {
+            var vertices = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var triangles = new List<int>();
+            void Face(Vector3 a,Vector3 b,Vector3 c,Vector3 d)
+            {
+                int n = vertices.Count;
+                vertices.Add(a); vertices.Add(b); vertices.Add(c); vertices.Add(d);
+                uv.Add(Vector2.zero); uv.Add(Vector2.up); uv.Add(Vector2.one); uv.Add(Vector2.right);
+                triangles.Add(n); triangles.Add(n+1); triangles.Add(n+2);
+                triangles.Add(n); triangles.Add(n+2); triangles.Add(n+3);
+            }
+            bool cutFloor = indoor && Mathf.Abs(points[^1].y-points[0].y) > .001f;
+            void ClearFloor(StairLandingLayout.Section start,StairLandingLayout.Section end,bool last)
+            {
+                if (!cutFloor) return;
+                var run = Vector3.ProjectOnPlane(end.center-start.center,Vector3.up);
+                AddClearance(start.center,end.center,run,last,2f*Mathf.Max(start.right.magnitude,end.right.magnitude));
+            }
+            var down = .2f*Vector3.down;
+            Layout.Build(geometryScale,MaxStepRise,indoor,(start,end,last,span) =>
+            {
+                treadSpans.Add(span);
+                var a = start.Edge(-1); var b = end.Edge(-1);
+                var c = end.Edge(1); var d = start.Edge(1);
+                a.y = d.y = end.center.y;
+                Face(a,b,c,d);
+                Face(d+down,c+down,b+down,a+down);
+                Face(a,d,d+down,a+down);
+                Face(b,a,a+down,b+down);
+                Face(c,b,b+down,c+down);
+                Face(d,c,c+down,d+down);
+                ClearFloor(start,end,last);
+            });
+            if (vertices.Count == 0) return;
+            landingMesh = new Mesh { name = "Stair flights and landings",
+                indexFormat = vertices.Count > 65535 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+            landingMesh.SetVertices(vertices);
+            landingMesh.SetUVs(0,uv);
+            landingMesh.SetTriangles(triangles,0);
+            landingMesh.RecalculateNormals();
+            geometry.AddComponent<MeshFilter>().sharedMesh = landingMesh;
+            geometry.AddComponent<MeshRenderer>().sharedMaterial = material;
+            geometry.AddComponent<MeshCollider>().sharedMesh = landingMesh;
         }
 
         internal static Vector3 Center(Vector3 start, Vector3 end) =>
@@ -98,7 +176,7 @@ namespace CoralBayNext.Presentation
             }
         }
 
-        void AddClearance(Vector3 start, Vector3 end, Vector3 run, bool last)
+        void AddClearance(Vector3 start, Vector3 end, Vector3 run, bool last,float clearWidth)
         {
             // Cut the actual slabs reached by the clearance above each tread.
             // Keep the lower floor intact, but provide capsule clearance at both landings.
@@ -125,7 +203,7 @@ namespace CoralBayNext.Presentation
 
             var box = opening.AddComponent<BoxCollider>();
             box.isTrigger = true;
-            box.size = new Vector3(width + 2f * padding, run.magnitude + back + front, top - bottom);
+            box.size = new Vector3(clearWidth + 2f * padding, run.magnitude + back + front, top - bottom);
             var cutter = opening.AddComponent<RuntimeNegativeSpace>();
             cutter.volume = box;
             cutter.floorOpening = true;

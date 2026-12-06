@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: private-pool
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
   id: private-pool
-  displayName: "\u79C1\u4EBA\u6CF3\u6C60"
+  displayName: "\u79C1\u4EBA\u6CF3\u6C60\uFF08\u5E26\u6276\u68AF\uFF09"
   constructionPrice: 100
   requiresConstruction: 1
   icon: {fileID: 21300000, guid: 8ad9ac457163ae04caf8293715d46ce2, type: 3}
@@ -21,14 +21,15 @@ MonoBehaviour:
   itemType: pool
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
+  tags:
+  - pools-and-facilities
+  - pool
   shortcutTags:
   - poolside
   - edging
   - terrace
-  tags:
-  - pools-and-facilities
-  - pool
-  prefab: {fileID: 3781915772678422725, guid: 1098f1e3ef3680949b0eec4ef0d6bf76, type: 3}
+  prefab: {fileID: 8976273336574467614, guid: a11f4805ca7bad0488f46ad0d81aa9bb, type: 3}
   walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0

@@ -97,7 +97,7 @@ namespace CoralBayNext.Editor
                     {
                         var asset=catalog.FindDefinition(part.definitionId);SpatialNode node;
                         if(asset is HouseBlockDefinition b)node=new HouseBlockNode{definitionId=b.id,frontEave=b.defaultEave,backEave=b.defaultEave};else node=new ItemNode{itemId=asset.id};
-                        node.id=Guid.NewGuid().ToString("N");node.parentId=house.id;node.name=asset.displayName;node.transform=new NodeTransform{position=house.transform.position+Quaternion.Euler(0,house.transform.yaw,0)*(part.position*house.transform.scale),yaw=house.transform.yaw+part.yaw,scale=house.transform.scale*part.scale};doc.nodes.Add(node);changed=true;
+                        node.id=Guid.NewGuid().ToString("N");node.parentId=house.id;node.transform=new NodeTransform{position=house.transform.position+Quaternion.Euler(0,house.transform.yaw,0)*(part.position*house.transform.scale),yaw=house.transform.yaw+part.yaw,scale=house.transform.scale*part.scale};doc.nodes.Add(node);changed=true;
                     }
                 }
                 if(changed)File.WriteAllText(path,store.Encode(doc));

@@ -17,6 +17,57 @@ namespace CoralBayNext.Presentation
         int selectedLadderHandle;
         CurveScreenHandles.HeightDrag ladderHeight;
 
+        CurveScreenHandles.HeightDrag waterHandle;
+        CurvedPool waterDrag;
+        float initialWaterLevel;
+        Vector3 initialWaterPoint;
+
+        CurvedPool SelectedPool() => editing && !placing && SelectedObject &&
+            Session.Document.Find(SelectedId) is ItemNode {IsPool:true}
+            ? SelectedObject.GetComponentInChildren<CurvedPool>() : null;
+
+        bool CancelWaterLevel()
+        {
+            if(!waterDrag)return false;
+            waterDrag.SetWaterLevel(initialWaterLevel);
+            waterDrag=null;
+            return true;
+        }
+
+        bool EditWaterLevel()
+        {
+            var pool=SelectedPool();
+            if(waterDrag && waterDrag!=pool)CancelWaterLevel();
+            if(!pool || itemOutlineTool?.Dragging==true)return false;
+            var mouse=Mouse.current;
+            var pointer=mouse.position.ReadValue();
+            if(!waterDrag)
+            {
+                if(!mouse.leftButton.wasPressedThisFrame || EventSystem.current && EventSystem.current.IsPointerOverGameObject())return false;
+                var point=pool.WaterHandle;
+                if(!waterHandle.Begin(sceneCamera,point,pointer,CurveScreenHandles.Distance(sceneCamera,point,pointer)<=10))return false;
+                waterDrag=pool;initialWaterPoint=point;initialWaterLevel=pool.WaterLevel;
+            }
+            pool.SetWaterLevel(pool.transform.InverseTransformPoint(waterHandle.Position(initialWaterPoint,pointer)).y);
+            if(mouse.leftButton.wasReleasedThisFrame)
+            {
+                var level=pool.WaterLevel;
+                var id=SelectedId;
+                waterDrag=null;
+                if(!Mathf.Approximately(level,initialWaterLevel))
+                    Session.Execute("调整泳池水位",doc=>((ItemNode)doc.Require(id)).poolWaterLevel=level);
+            }
+            return true;
+        }
+
+        void DrawWaterLevel()
+        {
+            if(Event.current.type!=EventType.Repaint || !sceneCamera)return;
+            var pool=SelectedPool();
+            if(!pool)return;
+            waterHandle.DrawGrip(sceneCamera,pool.WaterHandle,waterDrag);
+        }
+
         void ResetItemShape()
         {
             CancelItemShapeDrag();
@@ -24,7 +75,7 @@ namespace CoralBayNext.Presentation
         }
         bool CancelItemShapeDrag()
         {
-            if(CancelPlatformAir())return true;
+            if(CancelWaterLevel() || CancelPlatformAir())return true;
             if(itemOutlineTool?.Dragging==true){itemOutlineTool.Cancel();return true;}
             if(ladderHandle==0)return false;
             ladderHandle=0;
@@ -46,18 +97,20 @@ namespace CoralBayNext.Presentation
                 shapeItemId=SelectedId;
                 if(Session.Document.Find(SelectedId) is ItemNode item && SelectedObject)
                 {
-                    if(item.itemId=="private-pool" && ordinaryProperties.OutlineEditorOpen)
+                    if(item.IsPool && ordinaryProperties.OutlineEditorOpen)
                     {
-                        status.text="拖动圆点调整池边，点击边缘的加号插入节点；选中节点后可按 Delete 删除。";
+                        status.text=OutlineEditTool.Hint;
                         var pool=SelectedObject.GetComponentInChildren<CurvedPool>();
                         if(pool)itemOutlineTool=new OutlineEditTool(this,item.id,pool.Frame,
                             (n,shape)=>{pool.Apply(shape);RefreshNegativeSpaces();},
                             (n,shape)=>Session.Execute("调整泳池轮廓",doc=>{
-                                ((ItemNode)doc.Require(n.id)).platformOutline=shape;
+                                var basin=(ItemNode)doc.Require(n.id);
+                                PoolAssembly.EditBasin(doc,basin,()=>basin.platformOutline=shape);
                             }));
                     }
                     if(item.IsSeaPlatform && ordinaryProperties.OutlineEditorOpen)
                     {
+                        status.text=OutlineEditTool.Hint;
                         var deck=SelectedObject.GetComponentInChildren<RuntimeCutSurface>();
                         if(deck) itemOutlineTool=new OutlineEditTool(this,item.id,deck.transform,
                             (n,shape)=>
@@ -71,10 +124,10 @@ namespace CoralBayNext.Presentation
                                 ((ItemNode)doc.Require(n.id)).platformOutline=shape;
                             }));
                     }
-                    if(item.itemId=="ladder")
+                    if(item.IsLadder)
                     {
                         ladderEdit=SelectedObject.GetComponentInChildren<WalkLadder>();
-                        status.text="拖动起点或落点调整平面位置，选中端点后拖动上箭头可调高度。";
+                        status.text="拖动端点移动，拖动箭头升降";
                     }
                 }
             }
@@ -124,14 +177,8 @@ namespace CoralBayNext.Presentation
             if(!editing || placing || !sceneCamera || !SelectedObject || shapeItemId!=SelectedId || Event.current.type!=EventType.Repaint)return;
             itemOutlineTool?.DrawOutline();
             if(!ladderEdit)return;
-            void Mark(Vector3 p,string name,Color c)
-            {
-                CurveScreenHandles.Draw(sceneCamera,p,c,8);
-                var v=sceneCamera.WorldToScreenPoint(p);
-                if(v.z>0)GUI.Label(new Rect(v.x+12,Screen.height-v.y-11,100,24),name);
-            }
-            Mark(ladderEdit.StartPoint,"起点",selectedLadderHandle==1?Color.yellow:Color.cyan);
-            Mark(ladderEdit.Landing,"落点",selectedLadderHandle==2?Color.yellow:Color.cyan);
+            CurveScreenHandles.Draw(sceneCamera,ladderEdit.StartPoint,selectedLadderHandle==1?Color.yellow:Color.cyan,8);
+            CurveScreenHandles.Draw(sceneCamera,ladderEdit.Landing,selectedLadderHandle==2?Color.yellow:Color.cyan,8);
             if(selectedLadderHandle!=0)ladderHeight.Draw(sceneCamera,
                 selectedLadderHandle==1?ladderEdit.StartPoint:ladderEdit.Landing,ladderHandle!=0 && ladderHeight.Active);
         }

@@ -53,7 +53,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
 
         // Between vertex heights, the normalized boundaries form disjoint trapezoids.
         // Non-zero winding preserves holes even when their boundaries touch at a vertex.
-        static Paths64 TriangulateBands(Paths64 paths)
+        internal static Paths64 TriangulateBands(Paths64 paths)
         {
             var levels = new SortedSet<long>();
             var edges = new List<BandEdge>();

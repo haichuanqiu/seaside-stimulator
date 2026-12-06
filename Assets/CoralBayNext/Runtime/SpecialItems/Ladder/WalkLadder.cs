@@ -6,6 +6,7 @@ namespace CoralBayNext.Presentation
     public sealed class WalkLadder : MonoBehaviour, IBuildingItemViewPart
     {
         public Transform leftRail, rightRail, rungTemplate;
+        public Transform handgrips;
         readonly List<Transform> rungs=new();
         static readonly HashSet<WalkLadder> active=new();
         Vector3 start,landing;
@@ -20,7 +21,10 @@ namespace CoralBayNext.Presentation
         }
         void OnEnable()=>active.Add(this);
         void OnDisable()=>active.Remove(this);
-        public void ApplyItem(CoralBayNext.Model.Buildings.ItemNode item) => Apply(item.ladderStart,item.ladderLanding);
+        public void ApplyItem(CoralBayNext.Model.Buildings.ItemNode item)
+        {
+            if(item.IsLadder)Apply(item.ladderStart,item.ladderLanding);
+        }
         public void Apply(Vector3 a,Vector3 b)
         {
             start=a;landing=b;
@@ -35,8 +39,14 @@ namespace CoralBayNext.Presentation
                 part.localRotation=Quaternion.FromToRotation(Vector3.up,(to-from).normalized);
                 part.localScale=new Vector3(width,(to-from).magnitude,width);
             }
-            Beam(leftRail,a-right*.37f,top-right*.37f,.09f);
-            Beam(rightRail,a+right*.37f,top+right*.37f,.09f);
+            if(handgrips)
+            {
+                handgrips.localPosition=top;
+                handgrips.localRotation=Quaternion.LookRotation(forward,Vector3.up);
+                handgrips.localScale=new Vector3(1f,1f,Mathf.Max(.12f,Vector3.Distance(top,b))/.48f);
+            }
+            Beam(leftRail,a-right*.37f,top-right*.37f,handgrips ? .055f : .09f);
+            Beam(rightRail,a+right*.37f,top+right*.37f,handgrips ? .055f : .09f);
             int n=Mathf.Clamp(Mathf.CeilToInt(axis.magnitude/.29f),1,256);
             if(rungs.Count==0)
                 foreach(Transform t in transform)if(t.name=="Rung")rungs.Add(t);
@@ -45,8 +55,23 @@ namespace CoralBayNext.Presentation
             {
                 rungs[i].gameObject.SetActive(i<n);if(i>=n)continue;
                 var p=a+axis*((i+.5f)/n);
-                Beam(rungs[i],p-right*.37f,p+right*.37f,.075f);
+                Beam(rungs[i],p-right*.37f,p+right*.37f,handgrips ? .065f : .075f);
             }
+        }
+        internal static WalkLadder ReachFromDeck(Vector3 feet,Vector3 input)
+        {
+            WalkLadder best=null;
+            float nearest=.85f;
+            foreach(var ladder in active)
+            {
+                if(!ladder.handgrips)continue;
+                var delta=feet-ladder.Landing;
+                var towardsWater=Vector3.ProjectOnPlane(ladder.StartPoint-ladder.Landing,Vector3.up).normalized;
+                if(delta.y<-.18f || delta.y>.35f || Vector3.Dot(input,towardsWater)<.25f)continue;
+                float distance=Vector3.ProjectOnPlane(delta,Vector3.up).magnitude;
+                if(distance<nearest){nearest=distance;best=ladder;}
+            }
+            return best;
         }
         internal static WalkLadder Reach(Vector3 feet,bool inWater)
         {

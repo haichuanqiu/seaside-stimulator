@@ -69,7 +69,7 @@ namespace CoralBayNext.Presentation
                 BindAreaBar();
             }
             areaBar.SetActive(true);
-            areaName.text = areaNode.name;
+            areaName.text = DisplayName(areaNode);
             areaSpace.text = (areaIndoors ? "室内" : "室外");
             areaButton.SetSelected(selected == areaNode);
             layerButton.SetSelected(selected is AreaLayerNode areaLayerNode3 && areaLayerNode3.kind != AreaLayerKind.Structure);

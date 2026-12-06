@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: house-block-balcony
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseBlockDefinition
   id: house-block-balcony
+  roofShape: 1
   displayName: "\u623F\u5C4B\u4F53\u5757\xB7\u9633\u53F0\u5C4B\u9876"
   constructionPrice: 50
   requiresConstruction: 1
@@ -35,15 +36,28 @@ MonoBehaviour:
   wallHeight: 4.95
   editableEaves: 1
   defaultEave: 2
+  finishes: {fileID: 11400000, guid: 488f328585fe4aa688c597b085c2d446, type: 2}
   roofMaterials:
   - id: wood
-    displayName: "\u539F\u6728"
-    material: {fileID: 2100000, guid: d4e27d28e7464af09c4c9c1bc2ca0092, type: 2}
+    displayName: "木板"
+    material: {fileID: 2100000, guid: 8fabf4c40ed44badad6901facc03bc8e, type: 2}
     generatorId:
   - id: honey-timber
-    displayName: "\u8702\u871C\u8272\u6728\u677F"
-    material: {fileID: 2100000, guid: 890b4e95bf1ca5f4cb56d7d1848fd8d9, type: 2}
-    generatorId: 
+    displayName: "蜂蜜色木板"
+    material: {fileID: 2100000, guid: 450e868c1d44473f8c49b9247f6622ae, type: 2}
+    generatorId:
+  - id: limestone
+    displayName: "石灰岩"
+    material: {fileID: 2100000, guid: 28bff693b1404d68af93be7076bcdb10, type: 2}
+    generatorId:
+  - id: concrete
+    displayName: "清水混凝土"
+    material: {fileID: 2100000, guid: aae24b6c25ac46638eb8bda568f91659, type: 2}
+    generatorId:
+  - id: brick
+    displayName: "红砖"
+    material: {fileID: 2100000, guid: 522e201833f1448cafbcbae566699b64, type: 2}
+    generatorId:
   roofSlotName: "\u9732\u53F0\u94FA\u9762"
   defaultBalconyRail: {fileID: 11400000, guid: 7071450374914716ab22eede2a538b37, type: 2}
   surfaceSlots: []

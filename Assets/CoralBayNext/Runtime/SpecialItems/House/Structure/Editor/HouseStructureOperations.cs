@@ -19,7 +19,9 @@ namespace CoralBayNext.Presentation
                 preview.transform.SetPositionAndRotation(block.transform.position,Quaternion.Euler(0,block.transform.yaw,0));
                 preview.transform.localScale=Vector3.one*block.transform.scale;
                 var view=new GameObject("Core Volume").AddComponent<HouseBlockView>();view.transform.SetParent(preview.transform,false);view.BuildCore(replacement);
-                view.transform.localScale=block.dimensions;view.EnsureWalls();
+                var previous=owner.FindDefinition(block.definitionId) as HouseBlockDefinition;
+                view.transform.localScale=Vector3.Scale(block.dimensions,new Vector3(previous.width/replacement.width,previous.wallHeight/replacement.wallHeight,previous.depth/replacement.depth));
+                view.SetFootprint(block.footprint);
                 var newWalls=view.GetComponentsInChildren<RuntimeCutSurface>(true).Where(IsWall).ToArray();
                 var removals=new System.Collections.Generic.List<string>();
                 foreach(var item in owner.Session.Document.nodes.OfType<ItemNode>())
@@ -72,9 +74,9 @@ namespace CoralBayNext.Presentation
             string created=Guid.NewGuid().ToString("N");
             owner.Session.Execute("向上新增一层",doc=>
             {
-                plain.AddBlock(doc,new HouseBlockNode{id=created,parentId=houseId,name=plain.displayName,definitionId=plain.id,roofMaterialId=plain.RoofMaterial(null)?.id,floorIndex=floor,dimensions=size,frontEave=plain.defaultEave,backEave=plain.defaultEave,transform=new NodeTransform{position=position,yaw=source.transform.yaw,scale=source.transform.scale}});
+                plain.AddBlock(doc,new HouseBlockNode{id=created,parentId=houseId,definitionId=plain.id,footprint=(Vector2[])source.footprint?.Clone(),roofMaterialId=plain.RoofMaterial(null)?.id,floorIndex=floor,dimensions=size,frontEave=plain.defaultEave,backEave=plain.defaultEave,transform=new NodeTransform{position=position,yaw=source.transform.yaw,scale=source.transform.scale}});
                 if(!doc.Children(houseId).OfType<HouseFloorNode>().Any(f=>f.index==floor))
-                    doc.nodes.Add(new HouseFloorNode{id=Guid.NewGuid().ToString("N"),parentId=houseId,name=(floor+1)+"层",index=floor,elevation=(position.y-house.transform.position.y)/house.transform.scale});
+                    doc.nodes.Add(new HouseFloorNode{id=Guid.NewGuid().ToString("N"),parentId=houseId,index=floor,elevation=(position.y-house.transform.position.y)/house.transform.scale});
             });
             return created;
         }

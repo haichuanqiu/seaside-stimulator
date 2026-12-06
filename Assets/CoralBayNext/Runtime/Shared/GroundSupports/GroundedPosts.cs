@@ -45,6 +45,7 @@ namespace CoralBayNext.Presentation
         }
         bool fromFoot, dirty;
         Matrix4x4 lastPose;
+        int poolRevision;
 
 
         internal void Configure(GroundSupportPattern model)
@@ -74,7 +75,8 @@ namespace CoralBayNext.Presentation
         void LateUpdate()
         {
             var pose = transform.localToWorldMatrix;
-            if (!dirty && lastPose == pose) return;
+            if (!dirty && lastPose == pose && (!deckFrame || poolRevision==CurvedPool.SupportRevision)) return;
+            poolRevision=CurvedPool.SupportRevision;
             lastPose = pose;
             dirty = false;
             foreach (var post in posts)
@@ -88,6 +90,7 @@ namespace CoralBayNext.Presentation
                 foreach(var deck in descendantDecks)
                     if(deck && deck.PlatformUnderside < topY && deck.OverlapsPost(rest,bounds))
                         topY=deck.PlatformUnderside;
+                if(deckFrame)topY=CurvedPool.CapPost(deckFrame,rest,bounds,topY);
                 float height=rest.MultiplyVector(Vector3.up*bounds.size.y).y;
                 float dropFraction=height>.001f ? (top.y-topY)/height : 0;
                 float ratio=Fit(rest,bounds,fromFoot,transform,top.y-topY,descendantSupports);

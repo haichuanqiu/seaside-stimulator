@@ -40,33 +40,29 @@ namespace CoralBayNext.Presentation
             if(File.Exists(path))
             {
                 state=JsonUtility.FromJson<State>(File.ReadAllText(path));
-                if(state==null||state.version!=1||state.wallet<0||state.islands==null||!DateTime.TryParse(state.settledAtUtc,null,System.Globalization.DateTimeStyles.RoundtripKind,out settledAt))
+                if(state==null||state.version!=1||state.wallet<0||state.islands==null||state.construction==null||state.purchases==null||state.receipts==null||!DateTime.TryParse(state.settledAtUtc,null,System.Globalization.DateTimeStyles.RoundtripKind,out settledAt))
                     throw new InvalidDataException("经济存档无效，未覆盖原文件。");
                 var ids=new HashSet<string>();
                 foreach(var account in state.islands)
                     if(account==null||string.IsNullOrEmpty(account.islandId)||!ids.Add(account.islandId)||!Valid(account.incomePerMinute)||!Valid(account.unclaimed)||account.views<0||account.bookings<0)
                         throw new InvalidDataException("岛屿经济数据无效，未覆盖原文件。");
-                if(state.construction==null)state.construction=new List<ConstructionEntry>();
-                state.purchases ??= new List<string>();
-                state.receipts ??= new List<string>();
-                NormalizeParts();
+                ValidateParts();
                 settledAt=settledAt.ToUniversalTime();
             }
             else {state=new State{wallet=Math.Max(0,initialWallet)};settledAt=now.ToUniversalTime();}
         }
         static bool Valid(double value)=>!double.IsNaN(value)&&!double.IsInfinity(value)&&value>=0;
-        void NormalizeParts()
+        void ValidateParts()
         {
             var ids=new HashSet<string>();foreach(var entry in state.construction)
             {
-                if(entry==null||string.IsNullOrEmpty(entry.islandId)||string.IsNullOrEmpty(entry.nodeId)||entry.price<0)throw new InvalidDataException("建筑清单数据无效。");
-                if(entry.parts==null||entry.parts.Count==0)entry.parts=new List<ConstructionPart>{new ConstructionPart{nodeId=entry.nodeId,definitionId=entry.definitionId,name=entry.name,price=entry.price}};
+                if(entry==null||string.IsNullOrEmpty(entry.islandId)||string.IsNullOrEmpty(entry.nodeId)||entry.price<0||entry.parts==null||entry.parts.Count==0)throw new InvalidDataException("建筑清单数据无效。");
                 foreach(var part in entry.parts)if(part==null||string.IsNullOrEmpty(part.nodeId)||part.price<0||!ids.Add(entry.islandId+"/"+part.nodeId))throw new InvalidDataException("建筑清单数据无效。");
             }
         }
         public string Capture(){state.settledAtUtc=settledAt.ToString("o");return JsonUtility.ToJson(state,true);}
-        public IslandEconomy PreviewClone(){var clone=(IslandEconomy)MemberwiseClone();clone.state=JsonUtility.FromJson<State>(Capture());clone.NormalizeParts();clone.pendingIds=null;return clone;}
-        public void Restore(string json){state=JsonUtility.FromJson<State>(json);NormalizeParts();pendingIds=null;settledAt=DateTime.Parse(state.settledAtUtc,null,System.Globalization.DateTimeStyles.RoundtripKind).ToUniversalTime();}
+        public IslandEconomy PreviewClone(){var clone=(IslandEconomy)MemberwiseClone();clone.state=JsonUtility.FromJson<State>(Capture());clone.ValidateParts();clone.pendingIds=null;return clone;}
+        public void Restore(string json){state=JsonUtility.FromJson<State>(json);ValidateParts();pendingIds=null;settledAt=DateTime.Parse(state.settledAtUtc,null,System.Globalization.DateTimeStyles.RoundtripKind).ToUniversalTime();}
         public IEnumerable<ConstructionEntry> Entries=>state.construction;
         public void AddMoney(long amount){if(amount<=0)throw new ArgumentOutOfRangeException(nameof(amount));state.wallet=checked(state.wallet+amount);}
         public IEnumerable<string> Purchased => state.purchases;
@@ -91,7 +87,7 @@ namespace CoralBayNext.Presentation
             var part=entry.parts.Find(p=>p.nodeId==nodeId);if(!entry.pending)state.wallet=checked(state.wallet+part.price);
             entry.parts.Remove(part);entry.price-=part.price;
             if(entry.parts.Count==0)state.construction.Remove(entry);
-            else if(entry.nodeId==nodeId){var first=entry.parts[0];entry.nodeId=first.nodeId;entry.definitionId=first.definitionId;entry.name=first.name;}
+            else if(entry.nodeId==nodeId){var first=entry.parts[0];entry.nodeId=first.nodeId;entry.definitionId=first.definitionId;}
             pendingIds=null;
         }
         public void AddGroup(string islandId,List<ConstructionPart> parts)
@@ -100,7 +96,7 @@ namespace CoralBayNext.Presentation
             if(price==0)return;
             bool pending=state.constructionPaused||state.construction.Exists(x=>x.pending)||state.wallet<price;
             if(!pending)state.wallet-=price;
-            var first=parts[0];state.construction.Add(new ConstructionEntry{islandId=islandId,nodeId=first.nodeId,definitionId=first.definitionId,name=first.name,price=price,pending=pending,parts=parts});pendingIds=null;
+            var first=parts[0];state.construction.Add(new ConstructionEntry{islandId=islandId,nodeId=first.nodeId,definitionId=first.definitionId,price=price,pending=pending,parts=parts});pendingIds=null;
         }
         public bool AppendToPendingAncestor(string islandId,BuildingNode node,BuildingDocument doc,ConstructionPart part)
         {
@@ -150,12 +146,12 @@ namespace CoralBayNext.Presentation
                     {
                         part.price=Math.Max(0,cost);
                         part.definitionId=node.AssetId;
-                        part.name=node.name;
                     }
                     price=checked(price+part.price);
                 }
                 entry.price=price;
-                var root=doc.Find(entry.nodeId);if(root!=null)entry.name=root.name;
+                var rootPart=entry.parts.Find(part=>part.nodeId==entry.nodeId);
+                if(rootPart!=null)entry.definitionId=rootPart.definitionId;
             }
         }
         public void SetPaused(bool value)=>state.constructionPaused=value;

@@ -101,10 +101,10 @@ namespace CoralBayNext.Presentation
                 if(p is HouseFloorNode floor){if(Find(definitionId)){Owner.status.text="房屋楼层不能嵌套房屋。";return false;}if(houseNavigation)houseNavigation.Switch(floor.index);break;}
             return true;
         }
-        public override bool TryResolvePlacement(BuildingDefinition definition,string parentId,RaycastHit hit,ref Vector3 position,ref float yaw,out string reason)
+        public override bool TryResolvePlacement(BuildingDefinition definition,string parentId,RaycastHit hit,ref Vector3 position,ref float yaw,ref Vector3 dimensions,out string reason)
         {
             if(!definition||!(definition.HasTag("floor-space")||definition.HasTag("bezier-stairs")))
-                return HouseWallPlacement.TryResolve(Owner,definition,parentId,hit,ref position,ref yaw,out reason);
+                return HouseWallPlacement.TryResolve(Owner,definition,parentId,hit,ref position,ref yaw,ref dimensions,out reason);
             var document=Owner.Session.Document;
             var floor=document.Find(parentId) as HouseFloorNode;
             if ((floor == null || floor.index < 0) && definition.HasTag("bezier-stairs"))
@@ -164,31 +164,31 @@ namespace CoralBayNext.Presentation
             float yaw = rotation.eulerAngles.y;
             document.nodes.Add(new HouseNode
             {
-                id = id, parentId = parentId, name = definition.displayName, definitionId = definition.id,
+                id = id, parentId = parentId, definitionId = definition.id,
                 transform = new NodeTransform { position = position, yaw = yaw }
             });
             string floorId=Guid.NewGuid().ToString("N");
             document.nodes.Add(new HouseFloorNode
             {
-                id = floorId, parentId = id, name = "1层",
+                id = floorId, parentId = id,
                 index = 0, elevation = core.wallBase
             });
             var platform = Owner.catalog.Find("sea-platform");
             if (!platform || !platform.prefab) throw new InvalidOperationException("海上平台定义缺失。");
             document.nodes.Add(new ItemNode
             {
-                id = Guid.NewGuid().ToString("N"), parentId = id, name = platform.displayName, itemId = platform.id,
+                id = Guid.NewGuid().ToString("N"), parentId = id, itemId = platform.id,
                 transform = new NodeTransform { position = position, yaw = yaw }
             });
             core.AddBlock(document,new HouseBlockNode
             {
-                id = coreId, parentId = id, name = core.id=="house-block-cone"?"茅草屋房间":"核心体块", definitionId = core.id, roofMaterialId=core.RoofMaterial(null)?.id, coreOnly = true,
+                id = coreId, parentId = id, definitionId = core.id, roofMaterialId=core.RoofMaterial(null)?.id, coreOnly = true,
                 transform = new NodeTransform { position = position, yaw = yaw }
             });
             if (assembly.parts.Length > 0)
             {
                 string outdoorId=Guid.NewGuid().ToString("N");
-                document.nodes.Add(new HouseFloorNode{id=outdoorId,parentId=id,name="室外",index=HouseFloorNode.OutdoorIndex,elevation=0});
+                document.nodes.Add(new HouseFloorNode{id=outdoorId,parentId=id,index=HouseFloorNode.OutdoorIndex,elevation=0});
                 foreach(var part in assembly.parts)
                 {
                     var item=Owner.catalog.Find(part.itemId);
@@ -198,11 +198,13 @@ namespace CoralBayNext.Presentation
                         .Where(c=>c.volume&&item.HasTag("wall-mounted"))
                         .Select(c=>new Opening{center=c.volume.center,size=c.volume.size}).ToArray();
                     string itemId=Guid.NewGuid().ToString("N");
-                    document.nodes.Add(new ItemNode
+                    var placed=new ItemNode
                     {
-                        id=itemId,parentId=part.floorIndex==0?floorId:outdoorId,name=item.displayName,itemId=item.id,openings=openings,
+                        id=itemId,parentId=part.floorIndex==0?floorId:outdoorId,itemId=item.id,openings=openings,
                         transform=new NodeTransform{position=position+rotation*part.position,yaw=Mathf.Repeat(yaw+part.yaw,360),scale=part.scale}
-                    });
+                    };
+                    document.nodes.Add(placed);
+                    if(placed.itemId==PoolAssembly.Set)PoolAssembly.Split(document,placed,Guid.NewGuid().ToString("N"));
                     if (part == registeredEntrance) entranceId = itemId;
                 }
             }

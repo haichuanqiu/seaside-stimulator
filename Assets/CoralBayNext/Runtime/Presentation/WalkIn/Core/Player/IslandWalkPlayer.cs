@@ -109,6 +109,7 @@ namespace CoralBayNext.Presentation
         }
         public void SetMenuOpen(bool value)
         {
+            if (value) ClearOpeningAim();
             if(MenuOpen&&!value)suppressPauseFrame=Time.frameCount;
             MenuOpen=value;
             RefreshCursor();
@@ -126,7 +127,7 @@ namespace CoralBayNext.Presentation
             yaw=heading;facing=Quaternion.Euler(0,heading,0);ThirdPerson=PlayerPrefs.GetInt(PerspectiveKey,0)!=0;view=camera;view.fieldOfView=fieldOfView;view.nearClipPlane=nearClip;body.enabled=true;
             ignoreUntil=Time.unscaledTime+.25f;SetPaused(false);Follow();
         }
-        public void SetPaused(bool value){Paused=value;RefreshCursor();}
+        public void SetPaused(bool value){if(value)ClearOpeningAim();Paused=value;RefreshCursor();}
         void OnApplicationFocus(bool focused){if(!focused&&view)SetPaused(true);}
         internal bool CanSpeak => !seat && !slide && !IsSwimming && !Paused && !MenuOpen;
         void Update()
@@ -139,11 +140,11 @@ namespace CoralBayNext.Presentation
             var delta=m.delta.ReadValue();yaw+=delta.x*mouseSensitivity;pitch=Mathf.Clamp(pitch-delta.y*mouseSensitivity,-85,85);
             transform.rotation=Quaternion.Euler(0,yaw,0);
             float dt=Mathf.Min(Time.deltaTime,.05f);
-            if (UpdateSlide(dt)) return;
+            if (UpdateSlide(dt)) { ClearOpeningAim(); return; }
             var input=new Vector3((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),0,(k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));
             input=transform.rotation*Vector3.ClampMagnitude(input,1);
-            if(climbPhase!=0){TryClimb(false,input,0,false,dt);return;}
-            if(UseSeat(k.fKey.wasPressedThisFrame, k.spaceKey.wasPressedThisFrame, input, dt)) return;
+            if(climbPhase!=0){ClearOpeningAim();TryClimb(false,input,0,false,dt);return;}
+            if(UseFacilities(k.fKey.wasPressedThisFrame, k.fKey.isPressed, k.spaceKey.wasPressedThisFrame, input, dt)) return;
             float surface=WalkWater.PoolSurface(transform.position,out float poolSurface)?poolSurface:WalkWater.SeaHeight(transform.position,Time.time,waterLevel);
             float depth = WalkWater.DepthAt(gameObject.scene,transform.position,surface,transform.position.y);
             bool swimming = WalkWater.CanSwim(depth, IsSwimming);
@@ -178,6 +179,7 @@ namespace CoralBayNext.Presentation
             EndClimb();
             ReleaseSlide();
             aimedSeat=null;
+            ClearOpeningAim();
             movingVessel=null;
             ExitWater();
             vertical=0;

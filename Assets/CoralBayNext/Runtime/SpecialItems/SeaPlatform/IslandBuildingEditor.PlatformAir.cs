@@ -54,10 +54,7 @@ namespace CoralBayNext.Presentation
             var air=SelectedAir();
             if(!air)return;
             air.DrawBounds(sceneCamera);
-            CurveScreenHandles.Draw(sceneCamera,air.Top,Color.cyan,8);
-            airHandle.Draw(sceneCamera,air.Top,airDrag);
-            var p=sceneCamera.WorldToScreenPoint(air.Top);
-            if(p.z>0)GUI.Label(new Rect(p.x+12,Screen.height-p.y-13,150,26),$"排水高度 {air.Height:0.00} 米");
+            airHandle.DrawGrip(sceneCamera,air.Top,airDrag);
         }
     }
 }

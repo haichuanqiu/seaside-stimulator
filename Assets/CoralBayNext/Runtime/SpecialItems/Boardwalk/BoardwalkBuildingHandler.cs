@@ -37,7 +37,7 @@ namespace CoralBayNext.Presentation
             }
         }
         public override bool TryResolvePlacement(BuildingDefinition definition,string parentId,RaycastHit hit,
-            ref Vector3 position,ref float yaw,out string reason)
+            ref Vector3 position,ref float yaw,ref Vector3 dimensions,out string reason)
         {
             reason = null;
             if (definition is not BoardwalkDefinition road || !road.flagstoneMaterial) return true;
@@ -57,7 +57,7 @@ namespace CoralBayNext.Presentation
             var id = Guid.NewGuid().ToString("N");
             var deck = new BoardwalkNode
             {
-                id = id, parentId = parentId, name = definition.displayName, definitionId = definition.id,
+                id = id, parentId = parentId, definitionId = definition.id,
                 curve = BezierPath.Create(definition.curveKind), transform = new NodeTransform { position = position }
             };
             session.Execute("放置栈道", doc =>

@@ -21,6 +21,14 @@ namespace CoralBayNext.Presentation
             Rebuild();
         }
 
+        internal void SetRoomOutline(List<Vector2> points)
+        {
+            roomOutline=points!=null;
+            outline=points==null ? null : Path(points);
+            Rebuild();
+        }
+        bool roomOutline;
+
         // Test the timber footprint so a curved edge covering only a corner also caps the post.
         internal bool OverlapsPost(Matrix4x4 post, Bounds bounds)
         {

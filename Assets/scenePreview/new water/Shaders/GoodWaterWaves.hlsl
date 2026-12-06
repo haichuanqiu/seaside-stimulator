@@ -83,7 +83,9 @@ float4 ContactWave(float2 p, bool forEmission, out float2 surfaceSlope)
 {
     float4 wading=WadingWave(p,forEmission);
     surfaceSlope=wading.yz;
-    if (forEmission) wading.yz*=.065;
+    // Player fluorescence, including the lit flanks, is carried in w. Preserve the
+    // full slope above for shading the free wave after its fluorescence has faded.
+    if (forEmission) wading.yz=0;
     if (_ContactCount==0 || any(p<_ContactBounds.xy) || any(p>_ContactBounds.zw)) return wading;
     float4 result=0;
     [loop] for(int j=0;j<_ContactCount;j++)

@@ -69,7 +69,28 @@ namespace CoralBayNext.Presentation
             public override string Key=>key;
             public override NodeTransform Frame=>host.transform;
             public override int SpanCount=>outline.sides[side].Count;
-            public override IReadOnlyList<Vector2> Ranges=>boundary==null && cuts.Count==0 ? base.Ranges : ranges ??= VisibleRanges();
+            internal override float RemapStation(SnapCurveEdge previous,float t)=>
+                previous is Edge old && old.SpanCount!=SpanCount ? outline.RemapFrom(old.outline,side,t) : t;
+            public override IReadOnlyList<Vector2> Ranges=>ranges ??= SnapRanges();
+            IReadOnlyList<Vector2> SnapRanges()
+            {
+                var visible=boundary==null && cuts.Count==0 ? base.Ranges : VisibleRanges();
+                var spans=outline.SnapSpans(side,0);
+                if(spans.y==SpanCount)return visible;
+                var result=new List<Vector2>();
+                while(true)
+                {
+                    float start=(float)spans.x/SpanCount,end=(float)spans.y/SpanCount;
+                    foreach(var range in visible)
+                    {
+                        var section=new Vector2(Mathf.Max(start,range.x),Mathf.Min(end,range.y));
+                        if(section.y-section.x>1e-6f)result.Add(section);
+                    }
+                    if(spans.y==SpanCount)break;
+                    spans=outline.SnapSpans(side,spans.y);
+                }
+                return result;
+            }
             Vector2 Point(float u)
             {
                 float scaled=Mathf.Clamp01(u)*SpanCount;

@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b616d14a7032f174e912706618ad061a, type: 3}
+  m_Name: villa-louver-pair
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
+  id: villa-louver-pair
+  displayName: "\u53CC\u6247\u6728\u767E\u53F6\u7A97"
+  constructionPrice: 100
+  requiresConstruction: 1
+  icon: {fileID: 21300000, guid: bbe069b997fff2a41b1fef8043e54dc8, type: 3}
+  edgeProvider: {fileID: 0}
+  itemType: window
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
+  tags:
+  - doors-windows-and-stairs
+  - window
+  - show-walls-while-placing
+  - wall-mounted
+  shortcutTags:
+  - room
+  prefab: {fileID: 296742716183394294, guid: 866062eb95a82d84d9c2df715fa77460, type: 3}
+  walkPlacementYawOffset: 0
+  supportsStructuralPlacement: 0

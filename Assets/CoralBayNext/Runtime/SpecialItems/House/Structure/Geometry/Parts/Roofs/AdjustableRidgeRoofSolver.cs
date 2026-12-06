@@ -8,6 +8,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
     {
         static BuildingPartResult AdjustableRidge(BuildingPart part,CoreOccupancyData core,bool clip,float previewWallThickness=0f)
         {
+            if(part.WallOutline!=null)return PolygonRidge(part,core,clip,clip?core.WallThickness:previewWallThickness);
             var surfaces=new List<PlanarSurface>();float x=part.Width*.5f,z=part.Length*.5f;
             float nearZ=-z+Mathf.Min(part.RidgeBackInset,part.Length);
             float farZ=z-Mathf.Min(part.RidgeFrontInset,part.Length);
@@ -40,13 +41,13 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 edgeHeight=Mathf.Min(height,edgeHeight);
                 var points=new[]{World(-wallX,0,edge),World(wallX,0,edge),World(wallX,edgeHeight,edge),World(topHalf,height,edge),World(-topHalf,height,edge),World(-wallX,edgeHeight,edge)};
                 var normal=part.AxisZ*side;
-                var patch=GeometryMath.Patch(points,normal,"wall:"+part.FloorIndex,"Adjustable gable "+part.Id+"/"+side,part.FloorIndex+1,SurfaceKind.Roof);
+                var patch=GeometryMath.Patch(points,normal,"wall:"+part.Id,"Adjustable gable "+part.Id+"/"+side,part.FloorIndex+1,SurfaceKind.Roof);
                 var sample=new PlaneData(patch.Plane.Origin+Vector3.up*.0001f,patch.Plane.AxisU,patch.Plane.AxisV,patch.Plane.Normal);
                 var region=new PolygonSet2D(clip?Clipper.Difference(patch.Region.CopyPaths(),core.Query.GetOuterPlaneSection(sample).CopyPaths(),FillRule.NonZero):patch.Region.CopyPaths());
                 surfaces.Add(new PlanarSurface(patch.Plane,region,patch.MaterialId,patch.GroupId,patch.FloorIndex,patch.Kind));
                 surfaces.Add(new PlanarSurface(new PlaneData(patch.Plane.Origin,patch.Plane.AxisU,patch.Plane.AxisV,-normal),region,patch.MaterialId,patch.GroupId,patch.FloorIndex,patch.Kind));
             }
-            SealRoof(surfaces,core,clip,"Adjustable roof "+part.Id);
+            SealRoof(surfaces,core,clip,"Adjustable roof "+part.Id,"fascia:"+part.Id);
             return new BuildingPartResult(part.Id,surfaces,part.FloorIndex+1);
         }
     }

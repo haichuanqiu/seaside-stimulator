@@ -11,9 +11,12 @@ namespace CoralBayNext.Presentation
             if(host is BezierStairNode stair)
             {
                 var path=new RibbonBezierPath();
-                path.SetControlPoints(resolver.StairControls(stair));
-                yield return new StairEdge(stair,path,-1);
-                yield return new StairEdge(stair,path,1);
+                var controls=resolver.StairControls(stair);
+                path.SetControlPoints(controls);
+                var turns=stair.path.Points.ConvertAll(p=>p.rightAngleTurn);
+                var layout=turns.Exists(turn=>turn!=0) ? new StairLandingLayout(controls,turns.ToArray(),stair.width) : null;
+                yield return new StairEdge(stair,path,-1,layout);
+                yield return new StairEdge(stair,path,1,layout);
                 yield break;
             }
             if (host is not BoardwalkNode deck || deck.IsRailing || deck.points.Count < 2) yield break;
@@ -36,9 +39,10 @@ namespace CoralBayNext.Presentation
             readonly BezierPath.ResolvedKnots knots;
             readonly int side;
             readonly Vector3[] controls;
-            public StairEdge(BezierStairNode stair,RibbonBezierPath path,int side)
+            readonly StairLandingLayout layout;
+            public StairEdge(BezierStairNode stair,RibbonBezierPath path,int side,StairLandingLayout layout)
             {
-                this.stair=stair;this.path=path;this.side=side;
+                this.stair=stair;this.path=path;this.side=side;this.layout=layout;
                 controls=path.GetControlPoints();
                 knots=new BezierPath.ResolvedKnots(path.Points);
                 foreach(var point in path.Points)knots.Add(point.position);
@@ -49,6 +53,13 @@ namespace CoralBayNext.Presentation
             public override float LateralOffset=>side*stair.width*Frame.scale*.5f;
             public override Vector3 WorldPoint(float t)
             {
+                if(layout!=null)
+                {
+                    float scaled=Mathf.Clamp01(t)*SpanCount;
+                    int span=Mathf.Min((int)scaled,SpanCount-1);
+                    var local=layout.EdgePoint(span,scaled-span,side);
+                    return Frame.position+Quaternion.Euler(0,Frame.yaw,0)*(local*Frame.scale);
+                }
                 Vector3 Sample(float value) { float scaled=Mathf.Clamp01(value)*SpanCount; int span=Mathf.Min((int)scaled,SpanCount-1); return BezierStairNode.Evaluate(controls,span,scaled-span); }
                 var tangent=Sample(Mathf.Min(1,t+.001f))-Sample(Mathf.Max(0,t-.001f));
                 var point=Sample(t)*Frame.scale+Vector3.Cross(Vector3.up,tangent).normalized*LateralOffset;

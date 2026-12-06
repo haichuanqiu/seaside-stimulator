@@ -13,13 +13,19 @@ namespace GoodWater
         readonly float[] height = new float[Size*Size], velocity = new float[Size*Size];
         readonly float[] sponge = new float[Size*Size], scratch = new float[Size*Size];
         readonly float[] solid = new float[Size*Size];
-        readonly float[] excitation = new float[Size*Size];
+        readonly float[] afterglow = new float[Size*Size];
         readonly float[] edgeWeight = new float[Size*Size];
         readonly Vector4[] surfaceData = new Vector4[Size*Size];
         readonly Texture2D texture;
         Vector2Int origin;
         Vector2 waterOffset;
+        // Water-space path for the blue-to-violet transition. Point zero is the live head.
+        const int WakePoints = 17;
+        const float WakePointSpacing = .28f;
+        readonly Vector4[] wakePath = new Vector4[WakePoints];
+        int wakePointCount;
         float remaining, waveSpeed;
+        float glowDrive;
         Vector3 lastLeft, lastRight;
         bool hadContacts, wasSwimming;
         float strokeAge = float.PositiveInfinity, strokeTravel;
@@ -90,7 +96,8 @@ namespace GoodWater
             Vector2 rightVelocity = Horizontal(right-fromRight)/dt-rightFlow;
             Vector2 bodyVelocity = travel/dt-bodyFlow;
             float limbDrive = Mathf.Max(left.y*leftVelocity.magnitude,right.y*rightVelocity.magnitude);
-            bool push = wet && Mathf.Max(limbDrive,torso*bodyVelocity.magnitude)>.08f;
+            float relativeSpeed = wet ? Mathf.Max(limbDrive,torso*bodyVelocity.magnitude) : 0;
+            bool push = relativeSpeed>.08f;
             if (!Active && !push) return;
             // Store released waves in the local water frame. The collider and all external queries use world XZ.
             Vector2 oldOffset = Active ? waterOffset : Vector2.zero;
@@ -100,20 +107,31 @@ namespace GoodWater
             if (!Active)
             {
                 origin = next;
+                wakePointCount=0;
+                glowDrive=0;
                 Array.Clear(height,0,height.Length);
                 Array.Clear(velocity,0,velocity.Length);
-                Array.Clear(excitation,0,excitation.Length);
+                Array.Clear(afterglow,0,afterglow.Length);
             }
             else if (push && (Math.Abs(next.x-origin.x)>3 || Math.Abs(next.y-origin.y)>3))
             {
                 Shift(height,next-origin);
                 Shift(velocity,next-origin);
-                Shift(excitation,next-origin);
+                Shift(afterglow,next-origin);
                 origin = next;
             }
             remaining = push ? 3.6f : Mathf.Max(0,remaining-dt);
             if (!Active) return;
             if (push) waveSpeed = Mathf.Clamp(Mathf.Sqrt(9.81f*depth),.65f,2.8f);
+            // A freely propagating crest has relief, but rapidly loses the light from active stirring.
+            // Incoming flow counts even when the player's world position is stationary.
+            float driveTarget=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.08f,.85f,relativeSpeed));
+            glowDrive=Mathf.Lerp(driveTarget,glowDrive,Mathf.Exp(-dt/.10f));
+            if (push)
+            {
+                if (!continuing) wakePointCount=0;
+                RecordWakePath(start-oldOffset,end-waterOffset);
+            }
             int steps = Mathf.CeilToInt(dt/MaxStep);
             float sub = dt/steps;
             for (int i=0;i<steps;i++)
@@ -144,23 +162,7 @@ namespace GoodWater
                 }
                 Propagate(sub);
             }
-            // Publish the same tapered height for geometry, normals and fluorescence.
-            // The outer two texels stay at zero through patch shifts and cubic filtering.
-            for (int i=0;i<surfaceData.Length;i++)
-                surfaceData[i].x = height[i]*edgeWeight[i];
-            const float crownGain = 24*.075f*.075f/(Cell*Cell);
-            for (int y=1;y<Size-1;y++)
-            for (int x=1;x<Size-1;x++)
-            {
-                int i = y*Size+x;
-                float h = surfaceData[i].x;
-                float west = surfaceData[i-1].x, east = surfaceData[i+1].x;
-                float south = surfaceData[i-Size].x, north = surfaceData[i+Size].x;
-                float crown = Mathf.Max(0,h-.25f*(west+east+north+south));
-                float glow = excitation[i]*edgeWeight[i] + Mathf.SmoothStep(0,1,h/.0035f)
-                    *(crownGain*crown+.65f*Mathf.Max(0,h));
-                surfaceData[i] = new Vector4(h,(east-west)/(2*Cell),(north-south)/(2*Cell),glow);
-            }
+            PublishSurface(dt);
             texture.SetPixelData(surfaceData,0);
             texture.Apply(false,false);
         }
@@ -177,6 +179,73 @@ namespace GoodWater
         }
 
         static Vector2 Horizontal(Vector3 p) => new Vector2(p.x,p.z);
+
+        void RecordWakePath(Vector2 start, Vector2 head)
+        {
+            if (wakePointCount==0)
+            {
+                wakePath[1]=start;
+                wakePointCount=2;
+            }
+            Vector2 anchor=wakePath[1];
+            Vector2 delta=head-anchor;
+            float distance=delta.magnitude;
+            int steps=Mathf.FloorToInt(distance/WakePointSpacing);
+            if (steps>0)
+            {
+                int added=Mathf.Min(steps,wakePath.Length-1);
+                int keep=Mathf.Min(wakePointCount-1,wakePath.Length-1-added);
+                Array.Copy(wakePath,1,wakePath,1+added,keep);
+                Vector2 step=delta*(WakePointSpacing/distance);
+                for (int i=0;i<added;i++)
+                    wakePath[1+i]=anchor+step*(steps-i);
+                wakePointCount=1+added+keep;
+            }
+            wakePath[0]=head;
+        }
+
+        void PublishSurface(float dt)
+        {
+            for (int i=0;i<height.Length;i++)
+                surfaceData[i].x=height[i]*edgeWeight[i];
+
+            // Filter the optical height at the scale of a ripple before taking curvature.
+            // Keep the original height field for surface normals, collisions and buoyancy.
+            for (int y=1;y<Size-1;y++)
+            for (int x=1;x<Size-1;x++)
+            {
+                int i=y*Size+x;
+                float axial=surfaceData[i-1].x+surfaceData[i+1].x+surfaceData[i-Size].x+surfaceData[i+Size].x;
+                float diagonal=surfaceData[i-Size-1].x+surfaceData[i-Size+1].x+surfaceData[i+Size-1].x+surfaceData[i+Size+1].x;
+                scratch[i]=(4*surfaceData[i].x+2*axial+diagonal)/16;
+            }
+            float retain=Mathf.Exp(-7f*dt);
+            const int r=2, row=r*Size;
+            const float curvatureGain=24*.075f*.075f/(r*r*Cell*Cell);
+            for (int y=1;y<Size-1;y++)
+            for (int x=1;x<Size-1;x++)
+            {
+                int i=y*Size+x;
+                float slopeX=(surfaceData[i+1].x-surfaceData[i-1].x)/(2*Cell);
+                float slopeZ=(surfaceData[i+Size].x-surfaceData[i-Size].x)/(2*Cell);
+                float live=0;
+                if (x>r && x<Size-1-r && y>r && y<Size-1-r)
+                {
+                    float h=scratch[i], west=scratch[i-r], east=scratch[i+r];
+                    float south=scratch[i-row], north=scratch[i+row];
+                    float xx=2*h-west-east, zz=2*h-south-north;
+                    float twiceXZ=.5f*(scratch[i+row+r]-scratch[i+row-r]-scratch[i-row+r]+scratch[i-row-r]);
+                    // An elongated crest bends mainly across its width. An isolated round
+                    // peak bends equally in both directions and gets no sharp crest highlight.
+                    float directional=Mathf.Sqrt((xx-zz)*(xx-zz)+twiceXZ*twiceXZ);
+                    float crown=.25f*Mathf.Clamp(xx+zz,0,directional);
+                    float flank=Mathf.Sqrt((east-west)*(east-west)+(north-south)*(north-south))/(2*r*Cell);
+                    live=glowDrive*(Mathf.SmoothStep(0,1,h/.0035f)*(curvatureGain*crown+.65f*Mathf.Max(0,h))+.036f*flank);
+                }
+                afterglow[i]=Mathf.Max(retain*afterglow[i],.16f*live);
+                surfaceData[i]=new Vector4(surfaceData[i].x,slopeX,slopeZ,Mathf.Max(live,afterglow[i]*edgeWeight[i]));
+            }
+        }
 
         // Both hands share one release. Keep advancing the water and its collision boundary between strokes.
         float SwimStroke(float dt, float leftSpeed, float rightSpeed, float torsoSpeed, float interval, float spacing)
@@ -224,9 +293,8 @@ namespace GoodWater
                 if (q>=6.25f) continue;
                 float kernel=Mathf.Exp(-q);
                 velocity[index] += impulse*along*kernel*2.8f;
-                // Water passing the exposed rim retains a short-lived luminous trace in the water frame.
                 float stir=Mathf.Min(speed,4f)*contact.y*(1-cover)*kernel;
-                excitation[index] += dt*2.8f*stir*(.035f-excitation[index]);
+                afterglow[index]+=dt*2.8f*stir*Mathf.Max(0,.035f-afterglow[index]);
             }
         }
 
@@ -248,7 +316,6 @@ namespace GoodWater
             for (int i=0;i<height.Length;i++)
             {
                 height[i]=(height[i]+dt*velocity[i])/(1+dt*(.70f+sponge[i]+18*solid[i]));
-                excitation[i]/=1+dt*(3.6f+sponge[i]);
             }
         }
 
@@ -278,6 +345,8 @@ namespace GoodWater
         {
             block.SetTexture("_WadingHeight",texture);
             block.SetVector("_WadingOffset",new Vector4(waterOffset.x,waterOffset.y,0,0));
+            block.SetInt("_WadingWakePointCount",wakePointCount);
+            block.SetVectorArray("_WadingWakePath",wakePath);
             block.SetVector("_WadingGrid",new Vector4(waterOffset.x+(origin.x-.5f)*Cell,waterOffset.y+(origin.y-.5f)*Cell,1f/(Size*Cell),Cell));
         }
     }

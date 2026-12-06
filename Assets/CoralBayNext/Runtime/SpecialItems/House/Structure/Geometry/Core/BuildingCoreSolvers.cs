@@ -18,9 +18,18 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 foreach(var core in instance.CoreVolumes)
                 {
                     var corners=GeometryMath.BoxCorners(matrix,core.Center,core.Size);
-                    var footprint=new Path64();foreach(int i in new[]{0,1,5,4})footprint.Add(GeometryMath.Point(new Vector2(corners[i].x,corners[i].z)));
+                    var footprint=new Path64();
+                    if(core.Footprint!=null)
+                    {
+                        foreach(var point in core.Footprint)
+                        {
+                            var world=matrix.MultiplyPoint3x4(core.Center+new Vector3(point.x*core.Size.x,0,point.y*core.Size.z));
+                            footprint.Add(GeometryMath.Point(new Vector2(world.x,world.z)));
+                        }
+                    }
+                    else foreach(int i in new[]{0,1,5,4})footprint.Add(GeometryMath.Point(new Vector2(corners[i].x,corners[i].z)));
                     if(Clipper.Area(footprint)<0)footprint.Reverse();
-                    volumes.Add(new CoreVolume(core.FloorIndex,corners[0].y,corners[2].y,GeometryMath.Region(footprint)));
+                    volumes.Add(new CoreVolume(core.FloorIndex,corners[0].y,corners[2].y,GeometryMath.Region(footprint),instance.Id,core.Footprint==null ? corners : null));
                 }
                 foreach(var part in instance.Parts)
                 {

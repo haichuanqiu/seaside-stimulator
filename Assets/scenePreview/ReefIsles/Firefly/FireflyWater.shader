@@ -31,6 +31,8 @@ Shader "Firefly Cove/Luminous tide"
             #include "FireflyPlankton.hlsl"
             float4 _Glow;
             float2 _WadingOffset;
+            int _WadingWakePointCount;
+            float4 _WadingWakePath[17];
             float _Travel, _ContactGlow;
             float _CrestWidth, _CrestScallop, _CrestArcSpacing, _TrailLength, _VioletDistance;
             float _JunctionStretch;
@@ -226,11 +228,40 @@ Shader "Firefly Cove/Luminous tide"
                 float coverage = saturate(_FoamStrength*wash);
                 return SandcastleFoam(beach,coverage);
             }
-            float2 ContactPigment(float2 p, float2x2 metric, float span, float response)
+            float ContactPigment(float2 p)
             {
-                float grains = FireflyMotes(p,metric,span,1,true,0,response);
                 float patches = FireflyNoise(p*1.7 + .46*FireflyCurl(p*.75+float2(.06,-.04)*_GWTime));
-                return float2(grains,smoothstep(.23,.77,patches));
+                return smoothstep(.23,.77,patches);
+            }
+            float3 VioletPigment()
+            {
+                return float3(.24*_Glow.b+.5*_Glow.r,.25*_Glow.g,1.12*_Glow.b);
+            }
+            float VioletMix(float metresBehind, float fullVioletDistance)
+            {
+                return smoothstep(.12*fullVioletDistance,fullVioletDistance,metresBehind);
+            }
+            float WakeDistanceBehind(float2 waterXZ)
+            {
+                float nearest=1e20, travelled=0, behind=0;
+                [loop] for (int j=1;j<_WadingWakePointCount;j++)
+                {
+                    float2 start=_WadingWakePath[j-1].xy;
+                    float2 segment=_WadingWakePath[j].xy-start;
+                    float sq=dot(segment,segment);
+                    if (sq<1e-6) continue;
+                    float t=dot(waterXZ-start,segment)/sq;
+                    float2 separation=waterXZ-start-saturate(t)*segment;
+                    float gap=dot(separation,separation);
+                    float lengthMetres=sqrt(sq);
+                    if (gap<nearest)
+                    {
+                        nearest=gap;
+                        behind=travelled+lengthMetres*(j==_WadingWakePointCount-1 ? max(0,t) : saturate(t));
+                    }
+                    travelled+=lengthMetres;
+                }
+                return behind;
             }
             // Resolve short-wave relief per pixel on the displaced water mesh.
             float3 SurfaceNormal(float3 macro, float2 contactSlope, float2 shoalSlope)
@@ -265,9 +296,7 @@ Shader "Firefly Cove/Luminous tide"
                 // Slopes pick out the expanding ripple flanks; froth picks out
                 // the freshest part of a stroke. Both already decay with age.
                 float churn = froth + .55*length(ripple.yz);
-                float span;
                 float3 normalWS=SurfaceNormal(normalize(i.normal),contactSlope,0);
-                float2x2 metric = SurfaceDiscMetric(i.world.xz,normalWS,span);
                 if (churn<=0) return 0;
                 // Wading makes small displacements. Let weak flanks glow blue as fresh froth flares cyan.
                 float response = churn/(.12+churn)*smoothstep(0,.012,churn);
@@ -277,13 +306,24 @@ Shader "Firefly Cove/Luminous tide"
                 float weight=smoothstep(0,16*_WadingGrid.w*_WadingGrid.z+1e-6,min(margin.x,margin.y));
                 // Crossfade the sampled patterns at the grid rim. Interpolating the
                 // coordinates would stretch the pattern as the accumulated water offset grows.
-                float2 pigment=0;
-                if (weight<1) pigment+=(1-weight)*ContactPigment(i.world.xz,metric,span,response);
-                if (weight>0) pigment+=weight*ContactPigment(i.world.xz-_WadingOffset,metric,span,response);
-                float plankton = lerp(.52,1,FireflyColony(i.world.xz))*lerp(.40,1,pigment.y);
+                float pigment=0;
+                if (weight<1) pigment+=(1-weight)*ContactPigment(i.world.xz);
+                if (weight>0) pigment+=weight*ContactPigment(i.world.xz-_WadingOffset);
+                float plankton = lerp(.52,1,FireflyColony(i.world.xz))*lerp(.62,1,pigment);
                 float3 blue = _Glow.rgb*float3(.65,.70,1.18);
-                float3 light = lerp(blue,float3(.055,1.24,1.65),fresh);
-                light += float3(.38,1.5,2.05)*pigment.x;
+                float violet=0;
+                if (weight>0 && _WadingWakePointCount>=2)
+                {
+                    violet=VioletMix(WakeDistanceBehind(i.world.xz-_WadingOffset),.55*_VioletDistance);
+                    // An independent splash can overlap the player's grid.
+                    if (_ContactCount>0)
+                    {
+                        float4 local=SAMPLE_TEXTURE2D_LOD(_WadingHeight,sampler_WadingHeight,patchUV,0);
+                        violet*=saturate(local.w/max(.0001,churn));
+                    }
+                }
+                float3 tail=VioletPigment();
+                float3 light=lerp(lerp(blue,float3(.055,1.24,1.65),fresh),tail*lerp(1,1.3,fresh),violet);
                 float3 view=GetWorldSpaceNormalizeViewDir(i.world);
                 float facing=dot(normalWS,view);
                 return light*response*plankton*_ContactGlow*night*SurfaceTransmission(normalWS,view)*lerp(.55,1,smoothstep(-.12,.12,facing));
@@ -404,8 +444,8 @@ Shader "Firefly Cove/Luminous tide"
                                + .8*i.coast.x*saturate(_WaveScale*4)*lerp(.32,1,depositBank));
                 float3 rimColor = _Glow.rgb*float3(1.0,1.68,1.28);
                 float3 blue = _Glow.rgb*float3(1.0,.85,1.35);
-                float3 violet = float3(.24*_Glow.b+.5*_Glow.r,.25*_Glow.g,1.12*_Glow.b);
-                float violetMix = smoothstep(.12*profile.w,profile.w,profile.z);
+                float3 violet = VioletPigment();
+                float violetMix = VioletMix(profile.z,profile.w);
                 float3 blueLight = rimColor*profile.x+blue*profile.y;
                 float3 violetLight = violet*(profile.x+profile.y);
                 light += lerp(blueLight,violetLight,violetMix)*strength*window*(below ? 1 : clearWater);

@@ -114,8 +114,7 @@ namespace CoralBayNext.Model.Buildings
                 var bad=new HashSet<string>();
                 foreach(var n in nodes)
                 {
-                    if(string.IsNullOrWhiteSpace(n.name)||n.name.Length>80 ||
-                        (!string.IsNullOrEmpty(n.parentId) && !AcceptsChild(Find(n.parentId),n)))bad.Add(n.id);
+                    if(!string.IsNullOrEmpty(n.parentId) && !AcceptsChild(Find(n.parentId),n))bad.Add(n.id);
                     var seen=new HashSet<string>();
                     for(var p=n;p!=null;p=Find(p.parentId))
                         if(!seen.Add(p.id)||seen.Count>64){bad.Add(n.id);break;}

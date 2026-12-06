@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: house-block-plain
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseBlockDefinition
   id: house-block-plain
+  roofShape: 3
   displayName: "\u623F\u5C4B\u4F53\u5757\xB7\u666E\u901A\u5E73\u9876"
   constructionPrice: 50
   icon: {fileID: 21300000, guid: 6c6b22bff838b5f4aa656066ed6dcffb, type: 3}
@@ -31,4 +32,26 @@ MonoBehaviour:
   wallHeight: 4.95
   editableEaves: 0
   defaultEave: 0
-  roofMaterials: []
+  finishes: {fileID: 11400000, guid: 488f328585fe4aa688c597b085c2d446, type: 2}
+  roofMaterials:
+  - id: plaster
+    displayName: "石灰抹面"
+    material: {fileID: 2100000, guid: d4e27d28e7464af09c4c9c1bc2ca0091, type: 2}
+    generatorId:
+  - id: concrete
+    displayName: "清水混凝土"
+    material: {fileID: 2100000, guid: aae24b6c25ac46638eb8bda568f91659, type: 2}
+    generatorId:
+  - id: limestone
+    displayName: "石灰岩"
+    material: {fileID: 2100000, guid: 28bff693b1404d68af93be7076bcdb10, type: 2}
+    generatorId:
+  - id: wood
+    displayName: "木板"
+    material: {fileID: 2100000, guid: 8fabf4c40ed44badad6901facc03bc8e, type: 2}
+    generatorId:
+  - id: metal
+    displayName: "立边金属板"
+    material: {fileID: 2100000, guid: 155607e9089f4744be8272cd4b569256, type: 2}
+    generatorId:
+  roofSlotName: "平屋顶"

@@ -14,6 +14,10 @@ namespace CoralBayNext.Model.Buildings
         public int Revision {get;private set;}
         public int LastEditFrame {get;private set;}=-1;
         public BuildingDocument Document{get;private set;}
+        // Available only while notifying listeners of a full document commit.
+        public BuildingDocument PreviousDocument { get; private set; }
+        // Restricts automatic node updates during a scoped building edit.
+        public string NodeUpdateScope { get; set; }
         public event Action Changed;
         // Update derived geometry before validation and the undo snapshot, in the same edit.
         public event Action<BuildingDocument> PreparingCommit;
@@ -42,18 +46,43 @@ namespace CoralBayNext.Model.Buildings
             var candidate=Document.Copy();change(candidate);
             CommitCandidate(candidate);
         }
+        void UpdateEditedNodes(BuildingDocument candidate)
+        {
+            HashSet<string> scoped=null;
+            if(NodeUpdateScope!=null)
+            {
+                var children=new Dictionary<string,List<BuildingNode>>();
+                foreach(var node in candidate.nodes)
+                {
+                    if(node==null)continue;
+                    var parent=node.parentId??"";
+                    if(!children.TryGetValue(parent,out var list))children[parent]=list=new List<BuildingNode>();
+                    list.Add(node);
+                }
+                scoped=new HashSet<string>();var pending=new Stack<string>();pending.Push(NodeUpdateScope);
+                while(pending.Count>0)
+                {
+                    var id=pending.Pop();
+                    if(!scoped.Add(id)||!children.TryGetValue(id,out var list))continue;
+                    foreach(var child in list)if(!string.IsNullOrEmpty(child.id))pending.Push(child.id);
+                }
+            }
+            foreach(var node in candidate.nodes)
+                if(node!=null && (scoped==null || scoped.Contains(node.id)))
+                    SpecialNodeCodecs.Find(node.Type)?.AfterDocumentEdited(node,candidate);
+        }
         void CommitCandidate(BuildingDocument candidate)
         {
-            foreach(var node in candidate.nodes)SpecialNodeCodecs.Find(node.Type)?.AfterDocumentEdited(node,candidate);
+            UpdateEditedNodes(candidate);
             PreparingCommit?.Invoke(candidate);
             candidate.Validate(exists);
-            history.RemoveRange(cursor,history.Count-cursor);history.Add(new Edit{before=Document.Copy(),after=candidate.Copy(),beforeState=StateId,afterState=Revision+1});if(history.Count>80)history.RemoveAt(0);cursor=history.Count;Document=candidate;Document.IndexCommitted();Revision++;StateId=Revision;LastEditFrame=Time.frameCount;NotifyChanged();
+            history.RemoveRange(cursor,history.Count-cursor);history.Add(new Edit{before=Document.Copy(),after=candidate.Copy(),beforeState=StateId,afterState=Revision+1});if(history.Count>80)history.RemoveAt(0);cursor=history.Count;PreviousDocument=Document;Document=candidate;Document.IndexCommitted();Revision++;StateId=Revision;LastEditFrame=Time.frameCount;try{NotifyChanged();}finally{PreviousDocument=null;}
         }
         public void ExecuteAutomatic(string label,Action<BuildingDocument> change,int originatingRevision)
         {
             if(originatingRevision<0||originatingRevision!=Revision||cursor==0||cursor!=history.Count){Execute(label,change);LastEditFrame=-1;return;}
             var candidate=Document.Copy();change(candidate);
-            foreach(var node in candidate.nodes)SpecialNodeCodecs.Find(node.Type)?.AfterDocumentEdited(node,candidate);
+            UpdateEditedNodes(candidate);
             PreparingCommit?.Invoke(candidate);
             candidate.Validate(exists);
             var edit = history[cursor-1];
@@ -76,7 +105,7 @@ namespace CoralBayNext.Model.Buildings
                 edit.before = before;
                 edit.item = null;
             }
-            history[cursor-1].after=candidate.Copy();history[cursor-1].afterState=Revision+1;Document=candidate;Document.IndexCommitted();Revision++;StateId=Revision;LastEditFrame=-1;NotifyChanged();
+            history[cursor-1].after=candidate.Copy();history[cursor-1].afterState=Revision+1;PreviousDocument=Document;Document=candidate;Document.IndexCommitted();Revision++;StateId=Revision;LastEditFrame=-1;try{NotifyChanged();}finally{PreviousDocument=null;}
         }
         public IReadOnlyList<BuildingNode> ChangedAssembly {get; private set;}
         public void CreateAssembly(Action<BuildingSession> create)
@@ -203,30 +232,45 @@ namespace CoralBayNext.Model.Buildings
         public void Load(BuildingDocument doc){doc.Validate(exists);Document=doc.Copy();Document.IndexCommitted();ClearHistory();Revision++;StateId=Revision;NotifyChanged();}
         public void Undo(){if(cursor>0){var entry=history[--cursor];if(entry.parts!=null){ApplyAssembly(entry,!entry.inserted,entry.beforeState);return;}if(entry.item!=null){ApplyLeaf(entry,!entry.inserted,entry.beforeState);return;}Document=entry.before.Copy();Document.IndexCommitted();StateId=history[cursor].beforeState;Revision++;LastEditFrame=-1;NotifyChanged();}}
         public void Redo(){if(cursor<history.Count){var entry=history[cursor];if(entry.parts!=null){cursor++;ApplyAssembly(entry,entry.inserted,entry.afterState);return;}if(entry.item!=null){cursor++;ApplyLeaf(entry,entry.inserted,entry.afterState);return;}Document=entry.after.Copy();Document.IndexCommitted();StateId=history[cursor++].afterState;Revision++;LastEditFrame=-1;NotifyChanged();}}
-        public string Add(string itemId,string name,string parent,Vector3 position)
-        {string id=Guid.NewGuid().ToString("N");Execute("添加物品",d=>{d.nodes.Add(new ItemNode{id=id,parentId=parent??"",name=name,itemId=itemId});d.SetWorld(id,new WorldPose(position,0,1));});return id;}
+        public string Add(string itemId,string parent,Vector3 position)
+        {string id=Guid.NewGuid().ToString("N");Execute("添加物品",d=>{d.nodes.Add(new ItemNode{id=id,parentId=parent??"",itemId=itemId});d.SetWorld(id,new WorldPose(position,0,1));});return id;}
         public string Group(string id)
-        {string group=Guid.NewGuid().ToString("N");Execute("创建层级",d=>{var node=d.Require(id);d.nodes.Add(new GroupNode{id=group,parentId=node.parentId,name="普通层级"});d.Reparent(id,group);});return group;}
+        {string group=Guid.NewGuid().ToString("N");Execute("创建层级",d=>{var node=d.Require(id);d.nodes.Add(new GroupNode{id=group,parentId=node.parentId});d.Reparent(id,group);});return group;}
         public void Ungroup(string id)=>Execute("解散层级",d=>{var group=d.Require(id);if(group.GetType()!=typeof(GroupNode))throw new InvalidOperationException("只能解散普通层级。");foreach(var n in d.Children(id).ToArray())d.Reparent(n.id,group.parentId);d.nodes.Remove(group);});
         public void Delete(string id)=>Execute("删除",d=>{var removed=new HashSet<string>{id};bool changed;do{changed=false;foreach(var n in d.nodes)if((removed.Contains(n.parentId??""))&&removed.Add(n.id))changed=true;}while(changed);d.RemoveNodes(removed);});
+        public static BuildingNode CopyWithIds(BuildingNode source, IReadOnlyDictionary<string,string> ids)
+        {
+            var copy = source.Copy();
+            copy.id = ids[source.id];
+            if (ids.TryGetValue(source.parentId ?? "",out var parent)) copy.parentId = parent;
+            SpecialNodeCodecs.Find(copy.Type)?.RemapCopiedReferences(copy,ids);
+            if (copy is ItemNode item && item.landing is {} link)
+                item.landing = ids.TryGetValue(link.hostId,out var host) ? new PassageLandingLink(host,link.key) : null;
+            if (copy is ItemNode { hammockEnds: {} ends })
+                for (int i=0;i<ends.Length;i++)
+                    if (ids.TryGetValue(ends[i].nodeId ?? "",out var support)) ends[i].nodeId = support;
+            if (copy is BoardwalkNode path)
+            {
+                if (path.curve is OffsetBezierPath fitted && fitted.edgeHostId != null)
+                {
+                    fitted.fittedToEdge = ids.TryGetValue(fitted.edgeHostId,out var deck);
+                    fitted.edgeHostId = deck;
+                }
+                foreach (var point in path.points)
+                    if (point.target != null && ids.TryGetValue(point.target.targetId,out var target))
+                        point.target.targetId = target;
+            }
+            return copy;
+        }
+
         public string Duplicate(string id)
         {
-            string result=null;Execute("复制",d=>{var ids=new HashSet<string>{id};bool changed;do{changed=false;foreach(var n in d.nodes)if(ids.Contains(n.parentId??"")&&ids.Add(n.id))changed=true;}while(changed);
-                var source=d.nodes.Where(n=>ids.Contains(n.id)).ToArray();var map=source.ToDictionary(n=>n.id,n=>Guid.NewGuid().ToString("N"));foreach(var n in source){var copy=n.Copy();copy.id=map[n.id];if(map.TryGetValue(n.parentId??"",out var parent))copy.parentId=parent;SpecialNodeCodecs.Find(copy.Type)?.RemapCopiedReferences(copy,map);
-                    if (copy is ItemNode item && item.landing is {} link)
-                        item.landing = map.TryGetValue(link.hostId,out var hostId) ? new PassageLandingLink(hostId,link.key) : null;
-                    if (copy is ItemNode bed && bed.hammockEnds != null)
-                    {
-                        for (int end = 0; end < bed.hammockEnds.Length; end++)
-                            if (map.TryGetValue(bed.hammockEnds[end].nodeId ?? "", out var newSupport))
-                                bed.hammockEnds[end].nodeId = newSupport;
-                    }
-                    if (copy is BoardwalkNode { curve: OffsetBezierPath fitted } && fitted.edgeHostId != null)
-                        {
-                            fitted.fittedToEdge = map.TryGetValue(fitted.edgeHostId,out var copiedDeck);
-                            fitted.edgeHostId = copiedDeck;
-                        }
-                    if(copy is BoardwalkNode boardwalk)foreach(var point in boardwalk.points)if(point.target!=null&&map.TryGetValue(point.target.targetId,out var targetId))point.target.targetId=targetId;d.nodes.Add(copy);}result=map[id];var offset=new Vector3(2,0,2);if(d.Require(result) is GroupNode||(SpecialNodeCodecs.Find(d.Require(result).Type)?.MoveDescendantsWhenDuplicated(d.Require(result))??false)){foreach(var item in d.ItemsIn(result))item.transform.position+=offset;}else{var pose=d.World(result);d.SetWorld(result,new WorldPose(pose.Position+offset,pose.Yaw,pose.Scale));}});return result;
+            string result=null;Execute("复制",d=>{
+                var source = d.SubtreeIds(id);
+                var map = source.ToDictionary(key=>key,key=>Guid.NewGuid().ToString("N"));
+                foreach (var node in d.nodes.Where(n=>source.Contains(n.id)).ToArray())
+                    d.nodes.Add(CopyWithIds(node,map));
+                result=map[id];var offset=new Vector3(2,0,2);if(d.Require(result) is GroupNode||(SpecialNodeCodecs.Find(d.Require(result).Type)?.MoveDescendantsWhenDuplicated(d.Require(result))??false)){foreach(var item in d.ItemsIn(result))item.transform.position+=offset;}else{var pose=d.World(result);d.SetWorld(result,new WorldPose(pose.Position+offset,pose.Yaw,pose.Scale));}});return result;
         }
     }
 }

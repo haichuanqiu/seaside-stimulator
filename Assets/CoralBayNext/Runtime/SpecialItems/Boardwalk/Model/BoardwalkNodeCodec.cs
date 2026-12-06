@@ -9,13 +9,15 @@ namespace CoralBayNext.Model.Buildings
     [Preserve] public sealed class BoardwalkNodeCodec:SpecialNodeCodec
     {
         public override string Type => BoardwalkNode.Kind;
-        public override string[] Fields=>new[]{"definitionId","curveKind","width","lateralOffset","keepElevation","fittedToEdge","edgeHostId","edgeKey","edgeFrom","edgeTo","points","anchorsFromEnd","anchorPhase"};
-        public override string[] OptionalFields=>new[]{"lateralOffset","keepElevation","fittedToEdge","edgeHostId","edgeKey","edgeFrom","edgeTo","anchorsFromEnd","anchorPhase"};
+        public override string[] Fields=>new[]{"definitionId","panelHeight","curveKind","width","lateralOffset","keepElevation","fittedToEdge","edgeHostId","edgeKey","edgeFrom","edgeTo","points","anchorsFromEnd","anchorPhase"};
+        public override string[] OptionalFields=>new[]{"panelHeight","lateralOffset","keepElevation","fittedToEdge","edgeHostId","edgeKey","edgeFrom","edgeTo","anchorsFromEnd","anchorPhase"};
         public override BuildingNode Create()=>new BoardwalkNode();
         public override void Validate(BuildingNode node,BuildingDocument document,Func<string,bool> definitionExists){var path=(BoardwalkNode)node;if(string.IsNullOrEmpty(path.definitionId)||!definitionExists(path.definitionId))throw new InvalidOperationException("栈道定义不存在。");path.Validate();}
         public override void Write(JsonWriter writer,BuildingNode node)
         {
-            var path=(BoardwalkNode)node;writer.WritePropertyName("definitionId");writer.WriteValue(path.definitionId);writer.WritePropertyName("curveKind");writer.WriteValue(path.curve.Kind.ToString());writer.WritePropertyName("width");writer.WriteValue(path.width);if(path.IsRailing){if(((OffsetBezierPath)path.curve).keepElevation){writer.WritePropertyName("keepElevation");writer.WriteValue(true);}writer.WritePropertyName("lateralOffset");writer.WriteValue(path.lateralOffset);if (((OffsetBezierPath)path.curve).fittedToEdge){writer.WritePropertyName("fittedToEdge");writer.WriteValue(true);
+            var path=(BoardwalkNode)node;
+            if(path.panelHeight!=BoardwalkNode.DefaultPanelHeight){writer.WritePropertyName("panelHeight");writer.WriteValue(path.panelHeight);}
+            writer.WritePropertyName("definitionId");writer.WriteValue(path.definitionId);writer.WritePropertyName("curveKind");writer.WriteValue(path.curve.Kind.ToString());writer.WritePropertyName("width");writer.WriteValue(path.width);if(path.IsRailing){if(((OffsetBezierPath)path.curve).keepElevation){writer.WritePropertyName("keepElevation");writer.WriteValue(true);}writer.WritePropertyName("lateralOffset");writer.WriteValue(path.lateralOffset);if (((OffsetBezierPath)path.curve).fittedToEdge){writer.WritePropertyName("fittedToEdge");writer.WriteValue(true);
                 var fit = (OffsetBezierPath)path.curve;
                 if (!string.IsNullOrEmpty(fit.edgeHostId))
                 {
@@ -34,7 +36,7 @@ namespace CoralBayNext.Model.Buildings
                 else
                 {
                     var target=point.target;writer.WritePropertyName("target");writer.WriteStartObject();writer.WritePropertyName("nodeId");writer.WriteValue(target.targetId);writer.WritePropertyName("anchor");writer.WriteValue(target.anchor);
-                    if(target.anchor=="point"||target.anchor=="edge"||target.anchor=="socket"||target.anchor==HouseBlockNode.BalconyCorner){writer.WritePropertyName("pointId");writer.WriteValue(target.pointId);}
+                    if(target.anchor=="point"||target.anchor=="edge"||target.anchor=="socket"){writer.WritePropertyName("pointId");writer.WriteValue(target.pointId);}
                     if(target.anchor=="edge"){writer.WritePropertyName("endPointId");writer.WriteValue(target.endPointId);writer.WritePropertyName("t");writer.WriteValue(target.t);writer.WritePropertyName("side");writer.WriteValue(target.side);}
                     writer.WritePropertyName("offset");WriteVector(writer,target.offset);writer.WriteEndObject();
                 }
@@ -44,7 +46,7 @@ namespace CoralBayNext.Model.Buildings
         }
         public override void Read(JObject data,BuildingNode node)
         {
-            var path=(BoardwalkNode)node;path.definitionId=(string)data["definitionId"];
+            var path=(BoardwalkNode)node;path.panelHeight=(float?)data["panelHeight"] ?? BoardwalkNode.DefaultPanelHeight;path.definitionId=(string)data["definitionId"];
             var kind = (BezierPathKind)Enum.Parse(typeof(BezierPathKind), (string)data["curveKind"]);
             path.curve = BezierPath.Create(kind);
             if (path.curve is OffsetBezierPath offset)

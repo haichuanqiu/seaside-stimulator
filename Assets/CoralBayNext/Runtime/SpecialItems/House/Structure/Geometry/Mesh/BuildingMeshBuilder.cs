@@ -362,15 +362,15 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 }
             return matrix;
         }
-        public void SetConePreviewHeight(string partId,Vector3 pivotWorld,float scale)
+        public void SetConePreviewScale(string partId,Vector3 pivotWorld,float height,float radius)
         {
             var pivot=root.InverseTransformPoint(pivotWorld);
             if (!roofGroups.TryGetValue(partId, out var groups)) return;
             foreach(var name in groups)
             {
                 if(!objects.TryGetValue(name,out var go)||!go)continue;
-                go.transform.localScale=new Vector3(1,scale,1);
-                go.transform.localPosition=new Vector3(0,pivot.y*(1-scale),0);
+                go.transform.localScale=new Vector3(radius,height,radius);
+                go.transform.localPosition=pivot-Vector3.Scale(pivot,go.transform.localScale);
             }
         }
         public void Dispose()

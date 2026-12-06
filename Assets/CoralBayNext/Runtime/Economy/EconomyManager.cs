@@ -172,7 +172,7 @@ namespace CoralBayNext.Presentation
                     var def = buildings.DefinitionForNode(singleItem);
                     if (def && def.requiresConstruction)
                     {
-                        var part = new ConstructionPart {nodeId=singleItem.id,definitionId=def.id,name=singleItem.name,price=Math.Max(0,def.constructionPrice)};
+                        var part = new ConstructionPart {nodeId=singleItem.id,definitionId=def.id,price=Math.Max(0,def.constructionPrice)};
                         if (!economy.AppendToPendingAncestor(islandId,singleItem,next,part))
                             economy.AddGroup(islandId,new List<ConstructionPart>{part});
                     }
@@ -223,7 +223,7 @@ namespace CoralBayNext.Presentation
             foreach(var node in next.nodes)if(candidates.Contains(node.id))
             {
                 var definition=buildings.DefinitionForNode(node);if(!definition || !definition.requiresConstruction)continue;
-                var part=new ConstructionPart{nodeId=node.id,definitionId=definition.id,name=node.name,price=Math.Max(0,definition.constructionPrice)};
+                var part=new ConstructionPart{nodeId=node.id,definitionId=definition.id,price=Math.Max(0,definition.constructionPrice)};
                 if(target.AppendToPendingAncestor(islandId,node,next,part))continue;
                 var root=node;
                 for(var ancestor=next.Find(node.parentId);ancestor!=null;ancestor=next.Find(ancestor.parentId))

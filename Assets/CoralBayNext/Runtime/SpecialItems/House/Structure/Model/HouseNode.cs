@@ -17,7 +17,7 @@ namespace CoralBayNext.Model.Buildings
         public string definitionId;
         public override string AssetId => definitionId;
         public override string Type => HouseNode.Kind;
-        public override BuildingNode Copy()=>new HouseNode{id=id,parentId=parentId,name=name,definitionId=definitionId,transform=transform.Copy()};
+        public override BuildingNode Copy()=>new HouseNode{id=id,parentId=parentId,definitionId=definitionId,transform=transform.Copy()};
     }
     public sealed class HouseFloorNode:BuildingNode
     {
@@ -26,6 +26,6 @@ namespace CoralBayNext.Model.Buildings
         public int index;
         public float elevation;
         public override string Type => HouseFloorNode.Kind;
-        public override BuildingNode Copy()=>new HouseFloorNode{id=id,parentId=parentId,name=name,index=index,elevation=elevation};
+        public override BuildingNode Copy()=>new HouseFloorNode{id=id,parentId=parentId,index=index,elevation=elevation};
     }
 }

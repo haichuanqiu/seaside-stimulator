@@ -5,6 +5,7 @@ using System.Globalization;
 using CoralBayNext.Model.Buildings;
 using CoralBayNext.Model;
 using UnityEngine;
+using CoralBayNext.Presentation.BuildingGeometry;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 namespace CoralBayNext.Presentation
@@ -72,6 +73,7 @@ namespace CoralBayNext.Presentation
             {
                 var next = (HouseBlockNode)doc.Require(block.id);
                 next.dimensions = new Vector3(x, size.y, z);
+                    if(next.footprint!=null)next.footprint=next.footprint.Select(p=>new Vector2(-p.y,p.x)).ToArray();
                 next.transform.yaw = Mathf.Repeat(block.transform.yaw + 90f, 360f);
             });
             int after = owner.Session.StateId;
@@ -113,7 +115,8 @@ namespace CoralBayNext.Presentation
         enum ActionTab { Edit, Replace, Add, Materials }
         ActionTab activeTab = ActionTab.Edit;
         InputField[] editFields;
-        bool eaveMode,handleDragging,handleChanged,eaveDragging; int eaveSide; float eaveStart,eavePreview; Vector3 eaveHit,eaveAxis; Plane eavePlane; Transform handleTarget; Vector3 handleStartScale;
+        bool eaveMode,handleDragging,handleChanged,eaveDragging; int eaveSide; float eaveStart,eavePreview,eaveUnit,axialPixelScale;
+        Vector2 eaveScreenStart; Vector3 eaveHit,eaveAxis; Plane eavePlane; Transform handleTarget; Vector3 handleStartScale;
         public bool BuildingMode => houseId!=null;
         enum HighlightMode { Selected, Unselected, Off }
         HighlightMode highlightMode;
@@ -142,7 +145,7 @@ namespace CoralBayNext.Presentation
 
         internal IEnumerable<Transform> HighlightedStructures()
         {
-            if (!BuildingMode || entrySteps != null || highlightMode == HighlightMode.Off) yield break;
+            if (!BuildingMode || entrySteps != null || activeTab == ActionTab.Materials || highlightMode == HighlightMode.Off) yield break;
             if (highlightMode == HighlightMode.Selected)
             {
                 if (selectedStructureId != null && owner.TryGetNodeObject(selectedStructureId, out var selected))
@@ -170,7 +173,7 @@ namespace CoralBayNext.Presentation
             };
         }
         internal bool IsEditingStructure(string id)=>houseId==id;
-        public bool HasActivePreview=>handleDragging||eaveDragging||outlineTool?.Dragging==true;
+        public bool HasActivePreview=>handleDragging||eaveDragging||roomOutlineTool?.Dragging==true||outlineTool?.Dragging==true;
         public override void Bind(IslandBuildingEditor owner,SpecialBuildingHandler handler)
         {
             this.owner=owner;houseHandler=(HouseBuildingHandler)handler;navigation=houseHandler.houseNavigation;
@@ -226,9 +229,10 @@ namespace CoralBayNext.Presentation
             IslandBuildingEditor.Caption(addStructure,"新增体块");
             addStructure.onClick.AddListener(()=>{pendingDefinition=DefaultBlock()?.id;eaveMode=treeOpen=false;activeTab=ActionTab.Add;owner.status.text="选择体块类型，然后点击平台或现有体块顶部放置。Esc 返回选择。";RefreshBuildingMode();});
             editPlatformOutline=Instantiate(turnOrientation,turnOrientation.transform.parent,false);
-            deleteOutlineNode=IslandBuildingEditor.PaperButton(selectStructure,editPlatformOutline.transform.parent,"删除节点",()=>outlineTool?.DeleteSelected());
+            deleteOutlineNode=IslandBuildingEditor.PaperButton(selectStructure,editPlatformOutline.transform.parent,"删除节点",DeleteOutlineSelection);
             IslandBuildingEditor.TopLeft(deleteOutlineNode,202,65,145,36);
             StyleRemove(deleteOutlineNode);
+            BindOutlinePresets();
             deleteOutlineNode.gameObject.SetActive(false);
             editPlatformOutline.name="Edit platform outline";
             editPlatformOutline.onClick.AddListener(ToggleOutline);
@@ -361,13 +365,13 @@ namespace CoralBayNext.Presentation
             floorBar.SetActive(false);
             structurePanel.SetActive(indexVisible);
             if(measurementsId != selectedStructureId) { measurementsId = selectedStructureId; measurementsOpen = false; }
-            structureIndex.GetComponentInChildren<Text>(true).text=house.name+" · 房屋结构 ▾";
+            structureIndex.GetComponentInChildren<Text>(true).text=owner.DisplayName(house)+" · 房屋结构 ▾";
             highlightModeButton.gameObject.SetActive(indexVisible);
             exitBuildingMode.gameObject.SetActive(indexVisible && selectedStructureId!=null);
             IslandBuildingEditor.Caption(adjustTab,measurementsOpen && activeTab==ActionTab.Edit ? "收起数值" : "精确调整");
             IslandBuildingEditor.Caption(replaceTab,activeTab==ActionTab.Replace ? "取消替换" : "替换");
             owner.hierarchyPanel.SetActive(false);owner.replacePanel.SetActive(false);
-            structureTitle.text=house.name+" · 房屋结构";
+            structureTitle.text=owner.DisplayName(house)+" · 房屋结构";
             foreach(Transform child in structureContent)if(child!=structureRowTemplate.transform){child.gameObject.SetActive(false);Destroy(child.gameObject);}
             var nodes = EditableStructures().ToArray();
             Row("建筑体块",null);
@@ -376,7 +380,7 @@ namespace CoralBayNext.Presentation
             {
                 if(node is ItemNode&&!platformHeading){Row("海上平台",null);platformHeading=true;}
                 var id=node.id;
-                var label=node is HouseBlockNode item?$"{item.floorIndex+1}层 · {StructureName(item)}":node.name;
+                var label=node is HouseBlockNode item?$"{item.floorIndex+1}层 · {owner.DisplayName(item)}":owner.DisplayName(node);
                 int depth = 1;
                 for (var p = owner.Session.Document.Find(node.parentId); p is ItemNode { IsSeaPlatform:true }; p = owner.Session.Document.Find(p.parentId)) depth++;
                 Row(new string(' ',4*depth)+label,()=>SelectNewStructure(id),selectedStructureId==id);
@@ -395,16 +399,18 @@ namespace CoralBayNext.Presentation
             var stackBlock=selected as HouseBlockNode;
             var stackDefinition=stackBlock!=null?owner.FindDefinition(stackBlock.definitionId) as HouseBlockDefinition:null;
             bool editingPlatform=activeTab==ActionTab.Edit && IsHousePlatform(selected);
-            editPlatformOutline.gameObject.SetActive(editingPlatform);
-            deleteOutlineNode.gameObject.SetActive(editingPlatform && outlining);
-            deleteOutlineNode.interactable=outlineTool?.CanDeleteSelection==true;
+            bool editingRoom=activeTab==ActionTab.Edit && stackBlock!=null;
+            editPlatformOutline.gameObject.SetActive(editingPlatform || editingRoom);
+            deleteOutlineNode.gameObject.SetActive((editingPlatform || editingRoom) && outlining);
+            ShowOutlinePresets(outlining && editingRoom && roomOutlineTool!=null);
+            deleteOutlineNode.interactable=CanDeleteOutline;
             bool full = measurementsOpen || activeTab == ActionTab.Replace;
             bool canRemove=!outlining && (stackBlock!=null || IsHousePlatform(selected));
             deleteStructure.gameObject.SetActive(canRemove);
             if(canRemove) IslandBuildingEditor.Caption(deleteStructure,RemoveCaption(selected));
             var panelRect = (RectTransform)replacementPanel.transform;
             int pickerHeight=PresentMaterialPicker(stackDefinition,stackBlock,!indexVisible && !outlining && activeTab!=ActionTab.Add);
-            bool canStack = activeTab==ActionTab.Edit && stackDefinition && stackDefinition.SupportsUpperFloor && UpperFloorBlock();
+            bool canStack = !outlining && activeTab==ActionTab.Edit && stackDefinition && stackDefinition.SupportsUpperFloor && UpperFloorBlock();
             const int actionTop=118;
             var subject = selected ?? house;
             int count = owner.PresentCategories(subject,owner.StructureBookFloor(subject),categoryButtons,
@@ -415,14 +421,15 @@ namespace CoralBayNext.Presentation
             for (int i = 0; i < count; i++)
                 IslandBuildingEditor.TopLeft(categoryButtons[i],toolsWidth + pitch*i,8,HandbookShortcut.Size,HandbookShortcut.Size);
             ((RectTransform)houseTools.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,toolsWidth + count * pitch);
-            panelRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,outlining ? 116 : activeTab==ActionTab.Materials ? pickerHeight : full ? 558 : actionTop+52);
-            IslandBuildingEditor.TopLeft(editPlatformOutline,20,outlining ? 65 : full ? 508 : 118,172,36);
+            int outlineHeight=editingRoom ? 176 : 116;
+            panelRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,outlining ? outlineHeight : activeTab==ActionTab.Materials ? pickerHeight : full ? 558+(editingRoom?42:0) : actionTop+52+(editingRoom?42:0));
+            IslandBuildingEditor.TopLeft(editPlatformOutline,20,outlining ? 65 : (full ? 508 : 118)+(editingRoom?42:0),172,36);
             extendPlatform.gameObject.SetActive(editingPlatform && !full && outlineHost==null);
             editPlatformOutline.GetComponentInChildren<Text>(true).text=outlineHost!=null && outlineHost==selectedStructureId ? "完成轮廓" : "改轮廓";
-            turnOrientation.gameObject.SetActive(activeTab==ActionTab.Edit && stackDefinition);
+            turnOrientation.gameObject.SetActive(!outlining && activeTab==ActionTab.Edit && stackDefinition);
             IslandBuildingEditor.TopLeft(turnOrientation,20,full ? 508 : actionTop,172,36);
             if (stackDefinition)
-                turnOrientation.GetComponentInChildren<Text>(true).text = stackDefinition.id == "house-block-ridge" ? "屋脊转向 90°" : "体块转向 90°";
+                turnOrientation.GetComponentInChildren<Text>(true).text = stackDefinition.roofShape==BuildingPartKind.AdjustableRidgeRoof ? "屋脊转向 90°" : "体块转向 90°";
             if(stackFloor)
             {
                 stackFloor.gameObject.SetActive(canStack);
@@ -436,7 +443,7 @@ namespace CoralBayNext.Presentation
             if(activeTab==ActionTab.Add)
             {
                 ReleaseCustomAdjustment();
-                additionTitle.text=house.name+" · 新增体块";
+                additionTitle.text=owner.DisplayName(house)+" · 新增体块";
 
                 foreach(var candidate in AvailableBlocks())
                 {
@@ -445,7 +452,7 @@ namespace CoralBayNext.Presentation
                 return;
             }
             if(selected==null){ReleaseCustomAdjustment();return;}
-            replacementTitle.text=(stackBlock!=null ? $"{stackBlock.floorIndex+1}层 · " : "")+StructureName(selected)+(outlining ? " · 轮廓" : "");
+            replacementTitle.text=(stackBlock!=null ? $"{stackBlock.floorIndex+1}层 · " : "")+owner.DisplayName(selected)+(outlining ? " · 轮廓" : "");
 
 
             adjustTab.interactable=selected is SpatialNode;replaceTab.interactable=true;
@@ -513,7 +520,7 @@ namespace CoralBayNext.Presentation
         }
         HouseAdjustmentPanel ResolveAdjustment(BuildingNode selected,BuildingDefinition definition)
         {
-            var prefab=selected is HouseBlockNode block&&block.coreOnly&&block.definitionId!="house-block-balcony"&&block.definitionId!="house-block-ridge"?null:definition?definition.adjustmentPanelPrefab as HouseAdjustmentPanel:null;
+            var prefab=selected is HouseBlockNode block&&block.coreOnly&&definition is HouseBlockDefinition style && style.roofShape!=BuildingPartKind.Balcony && style.roofShape!=BuildingPartKind.AdjustableRidgeRoof?null:definition?definition.adjustmentPanelPrefab as HouseAdjustmentPanel:null;
             if (!prefab && selected is HouseBlockNode) prefab = blockAdjustmentPrefab;
             if(!prefab){ReleaseCustomAdjustment();return generalAdjustment;}
             if(customAdjustment&&(customAdjustmentId!=selected.id||customAdjustmentPrefab!=prefab))ReleaseCustomAdjustment();
@@ -524,12 +531,6 @@ namespace CoralBayNext.Presentation
                 customAdjustmentPrefab=prefab;customAdjustmentId=selected.id;customAdjustment.Bind(this);
             }
             return customAdjustment;
-        }
-        static string StructureName(BuildingNode node)
-        {
-            const string prefix="房屋体块·";
-            return node is HouseBlockNode && node.name?.StartsWith(prefix,StringComparison.Ordinal)==true
-                ? node.name.Substring(prefix.Length) : node.name;
         }
         HouseBlockDefinition UpperFloorBlock() => owner.FindDefinition(HouseBlockDefinition.PlainId) as HouseBlockDefinition;
         string UpperCaption(HouseBlockNode source,HouseBlockDefinition lower) =>
@@ -572,7 +573,7 @@ namespace CoralBayNext.Presentation
             {
                 var child = new ItemNode
                 {
-                    id = id, parentId = parent.id, itemId = parent.itemId, name = "子平台",
+                    id = id, parentId = parent.id, itemId = parent.itemId,
                     transform = parent.transform.Copy(),
                     dimensions = new Vector3(Mathf.Max(.1f,parent.dimensions.x*.5f),parent.dimensions.y,Mathf.Max(.1f,parent.dimensions.z*.5f))
                 };
@@ -638,7 +639,7 @@ namespace CoralBayNext.Presentation
             for(int i=0;i<values.Length;i++){panel.fields[i].SetTextWithoutNotify(values[i].ToString("0.###",CultureInfo.InvariantCulture));}
         }
         public bool EditingEaves => eaveMode;
-        static bool HasShapeHandles(HouseBlockNode node)=>node!=null&&(node.definitionId=="house-block-balcony"||node.definitionId=="house-block-ridge"||node.definitionId=="house-block-cone");
+        bool HasShapeHandles(HouseBlockNode node)=>node!=null && owner.FindDefinition(node.definitionId) is HouseBlockDefinition def && !def.flatRoof;
         public void ToggleEaveControlPoints(){eaveMode=!eaveMode;owner.status.text=eaveMode?"拖动控制点调整形状；Esc 返回体块调整。":"已返回体块调整。";RefreshBuildingMode();}
         internal void CommitAdjustment(HouseAdjustmentPanel panel)
         {
@@ -685,9 +686,12 @@ namespace CoralBayNext.Presentation
                 var size=new Vector3(values[4]/geometry.width,values[6]/geometry.wallHeight,values[5]/geometry.depth);
                 if(size.x<.1f||size.y<.1f||size.z<.1f||size.x>10||size.y>10||size.z>10)throw new InvalidOperationException("尺寸必须在默认尺寸的 0.1 到 10 倍之间。");
                 CaptureFixtures(current);
-                HouseStructureOperations.ApplyTransform(owner,id,new Vector3(values[0],values[1],values[2]),size,values[3],manageFixtures:false);
-                fixtureCache.RestoreFloor(owner,houseId,current.floorIndex,true);
-                houseHandler.RefreshFloorCuts(houseId,((HouseBlockNode)owner.Session.Document.Find(id)).floorIndex);owner.status.text="已更新体块，请保存布局。";RefreshBuildingMode();
+                owner.WithHouseSynchronization(houseId,()=>{
+                    HouseStructureOperations.ApplyTransform(owner,id,new Vector3(values[0],values[1],values[2]),size,values[3],manageFixtures:false);
+                    fixtureCache.RestoreFloor(owner,houseId,current.floorIndex,true);
+                    houseHandler.RefreshFloorCuts(houseId,((HouseBlockNode)owner.Session.Document.Find(id)).floorIndex);
+                });
+                owner.status.text="已更新体块，请保存布局。";RefreshBuildingMode();
             }
             catch(Exception e){owner.status.text=e.Message;}
         }
@@ -778,32 +782,12 @@ namespace CoralBayNext.Presentation
                 }
                 if(eaveDragging)
                 {
-                    var ray=owner.sceneCamera.ScreenPointToRay(pointer);
-                    if(mouse.leftButton.isPressed&&eavePlane.Raycast(ray,out float distance))
-                    {
-                        bool cone=current.definitionId=="house-block-cone";
-                        float divisor=cone?Mathf.Max(.001f,Mathf.Abs(view.transform.lossyScale.y)*view.roofHeight):Mathf.Max(.001f,view.transform.lossyScale.z);
-                        bool ridge=current.definitionId=="house-block-ridge";
-                        float max=cone?8:ridge?Mathf.Min(5,view.depth+view.sideEave*2-(eaveSide>0?current.backEave:current.frontEave)):5;
-                        float travel = Vector3.Dot(ray.GetPoint(distance) - eaveHit, eaveAxis);
-                        if (!cone && owner.AutoAlignmentEnabled)
-                        {
-                            var start = view.transform.TransformPoint(view.Handle(eaveSide, current));
-                            var point = start + travel * eaveAxis;
-                            var snapped = owner.AlignOnGround(point, current.id, false, direction: eaveAxis);
-                            travel = Vector3.Dot(snapped - start, eaveAxis);
-                        }
-                        eavePreview=Mathf.Clamp(eaveStart+(ridge?-1:1)*travel/divisor,cone?.1f:ridge?-5f:0,max);
-                        var preview=(HouseBlockNode)current.Copy();if(cone)preview.coneHeightMultiplier=eavePreview;else if(eaveSide>0)preview.frontEave=eavePreview;else preview.backEave=eavePreview;view.Sync(preview);
-                    }
-                    if(mouse.leftButton.wasReleasedThisFrame){eaveDragging=false;string id=current.id;float value=eavePreview;int side=eaveSide;var connectivity=view.GetComponentInParent<HouseRoomConnectivity>();if(connectivity)connectivity.SetInteractiveCone(id,false);owner.Session.Execute("调整屋顶",doc=>{var n=(HouseBlockNode)doc.Require(id);if(n.definitionId=="house-block-cone")n.coneHeightMultiplier=value;else if(side>0)n.frontEave=value;else n.backEave=value;});RefreshBuildingMode();}return;
+                    if(mouse.leftButton.isPressed || mouse.leftButton.wasReleasedThisFrame)PreviewRoofHandle(view,current,pointer);
+                    if(mouse.leftButton.wasReleasedThisFrame)FinishRoofHandle(view,current);
+                    return;
                 }
                 if(!mouse.leftButton.wasPressedThisFrame||(UnityEngine.EventSystems.EventSystem.current&&UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()))return;
-                if(HasShapeHandles(current)&&view)
-                {
-                    int best=0;float nearest=24;foreach(int direction in current.definitionId=="house-block-balcony"||current.definitionId=="house-block-cone"?new[]{1}:new[]{-1,1}){float dist=CurveScreenHandles.Distance(owner.sceneCamera,view.transform.TransformPoint(view.Handle(direction,current)),pointer);if(dist<nearest){nearest=dist;best=direction;}}
-                    if(best!=0){eaveSide=best;bool cone=current.definitionId=="house-block-cone";eaveAxis=cone?Vector3.up:view.transform.forward*best;var normal=Vector3.Cross(eaveAxis,Vector3.Cross(owner.sceneCamera.transform.forward,eaveAxis));if(normal.sqrMagnitude<.001f)normal=cone?view.transform.forward:view.transform.up;eavePlane=new Plane(normal.normalized,view.transform.TransformPoint(view.Handle(best,current)));var ray=owner.sceneCamera.ScreenPointToRay(pointer);if(eavePlane.Raycast(ray,out float hit)){eaveHit=ray.GetPoint(hit);eaveStart=eavePreview=cone?current.coneHeightMultiplier:best>0?current.frontEave:current.backEave;eaveDragging=true;if(cone){var connectivity=view.GetComponentInParent<HouseRoomConnectivity>();if(connectivity)connectivity.SetInteractiveCone(current.id,true);}}return;}
-                }
+                if(HasShapeHandles(current) && view && BeginRoofHandle(view,current,pointer))return;
                 if(handles&&handles.Begin(pointer)){CaptureFixtures(current);handleTarget=selectedRoot.transform;handleStartScale=handleTarget.localScale;handleDragging=true;handleChanged=false;return;}
                 SelectBlockAt(pointer);return;
             }
@@ -849,8 +833,8 @@ namespace CoralBayNext.Presentation
                 {
                     owner.Session.Execute("新建房屋体块",doc=>
                     {
-                        definition.AddBlock(doc,new HouseBlockNode{id=created,parentId=id,name=definition.displayName,definitionId=definition.id,roofMaterialId=definition.RoofMaterial(null)?.id,coreOnly=true,floorIndex=floor,dimensions=new Vector3(1,existing!=null?existing.dimensions.y*existing.transform.scale/house.transform.scale:1,1),frontEave=definition.defaultEave,backEave=definition.defaultEave,transform=new NodeTransform{position=position,yaw=rotation.eulerAngles.y,scale=house.transform.scale}});
-                        if(!doc.Children(id).OfType<HouseFloorNode>().Any(f=>f.index==floor))doc.nodes.Add(new HouseFloorNode{id=Guid.NewGuid().ToString("N"),parentId=id,name=(floor+1)+"层",index=floor,elevation=(position.y-house.transform.position.y)/house.transform.scale});
+                        definition.AddBlock(doc,new HouseBlockNode{id=created,parentId=id,definitionId=definition.id,roofMaterialId=definition.RoofMaterial(null)?.id,coreOnly=true,floorIndex=floor,dimensions=new Vector3(1,existing!=null?existing.dimensions.y*existing.transform.scale/house.transform.scale:1,1),frontEave=definition.defaultEave,backEave=definition.defaultEave,transform=new NodeTransform{position=position,yaw=rotation.eulerAngles.y,scale=house.transform.scale}});
+                        if(!doc.Children(id).OfType<HouseFloorNode>().Any(f=>f.index==floor))doc.nodes.Add(new HouseFloorNode{id=Guid.NewGuid().ToString("N"),parentId=id,index=floor,elevation=(position.y-house.transform.position.y)/house.transform.scale});
                     });
                     fixtureCache.RestoreFloor(owner,houseId,floor);houseHandler.RefreshFloorCuts(houseId,floor);SelectAfterEdit(before,created);owner.status.text="已放置 · Ctrl+Z 撤销 · 右击可操作";RefreshBuildingMode();
                 }
@@ -878,10 +862,12 @@ namespace CoralBayNext.Presentation
             {
                 if (selected is HouseBlockNode block)
                 {
-                    HouseStructureOperations.ApplyTransform(owner, block.id, position,
-                        Vector3.Scale(block.dimensions, factor), yaw, manageFixtures: false);
-                    fixtureCache.RestoreFloor(owner, houseId, block.floorIndex, true);
-                    houseHandler.RefreshFloorCuts(houseId, block.floorIndex);
+                    owner.WithHouseSynchronization(houseId,()=>{
+                        HouseStructureOperations.ApplyTransform(owner, block.id, position,
+                            Vector3.Scale(block.dimensions, factor), yaw, manageFixtures: false);
+                        fixtureCache.RestoreFloor(owner, houseId, block.floorIndex, true);
+                        houseHandler.RefreshFloorCuts(houseId, block.floorIndex);
+                    });
                 }
                 else if (selected is ItemNode item)
                 {
@@ -1037,16 +1023,133 @@ namespace CoralBayNext.Presentation
             else owner.transformHandles.Refresh(null,null);
         }
         static bool IsWallRenderer(Renderer renderer){var part=renderer.GetComponent<HouseVisualPart>();return part&&(part.kind==HouseVisualPartKind.Wall||part.kind==HouseVisualPartKind.Support);}
+        static void SetRoofHandle(HouseBlockNode node,BuildingPartKind kind,int side,float value)
+        {
+            if(kind==BuildingPartKind.ConeRoof)
+            {
+                if(side>0)node.coneHeightMultiplier=value;
+                else node.coneRadiusScale=value;
+            }
+            else if(side==HouseBlockView.RiseHandle)node.ridgeRise=value;
+            else if(side==HouseBlockView.OverhangHandle)node.ridgeOverhang=value;
+            else if(side>0)node.frontEave=value;
+            else node.backEave=value;
+        }
+
+        static readonly int[] ridgeHandles={HouseBlockView.RiseHandle,HouseBlockView.OverhangHandle,-1,1};
+        static readonly int[] endHandles={-1,1}, balconyHandles={1};
+        static int[] RoofHandles(BuildingPartKind kind)=>kind==BuildingPartKind.AdjustableRidgeRoof ? ridgeHandles :
+            kind==BuildingPartKind.Balcony ? balconyHandles : endHandles;
+        static Vector3 HandleAxis(HouseBlockView view,int handle)
+        {
+            if(handle==HouseBlockView.RiseHandle)return Vector3.up*view.roofHeight;
+            if(handle==HouseBlockView.OverhangHandle)return Vector3.right;
+            if(view.RoofShape==BuildingPartKind.ConeRoof)return handle>0 ? Vector3.up*view.roofHeight : view.BaseEaveOffset();
+            return Vector3.forward*handle;
+        }
+        bool BeginRoofHandle(HouseBlockView view,HouseBlockNode node,Vector2 pointer)
+        {
+            int best=0;
+            float nearest=24f;
+            foreach(int side in RoofHandles(view.RoofShape))
+            {
+                var p=view.transform.TransformPoint(view.Handle(side,node));
+                float distance=side>=HouseBlockView.RiseHandle ? CurveScreenHandles.ArrowDistance(owner.sceneCamera,p,view.transform.TransformVector(HandleAxis(view,side)),pointer) : CurveScreenHandles.Distance(owner.sceneCamera,p,pointer);
+                if(distance>=nearest || side>=HouseBlockView.RiseHandle && distance>12f)continue;
+                nearest=distance;best=side;
+            }
+            if(best==0)return false;
+            bool cone=view.RoofShape==BuildingPartKind.ConeRoof;
+            var unit=HandleAxis(view,best);
+            var vector=view.transform.TransformVector(unit);
+            eaveAxis=vector.normalized;
+            eaveUnit=Mathf.Max(.001f,vector.magnitude);
+            var anchor=view.transform.TransformPoint(view.Handle(best,node));
+            var ray=owner.sceneCamera.ScreenPointToRay(pointer);
+            var normal=Vector3.ProjectOnPlane(ray.direction,eaveAxis);
+            axialPixelScale=0;
+            if(normal.sqrMagnitude<.025f)
+            {
+                // An axis pointing into the camera has almost no projected length.
+                var pixel=owner.sceneCamera.WorldToScreenPoint(anchor);
+                axialPixelScale=Vector3.Distance(anchor,owner.sceneCamera.ScreenToWorldPoint(pixel+Vector3.up));
+                eaveScreenStart=pointer;
+            }
+            else
+            {
+                eavePlane=new Plane(normal.normalized,anchor);
+                if(!eavePlane.Raycast(ray,out float hit))return true;
+                eaveHit=ray.GetPoint(hit);
+            }
+            eaveSide=best;
+            eaveStart=eavePreview=best==HouseBlockView.RiseHandle ? node.ridgeRise : best==HouseBlockView.OverhangHandle ? node.ridgeOverhang : cone ? (best>0 ? node.coneHeightMultiplier : node.coneRadiusScale) : best>0 ? node.frontEave : node.backEave;
+            eaveDragging=true;
+            if(cone)view.GetComponentInParent<HouseRoomConnectivity>()?.SetInteractiveCone(node.id,true);
+            return true;
+        }
+
+        void PreviewRoofHandle(HouseBlockView view,HouseBlockNode current,Vector2 pointer)
+        {
+            bool cone=view.RoofShape==BuildingPartKind.ConeRoof;
+            bool ridge=view.RoofShape==BuildingPartKind.AdjustableRidgeRoof;
+            float travel;
+            if(axialPixelScale>0)
+            {
+                var delta=pointer-eaveScreenStart;
+                travel=(cone && eaveSide<0 || eaveSide==HouseBlockView.OverhangHandle ? delta.x : delta.y)*axialPixelScale;
+            }
+            else
+            {
+                var ray=owner.sceneCamera.ScreenPointToRay(pointer);
+                if(!eavePlane.Raycast(ray,out float distance))return;
+                travel=Vector3.Dot(ray.GetPoint(distance)-eaveHit,eaveAxis);
+            }
+            if(!cone && eaveSide<HouseBlockView.RiseHandle && owner.AutoAlignmentEnabled)
+            {
+                var start=view.transform.TransformPoint(view.Handle(eaveSide,current));
+                var snapped=owner.AlignOnGround(start+travel*eaveAxis,current.id,false,direction:eaveAxis);
+                travel=Vector3.Dot(snapped-start,eaveAxis);
+            }
+            float min=cone ? (eaveSide>0 ? .1f : HouseBlockNode.MinConeRadiusScale) : ridge ? -5f : 0f;
+            float max=cone ? (eaveSide>0 ? 8f : HouseBlockNode.MaxConeRadiusScale) :
+                ridge ? Mathf.Min(5,view.depth+view.sideEave*2-(eaveSide>0?current.backEave:current.frontEave)) : 5f;
+            if(eaveSide==HouseBlockView.RiseHandle){min=.1f;max=8f;}
+            if(eaveSide==HouseBlockView.OverhangHandle){min=0f;max=5f;}
+            bool ridgeEnd=ridge && eaveSide<HouseBlockView.RiseHandle;
+            float value=Mathf.Clamp(eaveStart+(ridgeEnd ? -travel : travel)/eaveUnit,min,max);
+            if(value==eavePreview)return;
+            eavePreview=value;
+            var preview=(HouseBlockNode)current.Copy();
+            SetRoofHandle(preview,view.RoofShape,eaveSide,value);
+            view.Sync(preview);
+        }
+
+        void FinishRoofHandle(HouseBlockView view,HouseBlockNode current)
+        {
+            eaveDragging=false;
+            view.GetComponentInParent<HouseRoomConnectivity>()?.SetInteractiveCone(current.id,false);
+            if(eavePreview!=eaveStart)
+                owner.Session.Execute("调整屋顶",doc=>SetRoofHandle((HouseBlockNode)doc.Require(current.id),view.RoofShape,eaveSide,eavePreview));
+            RefreshBuildingMode();
+        }
+
         void OnGUI()
         {
             if(Event.current.type==EventType.Repaint && DrawOutline()) return;
             if(Event.current.type!=EventType.Repaint||!BuildingMode||activeTab!=ActionTab.Edit||pendingDefinition!=null||!(owner.Session.Document.Find(selectedStructureId) is HouseBlockNode node)||!HasShapeHandles(node)||!owner.TryGetNodeObject(selectedStructureId,out var root))return;
-            var view=root.GetComponentInChildren<HouseBlockView>();if(!view)return;var preview=(HouseBlockNode)node.Copy();if(eaveDragging){if(node.definitionId=="house-block-cone")preview.coneHeightMultiplier=eavePreview;else if(eaveSide>0)preview.frontEave=eavePreview;else preview.backEave=eavePreview;}
-            foreach(int direction in node.definitionId=="house-block-balcony"||node.definitionId=="house-block-cone"?new[]{1}:new[]{-1,1})
+            var view=root.GetComponentInChildren<HouseBlockView>();if(!view)return;
+            var preview=eaveDragging ? view.MaterialState : node;
+            bool cone=view.RoofShape==BuildingPartKind.ConeRoof;
+            foreach(int side in RoofHandles(view.RoofShape))
             {
-                bool activeHandle = eaveDragging && direction == eaveSide;
-                CurveScreenHandles.DrawOnApproach(owner.sceneCamera, view.transform.TransformPoint(view.Handle(direction, preview)),
-                    activeHandle ? Color.white : new Color(.59f,.72f,1f), 12f, activeHandle);
+                bool active=eaveDragging && side==eaveSide;
+                var world=view.transform.TransformPoint(view.Handle(side,preview));
+                var color=active ? Color.white : cone && side<0 ? new Color(1f,.71f,.22f) : new Color(.59f,.72f,1f);
+                if(side>=HouseBlockView.RiseHandle)
+                    CurveScreenHandles.DrawArrow(owner.sceneCamera,world,view.transform.TransformVector(HandleAxis(view,side)),
+                        active ? Color.white : side==HouseBlockView.RiseHandle ? new Color(.48f,.95f,.7f) : new Color(1f,.73f,.27f));
+                else if(cone)CurveScreenHandles.Draw(owner.sceneCamera,world,color,active ? 10f : 7f);
+                else CurveScreenHandles.DrawOnApproach(owner.sceneCamera,world,color,12f,active);
             }
         }
         void OnDisable()=>EndBuildingMode();

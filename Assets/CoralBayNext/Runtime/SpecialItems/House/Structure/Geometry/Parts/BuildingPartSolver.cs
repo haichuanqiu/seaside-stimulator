@@ -25,7 +25,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         {
             output.Add(top);
         }
-        static void SealRoof(List<PlanarSurface> output,CoreOccupancyData core,bool clip,string group)
+        static void SealRoof(List<PlanarSurface> output,CoreOccupancyData core,bool clip,string group,string edgeMaterial=null)
         {
             const float thickness=.12f;
             var tops=new List<PlanarSurface>();foreach(var surface in output)if(surface.GroupId==group)tops.Add(surface);
@@ -61,7 +61,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                         // it to make the connecting face visible from outside (holes
                         // use the opposite winding and therefore face their opening).
                         var normal=Vector3.Cross(offset,b-a).normalized;
-                        var edge=GeometryMath.Patch(new[]{a,b,b+offset,a+offset},normal,top.MaterialId,top.GroupId,top.FloorIndex,top.Kind);
+                        var edge=GeometryMath.Patch(new[]{a,b,b+offset,a+offset},normal,edgeMaterial ?? top.MaterialId,edgeMaterial ?? top.GroupId,top.FloorIndex,top.Kind);
                         var region=clip?Clipper.Difference(edge.Region.CopyPaths(),core.Query.GetOuterPlaneSection(edge.Plane).CopyPaths(),FillRule.NonZero):edge.Region.CopyPaths();
                         output.Add(new PlanarSurface(edge.Plane,new PolygonSet2D(region),edge.MaterialId,edge.GroupId,edge.FloorIndex,edge.Kind));
                     }

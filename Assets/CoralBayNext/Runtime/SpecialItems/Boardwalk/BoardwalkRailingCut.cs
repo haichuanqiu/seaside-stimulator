@@ -77,68 +77,15 @@ namespace CoralBayNext.Presentation
         {
             var link = branch.points[0].target;
             if (branch.IsRailing || link?.anchor != "edge" || doc.Find(link.targetId) is not BoardwalkNode deck) return;
+            var branchPoints = resolver.LocalPoints(branch);
+            var direction = branchPoints[1] - branchPoints[0];
+            if (Vector3.Cross(Vector3.up, direction).normalized == Vector3.zero) return;
             var gap = Opening(deck,branch,0,resolver);
-            int span = deck.points.FindIndex(p => p.id == link.pointId);
-            var anchor = resolver.At(deck, span, link.t, link.side);
-            var center = anchor.position + Vector3.up * (resolver.SurfaceHeight(deck) * deck.transform.scale);
-            var path = resolver.LocalPoints(branch);
-            var direction = Quaternion.Euler(0, branch.transform.yaw, 0) * (path[1] - path[0]);
-            var across = Vector3.Cross(Vector3.up, direction).normalized;
-            if (across.sqrMagnitude == 0) return;
-            float halfWidth = branch.width * branch.transform.scale * .5f;
             foreach (var fence in doc.nodes.OfType<BoardwalkNode>().Where(n =>
-                n.curve is OffsetBezierPath { fittedToEdge: true }).ToArray())
+                n.curve is OffsetBezierPath { fittedToEdge: true } fitted && fitted.edgeHostId == deck.id &&
+                fitted.RibbonSide == link.side && gap.y > fitted.edgeFrom && gap.x < fitted.edgeTo).ToArray())
             {
-                var knots = resolver.LocalPoints(fence);
-                var fitted = (OffsetBezierPath)fence.curve;
-                if (!string.IsNullOrEmpty(fitted.edgeHostId))
-                {
-                    if (fitted.edgeHostId != deck.id || fitted.RibbonSide != link.side ||
-                        gap.y <= fitted.edgeFrom || gap.x >= fitted.edgeTo) continue;
-                    CutFitted(doc,fence,knots,deck.points.Count-1,gap,resolver);
-                    continue;
-                }
-                // Older fitted railings have no deck reference.
-                var rotation = Quaternion.Euler(0, fence.transform.yaw, 0);
-                Vector3 World(float u) => fence.transform.position + rotation *
-                    (resolver.SurfacePoint(fence, knots, u) * fence.transform.scale);
-                // Locate the entrance on this fence, including fences cut by an earlier branch.
-                int steps = 32 * (knots.Count - 1);
-                float best = float.PositiveInfinity, nearest = 0;
-                var a = World(0);
-                for (int i = 1; i <= steps; i++)
-                {
-                    var b = World(i / (float)steps);
-                    var chord = b - a;
-                    float t = Mathf.Clamp01(Vector3.Dot(center - a, chord) / Mathf.Max(chord.sqrMagnitude, 1e-10f));
-                    float distance = (a + chord * t - center).sqrMagnitude;
-                    if (distance < best) { best = distance; nearest = (i - 1 + t) / steps; }
-                    a = b;
-                }
-                if (best > .12f * .12f) continue;
-
-                float Margin(float u) => Mathf.Abs(Vector3.Dot(World(u) - center, across)) - halfWidth;
-                float Boundary(int sign)
-                {
-                    float inside = nearest;
-                    while (true)
-                    {
-                        float outside = Mathf.Clamp01(inside + sign / (float)steps);
-                        if (outside == inside) return inside;
-                        if (Margin(outside) >= 0)
-                        {
-                            for (int j = 0; j < 20; j++)
-                            {
-                                float mid = (inside + outside) * .5f;
-                                if (Margin(mid) < 0) inside = mid;
-                                else outside = mid;
-                            }
-                            return (inside + outside) * .5f;
-                        }
-                        inside = outside;
-                    }
-                }
-                Cut(doc, fence, knots, Boundary(-1), Boundary(1), resolver);
+                CutFitted(doc,fence,resolver.LocalPoints(fence),deck.points.Count-1,gap,resolver);
             }
             ConnectCornerPosts(doc,resolver);
         }
@@ -186,7 +133,9 @@ namespace CoralBayNext.Presentation
                     var existing = child.points[knot].target;
                     int deckKnot = end == 0 ? 0 : branch.points.Count-1;
                     var link = branch.points[deckKnot].target;
-                    if (existing != null && existing.targetId != link?.targetId) continue;
+                    if (existing!=null && existing.targetId!=link?.targetId &&
+                        !(doc.Find(existing.targetId) is BoardwalkNode neighbour &&
+                          neighbour.curve is OffsetBezierPath {fittedToEdge:true} parentEdge && parentEdge.edgeHostId==link?.targetId))continue;
                     if (!TryCorner(doc,resolver,branch,end,fit.RibbonSide,out var main,out var corner,out float parameter)) continue;
                     var host = main;
                     float lift = resolver.SurfaceHeight(main);
@@ -204,16 +153,22 @@ namespace CoralBayNext.Presentation
                         lift = 0;
                         break;
                     }
-                    if (existing?.targetId == host.id && existing.pointId == corner.startId &&
-                        existing.endPointId == corner.endId && Mathf.Abs(existing.t-corner.t)<.00001f) continue;
-                    var childPoints = resolver.LocalPoints(child);
-                    var rotation = Quaternion.Euler(0,child.transform.yaw-host.transform.yaw,0);
-                    var edge = resolver.SurfacePoint(child,childPoints,end);
+                    // Resolve the side offset on the free guide; using the old junction bends
+                    // the tangent back toward the previous post when the deck turns.
+                    var guide=(BoardwalkNode)child.Copy();
+                    guide.points[knot].target=null;
+                    var childPoints=resolver.LocalPoints(guide);
+                    var rotation=Quaternion.Euler(0,child.transform.yaw-host.transform.yaw,0);
+                    var edge=resolver.SurfacePoint(guide,childPoints,end);
+                    var offset=Vector3.up*lift+rotation*(childPoints[knot]-edge)*(child.transform.scale/host.transform.scale);
+                    if(existing?.targetId==host.id && existing.pointId==corner.startId && existing.endPointId==corner.endId &&
+                        Mathf.Abs(existing.t-corner.t)<.00001f && existing.side==corner.side &&
+                        (existing.offset-offset).sqrMagnitude<1e-10f)continue;
                     child.points[knot].target = new PathAnchorReference
                     {
                         anchor = "edge", targetId = host.id, side = corner.side, t = corner.t,
                         pointId = corner.startId, endPointId = corner.endId,
-                        offset = Vector3.up*lift + rotation*(childPoints[knot]-edge)*(child.transform.scale/host.transform.scale)
+                        offset = offset
                     };
                     changed = true;
                 }
@@ -236,7 +191,7 @@ namespace CoralBayNext.Presentation
         }
 
         static List<BoardwalkNode> Cut(BuildingDocument doc, BoardwalkNode source, List<Vector3> knots,
-            float left, float right, PathAnchorResolver resolver, Vector2? deckGap = null)
+            float left, float right, PathAnchorResolver resolver, Vector2 deckGap)
         {
             var pieces = new List<(BoardwalkNode node, List<float> times)>();
             int spans = knots.Count - 1;
@@ -244,15 +199,15 @@ namespace CoralBayNext.Presentation
             {
                 if (to-from < .00001f) return;
                 var piece = BezierPathSlice.Slice(source,knots,new Vector2(from/spans,to/spans),out var times);
-                if (deckGap.HasValue && piece.curve is OffsetBezierPath fitted)
-                {
-                    if (from == 0) fitted.edgeTo = Mathf.Min(fitted.edgeTo,deckGap.Value.x);
-                    else fitted.edgeFrom = Mathf.Max(fitted.edgeFrom,deckGap.Value.y);
-                }
+                var fitted = (OffsetBezierPath)piece.curve;
+                if (from == 0) fitted.edgeTo = Mathf.Min(fitted.edgeTo,deckGap.x);
+                else fitted.edgeFrom = Mathf.Max(fitted.edgeFrom,deckGap.y);
                 pieces.Add((piece,times));
             }
             Keep(0, left * spans);
             Keep(right * spans, spans);
+            if(deckGap.x==deckGap.y && pieces.Count==2)
+                pieces[0].node.id=source.id;
 
             // Resolve detached anchors before changing any target IDs.
             var detachable = new Dictionary<BoardwalkPointData, Vector3>();

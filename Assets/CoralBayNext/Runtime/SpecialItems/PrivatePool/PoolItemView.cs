@@ -6,6 +6,10 @@ namespace CoralBayNext.Presentation
     {
         CurvedPool pool;
         public void InitializeView(NodeView root) => pool = gameObject.AddComponent<CurvedPool>();
-        public void ApplyItem(ItemNode item) => pool.Apply(item.platformOutline);
+        public void ApplyItem(ItemNode item)
+        {
+            pool.Apply(item.platformOutline);
+            pool.SetWaterLevel(item.poolWaterLevel);
+        }
     }
 }

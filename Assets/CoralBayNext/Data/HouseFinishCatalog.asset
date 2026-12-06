@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6823088e32154ef5a644561b0fb77d7c, type: 3}
+  m_Name: HouseFinishCatalog
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseFinishCatalog
+  surfaces:
+  - id: plaster
+    displayName: "\u77F3\u7070\u62B9\u9762"
+    material: {fileID: 2100000, guid: d4e27d28e7464af09c4c9c1bc2ca0091, type: 2}
+    generatorId: 
+  - id: wood
+    displayName: "\u6728\u677F"
+    material: {fileID: 2100000, guid: 8fabf4c40ed44badad6901facc03bc8e, type: 2}
+    generatorId: 
+  - id: limestone
+    displayName: "\u77F3\u7070\u5CA9"
+    material: {fileID: 2100000, guid: 28bff693b1404d68af93be7076bcdb10, type: 2}
+    generatorId: 
+  - id: brick
+    displayName: "\u7EA2\u7816"
+    material: {fileID: 2100000, guid: 522e201833f1448cafbcbae566699b64, type: 2}
+    generatorId: 
+  - id: concrete
+    displayName: "\u6E05\u6C34\u6DF7\u51DD\u571F"
+    material: {fileID: 2100000, guid: aae24b6c25ac46638eb8bda568f91659, type: 2}
+    generatorId: 
+  - id: metal
+    displayName: "\u7ACB\u8FB9\u91D1\u5C5E\u677F"
+    material: {fileID: 2100000, guid: 155607e9089f4744be8272cd4b569256, type: 2}
+    generatorId: 
+  - id: travertine
+    displayName: "\u6696\u767D\u6D1E\u77F3"
+    material: {fileID: 2100000, guid: 4fc4c98f03c725e418db4e2830669f21, type: 2}
+    generatorId: 
+  - id: pool-tile
+    displayName: "\u6D77\u84DD\u6C60\u7816"
+    material: {fileID: 2100000, guid: 4e209156a4524bf42969e39bf0880954, type: 2}
+    generatorId: 
+  - id: paint
+    displayName: "\u767D\u8272\u70E4\u6F06"
+    material: {fileID: 2100000, guid: bdc8ace792af86c49b113eb75800caa3, type: 2}
+    generatorId: 

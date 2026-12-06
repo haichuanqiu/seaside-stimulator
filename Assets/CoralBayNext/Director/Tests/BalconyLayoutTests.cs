@@ -27,8 +27,8 @@ namespace CoralBayNext.Director.Tests
                 handler.catalog=AssetDatabase.LoadAssetAtPath<BuildingItemCatalog>("Assets/CoralBayNext/Data/HouseBlockCatalog.asset");
                 var type=handler.Definition("house-block-balcony");
                 var doc=new BuildingDocument();
-                doc.nodes.Add(new HouseNode{id="house",name="House",definitionId="sea-house"});
-                doc.nodes.Add(new HouseFloorNode{id="floor",parentId="house",name="Floor"});
+                doc.nodes.Add(new HouseNode{id="house",definitionId="sea-house"});
+                doc.nodes.Add(new HouseFloorNode{id="floor",parentId="house"});
                 var session=new BuildingSession(doc,id=>true);
                 var pose=new WorldPose(new Vector3(11,3,7),47,1.2f);
                 var old=new HouseBlockNode{definitionId=HouseBlockDefinition.PlainId,parentId="house",dimensions=new Vector3(1.7f,.9f,1.1f)};
@@ -63,9 +63,9 @@ namespace CoralBayNext.Director.Tests
             var type=AssetDatabase.LoadAssetAtPath<HouseBlockDefinition>("Assets/CoralBayNext/Runtime/SpecialItems/HouseBlockBalcony/house-block-balcony.asset");
             Assert.That(type.edgeProvider,Is.Not.Null);
             var doc=new BuildingDocument();
-            doc.nodes.Add(new HouseNode{id="house",name="Villa",definitionId="sea-house"});
-            doc.nodes.Add(new HouseFloorNode{id="floor",parentId="house",name="Floor"});
-            type.AddBlock(doc,new HouseBlockNode{id="balcony",parentId="house",name="Balcony",definitionId=type.id});
+            doc.nodes.Add(new HouseNode{id="house",definitionId="sea-house"});
+            doc.nodes.Add(new HouseFloorNode{id="floor",parentId="house"});
+            type.AddBlock(doc,new HouseBlockNode{id="balcony",parentId="house",definitionId=type.id});
             var rails=doc.Children("balcony").Cast<BoardwalkNode>().ToArray();
             Assert.That(rails.Length,Is.EqualTo(4));
             Assert.That(rails.All(r=>r.width==0 && r.curve is OffsetBezierPath {fittedToEdge:true,edgeHostId:"balcony"} && r.points.All(p=>p.target==null)),Is.True);
@@ -90,12 +90,12 @@ namespace CoralBayNext.Director.Tests
         public void MalformedMiddleRecordDoesNotSwallowLaterItems()
         {
             var doc=new BuildingDocument();
-            doc.nodes.Add(new GroupNode{id="first",name="First"});
-            doc.nodes.Add(new GroupNode{id="broken",name="Broken"});
-            doc.nodes.Add(new GroupNode{id="child",parentId="broken",name="Child"});
-            doc.nodes.Add(new GroupNode{id="last",name="Last"});
+            doc.nodes.Add(new GroupNode{id="first"});
+            doc.nodes.Add(new GroupNode{id="broken"});
+            doc.nodes.Add(new GroupNode{id="child",parentId="broken"});
+            doc.nodes.Add(new GroupNode{id="last"});
             string json=store.Encode(doc);
-            int value=json.IndexOf("\"Broken\"",System.StringComparison.Ordinal);
+            int value=json.IndexOf("\"broken\"",System.StringComparison.Ordinal);
             int end=json.IndexOf('}',value);
             json=json.Substring(0,value)+"\"unfinished"+json.Substring(end+1);
             var saved=store.DecodeSaved(json);

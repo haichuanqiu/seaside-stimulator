@@ -32,12 +32,6 @@ namespace CoralBayNext.Model.Buildings
                 if(target==null)continue;
                 try
                 {
-                if(target.anchor==HouseBlockNode.BalconyCorner)
-                {
-                    if(!node.IsRailing || doc.Find(target.targetId) is not HouseBlockNode {definitionId:"house-block-balcony"} ||
-                        !int.TryParse(target.pointId,out int corner) || corner<0 || corner>3)throw new InvalidOperationException("阳台栏杆的角点无效。");
-                    continue;
-                }
                 if(target.anchor=="socket"){if(!(doc.Find(target.targetId) is SpatialNode)||string.IsNullOrWhiteSpace(target.pointId))throw new InvalidOperationException("目标锚点无效。");continue;}
                 if(!(doc.Find(target.targetId) is BoardwalkNode other))throw new InvalidOperationException("点引用的目标不存在或尚不支持该目标类型。");
                 int start=other.points.FindIndex(q=>q.id==target.pointId);if(start<0)throw new InvalidOperationException("引用的控制点不存在。");

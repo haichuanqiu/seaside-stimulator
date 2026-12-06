@@ -45,6 +45,22 @@ namespace CoralBayNext.Director.Tests
         }
 
         [Test]
+        public void ConstructionQueueKeepsPendingPartsWithoutStoringLabels()
+        {
+            var ledger = new IslandEconomy(Path.Combine(folder, "queue.json"), 0, now);
+            ledger.AddGroup("island", new System.Collections.Generic.List<ConstructionPart> {
+                new ConstructionPart { nodeId = "seat", definitionId = "chair", price = 120 }
+            });
+            string saved = ledger.Capture();
+            StringAssert.DoesNotContain("\"name\"", saved);
+            ledger.Restore(saved);
+            var entry = ledger.Entries.Single();
+            Assert.IsTrue(entry.pending);
+            Assert.AreEqual(120, entry.price);
+            Assert.AreEqual("chair", entry.parts.Single().definitionId);
+        }
+
+        [Test]
         public void PurchasesAndPublicationSurviveReloadExactlyOnce()
         {
             Assert.That(economy.TryPurchase(next.islandId,now),Is.False);

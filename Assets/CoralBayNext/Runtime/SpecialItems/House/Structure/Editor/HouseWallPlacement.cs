@@ -79,7 +79,7 @@ namespace CoralBayNext.Presentation
             return null;
         }
 
-        public static bool TryResolve(IslandBuildingEditor owner,BuildingDefinition definition,string parentId,RaycastHit hit,ref Vector3 position,ref float yaw,out string reason)
+        public static bool TryResolve(IslandBuildingEditor owner,BuildingDefinition definition,string parentId,RaycastHit hit,ref Vector3 position,ref float yaw,ref Vector3 dimensions,out string reason)
         {
             reason=null;
             if(!(definition is BuildingItemDefinition item)||!definition.HasTag("wall-mounted")||!item.prefab||owner.Session==null)return true;
@@ -98,6 +98,7 @@ namespace CoralBayNext.Presentation
             var outward=part.transform.TransformDirection(part.outwardNormal);outward.y=0;
             if(outward.sqrMagnitude<.0001f){reason="无法确定墙面方向。";return false;}
             var rotation=Quaternion.LookRotation(outward.normalized,Vector3.up);
+            var requestedSize=dimensions;
             var prefab=item.prefab.transform;var min=new Vector3(float.PositiveInfinity,float.PositiveInfinity,float.PositiveInfinity);var max=new Vector3(float.NegativeInfinity,float.NegativeInfinity,float.NegativeInfinity);bool foundBounds=false;
             void Include(Transform transform,Bounds bounds)
             {
@@ -105,7 +106,7 @@ namespace CoralBayNext.Presentation
                 {
                     var corner=bounds.center+Vector3.Scale(bounds.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1));
                     var local=prefab.InverseTransformPoint(transform.TransformPoint(corner));
-                    var offset=part.transform.InverseTransformVector(rotation*local);
+                    var offset=part.transform.InverseTransformVector(rotation*Vector3.Scale(requestedSize,local));
                     min=Vector3.Min(min,offset);max=Vector3.Max(max,offset);foundBounds=true;
                 }
             }
@@ -116,7 +117,17 @@ namespace CoralBayNext.Presentation
             foreach(var cutter in item.prefab.GetComponentsInChildren<RuntimeNegativeSpace>(true))if(cutter.volume)Include(cutter.volume.transform,new Bounds(cutter.volume.center,cutter.volume.size));
             if(!foundBounds){reason="门窗缺少可计算的放置范围。";return false;}
             var low=wall.center-wall.size*.5f;var high=wall.center+wall.size*.5f;
-            int tangent=surface.axis==CutAxis.X?2:0;float minAlong=low[tangent]-min[tangent],maxAlong=high[tangent]-max[tangent];
+            int tangent=surface.axis==CutAxis.X?2:0;
+            float fit=Mathf.Min(1f,wall.size[tangent]/Mathf.Max(.00001f,max[tangent]-min[tangent]),
+                wall.size.y/Mathf.Max(.00001f,max.y-min.y));
+            if(fit<1f)
+            {
+                if(fit<.1f){reason="墙面太小，已达到门窗的最小尺寸。";return false;}
+                dimensions=Vector3.Scale(requestedSize,new Vector3(fit,fit,1f));
+                min[tangent]*=fit;max[tangent]*=fit;
+                min.y*=fit;max.y*=fit;
+            }
+            float minAlong=low[tangent]-min[tangent],maxAlong=high[tangent]-max[tangent];
             float minHeight=low.y-min.y,maxHeight=high.y-max.y;
             if(minAlong>maxAlong+.0001f||minHeight>maxHeight+.0001f){reason="门窗尺寸超过当前墙面。";return false;}
             var target=part.transform.InverseTransformPoint(hit.point);

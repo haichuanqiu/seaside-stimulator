@@ -19,7 +19,8 @@ namespace CoralBayNext.Model.Buildings
         public Vector3 position;
         public PathAnchorReference target;
         public Vector3? incoming, outgoing;
-        public BoardwalkPointData Copy()=>new BoardwalkPointData{id=id,position=position,target=target?.Copy(),incoming=incoming,outgoing=outgoing};
+        public int rightAngleTurn;
+        public BoardwalkPointData Copy()=>new BoardwalkPointData{id=id,position=position,target=target?.Copy(),incoming=incoming,outgoing=outgoing,rightAngleTurn=rightAngleTurn};
         public static BoardwalkPointData Free(Vector3 p)=>new BoardwalkPointData{position=p};
     }
 }

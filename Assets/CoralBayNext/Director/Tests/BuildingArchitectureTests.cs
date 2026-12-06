@@ -14,6 +14,55 @@ namespace CoralBayNext.Director.Tests
     public sealed class BuildingArchitectureTests
     {
         [Test]
+        public void SavedItemUsesItsCurrentDefinitionLabel()
+        {
+            var layout = new BuildingDocument();
+            layout.nodes.Add(new ItemNode { id = "chair-1", itemId = "chair",
+                transform = new NodeTransform { position = new Vector3(1, 2, 3) } });
+            var store = new BuildingStore("unused", id => id == "chair");
+            var saved = store.Encode(layout);
+            StringAssert.DoesNotContain("\"name\"", saved);
+            var node = (ItemNode)store.DecodeSaved(saved).Require("chair-1");
+            Assert.AreEqual(new Vector3(1, 2, 3), node.transform.position);
+            var catalog = ScriptableObject.CreateInstance<BuildingItemCatalog>();
+            var chair = ScriptableObject.CreateInstance<BuildingItemDefinition>();
+            try
+            {
+                chair.id = "chair";
+                chair.displayName = "椅子";
+                catalog.Register(chair);
+                var world = new BuildingWorldData(new[] { catalog }, null);
+                Assert.AreEqual("椅子", world.DisplayName(node));
+                chair.displayName = "Chair";
+                Assert.AreEqual("Chair", world.DisplayName(node));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(chair);
+                UnityEngine.Object.DestroyImmediate(catalog);
+            }
+        }
+
+        [Test]
+        public void ValidationIndexesDoNotSurviveMutableCandidatesOrErrors()
+        {
+            var group=new GroupNode {id="group"};
+            var item=new ItemNode {id="item",parentId="group",itemId="chair"};
+            var doc=new BuildingDocument {nodes=new List<BuildingNode>{group,item}};
+            doc.Validate(_=>true);
+            item.parentId="";
+            Assert.IsEmpty(doc.Children("group"));
+            Assert.AreSame(item,doc.Children("").Single(n=>n.id=="item"));
+            item.parentId="missing";
+            Assert.Throws<InvalidOperationException>(()=>doc.Validate(_=>true));
+            item.parentId="group";
+            doc.nodes.Remove(item);
+            Assert.IsNull(doc.Find("item"));
+            Assert.IsEmpty(doc.Children("group"));
+            doc.Validate(_=>true);
+        }
+
+        [Test]
         public void DiningPresetUsesAreaSelectionAndGroupMovement()
         {
             const string path = "Assets/CoralBayNext/Runtime/SpecialItems/UnderseaRestaurant/undersea-dining-preset.asset";
@@ -51,14 +100,14 @@ namespace CoralBayNext.Director.Tests
         public void PassageAndAreaCanBeCopiedAndRemovedIndependently()
         {
             var doc=new BuildingDocument();
-            var passage=new ItemNode {id="passage",name="Passage",itemId="restaurant-deck"};
-            var area=new AreaNode {id="restaurant",name="Restaurant"};
+            var passage=new ItemNode {id="passage",itemId="restaurant-deck"};
+            var area=new AreaNode {id="restaurant"};
             doc.nodes.Add(passage);
             doc.nodes.Add(area);
             var structure=area.AddLayer(doc,AreaLayerKind.Structure);
             area.AddLayer(doc,AreaLayerKind.Interior);
             area.AddLayer(doc,AreaLayerKind.Exterior);
-            doc.nodes.Add(new ItemNode {id="room",parentId=structure.id,name="Room",itemId="restaurant-vault",
+            doc.nodes.Add(new ItemNode {id="room",parentId=structure.id,itemId="restaurant-vault",
                 landing=new PassageLandingLink(passage.id,"lower")});
             var session=new BuildingSession(doc,_=>true);
             var copy=session.Duplicate(area.id);
@@ -85,7 +134,7 @@ namespace CoralBayNext.Director.Tests
             var area=(string)place.Invoke(preset,new object[]{doc,def,"",Vector3.zero,30f,null});
             var room=doc.ItemsIn(area).OfType<ItemNode>().Single(n=>n.landing!=null);
             string host=room.landing.hostId;
-            var path=new BoardwalkNode {id="path",name="Path",definitionId="boardwalk-open"};
+            var path=new BoardwalkNode {id="path",definitionId="boardwalk-open"};
             path.points[1].target=new PathAnchorReference {anchor="socket",targetId=host,pointId="passage-upper"};
             doc.nodes.Add(path);
             BuildingDefinition Definition(BuildingNode node)=>catalog.FindDefinition(node.AssetId);
@@ -117,14 +166,36 @@ namespace CoralBayNext.Director.Tests
         }
 
         [Test]
+        public void PlatformSnapRangesEndAtStraightKnotsEvenAfterCurvingBothSides()
+        {
+            var type=AssetDatabase.LoadAssetAtPath<BuildingItemDefinition>(
+                "Assets/CoralBayNext/Runtime/SpecialItems/SeaPlatform/sea-platform.asset");
+            var shape=PlatformOutline.Rectangle();
+            shape.Split(0,0,.2f,true);
+            shape.Split(0,0,.4f);
+            shape.Split(0,2,.6f);
+            var platform=new ItemNode { id="deck", itemId=type.id, platformOutline=shape };
+            var doc=new BuildingDocument { nodes={platform} };
+            var store=new BuildingStore("unused",_=>true);
+            var saved=store.Decode(store.Encode(doc));
+            var edge=type.edgeProvider.Edges(saved,saved.Require(platform.id),type,null).Single(e=>e.Key=="side-0");
+            CollectionAssert.AreEqual(new[]{new Vector2(0,.5f),new Vector2(.5f,1)},edge.Ranges);
+            var old=PlatformOutline.Rectangle();
+            Assert.AreEqual(.5f,shape.RemapFrom(old,0,.2f),.00001f);
+            Assert.IsTrue(shape.TryRemove(0,2,new Vector2(12,8)));
+            var joined=type.edgeProvider.Edges(doc,platform,type,null).Single(e=>e.Key=="side-0");
+            CollectionAssert.AreEqual(new[]{new Vector2(0,1)},joined.Ranges);
+        }
+
+        [Test]
         public void FourKnotCurvedPlatformKeepsItsAuthoredKnotsAfterReload()
         {
             var shape=PlatformOutline.Rectangle();
             var knot=shape.sides[0][0];
             knot.outgoing.y-=.05f;
             shape.sides[0][0]=knot;
-            var platform=new ItemNode {id="platform",name="Deck",itemId=ItemNode.UnderseaPlatformId,platformOutline=shape};
-            var area=new AreaNode { id="nook",name="Dining nook",presetId="lagoon-dining-nook" };
+            var platform=new ItemNode {id="platform",itemId=ItemNode.UnderseaPlatformId,platformOutline=shape};
+            var area=new AreaNode { id="nook",presetId="lagoon-dining-nook" };
             var doc=new BuildingDocument { nodes={area,platform} };
             area.AddLayer(doc,AreaLayerKind.Structure);
             area.AddLayer(doc,AreaLayerKind.Interior);
@@ -187,7 +258,7 @@ namespace CoralBayNext.Director.Tests
         [Test]
         public void StairSpanInsertionPreservesTheCurveAndRoundTripsThroughTheLayout()
         {
-            var stair = new BezierStairNode { id = "stairs", name = "Stairs" };
+            var stair = new BezierStairNode { id = "stairs" };
             var original = stair.path.GetControlPoints();
             var session = new BuildingSession(new BuildingDocument { nodes = { stair } }, _ => true);
             const float split = .37f;
@@ -232,8 +303,8 @@ namespace CoralBayNext.Director.Tests
             var itemEditor = new Handler("item");
             var other = new Handler("other");
             var editors = new BuildingEditorFactory<Handler>(new[] {groupEditor,itemEditor},other);
-            var group = new GroupNode {id="g",name="Group"};
-            var item = new ItemNode {id="i",name="Item",itemId="bed",parentId="g"};
+            var group = new GroupNode {id="g"};
+            var item = new ItemNode {id="i",itemId="bed",parentId="g"};
             var doc = new BuildingDocument {nodes=new List<BuildingNode> {group,item}};
             Assert.IsFalse(editors.IsEditing);
             editors.CreateView(item,null);
@@ -269,7 +340,10 @@ namespace CoralBayNext.Director.Tests
         [Test]
         public void UnknownSavedTypeDropsItsChildrenAndKeepsTheOtherBranch()
         {
-            const string json = @"{""version"":1,""documentId"":""partial-layout"",""nodes"":[{""id"":""keep"",""parentId"":"""",""name"":""Keep"",""type"":""group""},{""id"":""unknown"",""parentId"":"""",""name"":""Unsupported"",""type"":""unknown-test-kind""},{""id"":""child"",""parentId"":""unknown"",""name"":""Child"",""type"":""group""}]}";
+            const string json = @"{""version"":1,""documentId"":""partial-layout"",""nodes"":[
+                {""type"":""group"",""id"":""keep"",""parentId"":""""},
+                {""type"":""unknown-test-kind"",""id"":""unknown"",""parentId"":""""},
+                {""type"":""group"",""id"":""child"",""parentId"":""unknown""}]}";
             var store = new BuildingStore("unused",_=>true,reportRecovery:_=>{});
             CollectionAssert.AreEqual(new[] {"keep"},store.DecodeSaved(json).nodes.Select(n=>n.id));
         }
@@ -306,7 +380,7 @@ namespace CoralBayNext.Director.Tests
                 catalog.Register(variant);
                 var world = new BuildingWorldData(new[] {catalog},() => System.Threading.Tasks.Task.CompletedTask);
                 var store = world.Layouts.Open("suspension-round-trip-test");
-                var item = new ItemNode {id="seat",name="Seat",itemId=variant.id,hammockEnds=new HammockEnd[supports]};
+                var item = new ItemNode {id="seat",itemId=variant.id,hammockEnds=new HammockEnd[supports]};
                 item.hammockEnds[0].worldPoint = Vector3.up;
                 var doc = new BuildingDocument();
                 doc.nodes.Add(item);
@@ -334,9 +408,9 @@ namespace CoralBayNext.Director.Tests
                 var store = new BuildingStore(Path.Combine(folder,"layout.json"),_=>true,
                     (_,node)=>node.id!="broken",message=>warning=message);
                 var layout = new BuildingDocument();
-                layout.nodes.Add(new GroupNode {id="keep", name="Keep"});
-                layout.nodes.Add(new GroupNode {id="broken",name="Broken"});
-                layout.nodes.Add(new GroupNode {id="dependent",name="Dependent",parentId="broken"});
+                layout.nodes.Add(new GroupNode {id="keep"});
+                layout.nodes.Add(new GroupNode {id="broken"});
+                layout.nodes.Add(new GroupNode {id="dependent",parentId="broken"});
                 store.Save(layout);
                 var recovered=store.Load();
                 CollectionAssert.AreEqual(new[] {"keep"},recovered.nodes.Select(node=>node.id));

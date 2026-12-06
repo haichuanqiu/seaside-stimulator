@@ -137,8 +137,8 @@ namespace CoralBayNext.Presentation
             {
                 Level = floors[0].index;
             }
-            houseLabel.text = houseNode.name;
-            currentFloorLabel.text = floors.FirstOrDefault((HouseFloorNode f) => f.index == Level)?.name ?? "无楼层";
+            houseLabel.text = owner.DisplayName(houseNode);
+            currentFloorLabel.text = owner.DisplayName(floors.FirstOrDefault(f => f.index == Level)) ?? "无楼层";
             nextFloor.interactable = floors.Length != 0;
             wholeHouse.SetSelected(owner.SelectedId == houseNode.id);
             currentFloor.SetSelected(houseFloorNode != null && owner.SelectedId == houseFloorNode.id);

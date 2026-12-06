@@ -12,9 +12,31 @@ namespace CoralBayNext.Presentation
         public bool acceptsFloorInsets;
         HouseRoomConnectivity buildingPipeline;
         bool buildingPreview;
+        bool structurePreview;
+        internal void SetStructurePreview(bool preview)
+        {
+            Capture();
+            structurePreview=preview;
+            if(preview && !roomOutline)
+            {
+                if(collision){collision.enabled=false;collision.sharedMesh=null;}
+                originalCollider.enabled=originalEnabled;
+            }
+            else if(!buildingPipeline && generated)
+            {
+                if(!collision)collision=gameObject.AddComponent<MeshCollider>();
+                collision.sharedMesh=null;
+                if(generated.vertexCount>0)collision.sharedMesh=generated;
+                collision.enabled=generated.vertexCount>0;
+                originalCollider.enabled=false;
+            }
+        }
         internal void SetBuildingPipeline(HouseRoomConnectivity owner,bool preview)
         {
-            Capture();buildingPipeline=owner;buildingPreview=preview;
+            Capture();
+            if(buildingPipeline==owner && buildingPreview==preview)return;
+            buildingPipeline=owner;buildingPreview=preview;
+            if(preview && (cuts.Count>0 || roomOutline)){GetComponent<Renderer>().enabled=true;Rebuild();return;}
             GetComponent<MeshFilter>().sharedMesh=original;
             GetComponent<Renderer>().enabled=preview;
             originalCollider.enabled=preview&&originalEnabled;
@@ -60,7 +82,7 @@ namespace CoralBayNext.Presentation
                 var area=Clipper.Area(triangle);if(Math.Abs(area)<=1)continue;if(area<0)triangle.Reverse();triangles.Add(triangle);
             }
             if(triangles.Count==0)return false;
-            var silhouette=Clipper.Union(triangles,FillRule.NonZero);
+            var silhouette=roomOutline ? Subject() : Clipper.Union(triangles,FillRule.NonZero);
             var outside=Clipper.Difference(openingPaths,silhouette,FillRule.NonZero);
             foreach(var path in outside)if(Math.Abs(Clipper.Area(path))>Precision*Precision*.0001)return false;
             return true;
@@ -112,35 +134,53 @@ namespace CoralBayNext.Presentation
         Paths64 Subject(){if(outline!=null)return new Paths64 { outline };var b=original.bounds;var lo=Project(b.min,axis);var hi=Project(b.max,axis);return new Paths64{Path(new List<Vector2>{lo,new Vector2(hi.x,lo.y),hi,new Vector2(lo.x,hi.y)})};}
         internal void Rebuild()
         {
-            if(buildingPipeline){SetBuildingPipeline(buildingPipeline,buildingPreview);return;}
+            if(buildingPipeline&&!buildingPreview)return;
             Capture();if(cuts.Count==0 && houseCuts.Count==0 && platformInsets.Count==0 && outline==null){Restore();return;}
+            var house=GetComponentInParent<HouseRoomConnectivity>(true);
+            bool preview=structurePreview || (house && house.IsStructureEditing);
             var clips=new Paths64();foreach(var path in cuts.Values)clips.Add(path);foreach(var path in houseCuts.Values)clips.Add(path);
             var subject = Subject();
             var deck = clips.Count == 0 ? subject : Clipper.Difference(subject,clips,FillRule.NonZero);
             var result = CutChildPlatforms(deck,out var risers);
             var b=original.bounds;var normal=axis==CutAxis.X?Vector3.right:axis==CutAxis.Y?Vector3.up:Vector3.forward;
             var mesh=Extrude(result,b.min[(int)axis],b.max[(int)axis],axis,normal,"Runtime cut: "+name,risers);
-            if(!collision)collision=gameObject.AddComponent<MeshCollider>();collision.sharedMesh=null;collision.enabled=mesh.vertexCount>0;if(mesh.vertexCount>0)collision.sharedMesh=mesh;
-            originalCollider.enabled=false;GetComponent<MeshFilter>().sharedMesh=mesh;if(generated)Destroy(generated);generated=mesh;
+            if(preview && !roomOutline)
+            {
+                if(collision){collision.enabled=false;collision.sharedMesh=null;}
+                originalCollider.enabled=originalEnabled;
+            }
+            else
+            {
+                if(!collision)collision=gameObject.AddComponent<MeshCollider>();collision.sharedMesh=null;collision.enabled=mesh.vertexCount>0;if(mesh.vertexCount>0)collision.sharedMesh=mesh;
+                originalCollider.enabled=false;
+            }
+            GetComponent<MeshFilter>().sharedMesh=mesh;if(generated)Destroy(generated);generated=mesh;
         }
-        internal void Restore(){if(buildingPipeline){SetBuildingPipeline(buildingPipeline,buildingPreview);return;}if(!original)return;if(outline!=null || platformInsets.Count!=0 || houseCuts.Count!=0){Rebuild();return;}GetComponent<MeshFilter>().sharedMesh=original;if(originalCollider)originalCollider.enabled=originalEnabled;if(collision){collision.sharedMesh=null;collision.enabled=false;}if(generated)Destroy(generated);generated=null;}
+        internal void Restore(){if(buildingPipeline&&!buildingPreview)return;if(!original)return;if(outline!=null || platformInsets.Count!=0 || houseCuts.Count!=0){Rebuild();return;}GetComponent<MeshFilter>().sharedMesh=original;if(originalCollider)originalCollider.enabled=originalEnabled;if(collision){collision.sharedMesh=null;collision.enabled=false;}if(generated)Destroy(generated);generated=null;}
         void OnDestroy(){if(proxy)Destroy(proxy.gameObject);if(generated)Destroy(generated);}
         static Vector3 Point3(Vector2 p,float d,CutAxis a)=>a==CutAxis.X?new Vector3(d,p.x,p.y):a==CutAxis.Y?new Vector3(p.x,d,p.y):new Vector3(p.x,p.y,d);
         static Vector2 Project(Vector3 p,CutAxis a)=>a==CutAxis.X?new Vector2(p.y,p.z):a==CutAxis.Y?new Vector2(p.x,p.z):new Vector2(p.x,p.y);
-         internal static Mesh Extrude(Paths64 result,float min,float max,CutAxis axis,Vector3 normal,string meshName,List<PlatformRiser> risers=null){
+         internal static Mesh Extrude(Paths64 result,float min,float max,CutAxis axis,Vector3 normal,string meshName,List<PlatformRiser> risers=null,bool separateRingFaces=false,bool sides=true,float? innerBottom=null){
   Paths64 triangles=new Paths64();
   if(result.Count>0&&Clipper.Triangulate(result,out triangles,false)!=TriangulateResult.success)throw new InvalidOperationException("Negative-space triangulation failed for "+meshName);
   var vertices=new List<Vector3>();var indices=new List<int>();var uv=new List<Vector2>();
+  var caps=indices;
+  var outerSides=separateRingFaces ? new List<int>() : indices;
+  var innerSides=separateRingFaces ? new List<int>() : indices;
   Action<Vector3,Vector3,Vector3,Vector3> triangle=(a,b,c,n)=>{
    if(Vector3.Dot(Vector3.Cross(b-a,c-a),n)<0){var swap=b;b=c;c=swap;}
    int start=vertices.Count;vertices.Add(a);vertices.Add(b);vertices.Add(c);uv.Add(Project(a,axis));uv.Add(Project(b,axis));uv.Add(Project(c,axis));indices.Add(start);indices.Add(start+1);indices.Add(start+2);
   };
   foreach(var tri in triangles){if(tri.Count!=3)continue;var a=Point(tri[0]);var b=Point(tri[1]);var c=Point(tri[2]);triangle(Point3(a,max,axis),Point3(b,max,axis),Point3(c,max,axis),normal);triangle(Point3(a,min,axis),Point3(b,min,axis),Point3(c,min,axis),-normal);}
-  foreach(var contour in result)for(int i=0;i<contour.Count;i++){
+  if(sides)foreach(var contour in result){
+   indices=separateRingFaces && !Clipper.IsPositive(contour) ? innerSides : outerSides;
+   for(int i=0;i<contour.Count;i++){
    Vector2 a=Point(contour[i]),b=Point(contour[(i+1)%contour.Count]),d=b-a;
    var outward=Point3(new Vector2(d.y,-d.x),0,axis).normalized;
-   var a0=Point3(a,min,axis);var a1=Point3(a,max,axis);var b0=Point3(b,min,axis);var b1=Point3(b,max,axis);
+   var startHeight=separateRingFaces && indices==innerSides ? innerBottom ?? min : min;
+    var a0=Point3(a,startHeight,axis);var a1=Point3(a,max,axis);var b0=Point3(b,startHeight,axis);var b1=Point3(b,max,axis);
    triangle(a0,b0,b1,outward);triangle(a0,b1,a1,outward);
+   }
   }
   if (risers != null)
       foreach (var wall in risers)
@@ -161,7 +201,9 @@ namespace CoralBayNext.Presentation
           for (int i=first;i<vertices.Count;i++)
               uv[i] = new Vector2(Vector3.Dot(vertices[i]-a,along),vertices[i][(int)axis]);
       }
-  var mesh=new Mesh{name=meshName,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.SetVertices(vertices);mesh.SetUVs(0,uv);mesh.SetTriangles(indices,0);mesh.RecalculateNormals();mesh.RecalculateBounds();
+  var mesh=new Mesh{name=meshName,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.SetVertices(vertices);mesh.SetUVs(0,uv);mesh.SetTriangles(caps,0);
+  if(separateRingFaces){mesh.subMeshCount=3;mesh.SetTriangles(outerSides,1);mesh.SetTriangles(innerSides,2);}
+  mesh.RecalculateNormals();mesh.RecalculateBounds();
   return mesh;
  }
  internal static Path64 Path(List<Vector2> points){var path=new Path64();foreach(var p in points)path.Add(new Point64((long)Math.Round(p.x*Precision),(long)Math.Round(p.y*Precision)));return path;}

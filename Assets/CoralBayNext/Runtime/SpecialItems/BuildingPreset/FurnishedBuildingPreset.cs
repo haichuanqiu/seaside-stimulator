@@ -14,7 +14,7 @@ namespace CoralBayNext.Presentation
             public Transform instance;
             public AreaLayerKind layer;
         }
-        public enum RootKind { Area, Passage }
+        public enum RootKind { Area, Passage, Pool }
         public RootKind rootKind;
         public Part[] parts;
         public Transform passagePart, lowerLandingPart, perimeterDeck;
@@ -57,13 +57,22 @@ namespace CoralBayNext.Presentation
             Vector3 position, float yaw, out string entranceId)
         {
             var rotation = Quaternion.Euler(0, yaw, 0);
+            if(rootKind==RootKind.Pool)
+            {
+                var basin=new ItemNode{id=Guid.NewGuid().ToString("N"),parentId=parent??"",itemId=PoolAssembly.Basin,
+                    transform=new NodeTransform{position=position,yaw=yaw}};
+                doc.nodes.Add(basin);
+                PoolAssembly.Split(doc,basin,Guid.NewGuid().ToString("N"));
+                entranceId=null;
+                return basin.id;
+            }
             AreaNode area=null;
             string parentId=parent ?? "";
             string structureId=parentId, furnishingsId=null, outdoorsId=null;
             if (rootKind==RootKind.Area)
             {
-                area=new AreaNode {id=Guid.NewGuid().ToString("N"),parentId=parentId,name=definition.displayName,
-                    presetId=definition.id,shortcutTags=definition.shortcutTags};
+                area=new AreaNode {id=Guid.NewGuid().ToString("N"),parentId=parentId,
+                    presetId=definition.id,shortcutTags=definition.shortcutTags,heading=yaw};
                 doc.nodes.Add(area);
                 structureId=area.AddLayer(doc,AreaLayerKind.Structure).id;
                 furnishingsId=area.AddLayer(doc,AreaLayerKind.Interior).id;
@@ -78,7 +87,7 @@ namespace CoralBayNext.Presentation
             {
                 var instance = part.instance;
                 var node = new ItemNode { id = Guid.NewGuid().ToString("N"), parentId = part.layer switch { AreaLayerKind.Interior => furnishingsId, AreaLayerKind.Exterior => outdoorsId, _ => structureId },
-                    itemId = part.definition.id, name = part.definition.displayName,
+                    itemId = part.definition.id,
                     transform = new NodeTransform { position = position + rotation * transform.InverseTransformPoint(instance.position),
                         yaw = Mathf.Repeat(yaw + instance.eulerAngles.y - transform.eulerAngles.y, 360),
                         scale = instance.lossyScale.x / transform.lossyScale.x } };
@@ -101,7 +110,7 @@ namespace CoralBayNext.Presentation
             {
                 var origin = stairPoints[0];
                 var stair = new BezierStairNode { id = Guid.NewGuid().ToString("N"), parentId = passageId ?? structureId,
-                    name = stairDefinition.displayName, width = stairWidth,
+                    width = stairWidth,
                     transform = new NodeTransform { position = position + rotation * origin, yaw = yaw } };
                 stair.path.SetControlPoints(Array.ConvertAll(stairPoints, point => point - origin));
                 if (passageId != null)

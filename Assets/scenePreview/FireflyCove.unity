@@ -41291,7 +41291,7 @@ MonoBehaviour:
   skyExposure: 1
   skyRotation: 0
   daylightIntensity: 1.35
-  moonlightIntensity: 0.08
+  moonlightIntensity: 0.7
   moonlightColor: {r: 0.52, g: 0.7, b: 1, a: 1}
   sunLightStartElevation: -6
   sunLightFullElevation: 8
@@ -103302,7 +103302,10 @@ MonoBehaviour:
     m_Bits: 1831
   followCamera: 0
   shoreElevations: {fileID: 2800000, guid: 715cf23cf6169cc4fa2f718dc6f2905f, type: 2}
+  swimRippleInterval: 0
+  swimRippleSpacing: 0
   causticView: 0
+  causticPatternScale: 1
   firstPersonCamera: {fileID: 0}
   closeCameraHeight: 14
   closePrecision: 3

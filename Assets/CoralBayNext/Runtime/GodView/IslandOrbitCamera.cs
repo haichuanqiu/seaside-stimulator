@@ -56,9 +56,11 @@ namespace CoralBayNext.Presentation
           private bool cameraReady;
           private bool rightHeld;
           private bool rightDragged;
+          private bool rightScrolled;
 
           private Vector2 rightStart;
           private Vector3? selectionPivot;
+          internal float RightDragThreshold => dragThreshold;
           public event System.Action<Vector2> SceneContextClicked;
 
           private void OnValidate()
@@ -165,6 +167,7 @@ namespace CoralBayNext.Presentation
                {
                     rightHeld = !overUI;
                     rightDragged = false;
+                    rightScrolled = false;
                     rightStart = position;
                }
 
@@ -199,21 +202,24 @@ namespace CoralBayNext.Presentation
                     }
                }
 
+               float scroll = overUI ? 0f : mouse.scroll.ReadValue().y;
+               if (scroll != 0f)
+               {
+                    if (rightHeld) rightScrolled = true;
+                    Zoom(scroll, CurrentSelectionPivot());
+               }
                if (mouse.rightButton.wasReleasedThisFrame)
                {
-                    if (rightHeld && !rightDragged && !overUI && (position-rightStart).sqrMagnitude <= dragThreshold*dragThreshold)
-                         SceneContextClicked?.Invoke(position);
+                    if (rightHeld && !rightDragged && !rightScrolled && !overUI && (position-rightStart).sqrMagnitude <= dragThreshold*dragThreshold)
+                    {
+                         var editor = controller.world.buildingEditor;
+                         if (!editor || (!editor.TryInsertStairCorner(rightStart,position) && !editor.TrySnapRotation()))
+                              SceneContextClicked?.Invoke(position);
+                    }
                     rightHeld = false;
                     rightDragged = false;
                }
 
-               if (!overUI)
-               {
-                    float scroll = mouse.scroll.ReadValue().y;
-
-                    if (scroll != 0f)
-                         Zoom(scroll, CurrentSelectionPivot());
-               }
           }
 
           private Vector3? CurrentSelectionPivot()

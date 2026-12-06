@@ -14,7 +14,7 @@ namespace CoralBayNext.Presentation
         public override string Create(BuildingSession session,string definitionId,string parentId,Vector3 position)
         {
             var id=Guid.NewGuid().ToString("N");
-            session.Execute("放置帆船码头",d=>d.nodes.Add(new YachtNode{id=id,parentId=parentId,name=definition.displayName,definitionId=definitionId,transform=new NodeTransform{position=position}}));return id;
+            session.Execute("放置帆船码头",d=>d.nodes.Add(new YachtNode{id=id,parentId=parentId,definitionId=definitionId,transform=new NodeTransform{position=position}}));return id;
         }
         public override void CreateView(BuildingNode node,GameObject root)
         {

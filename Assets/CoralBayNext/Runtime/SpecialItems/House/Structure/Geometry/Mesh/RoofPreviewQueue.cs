@@ -47,7 +47,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             => roof != null && ReferenceEquals(roof.Source,source) && roof.Generator == generator && roof.Matrix.Equals(matrix);
 
         public BuildingMeshResult Update(IReadOnlyList<BuildingPartResult> sources, IReadOnlyDictionary<string,BuildingPart> inputs,
-            Dictionary<string,string> generators, Matrix4x4 matrix)
+            Dictionary<string,string> generators, Matrix4x4 matrix,Func<BuildingPartResult,IReadOnlyList<BuildingMeshEntry>> previewShell)
         {
             var alive = new HashSet<string>();
             var entries = new List<BuildingMeshEntry>();
@@ -107,15 +107,16 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                                 work = null;
                                 pendingWanted = false;
                             }
-                            else if (current == null)
-                            {
-                                // Publish new groups incrementally, including their scene objects.
-                                entries.AddRange(pending.Entries);
-                                parts.Add(pending.Decorated);
-                            }
+
                         }
                     }
-                    Complete &= Matches(current,source,generator,matrix);
+                    if(!Matches(current,source,generator,matrix))
+                    {
+                        Complete=false;
+                        entries.AddRange(previewShell(source));
+                        parts.Add(source);
+                        continue;
+                    }
                 }
                 if (current == null) continue;
                 parts.Add(current.Decorated);

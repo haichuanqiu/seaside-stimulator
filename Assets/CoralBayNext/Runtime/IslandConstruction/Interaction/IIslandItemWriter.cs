@@ -39,7 +39,7 @@ namespace CoralBayNext.Presentation
                     if (node == null)
                     {
                         node = new CoralBayNext.Model.Buildings.ItemNode { id = instanceId, parentId = "",
-                            name = item.definition.displayName, itemId = item.definition.id };
+                            itemId = item.definition.id };
                         doc.nodes.Add(node);
                     }
                     doc.SetWorld(instanceId, new CoralBayNext.Model.WorldPose(item.position, item.yaw, node.transform.scale));

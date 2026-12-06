@@ -23,6 +23,7 @@ namespace CoralBayNext.Presentation
             string parent = "";
             float yaw = 0;
             Vector3 point;
+            Vector3 dimensions=Vector3.one;
             HammockEnd[] ends = null;
             const float reach = 12f;
             if (definition.PlacementTool is { RequiredSupports: > 0 } tool)
@@ -50,20 +51,21 @@ namespace CoralBayNext.Presentation
             }
             else
             {
-                if (!TryPlacementPose(definition,aim,ref parent,out point,out yaw,out var reason,out _,actor))
+                if (!TryPlacementPose(definition,aim,ref parent,out point,out yaw,out var reason,out _,actor,out dimensions))
                     return reason ?? "请瞄准可摆放的表面";
                 if (Vector3.Distance(eye,point)>reach) return "距离太远，请靠近一些";
             }
 
-            if (definition is BuildingItemDefinition item) yaw += item.walkPlacementYawOffset;
-            string result = CommitWalkEdit(() => Layout.PlaceWalkIn(definition,parent,point,yaw,ends), placingNewNodes: true, appendPlacement: true);
+            if (definition is BuildingItemDefinition item && !Session.Document.PlacementHeading(parent).HasValue)
+                yaw += item.walkPlacementYawOffset;
+            string result = CommitWalkEdit(() => Layout.PlaceWalkIn(definition,parent,point,yaw,ends,dimensions), placingNewNodes: true, appendPlacement: true);
             if (result != null) return result;
             first = null;
             return "已摆放";
         }
 
-        internal string FinishWalkPlacement(BuildingDefinition definition, string parent, Vector3 point) =>
-            CommitWalkEdit(() => Layout.PlaceWalkIn(definition, parent, point, 0f, null),
+        internal string FinishWalkPlacement(BuildingDefinition definition, string parent, Vector3 point, float yaw = 0f) =>
+            CommitWalkEdit(() => Layout.PlaceWalkIn(definition, parent, point, yaw, null),
                 placingNewNodes: true, appendPlacement: true);
 
         string IWalkConstruction.DemolitionTarget(Ray ray, Transform actor, out string name)
@@ -76,7 +78,7 @@ namespace CoralBayNext.Presentation
             if (!view || !content || !view.transform.IsChildOf(content)) return null;
             var id = SelectableNodeId(view.Id);
             if (Session.Document.Find(id) is not SpatialNode target) return null;
-            name = target.name;
+            name = DisplayName(target);
             return id;
         }
 
@@ -87,7 +89,7 @@ namespace CoralBayNext.Presentation
             // Structural removals can detach path endpoints or change an owning building.
             bool isolated = node is ItemNode && string.IsNullOrEmpty(node.parentId) && doc.IsIndependentLeaf(id);
             string error = CommitWalkEdit(() => Layout.Remove(id), isolated, deferSave: true, removedItem: isolated ? node as ItemNode : null);
-            return error ?? "已拆除 " + node.name;
+            return error ?? "已拆除 " + DisplayName(node);
         }
 
         bool syncNewNodesOnly;
