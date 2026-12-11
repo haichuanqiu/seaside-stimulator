@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CoralBayNext.Model.Buildings;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -11,6 +12,11 @@ namespace CoralBayNext.Presentation
         readonly IslandBuildingEditor owner;
         readonly string outlineHost;
         readonly Transform frame;
+        readonly bool vertical;
+        readonly Func<PlatformOutline,bool> fitsHost;
+        readonly Action<List<Vector2>> slideDirections;
+        readonly List<Vector2> tangents=new();
+        PlatformOutline DefaultShape()=>vertical?PlatformOutline.Triangle():PlatformOutline.Rectangle();
         readonly Action<ItemNode,PlatformOutline> preview,commit;
         PlatformOutline workingOutline;
         internal bool Dragging=>workingOutline!=null;
@@ -29,25 +35,31 @@ namespace CoralBayNext.Presentation
             if(Dragging)return true;
             if(owner.Session.Document.Find(outlineHost) is not ItemNode item || selectionState!=owner.Session.StateId)
             {selectedSide=-1;return true;}
-            var shape=item.platformOutline?.Copy() ?? PlatformOutline.Rectangle();
+            var shape=item.platformOutline?.Copy() ?? DefaultShape();
+            if(shape.KnotCount<=3){owner.status.text="闭合轮廓至少需要三个点。";return true;}
             var scale=frame.lossyScale;
-            if(!shape.TryRemove(selectedSide,selectedIndex,new Vector2(Mathf.Abs(scale.x),Mathf.Abs(scale.z))))
+            if(!shape.TryRemove(selectedSide,selectedIndex,new Vector2(Mathf.Abs(scale.x),Mathf.Abs(vertical?scale.y:scale.z))))
             {
-                owner.status.text="轮廓至少需要四个节点，且删除后边缘不能相交。";
+                owner.status.text="删除后轮廓会相交或退化。";
                 return true;
             }
+            if(fitsHost!=null && !fitsHost(shape)){owner.status.text="删除后曲线会超出墙面。";return true;}
             commit(item,shape);
+            selectedSide=shape.OccupiedSide(selectedSide);
             selectedIndex=Mathf.Min(selectedIndex,shape.sides[selectedSide].Count-1);
             selectionState=owner.Session.StateId;
             hoverSide=-1;
             return true;
         }
 
-        internal bool CanDeleteSelection => HasSelection && !Dragging && selectionState == owner.Session.StateId;
+        internal bool CanDeleteSelection => HasSelection && !Dragging && selectionState == owner.Session.StateId &&
+            owner.Session.Document.Find(outlineHost) is ItemNode item && (item.platformOutline?.KnotCount ?? (vertical?3:4))>3;
         Vector2 dragOffset;
+        Vector2? lastDragCursor;
         bool hoverKnot,changedOutline;
-        internal OutlineEditTool(IslandBuildingEditor editor,string id,Transform frame,Action<ItemNode,PlatformOutline> preview,Action<ItemNode,PlatformOutline> commit)
-        {owner=editor;outlineHost=id;this.frame=frame;this.preview=preview;this.commit=commit;
+        internal OutlineEditTool(IslandBuildingEditor editor,string id,Transform frame,Action<ItemNode,PlatformOutline> preview,Action<ItemNode,PlatformOutline> commit,bool vertical=false,Func<PlatformOutline,bool> fitsHost=null,Action<List<Vector2>> slideDirections=null)
+        {owner=editor;outlineHost=id;this.frame=frame;this.vertical=vertical;this.preview=preview;this.commit=commit;
+            this.fitsHost=fitsHost;this.slideDirections=slideDirections;
             var orbit=owner.sceneCamera.GetComponent<IslandOrbitCamera>();
             clickThreshold=orbit ? orbit.RightDragThreshold : 4f;
         }
@@ -56,15 +68,15 @@ namespace CoralBayNext.Presentation
             if(workingOutline!=null && frame && owner.Session?.Document.Find(outlineHost) is ItemNode item) preview(item,item.platformOutline);
             workingOutline=null;
         }
-        Vector3 OutlineWorld(Vector2 point) => frame.TransformPoint(new Vector3(point.x,.5f,point.y));
+        Vector3 OutlineWorld(Vector2 point) => frame.TransformPoint(vertical?(Vector3)point:new Vector3(point.x,.5f,point.y));
         bool OutlinePointer(Vector2 screen,out Vector2 point)
         {
             var ray=owner.sceneCamera.ScreenPointToRay(screen);
-            var plane=new Plane(frame.up,OutlineWorld(Vector2.zero));
+            var plane=new Plane(vertical?frame.forward:frame.up,OutlineWorld(Vector2.zero));
             point=default;
             if(!plane.Raycast(ray,out float distance)) return false;
             var local=frame.InverseTransformPoint(ray.GetPoint(distance));
-            point=new Vector2(local.x,local.z);
+            point=new Vector2(local.x,vertical?local.y:local.z);
             return true;
         }
 
@@ -72,7 +84,7 @@ namespace CoralBayNext.Presentation
         {
             hoverSide=-1; hoverKnot=false;
             float best=12f;
-            for(int s=0;s<4;s++)
+            for(int s=0;s<shape.sides.Length;s++)
                 for(int i=0;i<shape.sides[s].Count;i++)
                 {
                     float d=CurveScreenHandles.Distance(owner.sceneCamera,OutlineWorld(shape.At(s,i).point),pointer);
@@ -82,7 +94,7 @@ namespace CoralBayNext.Presentation
             if(hoverKnot) return;
             float nearest=14*14;
             var camera=owner.sceneCamera;
-            for(int s=0;s<4;s++)
+            for(int s=0;s<shape.sides.Length;s++)
                 for(int span=0;span<shape.sides[s].Count;span++)
                 {
                     var previous=camera.WorldToScreenPoint(OutlineWorld(shape.At(s,span).point));
@@ -111,11 +123,12 @@ namespace CoralBayNext.Presentation
             if(!released || rightSide<0)return false;
             int side=rightSide;
             rightSide=-1;
-            if(hoverKnot || side!=hoverSide || rightSpan!=hoverSpan || rightState!=owner.Session.StateId)return false;
+            if(hoverT<=.00001f || hoverT>=.99999f || hoverKnot || side!=hoverSide || rightSpan!=hoverSpan || rightState!=owner.Session.StateId)return false;
             if(shape.sides[side].Count>=23){owner.status.text="这条边的节点已满。";return true;}
             var result=shape.Copy();
             int index=result.Split(side,hoverSpan,hoverT,true);
             if(!result.Valid()){owner.status.text="直线会使轮廓相交。";return true;}
+            if(fitsHost!=null && !fitsHost(result))return true;
             commit(item,result);
             selectedSide=side;selectedIndex=index;selectionState=owner.Session.StateId;
             return true;
@@ -134,13 +147,30 @@ namespace CoralBayNext.Presentation
             if(workingOutline==null)
             {
                 if(EventSystem.current && EventSystem.current.IsPointerOverGameObject()) {rightSide=hoverSide=-1;return modal;}
-                var shape=item.platformOutline ?? PlatformOutline.Rectangle();
+                var shape=item.platformOutline ?? DefaultShape();
                 PickOutline(shape,pointer);
+                if(item.IsPool && !hoverKnot && hoverSide>=0 && keyboard?.shiftKey.isPressed==true && mouse.leftButton.wasPressedThisFrame)
+                {
+                    var updated=shape.Copy();
+                    var range=shape.SnapSpans(hoverSide,hoverSpan);
+                    bool overflow=!shape.At(hoverSide,hoverSpan).overflow;
+                    for(int i=range.x;i<range.y;i++)
+                    {
+                        var knot=updated.At(hoverSide,i);
+                        knot.overflow=overflow;
+                        updated.sides[hoverSide][i]=knot;
+                    }
+                    commit(item,updated);
+                    owner.status.text=overflow?"已设为溢水边":"已恢复普通池边";
+                    return true;
+                }
                 if(StraightClick(item,shape,pointer,mouse.rightButton.wasPressedThisFrame,mouse.rightButton.wasReleasedThisFrame))return true;
                 if(mouse.rightButton.isPressed)return modal;
                 if(mouse.leftButton.wasPressedThisFrame && hoverSide<0)selectedSide=-1;
                 if(!mouse.leftButton.wasPressedThisFrame || hoverSide<0 || !OutlinePointer(pointer,out var local)) return modal;
+                if(!hoverKnot && (hoverT<=.00001f || hoverT>=.99999f))return true;
                 if(!hoverKnot && shape.sides[hoverSide].Count>=23) {owner.status.text="这条边的节点已满。";return true;}
+                lastDragCursor=null;
                 workingOutline=shape.Copy();
                 dragSide=hoverSide;
                 dragIndex=hoverKnot ? hoverSpan : workingOutline.Split(dragSide,hoverSpan,hoverT);
@@ -148,17 +178,38 @@ namespace CoralBayNext.Presentation
                 dragOffset=workingOutline.At(dragSide,dragIndex).point-local;
                 changedOutline=!hoverKnot;
             }
-            if(OutlinePointer(pointer,out var cursor))
+            if(OutlinePointer(pointer,out var cursor) && (!lastDragCursor.HasValue || !cursor.Equals(lastDragCursor.Value)))
             {
+                lastDragCursor=cursor;
                 var knot=workingOutline.At(dragSide,dragIndex);
                 var previous=knot;
                 knot.point=cursor+dragOffset;
                 if((knot.point-previous.point).sqrMagnitude>1e-12f)
                 {
-                    var candidate=workingOutline.Copy();
                     var scale=frame.lossyScale;
-                    candidate.Move(dragSide,dragIndex,knot.point,new Vector2(Mathf.Abs(scale.x),Mathf.Abs(scale.z)));
-                    if(candidate.Valid())
+                    var size=new Vector2(Mathf.Abs(scale.x),Mathf.Abs(vertical?scale.y:scale.z));
+                    PlatformOutline MoveTo(Vector2 point)
+                    {
+                        var shape=workingOutline.Copy();
+                        shape.Move(dragSide,dragIndex,point,size);
+                        return shape;
+                    }
+                    bool Fits(PlatformOutline shape)=>shape.Valid() && (fitsHost==null || fitsHost(shape));
+                    var candidate=MoveTo(knot.point);
+                    if(!Fits(candidate))
+                    {
+                        candidate=null;
+                        if(fitsHost!=null)
+                        {
+                            tangents.Clear();
+                            tangents.Add(Vector2.right);
+                            tangents.Add(Vector2.up);
+                            slideDirections?.Invoke(tangents);
+                            candidate=SlideToBoundary(previous.point,knot.point,size,tangents,MoveTo,Fits,out var accepted);
+                            dragOffset=accepted-cursor;
+                        }
+                    }
+                    if(candidate!=null)
                     {
                         workingOutline=candidate;
                         preview(item,workingOutline);
@@ -171,7 +222,7 @@ namespace CoralBayNext.Presentation
             {
                 var result=workingOutline;
                 workingOutline=null;
-                if(changedOutline && result.Valid())
+                if(changedOutline && result.Valid() && (fitsHost==null || fitsHost(result)))
                     commit(item,result);
                 else preview(item,item.platformOutline);
                 selectionState=owner.Session.StateId;
@@ -179,18 +230,55 @@ namespace CoralBayNext.Presentation
             return true;
         }
 
+        // Advance to contact first, then spend the remaining drag along the closest feasible edge.
+        internal static PlatformOutline SlideToBoundary(Vector2 start,Vector2 goal,Vector2 scale,List<Vector2> directions,
+            Func<Vector2,PlatformOutline> move,Func<PlatformOutline,bool> fits,out Vector2 accepted)
+        {
+            PlatformOutline Furthest(Vector2 from,Vector2 to,out Vector2 point)
+            {
+                float lo=0,hi=1;
+                PlatformOutline result=null;
+                for(int i=0;i<12;i++)
+                {
+                    float t=(lo+hi)*.5f;
+                    var trial=move(Vector2.Lerp(from,to,t));
+                    if(fits(trial)){lo=t;result=trial;}else hi=t;
+                }
+                point=Vector2.Lerp(from,to,lo);
+                return result;
+            }
+            var best=Furthest(start,goal,out var contact);
+            accepted=contact;
+            var remaining=Vector2.Scale(goal-contact,scale);
+            float bestError=remaining.sqrMagnitude;
+            for(int i=0;i<directions.Count;i++)
+            {
+                var axis=Vector2.Scale(directions[i],scale).normalized;
+                var along=axis*Vector2.Dot(remaining,axis);
+                if((remaining-along).sqrMagnitude>=bestError-1e-12f || along.sqrMagnitude<1e-12f)continue;
+                var point=contact+new Vector2(along.x/scale.x,along.y/scale.y);
+                // The straight sweep has already tested this direction up to first contact.
+                if((remaining-along).sqrMagnitude<1e-12f)continue;
+                var trial=move(point);
+                if(!fits(trial))trial=Furthest(contact,point,out point);
+                float error=Vector2.Scale(goal-point,scale).sqrMagnitude;
+                if(trial!=null && error<bestError){best=trial;accepted=point;bestError=error;}
+            }
+            return best;
+        }
+
         internal bool DrawOutline()
         {
             if(outlineHost==null || !frame ||
                 owner.Session.Document.Find(outlineHost) is not ItemNode item) return false;
-            var shape=workingOutline ?? item.platformOutline ?? PlatformOutline.Rectangle();
+            var shape=workingOutline ?? item.platformOutline ?? DefaultShape();
             var camera=owner.sceneCamera;
             var originalMatrix=GUI.matrix; var originalColor=GUI.color;
             Color edge = new Color(1f,.94f,.76f);
             Color accent = new Color(1f,.71f,.22f);
             var highlight=hoverSide>=0 && hoverSpan<shape.sides[hoverSide].Count
                 ? shape.SnapSpans(hoverSide,hoverSpan) : default;
-            for(int s=0;s<4;s++)
+            for(int s=0;s<shape.sides.Length;s++)
                 for(int span=0;span<shape.sides[s].Count;span++)
                 {
                     var previous=camera.WorldToScreenPoint(OutlineWorld(shape.At(s,span).point));
@@ -201,7 +289,7 @@ namespace CoralBayNext.Presentation
                         {
                             var start=new Vector2(previous.x,Screen.height-previous.y);
                             var delta=new Vector2(next.x-previous.x,previous.y-next.y);
-                            GUI.color=hoverSide==s && span>=highlight.x && span<highlight.y ? accent : edge;
+                            GUI.color=hoverSide==s && span>=highlight.x && span<highlight.y ? accent : shape.At(s,span).overflow ? Color.cyan : edge;
                             GUIUtility.RotateAroundPivot(Mathf.Atan2(delta.y,delta.x)*Mathf.Rad2Deg,start);
                             GUI.DrawTexture(new Rect(start.x,start.y-1,delta.magnitude,2),Texture2D.whiteTexture);
                             GUI.matrix=originalMatrix;
@@ -210,7 +298,7 @@ namespace CoralBayNext.Presentation
                     }
                 }
             GUI.color=originalColor;
-            for(int s=0;s<4;s++)
+            for(int s=0;s<shape.sides.Length;s++)
                 for(int i=0;i<shape.sides[s].Count;i++)
                     CurveScreenHandles.Draw(camera,OutlineWorld(shape.At(s,i).point),s==selectedSide && i==selectedIndex && selectionState==owner.Session.StateId ? accent : edge,6);
             if(workingOutline==null && !hoverKnot && hoverSide>=0 && hoverSpan<shape.sides[hoverSide].Count)

@@ -155,13 +155,269 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         }
     }
 
+    // Interior finishes meet on the boundary of the joined room air. The exterior
+    // shell is thicker and is queried separately for roofing, fascia and cladding.
+    internal sealed class RoomInteriorSections
+    {
+        sealed class Cell
+        {
+            public string Owner,PartId;
+            public int Floor;
+            public Vector3[] Corners;
+            public Bounds Bounds;
+            public bool Frame;
+        }
+        readonly List<Cell> cells=new();
+        readonly List<Cell> roofSolids=new();
+        readonly List<Cell> vaultedAir=new();
+        readonly Dictionary<CoreVolume,List<Cell>> displacedVaults=new();
+        public readonly List<GableWallShell> Gables=new();
+
+        public RoomInteriorSections(IReadOnlyList<CoreVolume> volumes,IReadOnlyList<BuildingPart> frames,
+            IReadOnlyList<BuildingPart> roofs,float thickness)
+        {
+            var slopes=new Dictionary<BuildingPart,IReadOnlyList<PlanarSurface>>();
+            foreach(var roof in roofs)
+            {
+                var faces=BuildingPartSolver.UncutSlopes(roof,thickness);
+                slopes.Add(roof,faces);
+                var enclosed=new Paths64();
+                foreach(var room in volumes)
+                    if(room.OwnerId==roof.OwnerId && room.FloorIndex==roof.FloorIndex)enclosed.AddRange(room.Footprint.CopyPaths());
+                if(enclosed.Count>0 && roof.Kind==BuildingPartKind.AdjustableRidgeRoof)
+                    Gables.Add(new GableWallShell(roof,thickness,faces));
+                if(enclosed.Count>0)
+                    enclosed=Clipper.InflatePaths(Clipper.Union(enclosed,FillRule.NonZero),thickness*GeometryMath.Scale,JoinType.Miter,EndType.Polygon);
+                foreach(var face in faces)
+                {
+                    var plan=VaultedCeiling.Plan(face.Plane,face.Region.CopyPaths());
+                    // Under an overhang only the roof slab is solid. Within gable walls
+                    // the enclosed attic extends down to the base of the roof.
+                    void AddRoof(Paths64 region,bool attic)
+                    {
+                        foreach(var triangle in GeometryMath.Triangulate(new PolygonSet2D(region)))
+                        {
+                            var prism=new Vector3[6];
+                            for(int i=0;i<3;i++)
+                            {
+                                var p=VaultedCeiling.Lift(face.Plane,GeometryMath.Vector(triangle[i]));
+                                prism[i+3]=p;
+                                prism[i]=new Vector3(p.x,attic ? roof.Center.y : p.y-BuildingPartSolver.RoofDepth,p.z);
+                            }
+                            Add(roof.OwnerId,roof.FloorIndex,prism,roofId:roof.Id);
+                        }
+                    }
+                    AddRoof(plan,false);
+                    if(enclosed.Count>0)AddRoof(Clipper.Intersect(plan,enclosed,FillRule.NonZero),true);
+                }
+            }
+            foreach(var volume in volumes)
+            {
+                float ceiling=volume.TopY-FloorCeilingSolver.CeilingInset;
+                foreach(var triangle in GeometryMath.Triangulate(volume.Footprint))
+                    Add(volume.OwnerId,volume.FloorIndex,GeometryMath.Prism(triangle,volume.BottomY,ceiling));
+                foreach(var vault in roofs)
+                {
+                    if(vault.Ceiling!=CeilingSurface.Vault || vault.OwnerId!=volume.OwnerId || vault.FloorIndex!=volume.FloorIndex)continue;
+                    // A taller flat room owns the ceiling across its overlap with this lower vault.
+                    var vaultPlan=volume.Footprint.CopyPaths();
+                    var flatRooms=new List<CoreVolume>();
+                    foreach(var covering in volumes)
+                    {
+                        if(covering.FloorIndex!=volume.FloorIndex || covering.TopY<=volume.TopY+.001f)continue;
+                        bool vaulted=false;
+                        foreach(var roof in roofs)
+                            if(roof.OwnerId==covering.OwnerId && roof.FloorIndex==covering.FloorIndex && roof.Ceiling==CeilingSurface.Vault){vaulted=true;break;}
+                        if(!vaulted){flatRooms.Add(covering);vaultPlan=Clipper.Difference(vaultPlan,covering.Footprint.CopyPaths(),FillRule.NonZero);}
+                    }
+                    foreach(var slope in slopes[vault])
+                    {
+                        var plan=VaultedCeiling.Plan(slope.Plane,slope.Region.CopyPaths());
+                        var full=Clipper.Intersect(plan,volume.Footprint.CopyPaths(),FillRule.NonZero);
+                        foreach(var covering in flatRooms)
+                        {
+                            if(Clipper.Intersect(full,covering.Footprint.CopyPaths(),FillRule.NonZero).Count==0)continue;
+                            if(!displacedVaults.TryGetValue(covering,out var air))displacedVaults.Add(covering,air=new List<Cell>());
+                            foreach(var triangle in GeometryMath.Triangulate(new PolygonSet2D(full)))
+                            {
+                                var cell=VaultCell(volume,ceiling,slope.Plane,triangle);
+                                air.Add(cell);
+                            }
+                        }
+                        var inside=Clipper.Intersect(plan,vaultPlan,FillRule.NonZero);
+                        foreach(var triangle in GeometryMath.Triangulate(new PolygonSet2D(inside)))
+                        {
+                            var cell=VaultCell(volume,ceiling,slope.Plane,triangle);
+                            cells.Add(cell);vaultedAir.Add(cell);
+                        }
+                    }
+                }
+            }
+            foreach(var frame in frames)
+            {
+                var corners=BuildingPartSolver.FrameCorners(frame);
+                if(frame.Ceiling==CeilingSurface.FlatFrame)
+                    foreach(int i in new[]{0,1,4,5})
+                        corners[i+2]=Vector3.Lerp(corners[i],corners[i+2],BuildingPartSolver.FrameCeilingFraction);
+                Add(frame.OwnerId,frame.FloorIndex,corners,true);
+            }
+        }
+
+        static Cell VaultCell(CoreVolume room,float bottom,PlaneData slope,Path64 triangle)
+        {
+            var corners=GeometryMath.Prism(triangle,bottom,bottom);
+            for(int i=0;i<3;i++)corners[i+3]=VaultedCeiling.Lift(slope,GeometryMath.Vector(triangle[i]))-Vector3.up*BuildingPartSolver.RoofDepth;
+            var bounds=new Bounds(corners[0],Vector3.zero);
+            foreach(var p in corners)bounds.Encapsulate(p);
+            return new Cell{Owner=room.OwnerId,Floor=room.FloorIndex,Corners=corners,Bounds=bounds};
+        }
+
+        // A flat ceiling that interrupts a vault adds a vertical boundary to the
+        // room air. Keep only the part with air on the vault side and none behind it.
+        public void AddCeilingReturns(List<PlanarSurface> faces,List<Vector3[]> openings)
+        {
+            foreach(var pair in displacedVaults)
+            {
+                var room=pair.Key;
+                foreach(var loop in room.Footprint.CopyPaths())
+                for(int i=0;i<loop.Count;i++)
+                {
+                    var a=GeometryMath.Vector(loop[i]);var edge=GeometryMath.Vector(loop[(i+1)%loop.Count])-a;
+                    if(edge.sqrMagnitude<1e-10f)continue;
+                    var axis=new Vector3(edge.x,0,edge.y);
+                    var n=Vector3.Cross(Vector3.up,axis).normalized;
+                    var plane=new PlaneData(new Vector3(a.x,room.TopY-FloorCeilingSolver.CeilingInset,a.y),axis,Vector3.up,n);
+                    var level=room.FloorIndex;
+                    var extent=Slice(pair.Value,plane,null,level,false,null,null,level,1);
+                    if(extent.Count==0)continue;
+                    var air=Slice(vaultedAir,plane,null,level,false,null,null,level,1);
+                    var region=Clipper.Intersect(extent,air,FillRule.NonZero);
+                    if(region.Count==0)continue;
+                    var bounds=Clipper.GetBounds(region);
+                    if(bounds.bottom<=0)continue;
+                    region=Clipper.Intersect(region,new Paths64{GeometryMath.Rectangle(0,edge.magnitude,0,(float)(bounds.bottom/GeometryMath.Scale))},FillRule.NonZero);
+                    region=Clipper.Difference(region,Slice(cells,plane,null,level,false,null,null,side:-1),FillRule.NonZero);
+                    region=Clipper.Difference(region,WallSolver.Cuts(plane,openings),FillRule.NonZero);
+                    if(region.Count>0)faces.Add(new PlanarSurface(plane,new PolygonSet2D(region),"interiorWall:"+level,"Ceiling return "+level,level,SurfaceKind.InteriorWall));
+                }
+            }
+        }
+        void Add(string owner,int floor,Vector3[] corners,bool frame=false,string roofId=null)
+        {
+            var bounds=new Bounds(corners[0],Vector3.zero);
+            foreach(var p in corners)bounds.Encapsulate(p);
+            (roofId==null ? cells : roofSolids).Add(new Cell{Owner=owner,PartId=roofId,Floor=floor,Corners=corners,Bounds=bounds,Frame=frame});
+        }
+
+        // Clip the two faces and existing rim in their own planes. A cut shared with
+        // another ceiling does not need a vertical rim across the room.
+        public void TrimSlab(List<PlanarSurface> faces,int first,string owner,int floor,bool framesOnly=false,bool includeVaults=false)
+        {
+            for(int i=faces.Count-1;i>=first;i--)
+            {
+                var face=faces[i];
+                var plane=face.Plane;
+                int side=Mathf.Abs(plane.Normal.y)>.999f ? (plane.Normal.y>0?1:-1) : 0;
+                var cut=Section(plane,owner,floor,framesOnly,side);
+                if(includeVaults)cut.AddRange(VaultSection(plane,floor,side));
+                if(cut.Count==0)continue;
+                var paths=Clipper.Difference(face.Region.CopyPaths(),cut,FillRule.NonZero);
+                if(paths.Count==0)faces.RemoveAt(i);
+                else faces[i]=new PlanarSurface(plane,new PolygonSet2D(paths),face.MaterialId,face.GroupId,face.FloorIndex,face.Kind);
+            }
+        }
+
+        public Paths64 Section(PlaneData plane,string owner,int floor,bool framesOnly=false,int side=0)
+        {
+            return Slice(cells,plane,owner,floor,framesOnly,null,null,side:side);
+        }
+
+        public Paths64 StoreySection(PlaneData plane,int floor) =>
+            Slice(cells,plane,null,floor,false,null,null,floor);
+
+        public Paths64 VaultSection(PlaneData plane,int floor,int side=0) => Slice(vaultedAir,plane,null,floor,false,null,null,side:side);
+
+        public Paths64 RoofSection(PlaneData plane,string exceptId,string exceptOwner=null,int floor=int.MinValue) =>
+            Slice(roofSolids,plane,null,floor,false,exceptId,exceptOwner);
+
+        static Paths64 Slice(List<Cell> source,PlaneData plane,string owner,int floor,bool framesOnly,string exceptId,string exceptOwner,int maxFloor=int.MaxValue,int side=0)
+        {
+            var paths=new Paths64();
+            var n=plane.Normal;
+            var absolute=new Vector3(Mathf.Abs(n.x),Mathf.Abs(n.y),Mathf.Abs(n.z));
+            foreach(var cell in source)
+            {
+                if(cell.Floor<floor || cell.Floor>maxFloor)continue;
+                if(exceptId!=null && cell.PartId==exceptId || exceptOwner!=null && cell.Owner==exceptOwner)continue;
+                if((framesOnly && !cell.Frame) || (owner!=null && cell.Owner==owner && cell.Floor==floor))continue;
+                float distance=Vector3.Dot(n,cell.Bounds.center-plane.Origin);
+                if(Mathf.Abs(distance)>Vector3.Dot(absolute,cell.Bounds.extents)+GeometryMath.Epsilon)continue;
+                // At a shared coplanar roof face retain one stable owner.
+                int occupiedSide=exceptId!=null && string.CompareOrdinal(exceptId,cell.PartId)<0 ? 1 : side;
+                // Test which side contains solid, but intersect both finishes on their actual plane.
+                if(occupiedSide!=0 && !Array.Exists(cell.Corners,p=>
+                    occupiedSide*Vector3.Dot(n,p-plane.Origin)>GeometryMath.Epsilon))continue;
+                var section=GeometryMath.Section(plane,cell.Corners,cell.Frame);
+                if(section.Count>=3)paths.Add(section);
+            }
+            return paths;
+        }
+    }
+
     internal sealed class CoreOccupancyQuery
     {
         readonly IReadOnlyList<FloorOccupancyData> floors;
         readonly Dictionary<FloorOccupancyData,Paths64> outerTriangles=new Dictionary<FloorOccupancyData,Paths64>();
         readonly Dictionary<FloorOccupancyData,Paths64> innerTriangles=new Dictionary<FloorOccupancyData,Paths64>();
-        readonly Dictionary<PlaneData,PolygonSet2D> outerSections=new Dictionary<PlaneData,PolygonSet2D>();
-        public CoreOccupancyQuery(IReadOnlyList<FloorOccupancyData> floors){this.floors=floors;}
+        readonly Dictionary<(PlaneData,int),PolygonSet2D> outerSections=new();
+        readonly Dictionary<BuildingPart,Vector3[]> frames=new();
+        readonly Dictionary<BuildingPart,List<Vector3[]>> frameWalls=new();
+        public CoreOccupancyQuery(IReadOnlyList<FloorOccupancyData> floors,IReadOnlyList<BuildingPart> frameParts=null,float thickness=0)
+        {
+            this.floors=floors;
+            if(frameParts==null)return;
+            foreach(var frame in frameParts)
+            {
+                var corners=BuildingPartSolver.FrameCorners(frame);
+                frames.Add(frame,corners);
+                var walls=new List<Vector3[]>();
+                frameWalls.Add(frame,walls);
+                if(thickness<=0)continue;
+                // Use the same normal extrusion as the four rendered wall panels.
+                void Wall(int a,int b,int c,int d,Vector3 outward)
+                {
+                    var n=Vector3.Cross(corners[b]-corners[a],corners[c]-corners[a]).normalized;
+                    if(Vector3.Dot(n,outward)<0)n=-n;
+                    var prism=new Vector3[]{corners[a],corners[b],corners[c],corners[d],default,default,default,default};
+                    for(int i=0;i<4;i++)prism[i+4]=prism[i]+n*thickness;
+                    walls.Add(prism);
+                }
+                Wall(0,1,2,3,-frame.AxisZ);Wall(4,5,6,7,frame.AxisZ);
+                Wall(0,4,2,6,-frame.AxisX);Wall(1,5,3,7,frame.AxisX);
+            }
+        }
+        internal Paths64 FrameSection(PlaneData plane,string except=null,int minFloor=int.MinValue)
+        {
+            var paths=new Paths64();
+            foreach(var pair in frames)
+            {
+                if(pair.Key.FloorIndex<minFloor || pair.Key.Id==except)continue;
+                var path=GeometryMath.Section(plane,pair.Value,true);
+                if(path.Count>=3)paths.Add(path);
+                foreach(var wall in frameWalls[pair.Key])
+                {
+                    path=GeometryMath.Section(plane,wall,true);
+                    if(path.Count>=3)paths.Add(path);
+                }
+            }
+            return paths;
+        }
+        internal Paths64 ForeignSection(PlaneData plane,string except,int minFloor=int.MinValue)
+        {
+            var paths=Section(plane,false,null,minFloor).CopyPaths();
+            paths.AddRange(FrameSection(plane,except,minFloor));
+            return Clipper.Union(paths,FillRule.NonZero);
+        }
         Paths64 Triangles(FloorOccupancyData floor,bool inner)
         {
             var cache=inner?innerTriangles:outerTriangles;
@@ -169,28 +425,28 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         }
         public PolygonSet2D GetOuterRegionAtHeight(float y)
         {
-            var paths=new Paths64();foreach(var floor in floors)if(y>=floor.BottomY&&y<=floor.TopY)paths.AddRange(floor.OuterRegion.CopyPaths());
+            var paths=FrameSection(new PlaneData(Vector3.up*y,Vector3.right,Vector3.forward,Vector3.up));foreach(var floor in floors)if(y>=floor.BottomY&&y<=floor.TopY)paths.AddRange(floor.OuterRegion.CopyPaths());
             return new PolygonSet2D(Clipper.Union(paths,FillRule.NonZero));
         }
-        public PolygonSet2D GetOuterPlaneSection(PlaneData plane)
+        public PolygonSet2D GetOuterPlaneSection(PlaneData plane,int minFloor=int.MinValue)
         {
-            if(outerSections.TryGetValue(plane,out var result))return result;
-            result=Section(plane,false,null);
+            if(outerSections.TryGetValue((plane,minFloor),out var result))return result;
+            result=frames.Count==0 ? Section(plane,false,null,minFloor) : new PolygonSet2D(ForeignSection(plane,null,minFloor));
             // Bound lifetime cache size while a roof is continuously dragged.
             if(outerSections.Count>=128)outerSections.Clear();
-            outerSections.Add(plane,result);return result;
+            outerSections.Add((plane,minFloor),result);return result;
         }
         public PolygonSet2D GetWallPlaneSection(PlaneData plane,int floorIndex)
         {
             var outer=Section(plane,false,floorIndex);var inner=Section(plane,true,floorIndex);
             return new PolygonSet2D(Clipper.Difference(outer.CopyPaths(),inner.CopyPaths(),FillRule.NonZero));
         }
-        PolygonSet2D Section(PlaneData plane,bool inner,int? floorIndex)
+        PolygonSet2D Section(PlaneData plane,bool inner,int? floorIndex,int minFloor=int.MinValue)
         {
             var paths=new Paths64();
             foreach(var floor in floors)
             {
-                if(floorIndex.HasValue&&floor.FloorIndex!=floorIndex.Value)continue;
+                if(floor.FloorIndex<minFloor || floorIndex.HasValue&&floor.FloorIndex!=floorIndex.Value)continue;
                 foreach(var triangle in Triangles(floor,inner))
                 {
                     var path=GeometryMath.Section(plane,GeometryMath.Prism(triangle,floor.BottomY,floor.TopY));
@@ -222,6 +478,26 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                     if(!Clip(normal,a)){inside=false;break;}
                 }
                 if(inside&&high>low)intervals.Add(new Vector2(Mathf.Clamp01(low),Mathf.Clamp01(high)));
+            }
+            foreach(var frame in frames.Keys)
+            {
+                // Clip against the six half-spaces of the tapered prism in local coordinates.
+                var offset=start-frame.Center;
+                float x=Vector3.Dot(offset,frame.AxisX),z=Vector3.Dot(offset,frame.AxisZ),y=offset.y;
+                float dx=Vector3.Dot(delta,frame.AxisX),dz=Vector3.Dot(delta,frame.AxisZ);
+                float taper=(frame.WallWidth-frame.Width)*.5f/frame.RidgeHeight;
+                float left=0,right=1;
+                bool Keep(float distance,float change)
+                {
+                    if(Mathf.Abs(change)<GeometryMath.Epsilon)return distance<=GeometryMath.Epsilon;
+                    float t=-distance/change;
+                    if(change>0)right=Mathf.Min(right,t);else left=Mathf.Max(left,t);
+                    return left<=right;
+                }
+                if(Keep(-y,-delta.y) && Keep(y-frame.RidgeHeight,delta.y) &&
+                    Keep(z-frame.Length*.5f,dz) && Keep(-z-frame.Length*.5f,-dz) &&
+                    Keep(x-frame.Width*.5f-y*taper,dx-delta.y*taper) && Keep(-x-frame.Width*.5f-y*taper,-dx-delta.y*taper) &&
+                    right>left)intervals.Add(new Vector2(left,right));
             }
             intervals.Sort((a,b)=>a.x.CompareTo(b.x));
             float cursor=0;var result=new List<ClippedSegment>();

@@ -61,33 +61,72 @@ namespace CoralBayNext.Presentation
             return points;
         }
 
-        Vector3 SocketPoint(PathAnchorReference target)
+        Transform PrefabSocket(ItemNode item,string id)
         {
-            if (sockets != null)
+            var key=(item.itemId,id);
+            if(!prefabSockets.TryGetValue(key,out var socket))
             {
-                var live = sockets(target.targetId,target.pointId);
-                if (live) return live.TransformPoint(target.offset);
+                var prefab=(definition(item.itemId) as BuildingItemDefinition)?.prefab;
+                socket=prefab ? prefab.GetComponentsInChildren<IslandAnchorSocket>(true)
+                    .SingleOrDefault(s=>s.anchorId==id)?.transform : null;
+                prefabSockets[key]=socket;
             }
-            if (document.Find(target.targetId) is ItemNode item)
+            return socket;
+        }
+
+        internal Vector3 SocketPoint(PathAnchorReference target)
+        {
+            if(document.Find(target.targetId) is ItemNode item && PrefabSocket(item,target.pointId) is Transform socket)
             {
-                var key = (item.itemId,target.pointId);
-                if (!prefabSockets.TryGetValue(key,out var socket))
-                {
-                    var prefab = (definition(item.itemId) as BuildingItemDefinition)?.prefab;
-                    socket = prefab ? prefab.GetComponentsInChildren<IslandAnchorSocket>(true)
-                        .SingleOrDefault(s => s.anchorId == target.pointId)?.transform : null;
-                    prefabSockets[key] = socket;
-                }
-                if (socket)
-                {
-                    var point = socket.TransformPoint(target.offset);
-                    var scale = item.dimensions * item.transform.scale;
-                    var frame = socket.GetComponentInParent<PassageLandingFrame>();
-                    var local = frame ? frame.ScaledSocketPoint(point, scale) : Vector3.Scale(point, scale);
-                    return item.transform.position + Quaternion.Euler(0,item.transform.yaw,0) * local;
-                }
+                var prefab=((BuildingItemDefinition)definition(item.itemId)).prefab.transform;
+                var point=prefab.InverseTransformPoint(socket.TransformPoint(target.offset));
+                var scale=item.dimensions*item.transform.scale;
+                var frame=socket.GetComponentInParent<PassageLandingFrame>();
+                var local=frame ? frame.ScaledSocketPoint(point,scale,prefab) : Vector3.Scale(point,scale);
+                return item.transform.position+Quaternion.Euler(0,item.transform.yaw,0)*local;
             }
-            throw new InvalidOperationException("Missing path socket: " + target.pointId);
+            var live=sockets?.Invoke(target.targetId,target.pointId);
+            if(live)return live.TransformPoint(target.offset);
+            throw new InvalidOperationException("Missing path socket: "+target.pointId);
+        }
+
+        internal Vector3 SocketForward(PathAnchorReference target)
+        {
+            if(document.Find(target.targetId) is ItemNode item && PrefabSocket(item,target.pointId) is Transform socket)
+            {
+                var prefab=((BuildingItemDefinition)definition(item.itemId)).prefab.transform;
+                return Vector3.ProjectOnPlane(Quaternion.Euler(0,item.transform.yaw,0) *
+                    prefab.InverseTransformDirection(socket.forward),Vector3.up);
+            }
+            var live=sockets?.Invoke(target.targetId,target.pointId);
+            return live ? Vector3.ProjectOnPlane(live.forward,Vector3.up) : Vector3.zero;
+        }
+
+        // Read the authored cubic before applying any socket direction. Both ends point into the path.
+        internal static Vector3 EndpointApproach(BoardwalkNode path,IReadOnlyList<Vector3> positions,int end)
+        {
+            int adjacent=end==0 ? 1 : end-1;
+            var chord=positions[adjacent]-positions[end];
+            var handle=end==0 ? path.points[end].outgoing : path.points[end].incoming;
+            var rotation=Quaternion.Euler(0,path.transform.yaw,0);
+            Vector3 Horizontal(Vector3 v)=>Vector3.ProjectOnPlane(rotation*v,Vector3.up);
+            var direction=Horizontal(handle ?? chord/6f);
+            if(direction.sqrMagnitude>1e-10f)return direction;
+            // A collapsed or vertical first handle leaves the next control in charge of horizontal approach.
+            int beyond=Mathf.Clamp(2*adjacent-end,0,positions.Count-1);
+            var other=end==0 ? path.points[adjacent].incoming : path.points[adjacent].outgoing;
+            direction=Horizontal(chord+(other ?? (positions[end]-positions[beyond])/6f));
+            return direction.sqrMagnitude>1e-10f ? direction : Horizontal(chord);
+        }
+
+        Vector3? EndpointHandle(BoardwalkNode path,int index,Vector3 toward,Vector3? authored)
+        {
+            if(path.IsRailing || (index!=0 && index!=path.points.Count-1) ||
+                path.points[index].target is not {anchor:"socket"} target)return authored;
+            var forward=Quaternion.Euler(0,-path.transform.yaw,0)*SocketForward(target);
+            if(forward.sqrMagnitude<.00001f)return authored;
+            var handle=authored ?? toward/6f;
+            return forward.normalized*Vector3.ProjectOnPlane(handle,Vector3.up).magnitude+Vector3.up*handle.y;
         }
         readonly Dictionary<string, PathHeightMode> heightModes = new();
         public PathAnchorResolver(BuildingDocument document, Func<string,string,Transform> sockets,
@@ -99,6 +138,7 @@ namespace CoralBayNext.Presentation
             this.definition = definition;
         }
 
+        internal BuildingDefinition Definition(string id) => definition(id);
         readonly Transform terrain;
         readonly Dictionary<string,bool> stoneDefinitions = new();
         internal bool IsFlagstone(BoardwalkNode node)
@@ -226,7 +266,24 @@ namespace CoralBayNext.Presentation
 
         public List<Vector3> LocalPoints(BoardwalkNode node)
         {
-            var result=new BezierPath.ResolvedKnots(node.points);var active=new HashSet<string>();for(int i=0;i<node.points.Count;i++)result.Add(ToLocal(node,ResolvePoint(node,i,active)));return result;
+            var source=node.points;
+            int last=source.Count-1;
+            bool socketsAtEnds=!node.IsRailing && (source[0].target?.anchor=="socket" || source[last].target?.anchor=="socket");
+            if(socketsAtEnds)
+            {
+                source=new List<BoardwalkPointData>(source);
+                source[0]=source[0].Copy();
+                source[last]=source[last].Copy();
+            }
+            var result=new BezierPath.ResolvedKnots(source);
+            var active=new HashSet<string>();
+            for(int i=0;i<source.Count;i++)result.Add(ToLocal(node,ResolvePoint(node,i,active)));
+            if(socketsAtEnds)
+            {
+                source[0].outgoing=EndpointHandle(node,0,result[1]-result[0],source[0].outgoing);
+                source[last].incoming=EndpointHandle(node,last,result[last-1]-result[last],source[last].incoming);
+            }
+            return result;
         }
         static Vector3 ToWorld(BoardwalkNode n,Vector3 p)=>n.transform.position+Quaternion.Euler(0,n.transform.yaw,0)*(p*n.transform.scale);
         static Vector3 ToLocal(BoardwalkNode n,Vector3 p)=>Quaternion.Inverse(Quaternion.Euler(0,n.transform.yaw,0))*(p-n.transform.position)/n.transform.scale;
@@ -245,7 +302,9 @@ namespace CoralBayNext.Presentation
                 {
                     int j=other.points.FindIndex(p=>p.id==target.endPointId);if(j!=i+1)throw new InvalidOperationException("目标路径段不存在。");
                     var a=ToLocal(other,ResolvePoint(other,Mathf.Max(0,i-1),active));var b=ToLocal(other,ResolvePoint(other,i,active));var c=ToLocal(other,ResolvePoint(other,j,active));var d=ToLocal(other,ResolvePoint(other,Mathf.Min(other.points.Count-1,j+1),active));
-                    Vector3 Sample(float u) => BezierPath.EvaluateSpan(a,b,c,d,u,other.points[i].outgoing,other.points[j].incoming);
+                    var outgoing=EndpointHandle(other,i,c-b,other.points[i].outgoing);
+                    var incoming=EndpointHandle(other,j,b-c,other.points[j].incoming);
+                    Vector3 Sample(float u) => BezierPath.EvaluateSpan(a,b,c,d,u,outgoing,incoming);
                     float t=target.t;var pointLocal=Sample(t);var tangent=Sample(Mathf.Min(1,t+.001f))-Sample(Mathf.Max(0,t-.001f));tangent.y=0;if(tangent.sqrMagnitude<.00001f)tangent=Vector3.forward;
                     float span=Vector3.Distance(b,c)*other.transform.scale;
                     float weight=Mathf.Min(other.points[i].target==null ? 1f : Mathf.Clamp01(span*t),

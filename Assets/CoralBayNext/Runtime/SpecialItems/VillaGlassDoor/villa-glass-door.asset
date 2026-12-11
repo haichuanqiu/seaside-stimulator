@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: villa-glass-door
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
   id: villa-glass-door
-  displayName: "\u73BB\u7483\u63A8\u62C9\u95E8"
+  displayName: 玻璃推拉门
   constructionPrice: 100
   icon: {fileID: 21300000, guid: 5bd03a4a892a7e445a344450d5ccd425, type: 3}
   itemType: glass-door

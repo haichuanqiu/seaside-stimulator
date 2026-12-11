@@ -35,12 +35,12 @@ Shader "Coral Bay/House Finish"
                 half3 normal : TEXCOORD2;
                 half3 course : TEXCOORD3;
                 half fog : TEXCOORD4;
-                float3 courseData : TEXCOORD5;
+                float4 courseData : TEXCOORD5;
             };
             Varyings Vert(float4 position : POSITION, float3 normal : NORMAL, float4 tint : COLOR)
             {
                 Varyings o;
-                o.courseData = tint.rgb;
+                o.courseData = tint;
                 o.world = TransformObjectToWorld(position.xyz);
                 o.clip = TransformWorldToHClip(o.world);
                 o.normal = TransformObjectToWorldNormal(normal);
@@ -60,6 +60,12 @@ Shader "Coral Bay/House Finish"
                 float3 h = frac(cell.xyx * float3(.1031,.11369,.13787));
                 h += dot(h,h.yzx+19.19);
                 return frac((h.x+h.y)*h.z);
+            }
+            // Pixel coverage of a narrow feature, including when it is smaller than a pixel.
+            float Band(float distance,float halfWidth,float pixel)
+            {
+                float w=max(pixel,.0001);
+                return saturate((min(distance+w*.5,halfWidth)-max(distance-w*.5,-halfWidth))/w);
             }
             // All distances are in metres. End joints and long edges use the same physical gap.
             float WoodEnd(float index, float row)
@@ -194,8 +200,43 @@ Shader "Coral Bay/House Finish"
                         relief+=.095*cos(fibres)*resolved;
                     }
                 }
-                if(fascia)tone=.76+.07*i.courseData.r;
-                if((_Pattern==3 || _Pattern==4) && abs(i.courseData.b-.75)<.02)
+                float fired=0;
+                bool formed=abs(i.courseData.b-.84)<.02;
+                bool flatTile=_Pattern==2 && abs(i.courseData.b-.68)<.02;
+                if ((_Pattern==3 && formed) || flatTile)
+                {
+                    // The profile and lap already catch the light. Keep firing variation at
+                    // tile scale so adjacent pieces stay legible at construction-camera distance.
+                    float run=i.courseData.g;
+                    float kiln=flatTile ? i.courseData.r-.5 : Hash(float2(i.courseData.r*119,floor(run)))-.5;
+                    float t=flatTile ? saturate(run) : frac(run);
+                    float cloud=sin(uv.y*3.8+kiln*12+.55*sin(uv.x*4.1));
+                    float px=fwidth(i.courseData.a), py=fwidth(run);
+                    float toe=flatTile ? .042*(1-smoothstep(0,.12,t)) : 0;
+                    float joint=Band(min(i.courseData.a,1-i.courseData.a),flatTile?.024+toe:.009,px);
+                    float overlap=Band(t-.974,.026,py);
+                    tone=1.015+kiln*(flatTile?.32:.19)+.022*cloud
+                         -.08*smoothstep(.66,1,t)-.20*overlap-(flatTile?.32:.06)*joint;
+                    relief=0;
+                    float lip=Band(t-.035,.035,py);
+                    n=normalize(n+cross(n,i.course)*(.12*lip-.07*overlap));
+                    polish=-.04+.035*kiln;
+                    fired=kiln+.18*cloud;
+                }
+                if(_Pattern==5 && formed)
+                {
+                    float panel=i.courseData.r-.5;
+                    float broad=sin(uv.y*1.9+panel*8+.45*sin(uv.x*3.6));
+                    relief=.017*broad;
+                    float x=i.courseData.a;
+                    float fold=Band(x-.952,.028,fwidth(x));
+                    float pan=sin(saturate(x)*3.14159);
+                    tone=1+.14*panel+.015*broad+.038*pan-.17*fold;
+                    polish=.06*panel-.14*(1-pan);
+                }
+                if(fascia || ((_Pattern==2 || _Pattern==5) && abs(i.courseData.b-.25)<.02))
+                { tone=.78+.08*i.courseData.r; relief=0; }
+                if((_Pattern==2 || _Pattern==3 || _Pattern==4) && abs(i.courseData.b-.75)<.02)
                 {
                     relief=0;
                     tone=.88+.17*i.courseData.g+.12*i.courseData.r;
@@ -213,6 +254,9 @@ Shader "Coral Bay/House Finish"
                 input.shadowMask=half4(1,1,1,1);
                 SurfaceData surface=(SurfaceData)0;
                 surface.albedo=_BaseColor.rgb*tone;
+                // Glazed white and neutral custom tints stay neutral.
+                float chroma=max(_BaseColor.r,max(_BaseColor.g,_BaseColor.b))-min(_BaseColor.r,min(_BaseColor.g,_BaseColor.b));
+                surface.albedo*=1+fired*saturate(chroma*3)*half3(.055,.11,-.09);
                 surface.smoothness=saturate(_Smoothness+polish);
                 surface.metallic=_Metallic;
                 surface.occlusion=1;

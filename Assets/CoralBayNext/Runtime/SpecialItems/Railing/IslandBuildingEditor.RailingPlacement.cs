@@ -142,6 +142,8 @@ namespace CoralBayNext.Presentation
                         PathAnchorResolver resolver = CreateAnchorResolver(doc);
                         SnapCurveEdge snapCurveEdge = buildingDefinition.edgeProvider.Edges(doc, buildingNode, buildingDefinition, resolver).First((SnapCurveEdge e) => e.Key == edge.Key);
                         bool flag3 = ((buildingNode is HouseBlockNode || buildingNode is ItemNode { HasEditableOutline: not false }) ? true : false);
+                        if(Session.Document.Find(parent) is HouseNode house)
+                            parent=FloorForSupport(house,buildingNode)?.id ?? Session.Document.Children(house.id).OfType<HouseFloorNode>().FirstOrDefault(f=>f.index==HouseFloorNode.OutdoorIndex)?.id;
                         string parent2 = (flag3 ? buildingNode.id : ((continuous || string.IsNullOrEmpty(parent)) ? buildingNode.parentId : parent));
                         BoardwalkNode boardwalkNode2 = snapCurveEdge.Fit(style, buildingNode.id, parent2, range);
                         doc.nodes.Add(boardwalkNode2);

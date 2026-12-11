@@ -187,6 +187,36 @@ namespace CoralBayNext.Director.Tests
             CollectionAssert.AreEqual(new[]{new Vector2(0,1)},joined.Ranges);
         }
 
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        public void RemovingPlatformCornerKeepsSurvivingEdgeKeysAndRoundTrips(int removed)
+        {
+            var shape=PlatformOutline.Rectangle();
+            var size=new Vector2(12,8);
+            Assert.IsTrue(shape.TryRemove(removed,0,size));
+            Assert.AreEqual(3,shape.KnotCount);
+            int previous=(removed+3)%4,next=(removed+1)%4;
+            Assert.AreEqual(shape.At(next,0).point,shape.Evaluate(previous,0,1));
+            Assert.IsFalse(shape.TryRemove(previous,0,size));
+
+            var type=AssetDatabase.LoadAssetAtPath<BuildingItemDefinition>(
+                "Assets/CoralBayNext/Runtime/SpecialItems/SeaPlatform/sea-platform.asset");
+            var deck=new ItemNode{id="deck",itemId=type.id,platformOutline=shape};
+            var doc=new BuildingDocument{nodes={deck}};
+            var store=new BuildingStore("unused",_=>true);
+            var saved=store.Decode(store.Encode(doc));
+            var restored=(ItemNode)saved.Require(deck.id);
+            Assert.IsTrue(PlatformOutline.SameShape(shape,restored.platformOutline));
+            var edges=type.edgeProvider.Edges(saved,restored,type,null).Select(edge=>edge.Key).ToArray();
+            CollectionAssert.AreEquivalent(Enumerable.Range(0,4).Where(i=>i!=removed).Select(i=>"side-"+i),edges);
+
+            int inserted=shape.Split(previous,0,.5f);
+            shape.Move(previous,inserted,shape.At(previous,inserted).point+new Vector2(.01f,.01f),size);
+            Assert.IsTrue(shape.Valid());
+            Assert.IsTrue(shape.TryRemove(previous,inserted,size));
+        }
         [Test]
         public void FourKnotCurvedPlatformKeepsItsAuthoredKnotsAfterReload()
         {
@@ -346,6 +376,34 @@ namespace CoralBayNext.Director.Tests
                 {""type"":""group"",""id"":""child"",""parentId"":""unknown""}]}";
             var store = new BuildingStore("unused",_=>true,reportRecovery:_=>{});
             CollectionAssert.AreEqual(new[] {"keep"},store.DecodeSaved(json).nodes.Select(n=>n.id));
+        }
+
+        [Test]
+        public void RecoveringASaveKeepsDifferentWallHeightsAndTheCompoundLoft()
+        {
+            var catalog=AssetDatabase.LoadAssetAtPath<BuildingItemCatalog>("Assets/CoralBayNext/Data/HouseBlockCatalog.asset");
+            var plain=(HouseBlockDefinition)catalog.FindDefinition("house-block-plain");
+            var frame=(HouseBlockDefinition)catalog.FindDefinition("house-block-aframe-2");
+            var doc=new BuildingDocument();
+            doc.nodes.Add(new HouseNode{id="house",definitionId="house"});
+            doc.nodes.Add(new HouseFloorNode{id="ground",parentId="house",index=0,elevation=plain.wallBase});
+            var low=new HouseBlockNode{id="low",parentId="house",definitionId=plain.id,dimensions=new Vector3(1,.6f,1)};
+            var tall=new HouseBlockNode{id="tall",parentId="house",definitionId=plain.id};
+            var loft=new HouseBlockNode{id="loft",parentId="house",definitionId=frame.id,frameEaveOffset=.75f};
+            plain.AddBlock(doc,low);
+            plain.AddBlock(doc,tall);
+            frame.AddBlock(doc,loft);
+            var store=new BuildingStore("unused",_=>true,reportRecovery:_=>{});
+            var restored=store.DecodeSaved(store.Encode(doc));
+            var a=(HouseBlockNode)restored.Require(low.id);
+            var b=(HouseBlockNode)restored.Require(tall.id);
+            Assert.AreEqual(a.GroundY,b.GroundY,.0001f);
+            Assert.AreEqual(.6f,a.dimensions.y);
+            Assert.AreEqual(1,b.dimensions.y);
+            Assert.AreEqual(.75f,((HouseBlockNode)restored.Require(loft.id)).frameEaveOffset);
+            Assert.AreEqual(1,restored.Children("house").OfType<HouseFloorNode>().Count(f=>f.index==1));
+            Assert.AreEqual(2,frame.frameSections.Length);
+            Assert.AreEqual(1,frame.frameRoofs.Single().section);
         }
 
         [Test]

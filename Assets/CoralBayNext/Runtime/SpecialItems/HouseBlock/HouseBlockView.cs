@@ -6,7 +6,7 @@ using CoralBayNext.Presentation.BuildingGeometry;
 namespace CoralBayNext.Presentation
 {
     // Parameter source and overlapping edit previews. Final geometry belongs to the building pipeline.
-    public sealed class HouseBlockView : MonoBehaviour
+    public sealed partial class HouseBlockView : MonoBehaviour
     {
         public bool fixedGeometry, terrace, flatRoof, openPavilion, openTop;
         public bool SupportsUpperFloor=>terrace||flatRoof&&!openTop;
@@ -27,8 +27,37 @@ namespace CoralBayNext.Presentation
         Transform walls;
         internal Vector2[] Footprint { get; private set; }
         internal Vector2[] RoofFootprint { get; private set; }
+        (Vector2[] shape,Vector2 span,float thickness) deckCutKey;
+        Vector2[] deckCut;
+        internal Vector2[] DeckCutBoundary(float thickness)
+        {
+            var scale=transform.lossyScale;
+            var span=new Vector2(width*scale.x,depth*scale.z);
+            var key=(Footprint,span,thickness);
+            if(deckCut!=null && deckCutKey.Equals(key))return deckCut;
+            deckCutKey=key;
+            deckCut=HousePlanGeometry.Expand(HousePlanGeometry.Scale(Footprint ?? HouseFootprint.Rectangle,span.x,span.y),thickness);
+            for(int i=0;i<deckCut.Length;i++)deckCut[i]=new Vector2(deckCut[i].x/scale.x,deckCut[i].y/scale.z);
+            return deckCut;
+        }
         DryFootprint air;
-        internal DryFootprint AirFootprint => air ??= new DryFootprint(Footprint ?? HouseFootprint.Rectangle);
+        internal DryFootprint AirFootprint
+        {
+            get
+            {
+                if(air!=null)return air;
+                if(!Definition || !Definition.IsFrame)return air=new DryFootprint(Footprint??HouseFootprint.Rectangle);
+                var outline=new List<Vector2>();
+                for(int i=0;i<Definition.frameSections.Length;i++)
+                    outline.Add(new Vector2(SectionWidth(i)*.5f,SectionBase(i)/InteriorHeight));
+                float crown=Definition.frameSections[Definition.frameSections.Length-1].topWidth*.5f;
+                outline.Add(new Vector2(crown,1));
+                if(crown>0)outline.Add(new Vector2(-crown,1));
+                for(int i=Definition.frameSections.Length-1;i>=0;i--)
+                    outline.Add(new Vector2(-SectionWidth(i)*.5f,SectionBase(i)/InteriorHeight));
+                return air=new DryFootprint(outline);
+            }
+        }
         Vector3 outlineScale;
         Vector2 roofCenterXZ;
         internal Vector3 RoofCenter => new Vector3(roofCenterXZ.x*width,wallBase+wallHeight,roofCenterXZ.y*depth);
@@ -36,6 +65,7 @@ namespace CoralBayNext.Presentation
         internal void SetFootprint(Vector2[] points)
         {
             bool same=ReferenceEquals(points,Footprint) || points!=null && Footprint!=null && points.SequenceEqual(Footprint);
+            if(Definition && Definition.IsFrame)return;
             if(same && (points==null || outlineScale==transform.localScale))return;
             bool rebuildWalls=points?.Length!=Footprint?.Length;
             Footprint=points;
@@ -86,7 +116,17 @@ namespace CoralBayNext.Presentation
                     wall.GetComponent<Renderer>().sharedMaterial=Finish(HouseBlockNode.WallSlot,wallMaterial);
                 }
             }
-            List<Vector2> slab=points?.Select(p=>new Vector2(p.x*width/floor.localScale.x,p.y*depth/floor.localScale.z)).ToList();
+            List<Vector2> slab=null;
+            if(points!=null && floor)
+            {
+                var span=new Vector2(width*outlineScale.x,depth*outlineScale.z);
+                var polygon=RuntimeCutSurface.Path(points.Select(p=>Vector2.Scale(p,span)).ToList());
+                var inner=Clipper2Lib.Clipper.InflatePaths(new Clipper2Lib.Paths64{polygon},-wallThickness*.5*100000,
+                    Clipper2Lib.JoinType.Miter,Clipper2Lib.EndType.Polygon);
+                if(inner.Count>0)slab=inner.OrderByDescending(r=>System.Math.Abs(Clipper2Lib.Clipper.Area(r))).First()
+                    .Select(p=>new Vector2((float)(p.X/100000d)/(outlineScale.x*floor.localScale.x),
+                                           (float)(p.Y/100000d)/(outlineScale.z*floor.localScale.z))).ToList();
+            }
             if(floor)floor.GetComponent<RuntimeCutSurface>().SetRoomOutline(slab);
             if(ceiling)ceiling.GetComponent<RuntimeCutSurface>().SetRoomOutline(slab);
         }
@@ -97,6 +137,7 @@ namespace CoralBayNext.Presentation
         internal void SyncFinishes(HouseBlockNode node)
         {
             if(!Definition)return;
+            bool bindingChanged=false;
             foreach(var slot in Definition.MaterialSlots())
             {
                 var choice=slot.Resolve(node.MaterialId(slot.id));
@@ -117,11 +158,22 @@ namespace CoralBayNext.Presentation
                     else material.color=color;
                 }
                 if(old.result && old.result!=old.source && old.result!=material)BuildingGeometry.MeshBuilder.Release(old.result);
+                bindingChanged|=old.result!=material;
                 finishes[slot.id]=(choice.material,hex,material);
             }
+            if(bindingChanged)GetComponentInParent<HouseRoomConnectivity>(true)?.FinishBindingsChanged();
             if(walls && !openPavilion)
-                foreach(Transform wall in walls)wall.GetComponent<Renderer>().sharedMaterial=Finish(HouseBlockNode.WallSlot,wallMaterial);
+                foreach(Transform wall in walls)
+                {
+                    bool lining=Definition.IsFrame && wall.GetComponent<HouseVisualPart>().kind==HouseVisualPartKind.Support;
+                    wall.GetComponent<Renderer>().sharedMaterial=Finish(lining?HouseBlockNode.CeilingSlot:HouseBlockNode.WallSlot,wallMaterial);
+                }
             if(floor)floor.GetComponent<Renderer>().sharedMaterial=Finish(HouseBlockNode.FloorSlot,timberMaterial);
+            if(Definition.IsFrame)
+                foreach(var part in GetComponentsInChildren<HouseVisualPart>())
+                {
+                    if(part.kind==HouseVisualPartKind.Floor)part.GetComponent<Renderer>().sharedMaterial=Finish(HouseBlockNode.FloorSlot,timberMaterial);
+                }
             if(ceiling)ceiling.GetComponent<Renderer>().sharedMaterial=Finish(flatRoof ? HouseBlockNode.RoofSlot : HouseBlockNode.CeilingSlot,wallMaterial);
         }
 
@@ -139,13 +191,16 @@ namespace CoralBayNext.Presentation
                 surface.SetBuildingPipeline(owner,visible);
         }
 
-        internal const int RiseHandle=2, OverhangHandle=3;
+        internal const int RiseHandle=2, OverhangHandle=3, LeftEdgeHandle=6, RightEdgeHandle=7,FrontEdgeHandle=8,BackEdgeHandle=9;
+        internal Vector3 RoofStretch => transform.lossyScale / Mathf.Max(.0001f,MaterialState?.transform.scale ?? 1f);
         internal BuildingPartParameters RoofParameters()=>new BuildingPartParameters {
-            Id="roof", Kind=RoofShape, Footprint=RoofFootprint, FloorIndex=floorIndex, Center=RoofCenter,
-            Length=RoofShape==BuildingPartKind.Balcony ? BalconyExtension : depth+sideEave*2,
-            Width=width+sideEave*2, RidgeHeight=roofHeight*(RoofShape==BuildingPartKind.ConeRoof ? ConeHeightMultiplier : (MaterialState?.ridgeRise ?? 1f)),
+            Id="roof", Kind=RoofShape, Ceiling=Definition && Definition.FollowsRoof(MaterialState) ? CeilingSurface.Vault : CeilingSurface.Default, Footprint=RoofFootprint, FloorIndex=floorIndex, Center=RoofCenter,
+            Length=RoofShape==BuildingPartKind.Balcony ? BalconyExtension : depth+sideEave*2/(RoofShape==BuildingPartKind.AdjustableRidgeRoof ? RoofStretch.z : 1),
+            Width=width+sideEave*2/(RoofShape==BuildingPartKind.AdjustableRidgeRoof ? RoofStretch.x : 1), RidgeHeight=roofHeight/RoofStretch.y*(RoofShape==BuildingPartKind.ConeRoof ? ConeHeightMultiplier : (MaterialState?.ridgeRise ?? 1f)),
             ConeRadiusScale=MaterialState?.coneRadiusScale ?? 1f, WallLength=depth, WallWidth=width,
-            RidgeFrontInset=RidgeFrontInset, RidgeBackInset=RidgeBackInset
+            FrontExtension=(MaterialState?.frontExtension ?? 0)/RoofStretch.z, BackExtension=(MaterialState?.backExtension ?? 0)/RoofStretch.z,
+            LeftExtension=(MaterialState?.leftExtension ?? 0)/(RoofShape==BuildingPartKind.AdjustableRidgeRoof ? RoofStretch.x : 1), RightExtension=(MaterialState?.rightExtension ?? 0)/(RoofShape==BuildingPartKind.AdjustableRidgeRoof ? RoofStretch.x : 1),
+            RidgeFrontInset=RidgeFrontInset/RoofStretch.z, RidgeBackInset=RidgeBackInset/RoofStretch.z
         };
 
         // Anchor the radius handle to an actual eave vertex, including on asymmetric footprints.
@@ -166,14 +221,52 @@ namespace CoralBayNext.Presentation
             radiusKey=key;
             return baseEaveOffset;
         }
+        internal void HandleEdge(int side,HouseBlockNode node,out Vector3 a,out Vector3 b)
+        {
+            if(Definition && Definition.IsFrame && (side==FrontEdgeHandle || side==BackEdgeHandle))
+            {
+                var cover=FrameCover(Definition.frameRoofs[0],node,0);
+                float z=cover.Center.z+(side==FrontEdgeHandle?1:-1)*cover.Length*.5f;
+                a=new Vector3(cover.Width*.5f,cover.Center.y,z);
+                b=new Vector3(0,cover.Center.y+cover.RidgeHeight,z);
+                return;
+            }
+            var walls=HousePlanGeometry.Scale(RoofFootprint ?? HouseFootprint.Rectangle,width,depth);
+            bool ridge=RoofShape==BuildingPartKind.AdjustableRidgeRoof;
+            var ring=ridge ? HousePlanGeometry.Expand(walls,sideEave/RoofStretch.z,node.frontExtension/RoofStretch.z,node.backExtension/RoofStretch.z,sideEave/RoofStretch.x,node.leftExtension/RoofStretch.x,node.rightExtension/RoofStretch.x)
+                : HousePlanGeometry.Expand(walls,BuildingPartSolver.DefaultWallThickness,node.frontEave,node.backEave,left:node.leftExtension,right:node.rightExtension);
+            var direction=side==LeftEdgeHandle ? Vector2.left : side==RightEdgeHandle ? Vector2.right : side<0 || side==BackEdgeHandle ? Vector2.down : Vector2.up;
+            int best=0;
+            float score=float.NegativeInfinity;
+            for(int i=0;i<ring.Length;i++)
+            {
+                var edge=ring[(i+1)%ring.Length]-ring[i];
+                var outward=new Vector2(edge.y,-edge.x).normalized;
+                float alignment=Vector2.Dot(outward,direction);
+                if(alignment>score){best=i;score=alignment;}
+            }
+            var p=ring[best];var q=ring[(best+1)%ring.Length];
+            float y=RoofCenter.y+(ridge?0:.1f);
+            a=new Vector3(p.x,y,p.y);b=new Vector3(q.x,y,q.y);
+        }
         public Vector3 Handle(int side,HouseBlockNode node)
         {
+            if(side==FrontEdgeHandle || side==BackEdgeHandle || side==LeftEdgeHandle || side==RightEdgeHandle || RoofShape==BuildingPartKind.Balcony)
+            {
+                HandleEdge(side,node,out var a,out var b);
+                return (a+b)*.5f;
+            }
+            if(Definition && Definition.IsFrame)
+            {
+                var cover=FrameCover(Definition.frameRoofs[0],node,0);
+                return cover.Center+Vector3.right*(cover.Width*.5f)+Vector3.forward*(cover.Length*.5f);
+            }
             if(RoofShape==BuildingPartKind.AdjustableRidgeRoof && side==RiseHandle)
                 return (Handle(-1,node)+Handle(1,node))*.5f;
             if(RoofShape==BuildingPartKind.AdjustableRidgeRoof && side==OverhangHandle && RoofFootprint==null)
-                return RoofCenter+Vector3.right*(width*.5f+node.ridgeOverhang);
+                return RoofCenter+Vector3.right*(width*.5f+node.ridgeOverhang/RoofStretch.x);
             if(RoofShape==BuildingPartKind.ConeRoof)return RoofCenter+(side>0
-                ? Vector3.up*(roofHeight*node.coneHeightMultiplier) : BaseEaveOffset()*node.coneRadiusScale);
+                ? Vector3.up*(roofHeight*node.coneHeightMultiplier/RoofStretch.y) : BaseEaveOffset()*node.coneRadiusScale);
             if(RoofFootprint!=null && (RoofShape==BuildingPartKind.AdjustableRidgeRoof || RoofShape==BuildingPartKind.Balcony))
             {
                 var scale=transform.lossyScale;
@@ -182,7 +275,7 @@ namespace CoralBayNext.Presentation
                 for(int i=0;i<walls.Length;i++)walls[i]-=origin;
                 bool ridge=RoofShape==BuildingPartKind.AdjustableRidgeRoof;
                 var houseView=GetComponentInParent<HouseRoomConnectivity>();
-                var ring=ridge ? BuildingGeometry.HousePlanGeometry.RidgeEaves(walls,sideEave*scale.x,sideEave*scale.z,node.backEave*scale.z,node.frontEave*scale.z)
+                var ring=ridge ? BuildingGeometry.HousePlanGeometry.RidgeEaves(walls,sideEave*scale.x/RoofStretch.x,sideEave*scale.z/RoofStretch.z,node.backEave*scale.z/RoofStretch.z,node.frontEave*scale.z/RoofStretch.z,node.leftExtension*scale.x/RoofStretch.x,node.rightExtension*scale.x/RoofStretch.x,node.frontExtension*scale.z/RoofStretch.z,node.backExtension*scale.z/RoofStretch.z)
                     : BuildingGeometry.HousePlanGeometry.Expand(walls,houseView?houseView.wallThickness:.1f,node.frontEave*scale.z);
                 if(side==OverhangHandle && ridge)
                 {
@@ -190,11 +283,11 @@ namespace CoralBayNext.Presentation
                     foreach(var vertex in ring)if(vertex.x>edge.x)edge=vertex;
                     return RoofCenter+new Vector3(edge.x/scale.x,0,edge.y/scale.z);
                 }
-                var ends=ridge ? BuildingGeometry.HousePlanGeometry.RidgeEnds(ring,node.backEave*scale.z,node.frontEave*scale.z)
+                var ends=ridge ? BuildingGeometry.HousePlanGeometry.RidgeEnds(ring,node.backEave*scale.z/RoofStretch.z,node.frontEave*scale.z/RoofStretch.z)
                     : BuildingGeometry.HousePlanGeometry.CenterSpan(ring);
-                return RoofCenter+new Vector3(0,ridge?roofHeight*node.ridgeRise:.1f/scale.y,(side>0?ends.y:ends.x)/scale.z);
+                return RoofCenter+new Vector3(0,ridge?roofHeight*node.ridgeRise/RoofStretch.y:.1f/scale.y,(side>0?ends.y:ends.x)/scale.z);
             }
-            if(RoofShape==BuildingPartKind.AdjustableRidgeRoof)return new Vector3(0,wallBase+wallHeight+roofHeight*node.ridgeRise,side*(depth*.5f+sideEave-(side>0?node.frontEave:node.backEave)));
+            if(RoofShape==BuildingPartKind.AdjustableRidgeRoof)return new Vector3(0,wallBase+wallHeight+roofHeight*node.ridgeRise/RoofStretch.y,side*(depth*.5f+(sideEave+(side>0?node.frontExtension:node.backExtension))/RoofStretch.z-(side>0?node.frontEave:node.backEave)/RoofStretch.z));
             var balcony=RoofShape==BuildingPartKind.Balcony;
             var house=balcony?GetComponentInParent<HouseRoomConnectivity>():null;
             float outer=house?house.wallThickness/Mathf.Max(.0001f,transform.lossyScale.z):0;
@@ -213,10 +306,11 @@ namespace CoralBayNext.Presentation
             timberMaterial = Resources.Load<Material>("Materials/HouseTimber");
             roofMaterial = Resources.Load<Material>("Materials/ConeThatchRoof");
             flatRoof = template.flatRoof; openTop = false; openPavilion = false;
+            if(template.IsFrame){BuildFrameSurfaces();return;}
             EnsureWalls();
 
             const float slab = .12f;
-            var size = new Vector3(width + wallThickness, slab, depth + wallThickness);
+            var size = new Vector3(width - wallThickness, slab, depth - wallThickness);
             floor = Box(transform, "Room Floor", Vector3.up * (wallBase + .1f - slab * .5f), size, wallMaterial).transform;
             floor.gameObject.AddComponent<RuntimeCutSurface>().axis = CutAxis.Y;
             ceiling = Box(transform, "Room Ceiling", Vector3.up * (wallBase + wallHeight - .2f + slab * .5f), size, wallMaterial).transform;
@@ -248,20 +342,77 @@ namespace CoralBayNext.Presentation
                 }
             }
         }
+        BuildingPart lastGableRoof;
+        Transform lastGableWalls;
+        Vector2[] lastGableFootprint;
+
+        internal void SyncGableWalls()
+        {
+            if(!walls || !Definition || Definition.IsFrame || RoofShape!=BuildingPartKind.AdjustableRidgeRoof || openPavilion)return;
+            var scale=Matrix4x4.Scale(transform.lossyScale);
+            var roof=new BuildingPart(RoofParameters(),scale,"roof");
+            if(lastGableWalls==walls && lastGableFootprint==Footprint && roof.SameParameters(lastGableRoof))return;
+            lastGableRoof=roof;
+            lastGableWalls=walls;
+            lastGableFootprint=Footprint;
+            var house=GetComponentInParent<HouseRoomConnectivity>();
+            float thickness=house ? Mathf.Max(.001f,house.wallThickness) : wallThickness;
+            var slopes=BuildingPartSolver.UncutSlopes(roof,thickness);
+            foreach(Transform wall in walls)
+            {
+                var surface=wall.GetComponent<RuntimeCutSurface>();
+                if(!surface || surface.axis==CutAxis.Y)continue;
+                var matrix=scale*transform.worldToLocalMatrix*wall.localToWorldMatrix;
+                bool alongZ=surface.axis==CutAxis.X;
+                var tangent=matrix.MultiplyVector(alongZ?Vector3.forward:Vector3.right);
+                var start=matrix.MultiplyPoint3x4(Vector3.zero)-tangent*.5f;
+                start.y=wallBase*transform.lossyScale.y;
+                var plane=new PlaneData(start,tangent,Vector3.up,Vector3.Cross(tangent,Vector3.up));
+                var outward=matrix.MultiplyVector(wall.GetComponent<HouseVisualPart>().outwardNormal).normalized;
+                var profile=GableWallShell.Profile(roof,slopes,plane,tangent.magnitude,BuildingPartSolver.RoofDepth,outward*thickness);
+                if(profile.Count<3)continue;
+                float baseHeight=wallHeight*transform.lossyScale.y;
+                // The lower wall always reaches the plate, including the two ends underneath the eaves.
+                for(int i=0;i<profile.Count;i++)
+                    if(profile[i].y>0)profile[i]=new Vector2(profile[i].x,Mathf.Max(baseHeight,profile[i].y));
+                float height=profile.Max(p=>p.y);
+                var size=wall.localScale;
+                size.y=height/transform.lossyScale.y;
+                wall.localScale=size;
+                var pos=wall.localPosition;
+                pos.y=wallBase+size.y*.5f;
+                wall.localPosition=pos;
+                for(int i=0;i<profile.Count;i++)
+                {
+                    var p=new Vector2(profile[i].x/tangent.magnitude-.5f,profile[i].y/height-.5f);
+                    profile[i]=alongZ ? new Vector2(p.y,p.x) : p;
+                }
+                surface.SetRoomOutline(profile);
+            }
+        }
+
         public void Sync(HouseBlockNode node)
         {
             MaterialState=node;
             if(RoofShape==BuildingPartKind.AdjustableRidgeRoof)sideEave=node.ridgeOverhang;
-            SetFootprint(node.footprint);
+            if(!Definition || !Definition.IsFrame)SetFootprint(node.footprint);
             SelectedRoofMaterial=Definition?Definition.RoofMaterial(node.roofMaterialId):null;
             BalconyExtension=node.frontEave;
             ConeHeightMultiplier=node.coneHeightMultiplier;
             RidgeFrontInset=node.frontEave;RidgeBackInset=node.backEave;
             EnsureWalls();
+            SyncGableWalls();
             SyncFinishes(node);
             float inverseY=1f/Mathf.Max(.0001f,Mathf.Abs(transform.lossyScale.y));
-            if(floor)floor.localPosition=Vector3.up*(wallBase+.1f*inverseY-floor.localScale.y*.5f);
-            if(ceiling)ceiling.localPosition=Vector3.up*(wallBase+wallHeight-.2f*inverseY+ceiling.localScale.y*.5f);
+            if(Definition && Definition.IsFrame)SyncFrameFloorThickness(inverseY);
+            else if(floor)
+            {
+                var size=floor.localScale;size.y=.12f*inverseY;floor.localScale=size;
+                floor.localPosition=Vector3.up*(wallBase+FloorCeilingSolver.FloorTopOffset*inverseY-size.y*.5f);
+            }
+            if(ceiling && Definition && Definition.SupportsCeilingShape)
+                ceiling.gameObject.SetActive(!Definition.FollowsRoof(node));
+            if(ceiling && !(Definition && Definition.IsFrame))ceiling.localPosition=Vector3.up*(wallBase+wallHeight-.2f*inverseY+ceiling.localScale.y*.5f);
         }
         Transform Child(string label){var t=new GameObject(label).transform;t.SetParent(transform,false);return t;}
         void Wall(string label,Vector3 position,Vector3 size,CutAxis axis){var go=Box(walls,label,position,size,wallMaterial);go.AddComponent<RuntimeCutSurface>().axis=axis;var part=go.AddComponent<HouseVisualPart>();part.kind=HouseVisualPartKind.Wall;part.outwardNormal=axis==CutAxis.X?Vector3.right*Mathf.Sign(position.x):Vector3.forward*Mathf.Sign(position.z);}

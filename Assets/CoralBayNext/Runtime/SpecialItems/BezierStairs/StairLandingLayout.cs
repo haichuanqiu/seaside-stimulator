@@ -135,7 +135,7 @@ namespace CoralBayNext.Presentation
             var pad=new Landing();
 
             float dot=Mathf.Clamp(Vector3.Dot(u,v),-1f,1f);
-            // Beyond 135 degrees, two lanes on the same face give room to turn back.
+            // Beyond 120 degrees, two lanes on the same face give room to turn back.
             if (dot < BezierStairNode.ReturnTurnDot)
             {
                 var axis=(before-after).normalized;

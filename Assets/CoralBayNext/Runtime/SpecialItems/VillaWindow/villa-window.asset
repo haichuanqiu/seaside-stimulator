@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: villa-window
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
   id: villa-window
-  displayName: "\u5168\u666F\u7A97"
+  displayName: 全景窗
   constructionPrice: 100
   icon: {fileID: 21300000, guid: 7ebd9f3a4a336e0479e35c5fa2698252, type: 3}
   itemType: window

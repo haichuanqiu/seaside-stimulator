@@ -156,9 +156,9 @@ namespace CoralBayNext.Director
             }
             if(adjusting)
             {
-                var curve=build.GetComponent<WaterSlidePathEditor>();
+                var curve=build.GetComponent<SlideBuildingHandler>();
                 if(build.SelectedId!=shortId)Show("点一下刚才滑过的那座滑梯。",null);
-                else if(!curve.IsEditing)Show("打开「编辑滑道」，看看末端能往哪里延伸。",curve.editSlide);
+                else if(!curve.IsEditing)Show("打开「编辑滑道」，看看末端能往哪里延伸。",null);
                 else Show($"拖动末端控制点，把出口往海上延伸。看着面板里的长度，试试留出 {required:0.#} 米滑道。",null);
                 return;
             }

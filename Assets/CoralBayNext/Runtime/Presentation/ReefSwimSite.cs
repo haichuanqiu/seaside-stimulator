@@ -86,17 +86,35 @@ namespace CoralBayNext.Presentation
                 radius*.57f*Mathf.Sin(2*a));
         }
 
+        Vector3 MemberPosition(int index,float time)
+        {
+            var offset=members[index].offset;
+
+            float phase=index*2.399963f+seed*.13f;
+            float speed=Mathf.Max(.12f,cruiseSpeed);
+            // Longitudinal spacing becomes distance along the route, so followers enter bends later.
+            float t=time+offset.z/speed+.26f*Mathf.Sin(time*.61f+phase);
+            var center=Center(t);
+            var forward=Center(t+.16f)-center;
+            var right=Vector3.Cross(Vector3.up,forward).normalized;
+            float sway=Mathf.Min(.35f,schoolRadius*.09f)*Mathf.Sin(time*(.74f+.13f*Mathf.Sin(phase))+phase);
+            float bob=Mathf.Min(.12f,schoolHalfHeight*.18f)*Mathf.Sin(time*.91f+phase);
+            return center+right*(offset.x+sway)+Vector3.up*(offset.y+bob);
+        }
+
         public void Pose(float time)
         {
             if (LoadedCount==0) return;
-            Vector3 center=Center(time), heading=Center(time+.18f)-Center(time-.18f);
-            if (heading.sqrMagnitude<.0000001f) heading=Vector3.forward;
-            var yaw=Quaternion.LookRotation(heading,Vector3.up);
+
             for (int i=0;i<members.Length;i++)
             {
                 var member=members[i];
-                Vector3 p=transform.TransformPoint(center+yaw*member.offset);
+                bool individual=members.Length>1 && !followsSeabed;
+                var local=individual ? MemberPosition(i,time) : Center(time);
+                var heading=individual ? MemberPosition(i,time+.12f)-local : Center(time+.18f)-Center(time-.18f);
+                var yaw=heading.sqrMagnitude>1e-8f ? Quaternion.LookRotation(heading) : Quaternion.identity;
                 var rotation=transform.rotation*yaw;
+                Vector3 p=transform.TransformPoint(individual ? local : local+yaw*member.offset);
                 float scale=member.scale*Mathf.Abs(transform.lossyScale.y);
                 if (followsSeabed)
                 {

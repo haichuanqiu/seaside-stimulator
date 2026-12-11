@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: villa-linen-window
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
   id: villa-linen-window
-  displayName: "\u4E9A\u9EBB\u5E18\u9AD8\u7A97"
+  displayName: 高窗
   constructionPrice: 120
   requiresConstruction: 1
   icon: {fileID: 21300000, guid: cedd15ff53a7ca24f8f06788395c04d0, type: 3}

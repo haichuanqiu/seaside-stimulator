@@ -22,6 +22,7 @@ namespace CoralBayNext.Presentation
             return item.hammockEnds == null || item.hammockEnds.Length == PlacementTool?.RequiredSupports;
         }
         public GameObject prefab;
+        public BuildingItemDefinition pairedWindow,pairedCurtain;
         [NonSerialized] GameObject inspectedPrefab;
         IBuildingPlacementTool placementTool;
         public override IBuildingPlacementTool PlacementTool

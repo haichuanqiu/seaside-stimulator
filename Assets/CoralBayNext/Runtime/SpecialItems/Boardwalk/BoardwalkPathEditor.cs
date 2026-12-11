@@ -9,6 +9,20 @@ namespace CoralBayNext.Presentation
 {
     public sealed class BoardwalkPathEditor : CurvePathTool
     {
+        internal bool TryGetSelectedPointPivot(string selectedId,out Vector3 pivot)
+        {
+            pivot=default;
+            if(editingId!=selectedId || selectingPath || !owner.SelectedObject)return false;
+            var document=previewDocument ?? owner.Session.Document;
+            if(document.Find(editingId) is not BoardwalkNode path)return false;
+            int point=insertedPoint!=null && previewDocument!=null ? insertionSegment+1 : index;
+            if(point<0 || point>=path.points.Count)return false;
+            var resolver=previewDocument==null ? owner.Anchors : owner.CreateAnchorResolver(document);
+            var points=resolver.LocalPoints(path);
+            pivot=owner.SelectedObject.TransformPoint(HandlePosition(resolver,path,points,point));
+            return true;
+        }
+
         internal string GuideSelectionId => selectingPath ? pickedPathId : editingId;
         [NonSerialized] BoardwalkPointData insertedPoint;
         int insertionSegment;
@@ -76,17 +90,18 @@ namespace CoralBayNext.Presentation
             owner.RestorePreview();
         }
         bool SocketEndpoint => EndpointSelected && Current.points[index].target is {anchor:"socket"};
+        bool HasLinkedEnd => Current is { } path && (path.points[0].target?.anchor=="socket" ||
+            path.points[path.points.Count-1].target?.anchor=="socket");
         bool CanRaisePoint => index>=0 && index<Current.points.Count && (!BoundPoint || SocketEndpoint) &&
             !owner.Anchors.IsFlagstone(Current) && Current.curve is not OffsetBezierPath { fittedToEdge:true };
         bool houseMenuOpen;
         BuildingDocument previewDocument;
         public override bool PlacingEndpoint => placingEndpoint;
         internal override bool EditingRailing => Current?.IsRailing == true;
-        protected override bool ProtectLastPoints => true;
-        protected override string HostAfterRemoval => (Current.curve as OffsetBezierPath)?.edgeHostId;
+        protected override string HostAfterRemoval => (Current.curve as OffsetBezierPath)?.edgeHostId ?? base.HostAfterRemoval;
         protected override string PointKey => index >= 0 && index < Current.points.Count ? Current.points[index].id : null;
         protected override int ResolvePoint(string key,int fallback) => Current.points.FindIndex(point => point.id == key);
-        public bool EndpointSelected=>IsEditing&&Current!=null&&(index==0||index==Current.points.Count-1);
+        public bool EndpointSelected=>IsEditing&&!selectingPath&&Current!=null&&(index==0||index==Current.points.Count-1);
         BoardwalkNode Current=>owner.Session?.Document.Find(editingId) as BoardwalkNode;
         bool Fitted=>Current?.curve is OffsetBezierPath {fittedToEdge:true};
 
@@ -675,11 +690,17 @@ namespace CoralBayNext.Presentation
             }
             BoardwalkAnchorGrowth.MovePoint(doc, editingId, index, local, target, owner.CreateAnchorResolver);
         }
+        void MovePoint(BuildingDocument doc,Vector3 local,PathAnchorReference target,bool movingSocket)
+        {
+            if(!movingSocket)ApplyEndpoint(doc,local,target);
+            if(HasLinkedEnd)
+                owner.FollowBoardwalkEndpoints(doc,(BoardwalkNode)doc.Require(editingId),index,preview-start,movingSocket);
+        }
         void FinishDrag()
         {
             raisingPoint=false;
             if (insertedPoint != null) { FinishInsert(); return; }
-            if(SocketEndpoint && previewDocument!=null)owner.ShowSocketMove(previewDocument,true);
+            if(HasLinkedEnd && previewDocument!=null)owner.ShowSocketMove(previewDocument,true);
             bool newPath = placingEndpoint;
             bool newRail = newPath && Current.IsRailing;
             placingEndpoint = dragging = false;
@@ -694,8 +715,7 @@ namespace CoralBayNext.Presentation
             pendingAnchor = null;
             void Apply(BuildingDocument doc)
             {
-                if(moved && SocketEndpoint && !newPath)owner.TranslateSocketOwner(doc,Current.points[index].target.targetId,preview-start);
-                else if (moved) ApplyEndpoint(doc,local,target);
+                if(moved)MovePoint(doc,local,target,SocketEndpoint && !newPath);
                 if (cut != null) BoardwalkRailingCut.OpenEntrance(doc, (BoardwalkNode)doc.Require(cut), owner.CreateAnchorResolver(doc));
                 if(!SocketEndpoint || newPath || !moved)RefitDeckRails(doc,editingId);
             }
@@ -723,11 +743,13 @@ namespace CoralBayNext.Presentation
                 owner.PreviewBoardwalks(document,connectedPaths.Concat(RefitDeckRails(document,editingId)).Distinct());
                 return;
             }
-            if(SocketEndpoint && !placingEndpoint)
+            if(HasLinkedEnd)
             {
                 if(previewDocument!=null)owner.ShowSocketMove(previewDocument,true);
-                owner.TranslateSocketOwner(document,Current.points[index].target.targetId,preview-start);
-                owner.PreviewSocketMove(document);
+                bool movingSocket=SocketEndpoint && !placingEndpoint;
+                MovePoint(document,owner.SelectedObject.InverseTransformPoint(preview),pendingAnchor,movingSocket);
+                if(!movingSocket)RefitDeckRails(document,editingId);
+                owner.PreviewSocketMove(document,editingId);
                 previewDocument=document;
                 return;
             }
@@ -748,7 +770,7 @@ namespace CoralBayNext.Presentation
         }
 
         void CancelDrag(){
-            if(SocketEndpoint && previewDocument!=null)owner.ShowSocketMove(previewDocument,true);
+            if(HasLinkedEnd && previewDocument!=null)owner.ShowSocketMove(previewDocument,true);
             slidingEdge=null;
             raisingPoint=false;
             placementRailing = null;

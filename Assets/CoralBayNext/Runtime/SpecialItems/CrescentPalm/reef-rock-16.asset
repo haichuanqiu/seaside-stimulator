@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b616d14a7032f174e912706618ad061a, type: 3}
+  m_Name: reef-rock-16
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
+  id: reef-rock-16
+  displayName: "\u7901\u77F3 16"
+  constructionPrice: 100
+  icon: {fileID: 21300000, guid: ccfa748f1cbc4b15a71a0119ec2e44ae, type: 3}
+  itemType: reef-rock
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
+  shortcutTags:
+  - garden
+  - terrace
+  tags:
+  - lighting-and-plants
+  - rock
+  prefab: {fileID: 914051178155032401, guid: 326a14bf186d48f185db313005198f80, type: 3}
+  supportsStructuralPlacement: 0

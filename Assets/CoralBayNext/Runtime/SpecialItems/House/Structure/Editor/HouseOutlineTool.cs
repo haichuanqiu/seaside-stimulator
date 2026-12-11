@@ -198,6 +198,8 @@ namespace CoralBayNext.Presentation
             if(Pointer(pointer,out var cursor))
             {
                 var point=cursor+dragOffset;
+                if(owner.AutoAlignmentEnabled && (point-working[selected]).sqrMagnitude>1e-10f)
+                    point=SnapCorner(point);
                 if((point-working[selected]).sqrMagnitude>1e-10f)
                 {
                     var candidate=(Vector2[])working.Clone();
@@ -214,6 +216,82 @@ namespace CoralBayNext.Presentation
                 if(changed)Commit(result);
             }
             return true;
+        }
+
+        Vector2 SnapCorner(Vector2 cursor)
+        {
+            var size=new Vector2(room.width*Mathf.Abs(room.transform.lossyScale.x),room.depth*Mathf.Abs(room.transform.lossyScale.z));
+            var best=cursor;
+            float distance=8f;
+            void Consider(Vector2 p)
+            {
+                float pixels=Vector2.Distance(owner.sceneCamera.WorldToScreenPoint(World(cursor)),owner.sceneCamera.WorldToScreenPoint(World(p)));
+                if(pixels<distance){best=p;distance=pixels;}
+            }
+            // Compare in plan, then project back onto the edited storey's drag plane.
+            var block=Node;
+            var world=World(cursor);
+            var plan=new Vector2(world.x,world.z);
+            float reach=.075f*block.transform.scale;
+            Vector2? corner=null,edgePoint=null;
+            float cornerDistance=reach*reach,edgeDistance=cornerDistance;
+            foreach(var peer in owner.Session.Document.Children(block.parentId).OfType<HouseBlockNode>())
+            {
+                if(Mathf.Abs(peer.floorIndex-block.floorIndex)!=1 ||
+                    owner.FindDefinition(peer.definitionId) is not HouseBlockDefinition def)continue;
+                var points=HouseStructureOperations.PlanOutline(def,peer.footprint,peer.transform.position,peer.dimensions,peer.transform.scale,peer.transform.yaw);
+                for(int i=0;i<points.Length;i++)
+                {
+                    var a=points[i];var delta=points[(i+1)%points.Length]-a;
+                    float d=(a-plan).sqrMagnitude;
+                    if(d<cornerDistance){cornerDistance=d;corner=a;}
+                    var nearest=a+delta*Mathf.Clamp01(Vector2.Dot(plan-a,delta)/Mathf.Max(delta.sqrMagnitude,1e-12f));
+                    d=(nearest-plan).sqrMagnitude;
+                    if(d<edgeDistance){edgeDistance=d;edgePoint=nearest;}
+                }
+            }
+            if((corner ?? edgePoint) is Vector2 stackedPoint)
+            {
+                var local=room.transform.InverseTransformPoint(new Vector3(stackedPoint.x,world.y,stackedPoint.y));
+                return new Vector2(local.x/room.width,local.z/room.depth);
+            }
+            var left=Vector2.Scale(working[(selected+working.Length-1)%working.Length],size);
+            var right=Vector2.Scale(working[(selected+1)%working.Length],size);
+            var target=Vector2.Scale(cursor,size);
+            var chord=right-left;
+            float angleAtCursor=Vector2.Angle(left-target,right-target);
+            float desired=Mathf.Round(angleAtCursor/45f)*45f;
+            if(desired>0f && Mathf.Abs(desired-angleAtCursor)<=7f && chord.sqrMagnitude>1e-8f)
+            {
+                var normal=Vector2.Perpendicular(chord.normalized);
+                if(Vector2.Dot(target-left,normal)<0f)normal=-normal;
+                var projected=target-normal*Vector2.Dot(target-left,normal);
+                if(desired<180f)
+                {
+                    // The two fixed neighbours form a chord of the constant-angle circle.
+                    float half=chord.magnitude*.5f, radians=desired*Mathf.Deg2Rad;
+                    var center=(left+right)*.5f+normal*(half*Mathf.Cos(radians)/Mathf.Sin(radians));
+                    projected=center+(target-center).normalized*(half/Mathf.Sin(radians));
+                }
+                Consider(new Vector2(projected.x/size.x,projected.y/size.y));
+            }
+            for(int sign=-1;sign<=1;sign+=2)
+            {
+                int count=working.Length;
+                var joint=working[(selected+sign+count)%count];
+                var other=working[(selected+2*sign+count)%count];
+                var baseline=Vector2.Scale(joint-other,size);
+                var delta=Vector2.Scale(cursor-joint,size);
+                if(baseline.sqrMagnitude<1e-8f || delta.sqrMagnitude<1e-8f)continue;
+                float angle=Vector2.SignedAngle(baseline,delta);
+                float snap=Mathf.Round(angle/45f)*45f;
+                if(Mathf.Abs(angle-snap)>7f)continue;
+                float radians=(snap+Mathf.Atan2(baseline.y,baseline.x)*Mathf.Rad2Deg)*Mathf.Deg2Rad;
+                var axis=new Vector2(Mathf.Cos(radians),Mathf.Sin(radians));
+                var offset=axis*Vector2.Dot(delta,axis);
+                Consider(joint+new Vector2(offset.x/size.x,offset.y/size.y));
+            }
+            return best;
         }
 
         internal bool Draw()

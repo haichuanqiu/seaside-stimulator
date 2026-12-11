@@ -92,7 +92,7 @@ namespace CoralBayNext.Presentation
             if(index==paints.Count-1)
             {
                 wheelOpen=!wheelOpen;
-                RefreshBuildingMode();
+                if(ScopeOpen)RefreshScopePicker();else RefreshBuildingMode();
                 return;
             }
             ApplyColor(index==0 ? (Color?)null : (Color)Pigments[index-1].color);
@@ -100,6 +100,11 @@ namespace CoralBayNext.Presentation
 
         void ApplyColor(Color? color)
         {
+            if(ScopeOpen)
+            {
+                string tint=color.HasValue?ColorUtility.ToHtmlStringRGB(color.Value):"";
+                ApplyScope(new Dictionary<string,string>{{"color."+slotId,tint}});return;
+            }
             if(activeTab!=ActionTab.Materials || slotId==null || selectedStructureId!=materialBlock ||
                 owner.Session.Document.Find(materialBlock) is not HouseBlockNode block)return;
             string hex=color.HasValue ? ColorUtility.ToHtmlStringRGB(color.Value) : null;
@@ -116,6 +121,7 @@ namespace CoralBayNext.Presentation
 
         void PreviewColor(Color? color)
         {
+            if(ScopeOpen)return;
             if(!color.HasValue)
             {
                 if(previewRoom && owner && owner.Session!=null && owner.Session.Document.Find(previewNode.id) is HouseBlockNode saved)
@@ -141,7 +147,7 @@ namespace CoralBayNext.Presentation
             slotId=id;wheelOpen=false;
             palette.materialScroll.StopMovement();
             palette.materialScroll.content.anchoredPosition=Vector2.zero;
-            RefreshBuildingMode();
+            if(ScopeOpen)RefreshScopePicker();else RefreshBuildingMode();
         }
         void ToggleMaterialPage()
         {
@@ -179,8 +185,17 @@ namespace CoralBayNext.Presentation
             if(!open)return 170;
             if(materialBlock!=block.id || !slots.Any(s=>s.id==slotId))
             {
-                materialBlock=block.id;SetMaterialSlot(slots[0].id);
+                PreviewColor(null);
+                materialBlock=block.id;
+                if(!slots.Any(s=>s.id==slotId))SetMaterialSlot(slots[0].id);
             }
+            int height=DrawMaterialChoices(block);
+            IslandBuildingEditor.TopLeft(palette.materialPage,20,118,350,height);
+            return 132+height;
+        }
+
+        int DrawMaterialChoices(HouseBlockNode block)
+        {
             var slot=slots.First(s=>s.id==slotId);
             var finish=slot.Resolve(block.MaterialId(slot.id));
             PresentSurfaceTabs(slot);
@@ -213,8 +228,7 @@ namespace CoralBayNext.Presentation
                 IslandBuildingEditor.TopLeft(valueLabel,148,bottom+17,120,24);
                 bottom+=124;
             }
-            IslandBuildingEditor.TopLeft(palette.materialPage,20,118,350,bottom);
-            return 132+bottom;
+            return bottom;
         }
 
         void PresentSurfaceTabs(HouseMaterialSlot current)
@@ -227,7 +241,7 @@ namespace CoralBayNext.Presentation
                     surfaceTabs.Add(IslandBuildingEditor.PaperButton(palette.materialBack,palette.materialPage,"部位",null));
                 var tab=surfaceTabs[i];
                 tab.gameObject.SetActive(true);
-                string label=slot.id==HouseBlockNode.RoofSlot ? (slot.displayName=="露台铺面" ? "露台" : "屋顶") : SlotName(slot);
+                string label=ScopeOpen ? slot.displayName : slot.id==HouseBlockNode.RoofSlot ? (slot.displayName=="露台铺面" ? "露台" : "屋顶") : SlotName(slot);
                 IslandBuildingEditor.Caption(tab,label);
                 tab.image.sprite=Sample("card");tab.image.type=Image.Type.Sliced;
                 tab.image.color=slot==current ? SeaInk : PaperFace;
@@ -259,6 +273,10 @@ namespace CoralBayNext.Presentation
             button.onClick.RemoveAllListeners();
             button.onClick.AddListener(()=>
             {
+                if(ScopeOpen)
+                {
+                    ApplyScope(new Dictionary<string,string>{{slot.id,choice.id},{"color."+slot.id,""}});return;
+                }
                 if(selected || activeTab!=ActionTab.Materials || selectedStructureId!=blockId || slotId!=slot.id)return;
                 owner.Session.Execute("更换"+SlotName(slot)+"材质",doc=>((HouseBlockNode)doc.Require(blockId)).SetMaterial(slot.id,choice.id));
                 RefreshBuildingMode();

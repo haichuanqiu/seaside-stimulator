@@ -11,7 +11,7 @@ float DiveDaylight(Light sun)
 {
     return saturate(_CoralBayDaylight.y > .5 ? _CoralBayDaylight.x : sun.direction.y * 3 + .15);
 }
-float3 DiveWaterLight(float3 direction, float depth, Light sun)
+float3 DiveWaterLight(float3 direction, float depth, Light sun, float directScatter)
 {
     float3 toSun = _CoralBayDaylight.y > .5 ? _CoralBaySunDirection.xyz : sun.direction;
     float horizon = smoothstep(-.65, .68, direction.y);
@@ -23,7 +23,7 @@ float3 DiveWaterLight(float3 direction, float depth, Light sun)
     float3 night = .08 * _ScatterColor.rgb * ambient + NightWaterAmbient() * lerp(.72,1.12,horizon);
     if (_CoralBayDaylight.y > .5)
         night += float3(.06,.18,.21) * sun.color * saturate(sun.direction.y) * _CoralBayDaylight.w;
-    return lerp(night, noon * ambient, DiveDaylight(sun)) * (.32 + .68 * exp(-.025 * depth));
+    return lerp(night, noon * (ambient + directScatter), DiveDaylight(sun)) * (.32 + .68 * exp(-.025 * depth));
 }
 
 float3 DiveLightShafts(float3 eye, float3 ray, float metres, Light sun)

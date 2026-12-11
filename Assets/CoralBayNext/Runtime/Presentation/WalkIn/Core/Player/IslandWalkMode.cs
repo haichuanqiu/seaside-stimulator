@@ -246,7 +246,7 @@ namespace CoralBayNext.Presentation
             shadowPipeline.renderScale=UltraQuality?Mathf.Max(originalRenderScale,1.5f):originalRenderScale;
             QualitySettings.lodBias=UltraQuality?Mathf.Max(originalLodBias,3f):originalLodBias;
             shadowPipeline.shadowDistance=UltraQuality?(walk?110f:320f):(walk?50f:240f);
-            shadowPipeline.mainLightShadowmapResolution=UltraQuality?Mathf.Min(SystemInfo.maxTextureSize,8192):(walk?2048:4096);
+            shadowPipeline.mainLightShadowmapResolution=UltraQuality?Mathf.Min(SystemInfo.maxTextureSize,8192):originalShadowResolution;
             shadowPipeline.shadowCascadeCount=4;
             shadowProfileWalk=walk;
             shadowProfileApplied=true;

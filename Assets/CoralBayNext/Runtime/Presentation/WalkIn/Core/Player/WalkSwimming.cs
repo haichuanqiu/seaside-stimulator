@@ -6,6 +6,8 @@ namespace CoralBayNext.Presentation
     internal sealed class WalkSwimming
     {
         internal bool IsDiving { get; private set; }
+        internal float DiveEyeHeight => standingCenter.y-standingHeight*.5f+standingRadius+.25f;
+        float standingRadius;
         internal Vector3 Travel => diveTravel;
         internal float Motion => swimMotion;
         float swimMotion;
@@ -28,6 +30,7 @@ namespace CoralBayNext.Presentation
 
         internal void Initialize(CharacterController body)
         {
+            standingRadius = body.radius;
             standingHeight = body.height;
             standingCenter = body.center;
             standingStep = body.stepOffset;
@@ -79,7 +82,13 @@ namespace CoralBayNext.Presentation
                     ? alongFloor.normalized * movement.magnitude : Vector3.zero;
             }
             diveTravel = IsDiving ? movement / Mathf.Max(dt, .0001f) : Vector3.zero;
+            float previousY=body.transform.position.y;
             body.Move(movement);
+            if(IsDiving && swimVelocity.y>.05f && depth-(body.transform.position.y-previousY)<=WalkWater.SurfaceFloatDepth+.02f)
+            {
+                IsDiving=false;
+                SetDiveCollider(body,false);
+            }
         }
     }
 }

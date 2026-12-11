@@ -8,6 +8,81 @@ namespace CoralBayNext.Presentation
     // Editor operations combine existing session actions; generated geometry is never saved.
     public static class HouseStructureOperations
     {
+        internal static Vector2[] PlanOutline(HouseBlockDefinition def,Vector2[] vertices,Vector3 at,Vector3 dimensions,float factor,float heading)
+        {
+            var rotation=Quaternion.Euler(0,heading,0);
+            return (vertices??HouseFootprint.Rectangle).Select(p=>{
+                var world=at+rotation*new Vector3(p.x*def.width*dimensions.x*factor,0,p.y*def.depth*dimensions.z*factor);
+                return new Vector2(world.x,world.z);
+            }).ToArray();
+        }
+
+        internal static Vector3 SnapRoom(IslandBuildingEditor owner,string house,int level,string skip,HouseBlockDefinition type,
+            Vector2[] footprint,Vector3 position,Vector3 size,float scale,float yaw,Vector3 resizeDirections=default,System.Action<bool> reportMatch=null)
+        {
+            if(!owner.AutoAlignmentEnabled){reportMatch?.Invoke(false);return position;}
+            var moving=PlanOutline(type,footprint,position,size,scale,yaw);
+            Vector2 offset=Vector2.zero;
+            float limit=.075f*scale;
+            float bestX=limit,bestZ=limit;
+            float cornerLimit=limit*limit;
+            Vector2? stackedCorner=null;
+            Vector2 xOffset=default,zOffset=default;
+            bool xStacked=false,zStacked=false;
+            var axes=Quaternion.Euler(0,yaw,0);
+            bool resizing=resizeDirections!=Vector3.zero;
+            foreach(var peer in owner.Session.Document.Children(house).OfType<HouseBlockNode>())
+            {
+                bool adjacent=Mathf.Abs(peer.floorIndex-level)==1;
+                if(peer.id==skip || (peer.floorIndex!=level && !adjacent) || owner.FindDefinition(peer.definitionId) is not HouseBlockDefinition other)continue;
+                var fixedPoints=PlanOutline(other,peer.footprint,peer.transform.position,peer.dimensions,peer.transform.scale,peer.transform.yaw);
+                for(int i=0;i<moving.Length;i++)
+                {
+                    var a=moving[i];var edge=moving[(i+1)%moving.Length]-a;
+                    var along=edge.normalized;var normal=Vector2.Perpendicular(along);
+                    for(int j=0;j<fixedPoints.Length;j++)
+                    {
+                        var b=fixedPoints[j];var c=fixedPoints[(j+1)%fixedPoints.Length];
+                        if(adjacent && !resizing && (b-a).sqrMagnitude<cornerLimit)
+                          {
+                              stackedCorner=b-a;cornerLimit=(b-a).sqrMagnitude;
+                          }
+                          float orientation=Vector2.Dot(along,(c-b).normalized);
+                        if(Mathf.Abs(orientation)<.99999f)continue;
+                        float u=Vector2.Dot(b-a,along),v=Vector2.Dot(c-a,along);
+                        float overlap=Mathf.Min(edge.magnitude,Mathf.Max(u,v))-Mathf.Max(0,Mathf.Min(u,v));
+                        if(overlap < .025f*scale)continue;
+                        float gap=Vector2.Dot(b-a,normal);
+                        var local=Quaternion.Inverse(axes)*new Vector3(-normal.x,0,-normal.y);
+                        bool onX=Mathf.Abs(local.x)>Mathf.Abs(local.z);
+                        if(resizing && (onX?local.x*resizeDirections.x:local.z*resizeDirections.z)<.99f)continue;
+                        float distance=Mathf.Abs(gap);
+                        bool preferStack=resizing && adjacent;
+                        bool hasStack=onX?xStacked:zStacked;
+                        if(distance>=limit || (!preferStack && hasStack) ||
+                            (preferStack==hasStack && distance>=(onX?bestX:bestZ)))continue;
+                        var correction=normal*(gap-(!adjacent && orientation<0?.0001f*scale:0));
+                        if(onX){bestX=distance;xOffset=correction;xStacked=preferStack;}
+                        else{bestZ=distance;zOffset=correction;zStacked=preferStack;}
+                    }
+                }
+            }
+            reportMatch?.Invoke(stackedCorner.HasValue || bestX<limit || bestZ<limit);
+            offset=stackedCorner ?? (xOffset+zOffset);
+            return position+new Vector3(offset.x,0,offset.y);
+        }
+
+        internal static void InheritFinishes(IslandBuildingEditor owner,HouseBlockNode source,HouseBlockDefinition target,HouseBlockNode added)
+        {
+            if(source==null || owner.FindDefinition(source.definitionId) is not HouseBlockDefinition old)return;
+            foreach(var slot in target.MaterialSlots())
+            {
+                var from=old.MaterialSlots().FirstOrDefault(s=>s.id==slot.id);
+                var material=from?.Resolve(source.MaterialId(slot.id));
+                if(material!=null && slot.Choices.Any(c=>c.id==material.id))added.SetMaterial(slot.id,material.id);
+                if(source.surfaceColors.TryGetValue(slot.id,out var color))added.surfaceColors[slot.id]=color;
+            }
+        }
         public static string[] FindUnsupportedWallFixtures(IslandBuildingEditor owner,HouseBlockNode block,HouseBlockDefinition replacement)
         {
             if(!replacement||!owner.TryGetNodeObject(block.id,out var current))return Array.Empty<string>();
@@ -21,7 +96,9 @@ namespace CoralBayNext.Presentation
                 var view=new GameObject("Core Volume").AddComponent<HouseBlockView>();view.transform.SetParent(preview.transform,false);view.BuildCore(replacement);
                 var previous=owner.FindDefinition(block.definitionId) as HouseBlockDefinition;
                 view.transform.localScale=Vector3.Scale(block.dimensions,new Vector3(previous.width/replacement.width,previous.wallHeight/replacement.wallHeight,previous.depth/replacement.depth));
-                view.SetFootprint(block.footprint);
+                view.floorIndex=block.floorIndex;
+                view.Sync(new HouseBlockNode{floorIndex=block.floorIndex,footprint=block.footprint,
+                    frontEave=replacement.defaultEave,backEave=replacement.defaultEave});
                 var newWalls=view.GetComponentsInChildren<RuntimeCutSurface>(true).Where(IsWall).ToArray();
                 var removals=new System.Collections.Generic.List<string>();
                 foreach(var item in owner.Session.Document.nodes.OfType<ItemNode>())
@@ -53,7 +130,7 @@ namespace CoralBayNext.Presentation
         {
             var position=UpperPosition(source,lower,upper);
             return document.Children(source.parentId).OfType<HouseBlockNode>().FirstOrDefault(block=>
-                block.floorIndex==source.floorIndex+1 && (block.transform.position-position).sqrMagnitude<.0001f);
+                block.floorIndex==source.floorIndex+1 && Vector2.SqrMagnitude(new Vector2(block.transform.position.x-position.x,block.transform.position.z-position.z))<.0001f);
         }
 
         public static string AddUpperFloor(IslandBuildingEditor owner,string houseId,string sourceId,HouseBlockDefinition plain)
@@ -69,14 +146,18 @@ namespace CoralBayNext.Presentation
             var size=new Vector3(previous.width*source.dimensions.x/next.width,previous.wallHeight*source.dimensions.y/next.wallHeight,previous.depth*source.dimensions.z/next.depth);
             var position=UpperPosition(source,previous,next);
             int floor=source.floorIndex+1;
+            var peer=document.Children(houseId).OfType<HouseBlockNode>().FirstOrDefault(b=>b.floorIndex==floor);
+            if(peer!=null)position.y=peer.GroundY-plain.wallBase*size.y*source.transform.scale;
             if(ExistingUpperFloor(document,source,previous,next)!=null)
                 throw new InvalidOperationException("该位置已经有上层体块。");
             string created=Guid.NewGuid().ToString("N");
             owner.Session.Execute("向上新增一层",doc=>
             {
-                plain.AddBlock(doc,new HouseBlockNode{id=created,parentId=houseId,definitionId=plain.id,footprint=(Vector2[])source.footprint?.Clone(),roofMaterialId=plain.RoofMaterial(null)?.id,floorIndex=floor,dimensions=size,frontEave=plain.defaultEave,backEave=plain.defaultEave,transform=new NodeTransform{position=position,yaw=source.transform.yaw,scale=source.transform.scale}});
+                var added=new HouseBlockNode{id=created,parentId=houseId,definitionId=plain.id,footprint=(Vector2[])source.footprint?.Clone(),roofMaterialId=plain.RoofMaterial(null)?.id,floorIndex=floor,dimensions=size,frontEave=plain.defaultEave,backEave=plain.defaultEave,transform=new NodeTransform{position=position,yaw=source.transform.yaw,scale=source.transform.scale}};
+                InheritFinishes(owner,source,plain,added);
+                plain.AddBlock(doc,added);
                 if(!doc.Children(houseId).OfType<HouseFloorNode>().Any(f=>f.index==floor))
-                    doc.nodes.Add(new HouseFloorNode{id=Guid.NewGuid().ToString("N"),parentId=houseId,index=floor,elevation=(position.y-house.transform.position.y)/house.transform.scale});
+                    doc.nodes.Add(new HouseFloorNode{id=Guid.NewGuid().ToString("N"),parentId=houseId,index=floor,elevation=(position.y+plain.wallBase*size.y*source.transform.scale-house.transform.position.y)/house.transform.scale});
             });
             return created;
         }
@@ -87,14 +168,26 @@ namespace CoralBayNext.Presentation
             var before=Quaternion.Euler(0,block.transform.yaw,0);var after=Quaternion.Euler(0,yaw,0);
             var definition=owner.FindDefinition(block.definitionId) as HouseBlockDefinition;
             if(!definition)throw new InvalidOperationException("房屋体块定义缺失。");
-            var below=owner.Session.Document.Children(block.parentId).OfType<HouseBlockNode>().FirstOrDefault(other=>other.floorIndex==block.floorIndex-1);
-            if(below!=null)
+            float scaleY=block.transform.scale;
+            float ground=block.GroundY+(position.y-block.transform.position.y);
+            if(block.floorIndex>0)ground=block.GroundY;
+            var houseNode=(HouseNode)owner.Session.Document.Require(block.parentId);
+            int span=Mathf.Max(1,definition.frameSections.Length);
+            float totalHeight=definition.DefaultHeight;
+            float? nextGround=HouseBlockDefinition.LevelGround(owner.Session.Document,houseNode,block.floorIndex+span);
+            if(nextGround.HasValue)
             {
-                var lowerDefinition=owner.FindDefinition(below.definitionId) as HouseBlockDefinition;
-                if(!lowerDefinition)throw new InvalidOperationException("下层体块定义缺失。");
-                position.y=below.transform.position.y+(lowerDefinition.wallBase+lowerDefinition.wallHeight)*below.dimensions.y*below.transform.scale+lowerDefinition.UpperSurfaceOffset*below.transform.scale-definition.wallBase*size.y*block.transform.scale;
+                ground=Mathf.Min(ground,nextGround.Value-totalHeight*.1f*scaleY);
+                size.y=Mathf.Min(size.y,(nextGround.Value-ground)/(totalHeight*scaleY));
             }
-            var baseView=definition;var baseSize=new Vector3(baseView.width,baseView.wallHeight,baseView.depth);
+            if(span>1 && HouseBlockDefinition.LevelGround(owner.Session.Document,houseNode,block.floorIndex+span-1) is float loft)
+            {
+                ground=Mathf.Min(ground,loft-.1f*scaleY);
+                size.y=Mathf.Max(size.y,(loft-ground+.1f*scaleY)/(totalHeight*scaleY));
+            }
+            float groundDelta=ground-block.GroundY;
+            position.y=ground-definition.wallBase*size.y*scaleY;
+            var baseView=definition;var baseSize=new Vector3(baseView.width,baseView.DefaultHeight,baseView.depth);
             var scale=block.transform.scale;var oldSize=Vector3.Scale(baseSize,block.dimensions)*scale;
             var newSize=Vector3.Scale(baseSize,size)*scale;
             var changes=new System.Collections.Generic.List<(string id,Vector3 position,float yaw,bool remove)>();
@@ -103,7 +196,7 @@ namespace CoralBayNext.Presentation
             {
                 if(!owner.TryGetNodeObject(item.id,out var obj))continue;
                 var source=obj.GetComponentsInChildren<RuntimeNegativeSpace>(true).FirstOrDefault(x=>x.Target&&x.Target.transform.IsChildOf(blockRoot.transform));if(!source||!source.volume)continue;
-                var box=source.volume;var center=box.transform.TransformPoint(box.center);var local=Quaternion.Inverse(before)*(center-block.transform.position);
+                var box=source.volume;var center=box.transform.TransformPoint(box.center);var local=Quaternion.Inverse(before)*(center-block.GroundPosition);
                 var normal=Quaternion.Inverse(before)*box.transform.forward;bool wallX=Mathf.Abs(normal.x)>Mathf.Abs(normal.z);
                 float halfTangent=0,top=float.NegativeInfinity;
                 for(int i=0;i<8;i++)
@@ -113,10 +206,10 @@ namespace CoralBayNext.Presentation
                     halfTangent=Mathf.Max(halfTangent,Mathf.Abs(wallX?relative.z:relative.x));top=Mathf.Max(top,local.y+relative.y);
                 }
                 float halfWall=(wallX?newSize.z:newSize.x)*.5f;
-                bool remove=halfTangent>halfWall+.001f||top>(baseView.wallBase*size.y*scale+newSize.y)+.001f;
+                bool remove=halfTangent>halfWall+.001f||top>newSize.y+.001f;
                 if(wallX){local.x+=Mathf.Sign(local.x)*(newSize.x-oldSize.x)*.5f;local.z=Mathf.Clamp(local.z,-halfWall+halfTangent,halfWall-halfTangent);}
                 else{local.z+=Mathf.Sign(local.z)*(newSize.z-oldSize.z)*.5f;local.x=Mathf.Clamp(local.x,-halfWall+halfTangent,halfWall-halfTangent);}
-                var nextCenter=position+after*local;var rotate=after*Quaternion.Inverse(before);
+                var nextCenter=new Vector3(position.x,ground,position.z)+after*local;var rotate=after*Quaternion.Inverse(before);
                 changes.Add((item.id,nextCenter+rotate*(item.transform.position-center),Mathf.Repeat(item.transform.yaw+yaw-block.transform.yaw,360),remove));
             }
             owner.Session.Transaction("调整体块与门窗",()=>
@@ -129,56 +222,18 @@ namespace CoralBayNext.Presentation
                 owner.Session.Execute("调整体块",doc=>
                 {
                     var node=(HouseBlockNode)doc.Require(id);
-                    var oldFloorHeights=doc.Children(node.parentId).OfType<HouseBlockNode>()
-                        .GroupBy(part=>part.floorIndex).ToDictionary(group=>group.Key,group=>group.First().transform.position.y);
                     foreach(var other in doc.Children(node.parentId).OfType<HouseBlockNode>().Where(other=>other.floorIndex==node.floorIndex&&other.id!=node.id))
-                    {
-                        var otherPosition=other.transform.position;
-                        otherPosition.y=position.y;
-                        other.transform.position=otherPosition;
-                        var dimensions=other.dimensions;
-                        dimensions.y=size.y*node.transform.scale/other.transform.scale;
-                        other.dimensions=dimensions;
-                    }
+                        other.transform.position+=Vector3.up*groundDelta;
                     node.transform.position=position;
                     node.transform.yaw=Mathf.Repeat(yaw,360);
                     node.dimensions=size;
-                    var lower=node;
-                    foreach(var group in doc.Children(node.parentId).OfType<HouseBlockNode>().Where(other=>other.floorIndex>node.floorIndex).GroupBy(other=>other.floorIndex).OrderBy(group=>group.Key))
-                    {
-                        if(group.Key!=lower.floorIndex+1)break;
-                        var lowerView=owner.FindDefinition(lower.definitionId) as HouseBlockDefinition;
-                        if(!lowerView)throw new InvalidOperationException("下层体块定义缺失。");
-                        float top=lower.transform.position.y+(lowerView.wallBase+lowerView.wallHeight)*lower.dimensions.y*lower.transform.scale;
-                        foreach(var upper in group)
-                        {
-                            var upperView=owner.FindDefinition(upper.definitionId) as HouseBlockDefinition;
-                            if(!upperView)throw new InvalidOperationException("上层体块定义缺失。");
-                            var upperPosition=upper.transform.position;
-                            upperPosition.y=top-upperView.wallBase*upper.dimensions.y*upper.transform.scale;
-                            upper.transform.position=upperPosition;
-                        }
-                        lower=group.First();
-                        var upperFloor=doc.Children(node.parentId).OfType<HouseFloorNode>().FirstOrDefault(f=>f.index==lower.floorIndex);
-                        var parentHouse=doc.Find(node.parentId) as HouseNode;
-                        if(upperFloor!=null&&parentHouse!=null)upperFloor.elevation=(lower.transform.position.y-parentHouse.transform.position.y)/parentHouse.transform.scale;
-                    }
                     var house=doc.Find(node.parentId) as HouseNode;
                     var floor=doc.Children(node.parentId).OfType<HouseFloorNode>().FirstOrDefault(f=>f.index==node.floorIndex);
-                    if(house!=null&&floor!=null)floor.elevation=(position.y-house.transform.position.y)/house.transform.scale;
-                    foreach(var level in doc.Children(node.parentId).OfType<HouseFloorNode>())
+                    if(house!=null&&floor!=null&&Mathf.Abs(groundDelta)>.00001f)
                     {
-                        if(!oldFloorHeights.TryGetValue(level.index,out var oldHeight))continue;
-                        var movedBlock=doc.Children(node.parentId).OfType<HouseBlockNode>().FirstOrDefault(part=>part.floorIndex==level.index);
-                        if(movedBlock==null)continue;
-                        float deltaY=movedBlock.transform.position.y-oldHeight;
-                        if(Mathf.Abs(deltaY)<.00001f)continue;
-                        foreach(var child in doc.ItemsIn(level.id))
-                        {
-                            // Explicit fixture edits above already moved these items.
-                            if(manageFixtures&&changes.Any(change=>change.id==child.id))continue;
-                            child.transform.position+=Vector3.up*deltaY;
-                        }
+                        floor.elevation+=groundDelta/house.transform.scale;
+                        foreach(var child in doc.ItemsIn(floor.id))
+                            if(!changes.Any(change=>change.id==child.id))child.transform.position+=Vector3.up*groundDelta;
                     }
                 });
             });

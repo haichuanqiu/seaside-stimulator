@@ -25,6 +25,7 @@ namespace CoralBayNext.Presentation
         public Button enterBuildingMode,exitBuildingMode,addStructure,adjustTab,replaceTab,selectStructure;
         public Button stackFloor;
         [SerializeField] Button turnOrientation;
+        Button ceilingShape;
         Button deleteOutlineNode, editPlatformOutline, deleteStructure, structureIndex, extendPlatform;
         readonly List<HandbookShortcut> categoryButtons = new();
 
@@ -54,6 +55,15 @@ namespace CoralBayNext.Presentation
             }
             previousFixtureState = state;
         }
+        void ToggleCeilingShape()
+        {
+            if(owner.Session.Document.Find(selectedStructureId) is not HouseBlockNode block ||
+                owner.FindDefinition(block.definitionId) is not HouseBlockDefinition def || !def.SupportsCeilingShape)return;
+            bool follow=!def.FollowsRoof(block);
+            owner.Session.Execute("切换天花板形状",doc=>((HouseBlockNode)doc.Require(block.id)).followRoofCeiling=follow);
+            RefreshBuildingMode();
+        }
+
         void TurnOrientation()
         {
             if (!BuildingMode || activeTab != ActionTab.Edit ||
@@ -112,6 +122,12 @@ namespace CoralBayNext.Presentation
         IEnumerator<int> entrySteps;
         bool structureViewActive;
         string pendingDefinition;
+        HouseBlockNode lastFinishSource;
+        void RememberFinishes()
+        {
+            if(owner && owner.Session?.Document.Find(selectedStructureId) is HouseBlockNode previous)
+                lastFinishSource=(HouseBlockNode)previous.Copy();
+        }
         enum ActionTab { Edit, Replace, Add, Materials }
         ActionTab activeTab = ActionTab.Edit;
         InputField[] editFields;
@@ -219,6 +235,7 @@ namespace CoralBayNext.Presentation
             replacementTitle.resizeTextMinSize=14;
             replacementTitle.resizeTextMaxSize=replacementTitle.fontSize;
             BindMaterialPicker();
+            BindScopeFinishes();
             ((RectTransform)houseTools.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,449);
             highlightModeButton.transform.SetParent(structurePanel.transform,false);
             IslandBuildingEditor.TopLeft(highlightModeButton,212,60,156,34);
@@ -228,6 +245,7 @@ namespace CoralBayNext.Presentation
             houseTools.SetActive(false);selectStructure.onClick.AddListener(()=>{pendingDefinition=null;eaveMode=treeOpen=false;activeTab=ActionTab.Edit;RefreshBuildingMode();});
             IslandBuildingEditor.Caption(addStructure,"新增体块");
             addStructure.onClick.AddListener(()=>{pendingDefinition=DefaultBlock()?.id;eaveMode=treeOpen=false;activeTab=ActionTab.Add;owner.status.text="选择体块类型，然后点击平台或现有体块顶部放置。Esc 返回选择。";RefreshBuildingMode();});
+            ceilingShape=IslandBuildingEditor.PaperButton(turnOrientation,turnOrientation.transform.parent,"天花板",ToggleCeilingShape);
             editPlatformOutline=Instantiate(turnOrientation,turnOrientation.transform.parent,false);
             deleteOutlineNode=IslandBuildingEditor.PaperButton(selectStructure,editPlatformOutline.transform.parent,"删除节点",DeleteOutlineSelection);
             IslandBuildingEditor.TopLeft(deleteOutlineNode,202,65,145,36);
@@ -270,6 +288,7 @@ namespace CoralBayNext.Presentation
         void BeginBuildingMode()
         {
             if(BuildingMode || !(owner.Session?.Document.Find(owner.SelectedId) is HouseNode house))return;
+            CloseScope();
             var document = owner.Session.Document;
             treeOpen = measurementsOpen = false;
             previousFixtureState = owner.Session.StateId;
@@ -399,7 +418,7 @@ namespace CoralBayNext.Presentation
             var stackBlock=selected as HouseBlockNode;
             var stackDefinition=stackBlock!=null?owner.FindDefinition(stackBlock.definitionId) as HouseBlockDefinition:null;
             bool editingPlatform=activeTab==ActionTab.Edit && IsHousePlatform(selected);
-            bool editingRoom=activeTab==ActionTab.Edit && stackBlock!=null;
+            bool editingRoom=activeTab==ActionTab.Edit && stackBlock!=null && !stackDefinition.IsFrame;
             editPlatformOutline.gameObject.SetActive(editingPlatform || editingRoom);
             deleteOutlineNode.gameObject.SetActive((editingPlatform || editingRoom) && outlining);
             ShowOutlinePresets(outlining && editingRoom && roomOutlineTool!=null);
@@ -430,6 +449,13 @@ namespace CoralBayNext.Presentation
             IslandBuildingEditor.TopLeft(turnOrientation,20,full ? 508 : actionTop,172,36);
             if (stackDefinition)
                 turnOrientation.GetComponentInChildren<Text>(true).text = stackDefinition.roofShape==BuildingPartKind.AdjustableRidgeRoof ? "屋脊转向 90°" : "体块转向 90°";
+            bool showCeiling=!outlining && activeTab==ActionTab.Edit && stackDefinition && stackDefinition.SupportsCeilingShape;
+            ceilingShape.gameObject.SetActive(showCeiling);
+            if(showCeiling)
+            {
+                IslandBuildingEditor.Caption(ceilingShape,stackDefinition.FollowsRoof(stackBlock)?"天花板 · 随屋面":"天花板 · 平顶");
+                IslandBuildingEditor.TopLeft(ceilingShape,198,full ? 508 : actionTop,172,36);
+            }
             if(stackFloor)
             {
                 stackFloor.gameObject.SetActive(canStack);
@@ -472,7 +498,7 @@ namespace CoralBayNext.Presentation
             {
                 var geometry=((HouseBlockDefinition)owner.FindDefinition(blockEdit.definitionId));
                 SetAdjustment(adjustment,
-                    new[]{blockEdit.transform.position.x,blockEdit.transform.position.y,blockEdit.transform.position.z,blockEdit.transform.yaw,blockEdit.dimensions.x*geometry.width,blockEdit.dimensions.z*geometry.depth,blockEdit.dimensions.y*geometry.wallHeight});
+                    new[]{blockEdit.transform.position.x,blockEdit.transform.position.y,blockEdit.transform.position.z,blockEdit.transform.yaw,blockEdit.dimensions.x*geometry.width,blockEdit.dimensions.z*geometry.depth,blockEdit.dimensions.y*geometry.DefaultHeight});
             }
             else if(activeTab==ActionTab.Edit&&selected is ItemNode platform)
             {
@@ -610,11 +636,13 @@ namespace CoralBayNext.Presentation
         }
         void SelectNewStructure(string id)
         {
+            RememberFinishes();
             cacheBlockId=owner.Session.Document.Find(id) is HouseBlockNode ? id : null;
+            bool keepPanel=owner.Session.Document.Find(selectedStructureId) is HouseBlockNode && cacheBlockId!=null;
             selectedStructureId=id;
-            activeTab=ActionTab.Edit;
+            if(!keepPanel || activeTab==ActionTab.Add)activeTab=ActionTab.Edit;
             pendingDefinition=null;
-            treeOpen=eaveMode=false;
+            treeOpen=false;if(!keepPanel)eaveMode=false;
             RefreshBuildingMode();
         }
         void CaptureFixtures(HouseBlockNode block){if(block!=null)fixtureCache.Capture(owner,block,owner.Session.Document.nodes.OfType<ItemNode>().Select(item=>item.id).ToArray());}
@@ -683,7 +711,7 @@ namespace CoralBayNext.Presentation
             {
                 var values=editFields.Select(f=>float.Parse(f.text,CultureInfo.InvariantCulture)).ToArray();
                 var current=(HouseBlockNode)owner.Session.Document.Require(id);var geometry=((HouseBlockDefinition)owner.FindDefinition(current.definitionId));
-                var size=new Vector3(values[4]/geometry.width,values[6]/geometry.wallHeight,values[5]/geometry.depth);
+                var size=new Vector3(values[4]/geometry.width,values[6]/geometry.DefaultHeight,values[5]/geometry.depth);
                 if(size.x<.1f||size.y<.1f||size.z<.1f||size.x>10||size.y>10||size.z>10)throw new InvalidOperationException("尺寸必须在默认尺寸的 0.1 到 10 倍之间。");
                 CaptureFixtures(current);
                 owner.WithHouseSynchronization(houseId,()=>{
@@ -697,12 +725,15 @@ namespace CoralBayNext.Presentation
         }
         public void EndBuildingMode()
         {
+            RememberFinishes();
             CloseSceneMenu();
             if(orbitCamera)orbitCamera.SceneContextClicked-=OpenSceneMenu;
             orbitCamera=null;
-            StopOutline();if(BuildingMode && owner && owner.Session!=null)owner.Session.Changed-=ObserveFixtureState;orientationEdits.Clear();entrySteps?.Dispose();entrySteps=null;fixtureCache.Clear();cacheBlockId=null;if(BuildingMode&&owner){if(structureViewActive&&owner.TryGetNodeObject(houseId,out var houseRoot)){var view=houseRoot.GetComponentInChildren<HouseView>(true);if(view)view.SetStructureEditing(false);}if(owner.hierarchyToggle)owner.hierarchyToggle.gameObject.SetActive(hierarchyWasVisible);if(owner.group)owner.group.transform.parent.gameObject.SetActive(defaultToolsWereVisible);}if(owner&&owner.transformHandles){owner.transformHandles.Cancel();owner.transformHandles.Refresh(null,null);}handleDragging=false;eaveDragging=false;eaveMode=false;refreshRequested=false;structureViewActive=false;houseId=null;selectedStructureId=null;pendingDefinition=null;ReleaseCustomAdjustment();if(structurePanel)structurePanel.SetActive(false);if(replacementPanel)replacementPanel.SetActive(false);if(additionPanel)additionPanel.SetActive(false);if(houseTools)houseTools.SetActive(false);}
+            StopOutline();if(BuildingMode && owner && owner.Session!=null)owner.Session.Changed-=ObserveFixtureState;orientationEdits.Clear();entrySteps?.Dispose();entrySteps=null;
+            fixtureCache.Clear();cacheBlockId=null;if(BuildingMode&&owner){if(structureViewActive&&owner.TryGetNodeObject(houseId,out var houseRoot)){var view=houseRoot.GetComponentInChildren<HouseView>(true);if(view)view.SetStructureEditing(false);}if(owner.hierarchyToggle)owner.hierarchyToggle.gameObject.SetActive(hierarchyWasVisible);if(owner.group)owner.group.transform.parent.gameObject.SetActive(defaultToolsWereVisible);}if(owner&&owner.transformHandles){owner.transformHandles.Cancel();owner.transformHandles.Refresh(null,null);}handleDragging=false;eaveDragging=false;eaveMode=false;refreshRequested=false;structureViewActive=false;houseId=null;selectedStructureId=null;pendingDefinition=null;ReleaseCustomAdjustment();if(structurePanel)structurePanel.SetActive(false);if(replacementPanel)replacementPanel.SetActive(false);if(additionPanel)additionPanel.SetActive(false);if(houseTools)houseTools.SetActive(false);}
         void Update()
         {
+            RefreshScopeEntry();
             if(!BuildingMode)return;
             var keyboard=Keyboard.current;
             if(menuTarget!=null)
@@ -764,7 +795,13 @@ namespace CoralBayNext.Presentation
                 var pointer=mouse.position.ReadValue();var handles=owner.transformHandles;var current=selectedNode as HouseBlockNode;var view=selectedRoot.GetComponentInChildren<HouseBlockView>();
                 if (handleDragging)
                 {
-                    if (mouse.leftButton.isPressed && handles.Drag(pointer, keyboard?.shiftKey.isPressed == true, pos => owner.AlignOnGround(SnapPosition(pos), selectedStructureId, true)))
+                    if (mouse.leftButton.isPressed && handles.Drag(pointer, keyboard?.shiftKey.isPressed == true, pos => {
+                        var grounded=owner.AlignOnGround(SnapPosition(pos),selectedStructureId,true);
+                        handles.SnapMatched=owner.HasAlignmentMatch;
+                        return current==null?grounded:HouseStructureOperations.SnapRoom(owner,houseId,current.floorIndex,current.id,
+                            (HouseBlockDefinition)owner.FindDefinition(current.definitionId),current.footprint,grounded,current.dimensions,current.transform.scale,current.transform.yaw,reportMatch:matched=>handles.SnapMatched|=matched);
+                    }, (pos,factor,dirs)=>current==null?Vector3.zero:HouseStructureOperations.SnapRoom(owner,houseId,current.floorIndex,current.id,
+                        (HouseBlockDefinition)owner.FindDefinition(current.definitionId),current.footprint,pos,Vector3.Scale(current.dimensions,factor),current.transform.scale,current.transform.yaw,dirs,matched=>handles.SnapMatched=matched)-pos))
                     {
                         handleChanged = true;
                         if (selectedNode is ItemNode { IsSeaPlatform:true } platform) PreviewPlatformFamily(platform,selectedRoot.transform);
@@ -821,20 +858,24 @@ namespace CoralBayNext.Presentation
                 var position=owner.AlignOnGround(SnapPosition(hit.point),surface.id,false)-Vector3.up*view.wallBase*house.transform.scale;
                 position.y=Mathf.Max(0f,position.y);
                 var existing=owner.Session.Document.Children(houseId).OfType<HouseBlockNode>().FirstOrDefault(candidate=>candidate.floorIndex==floor);
-                if(existing!=null)position.y=existing.transform.position.y;
+                if(existing!=null)position.y=existing.GroundY-view.wallBase*house.transform.scale;
                 else if(block!=null)
                 {
                     var lower=((HouseBlockDefinition)owner.FindDefinition(block.definitionId));
-                    position.y=block.transform.position.y+(lower.wallBase+lower.wallHeight)*block.dimensions.y*block.transform.scale-view.wallBase*house.transform.scale;
+                    position.y=block.transform.position.y+((lower.wallBase+lower.wallHeight)*block.dimensions.y+lower.UpperSurfaceOffset)*block.transform.scale-view.wallBase*house.transform.scale;
                 }
+                position=HouseStructureOperations.SnapRoom(owner,houseId,floor,null,definition,null,position,Vector3.one,house.transform.scale,rotation.eulerAngles.y);
                 string created=Guid.NewGuid().ToString("N"),id=houseId;
                 int before=owner.Session.StateId;
                 try
                 {
                     owner.Session.Execute("新建房屋体块",doc=>
                     {
-                        definition.AddBlock(doc,new HouseBlockNode{id=created,parentId=id,definitionId=definition.id,roofMaterialId=definition.RoofMaterial(null)?.id,coreOnly=true,floorIndex=floor,dimensions=new Vector3(1,existing!=null?existing.dimensions.y*existing.transform.scale/house.transform.scale:1,1),frontEave=definition.defaultEave,backEave=definition.defaultEave,transform=new NodeTransform{position=position,yaw=rotation.eulerAngles.y,scale=house.transform.scale}});
-                        if(!doc.Children(id).OfType<HouseFloorNode>().Any(f=>f.index==floor))doc.nodes.Add(new HouseFloorNode{id=Guid.NewGuid().ToString("N"),parentId=id,index=floor,elevation=(position.y-house.transform.position.y)/house.transform.scale});
+                        var added=new HouseBlockNode{id=created,parentId=id,definitionId=definition.id,roofMaterialId=definition.RoofMaterial(null)?.id,coreOnly=true,floorIndex=floor,dimensions=Vector3.one,frontEave=definition.defaultEave,backEave=definition.defaultEave,transform=new NodeTransform{position=position,yaw=rotation.eulerAngles.y,scale=house.transform.scale}};
+                        var previous=doc.Find(selectedStructureId) as HouseBlockNode ?? lastFinishSource ?? existing ?? doc.Children(id).OfType<HouseBlockNode>().LastOrDefault();
+                        HouseStructureOperations.InheritFinishes(owner,previous,definition,added);
+                        definition.AddBlock(doc,added);
+                        if(!doc.Children(id).OfType<HouseFloorNode>().Any(f=>f.index==floor))doc.nodes.Add(new HouseFloorNode{id=Guid.NewGuid().ToString("N"),parentId=id,index=floor,elevation=(doc.nodes.OfType<HouseBlockNode>().First(b=>b.id==created).GroundY-house.transform.position.y)/house.transform.scale});
                     });
                     fixtureCache.RestoreFloor(owner,houseId,floor);houseHandler.RefreshFloorCuts(houseId,floor);SelectAfterEdit(before,created);owner.status.text="已放置 · Ctrl+Z 撤销 · 右击可操作";RefreshBuildingMode();
                 }
@@ -862,6 +903,8 @@ namespace CoralBayNext.Presentation
             {
                 if (selected is HouseBlockNode block)
                 {
+                    // A scale gizmo can translate its pivot to keep the opposite face fixed.
+                    if(!Mathf.Approximately(factor.y,1f))position.y=block.transform.position.y;
                     owner.WithHouseSynchronization(houseId,()=>{
                         HouseStructureOperations.ApplyTransform(owner, block.id, position,
                             Vector3.Scale(block.dimensions, factor), yaw, manageFixtures: false);
@@ -1030,40 +1073,94 @@ namespace CoralBayNext.Presentation
                 if(side>0)node.coneHeightMultiplier=value;
                 else node.coneRadiusScale=value;
             }
+            else if(side==HouseBlockView.LeftEdgeHandle)node.leftExtension=value;
+            else if(side==HouseBlockView.RightEdgeHandle)node.rightExtension=value;
+            else if(side==HouseBlockView.FrontEdgeHandle)node.frontExtension=value;
+            else if(side==HouseBlockView.BackEdgeHandle)node.backExtension=value;
+            else if(side==HouseBlockView.DropHandle)node.frameEaveOffset=value;
             else if(side==HouseBlockView.RiseHandle)node.ridgeRise=value;
             else if(side==HouseBlockView.OverhangHandle)node.ridgeOverhang=value;
             else if(side>0)node.frontEave=value;
             else node.backEave=value;
         }
 
-        static readonly int[] ridgeHandles={HouseBlockView.RiseHandle,HouseBlockView.OverhangHandle,-1,1};
-        static readonly int[] endHandles={-1,1}, balconyHandles={1};
-        static int[] RoofHandles(BuildingPartKind kind)=>kind==BuildingPartKind.AdjustableRidgeRoof ? ridgeHandles :
-            kind==BuildingPartKind.Balcony ? balconyHandles : endHandles;
+        static readonly int[] ridgeHandles={HouseBlockView.RiseHandle,HouseBlockView.LeftEdgeHandle,HouseBlockView.RightEdgeHandle,HouseBlockView.FrontEdgeHandle,HouseBlockView.BackEdgeHandle,-1,1};
+        static readonly int[] endHandles={-1,1}, balconyHandles={-1,1,HouseBlockView.LeftEdgeHandle,HouseBlockView.RightEdgeHandle};
+        static readonly int[] frameHandles={HouseBlockView.DropHandle,HouseBlockView.FrontEdgeHandle,HouseBlockView.BackEdgeHandle};
+        static int[] RoofHandles(HouseBlockView view)=>view.Definition.IsFrame ? frameHandles : view.RoofShape==BuildingPartKind.AdjustableRidgeRoof ? ridgeHandles :
+            view.RoofShape==BuildingPartKind.Balcony ? balconyHandles : endHandles;
         static Vector3 HandleAxis(HouseBlockView view,int handle)
         {
+            if(handle==HouseBlockView.LeftEdgeHandle)return Vector3.left;
+            if(handle==HouseBlockView.RightEdgeHandle)return Vector3.right;
+            if(handle==HouseBlockView.FrontEdgeHandle)return Vector3.forward;
+            if(handle==HouseBlockView.BackEdgeHandle)return Vector3.back;
+            if(handle==HouseBlockView.DropHandle)return view.DropAxis;
             if(handle==HouseBlockView.RiseHandle)return Vector3.up*view.roofHeight;
             if(handle==HouseBlockView.OverhangHandle)return Vector3.right;
             if(view.RoofShape==BuildingPartKind.ConeRoof)return handle>0 ? Vector3.up*view.roofHeight : view.BaseEaveOffset();
             return Vector3.forward*handle;
         }
+        static bool IsDraggableEdge(HouseBlockView view,int side)=>view.RoofShape==BuildingPartKind.Balcony || side==HouseBlockView.LeftEdgeHandle || side==HouseBlockView.RightEdgeHandle || side==HouseBlockView.FrontEdgeHandle || side==HouseBlockView.BackEdgeHandle;
+        static bool IsGableEdge(HouseBlockView view,int side) =>
+            (side==HouseBlockView.FrontEdgeHandle || side==HouseBlockView.BackEdgeHandle) && view.RoofShape==BuildingPartKind.AdjustableRidgeRoof && !view.Definition.IsFrame;
+
+        static void EdgeSegment(HouseBlockView view,HouseBlockNode node,int side,int segment,out Vector3 a,out Vector3 b)
+        {
+            if(!IsGableEdge(view,side)){view.HandleEdge(side,node,out a,out b);return;}
+            view.HandleEdge(side,node,out var left,out var right);
+            a=segment==0?left:right;
+            b=view.Handle(side==HouseBlockView.FrontEdgeHandle?1:-1,node);
+        }
+
         bool BeginRoofHandle(HouseBlockView view,HouseBlockNode node,Vector2 pointer)
         {
-            int best=0;
-            float nearest=24f;
-            foreach(int side in RoofHandles(view.RoofShape))
+            var camera=owner.sceneCamera;
+            var handles=owner.transformHandles;
+            float transformPoint=handles ? handles.NearestPointDistance(pointer) : float.PositiveInfinity;
+            float pointDistance=12f, lineDistance=24f;
+            int pointHandle=0,lineHandle=0;
+            void ConsiderPoint(Vector3 local,int side)
             {
-                var p=view.transform.TransformPoint(view.Handle(side,node));
-                float distance=side>=HouseBlockView.RiseHandle ? CurveScreenHandles.ArrowDistance(owner.sceneCamera,p,view.transform.TransformVector(HandleAxis(view,side)),pointer) : CurveScreenHandles.Distance(owner.sceneCamera,p,pointer);
-                if(distance>=nearest || side>=HouseBlockView.RiseHandle && distance>12f)continue;
-                nearest=distance;best=side;
+                float distance=CurveScreenHandles.Distance(camera,view.transform.TransformPoint(local),pointer);
+                if(distance<pointDistance){pointDistance=distance;pointHandle=side;}
             }
+            foreach(int side in RoofHandles(view))
+            {
+                var local=view.Handle(side,node);
+                if(IsDraggableEdge(view,side))
+                {
+                    for(int segment=0;segment<(IsGableEdge(view,side)?2:1);segment++)
+                    {
+                        EdgeSegment(view,node,side,segment,out var a,out var b);
+                        ConsiderPoint((a+b)*.5f,side);
+                        var start=camera.WorldToScreenPoint(view.transform.TransformPoint(a));
+                        var end=camera.WorldToScreenPoint(view.transform.TransformPoint(b));
+                        if(start.z<=0 || end.z<=0)continue;
+                        Vector2 edge=(Vector2)(end-start);
+                        float t=Mathf.Clamp01(Vector2.Dot(pointer-(Vector2)start,edge)/Mathf.Max(.001f,edge.sqrMagnitude));
+                        float distance=Vector2.Distance(pointer,(Vector2)start+t*edge);
+                        if(distance<lineDistance){lineDistance=distance;lineHandle=side;}
+                    }
+                }
+                else if(side>=HouseBlockView.RiseHandle)
+                {
+                    float distance=CurveScreenHandles.ArrowDistance(camera,view.transform.TransformPoint(local),
+                        view.transform.TransformVector(HandleAxis(view,side)),pointer);
+                    if(distance<12f && distance<lineDistance){lineDistance=distance;lineHandle=side;}
+                }
+                else ConsiderPoint(local,side);
+            }
+            if(transformPoint<=12f && transformPoint<=pointDistance)return false;
+            int best=pointHandle!=0 ? pointHandle : lineHandle;
             if(best==0)return false;
             bool cone=view.RoofShape==BuildingPartKind.ConeRoof;
             var unit=HandleAxis(view,best);
             var vector=view.transform.TransformVector(unit);
             eaveAxis=vector.normalized;
             eaveUnit=Mathf.Max(.001f,vector.magnitude);
+            if((view.RoofShape==BuildingPartKind.AdjustableRidgeRoof && !view.Definition.IsFrame) || (cone && best>0))
+                eaveUnit=unit.magnitude*node.transform.scale;
             var anchor=view.transform.TransformPoint(view.Handle(best,node));
             var ray=owner.sceneCamera.ScreenPointToRay(pointer);
             var normal=Vector3.ProjectOnPlane(ray.direction,eaveAxis);
@@ -1082,7 +1179,8 @@ namespace CoralBayNext.Presentation
                 eaveHit=ray.GetPoint(hit);
             }
             eaveSide=best;
-            eaveStart=eavePreview=best==HouseBlockView.RiseHandle ? node.ridgeRise : best==HouseBlockView.OverhangHandle ? node.ridgeOverhang : cone ? (best>0 ? node.coneHeightMultiplier : node.coneRadiusScale) : best>0 ? node.frontEave : node.backEave;
+            eaveStart=eavePreview=best==HouseBlockView.FrontEdgeHandle?node.frontExtension:best==HouseBlockView.BackEdgeHandle?node.backExtension:best==HouseBlockView.LeftEdgeHandle ? node.leftExtension : best==HouseBlockView.RightEdgeHandle ? node.rightExtension : best==HouseBlockView.DropHandle ? node.frameEaveOffset : best==HouseBlockView.RiseHandle ? node.ridgeRise : best==HouseBlockView.OverhangHandle ? node.ridgeOverhang : cone ? (best>0 ? node.coneHeightMultiplier : node.coneRadiusScale) : best>0 ? node.frontEave : node.backEave;
+            eaveSnapMatched=false;
             eaveDragging=true;
             if(cone)view.GetComponentInParent<HouseRoomConnectivity>()?.SetInteractiveCone(node.id,true);
             return true;
@@ -1104,25 +1202,41 @@ namespace CoralBayNext.Presentation
                 if(!eavePlane.Raycast(ray,out float distance))return;
                 travel=Vector3.Dot(ray.GetPoint(distance)-eaveHit,eaveAxis);
             }
+            eaveSnapMatched=false;
             if(!cone && eaveSide<HouseBlockView.RiseHandle && owner.AutoAlignmentEnabled)
             {
                 var start=view.transform.TransformPoint(view.Handle(eaveSide,current));
                 var snapped=owner.AlignOnGround(start+travel*eaveAxis,current.id,false,direction:eaveAxis);
                 travel=Vector3.Dot(snapped-start,eaveAxis);
+                eaveSnapMatched=owner.HasAlignmentMatch;
             }
             float min=cone ? (eaveSide>0 ? .1f : HouseBlockNode.MinConeRadiusScale) : ridge ? -5f : 0f;
-            float max=cone ? (eaveSide>0 ? 8f : HouseBlockNode.MaxConeRadiusScale) :
-                ridge ? Mathf.Min(5,view.depth+view.sideEave*2-(eaveSide>0?current.backEave:current.frontEave)) : 5f;
+            float max=cone ? (eaveSide>0 ? 8f : HouseBlockNode.MaxConeRadiusScale) : 5f;
+            if(eaveSide==HouseBlockView.LeftEdgeHandle || eaveSide==HouseBlockView.RightEdgeHandle)
+            {
+                min=ridge ? -view.sideEave : 0;
+                max=5f+min;
+            }
             if(eaveSide==HouseBlockView.RiseHandle){min=.1f;max=8f;}
             if(eaveSide==HouseBlockView.OverhangHandle){min=0f;max=5f;}
+            if(eaveSide==HouseBlockView.DropHandle)
+            {
+                min=Mathf.Max(-10,-view.MaxRetract);
+                max=10;
+            }
+            if(eaveSide==HouseBlockView.FrontEdgeHandle || eaveSide==HouseBlockView.BackEdgeHandle){min=-current.ridgeOverhang;max=5;if(view.Definition.IsFrame)travel*=current.dimensions.z;}
             bool ridgeEnd=ridge && eaveSide<HouseBlockView.RiseHandle;
-            float value=Mathf.Clamp(eaveStart+(ridgeEnd ? -travel : travel)/eaveUnit,min,max);
+            float requested=eaveStart+(ridgeEnd ? -travel : travel)/eaveUnit;
+            float value=Mathf.Clamp(requested,min,max);
+            eaveSnapMatched &= requested==value;
             if(value==eavePreview)return;
             eavePreview=value;
             var preview=(HouseBlockNode)current.Copy();
             SetRoofHandle(preview,view.RoofShape,eaveSide,value);
             view.Sync(preview);
         }
+
+        bool eaveSnapMatched;
 
         void FinishRoofHandle(HouseBlockView view,HouseBlockNode current)
         {
@@ -1140,14 +1254,32 @@ namespace CoralBayNext.Presentation
             var view=root.GetComponentInChildren<HouseBlockView>();if(!view)return;
             var preview=eaveDragging ? view.MaterialState : node;
             bool cone=view.RoofShape==BuildingPartKind.ConeRoof;
-            foreach(int side in RoofHandles(view.RoofShape))
+            foreach(int side in RoofHandles(view))
             {
                 bool active=eaveDragging && side==eaveSide;
                 var world=view.transform.TransformPoint(view.Handle(side,preview));
-                var color=active ? Color.white : cone && side<0 ? new Color(1f,.71f,.22f) : new Color(.59f,.72f,1f);
-                if(side>=HouseBlockView.RiseHandle)
+                var color=active ? (eaveSnapMatched ? SelectionTransformHandles.SnapColor : Color.white) : cone && side<0 ? new Color(1f,.71f,.22f) : new Color(.59f,.72f,1f);
+                if(IsDraggableEdge(view,side))
+                {
+                    for(int segment=0;segment<(IsGableEdge(view,side)?2:1);segment++)
+                    {
+                        EdgeSegment(view,preview,side,segment,out var a,out var b);
+                        var p=owner.sceneCamera.WorldToScreenPoint(view.transform.TransformPoint(a));
+                        var q=owner.sceneCamera.WorldToScreenPoint(view.transform.TransformPoint(b));
+                        if(p.z<=0 || q.z<=0)continue;
+                        Vector2 start=new(p.x,Screen.height-p.y),end=new(q.x,Screen.height-q.y);
+                        var matrix=GUI.matrix;var tint=GUI.color;
+                        GUI.color=new Color(color.r,color.g,color.b,active?.8f:.55f);GUIUtility.RotateAroundPivot(Mathf.Atan2(end.y-start.y,end.x-start.x)*Mathf.Rad2Deg,start);
+                        GUI.DrawTexture(new Rect(start.x,start.y-5,Vector2.Distance(start,end),10),Texture2D.whiteTexture);
+                        GUI.matrix=matrix;GUI.color=tint;
+                        CurveScreenHandles.Draw(owner.sceneCamera,view.transform.TransformPoint((a+b)*.5f),color,active?9f:6f);
+                    }
+                }
+                else if(side>=HouseBlockView.RiseHandle)
                     CurveScreenHandles.DrawArrow(owner.sceneCamera,world,view.transform.TransformVector(HandleAxis(view,side)),
                         active ? Color.white : side==HouseBlockView.RiseHandle ? new Color(.48f,.95f,.7f) : new Color(1f,.73f,.27f));
+                else if(view.RoofShape==BuildingPartKind.AdjustableRidgeRoof)
+                    CurveScreenHandles.Draw(owner.sceneCamera,world,active ? Color.white : new Color(1f,.73f,.27f),active?10f:8f);
                 else if(cone)CurveScreenHandles.Draw(owner.sceneCamera,world,color,active ? 10f : 7f);
                 else CurveScreenHandles.DrawOnApproach(owner.sceneCamera,world,color,12f,active);
             }

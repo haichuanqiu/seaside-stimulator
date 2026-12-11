@@ -62,9 +62,9 @@ namespace CoralBayNext.Model.Buildings
     {
         public const string Kind = "item";
         public string itemId;
-        public static bool SupportsCurtains(string id) => id is "villa-linen-window" or "villa-window" or "villa-glass-door";
+        public static bool SupportsCurtains(string id) => id is "villa-linen-window-curtain" or "villa-window-curtain" or "villa-glass-door-curtain";
         public bool HasCurtains => SupportsCurtains(itemId);
-        public bool curtainsOpen;
+        public bool curtainsOpen=true;
         public Dictionary<string,string> surfaceMaterials = new(), surfaceColors = new();
         public PassageLandingLink landing;
         public override string AssetId => itemId;
@@ -79,6 +79,7 @@ namespace CoralBayNext.Model.Buildings
         public bool IsPool => itemId==PoolAssembly.Basin;
         public bool HasFootprintHandles => IsPool || itemId=="overwater-hammock";
         public bool IsLadder => itemId=="ladder" || itemId==PoolAssembly.Ladder;
+        public bool IsBezierWindow => itemId=="triangle-window";
         public bool HasEditableOutline => IsSeaPlatform || IsPool;
         public bool IsSeaPlatform => itemId == SeaPlatformId || itemId == UnderseaPlatformId;
         public bool HasDryVolume => DrainsPlatform || itemId=="house-entrance";
@@ -388,7 +389,7 @@ namespace CoralBayNext.Model.Buildings
                      link.key is not ("lower" or "upper") || LandingOccupant(link.hostId,link.key)!=entrance))
                     throw new InvalidOperationException("廊道连接无效或端点重复占用。");
                 if(n is SpatialNode spatial){var t=spatial.transform;if(t==null||!Finite(t.position.x)||!Finite(t.position.y)||!Finite(t.position.z)||!Finite(t.yaw)||!Finite(t.scale)||t.scale<.01f||t.scale>100)throw new InvalidOperationException("物品变换无效。");}
-                if(n is ItemNode { platformOutline: not null } shaped && (!shaped.HasEditableOutline || !shaped.platformOutline.Valid())) throw new InvalidOperationException("平台轮廓需要闭合，边缘不能相交。");
+                if(n is ItemNode { platformOutline: not null } shaped && ((!shaped.HasEditableOutline && !shaped.IsBezierWindow) || shaped.platformOutline.sides.Length!=(shaped.IsBezierWindow?3:4) || !shaped.platformOutline.Valid())) throw new InvalidOperationException("平台轮廓需要闭合，边缘不能相交。");
                 if(n is ItemNode { IsLadder:true } ladder)
                 {
                     float minRise=ladder.itemId==PoolAssembly.Ladder ? .1f : .25f;
@@ -397,7 +398,7 @@ namespace CoralBayNext.Model.Buildings
                         throw new InvalidOperationException($"梯子落点必须高出起点 {minRise} 米。");
                 }
                 if(n is ItemNode {IsPool:true} pool && !(pool.poolWaterLevel>=PoolAssembly.Floor && pool.poolWaterLevel<=PoolAssembly.Rim))throw new InvalidOperationException("水位应在池底和池沿之间。");
-                if(n is ItemNode sized&&(!Finite(sized.dimensions.x)||!Finite(sized.dimensions.y)||!Finite(sized.dimensions.z)||sized.dimensions.x<.1f||sized.dimensions.y<.1f||sized.dimensions.z<.1f||sized.dimensions.x>10||sized.dimensions.y>10||sized.dimensions.z>10))throw new InvalidOperationException("物品各轴缩放须在 0.1 到 10 之间。");
+                if(n is ItemNode sized&&(!Finite(sized.dimensions.x)||!Finite(sized.dimensions.y)||!Finite(sized.dimensions.z)||sized.dimensions.x<=0f||sized.dimensions.y<=0f||sized.dimensions.z<=0f||sized.dimensions.x>10||sized.dimensions.y>10||sized.dimensions.z>10))throw new InvalidOperationException("物品各轴缩放须大于零且不超过 10。");
                 if(n is ItemNode item&&(string.IsNullOrEmpty(item.itemId)||!itemExists(item.itemId)))throw new InvalidOperationException("物品定义不存在："+item.itemId);
                 if(!checkSiblings && n is HouseBlockNode block)HouseBlockNodeCodec.ValidateGeometry(block,itemExists);
                 else if(!checkSiblings && n is HouseNode house)

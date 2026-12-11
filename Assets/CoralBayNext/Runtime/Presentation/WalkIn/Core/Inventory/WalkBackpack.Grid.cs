@@ -51,9 +51,14 @@ namespace CoralBayNext.Presentation
             return label;
         }
 
+        static Sprite tilePlate;
+
         Button Tile(RectTransform rt)
         {
             var bg=rt.gameObject.AddComponent<Image>();bg.color=Ink;
+            if (!tilePlate) tilePlate = Resources.Load<Sprite>("CoralBayNext/InteractionPlate");
+            bg.sprite = tilePlate;
+            bg.type = Image.Type.Sliced;
             var button=rt.gameObject.AddComponent<Button>();button.targetGraphic=bg;return button;
         }
 

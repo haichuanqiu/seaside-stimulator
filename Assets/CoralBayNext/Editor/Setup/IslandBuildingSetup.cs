@@ -19,7 +19,6 @@ namespace CoralBayNext.Editor
         {
             var flow=Object.FindFirstObjectByType<ArrivalFlow>();if(!flow)throw new System.InvalidOperationException("Open Arrival scene first.");
             var world=flow.islandController.world;var editor=world.buildingEditor;if(!editor)editor=world.gameObject.AddComponent<IslandBuildingEditor>();world.buildingEditor=editor;
-            if(!editor.GetComponent<WaterSlidePathEditor>())editor.gameObject.AddComponent<WaterSlidePathEditor>();
             if(!editor.GetComponent<SlideBuildingHandler>())editor.gameObject.AddComponent<SlideBuildingHandler>();
             if(!editor.GetComponent<BoardwalkBuildingHandler>())editor.gameObject.AddComponent<BoardwalkBuildingHandler>();
             if(!editor.GetComponent<HouseBuildingHandler>())editor.gameObject.AddComponent<HouseBuildingHandler>();

@@ -22,8 +22,8 @@ namespace CoralBayNext.Presentation
             if (placing)
             {
                 var definition = FindDefinition(placingId);
-                return definition && definition.PlacementTool == null && !definition.HasTag("wall-mounted") &&
-                    !HoldingRailing && definition is not BezierStairDefinition;
+                return definition && (definition.PlacementTool == null || definition is BezierStairDefinition) && !definition.HasTag("wall-mounted") &&
+                    !HoldingRailing;
             }
             var node = Session.Document.Find(SelectedId);
             if (node is GroupNode) return Session.Document.ItemsIn(node.id).Any();

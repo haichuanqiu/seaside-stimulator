@@ -13,26 +13,32 @@ namespace CoralBayNext.Model.Buildings
         public struct Knot
         {
             public Vector2 point, incoming, outgoing;
-            public bool straightToNext;
+            public bool straightToNext,overflow;
             public bool corner;
             // Position in the original side's parameter space, retained when other knots are inserted.
             public double station;
         }
-        public readonly List<Knot>[] sides = {new(),new(),new(),new()};
+        public readonly List<Knot>[] sides;
+        public PlatformOutline():this(4) {}
+        PlatformOutline(int count){sides=Enumerable.Range(0,count).Select(_=>new List<Knot>()).ToArray();}
         public const int Samples = 20;
         public static PlatformOutline Rectangle()
         {
-            var shape = new PlatformOutline();
-            var corners = new[] {new Vector2(-.5f,-.5f),new Vector2(.5f,-.5f),new Vector2(.5f,.5f),new Vector2(-.5f,.5f)};
-            for (int i=0;i<4;i++)
-                shape.sides[i].Add(new Knot { point=corners[i], incoming=(corners[(i+3)%4]-corners[i])/3,
-                    outgoing=(corners[(i+1)%4]-corners[i])/3 });
+            return Polygon(new[] {new Vector2(-.5f,-.5f),new Vector2(.5f,-.5f),new Vector2(.5f,.5f),new Vector2(-.5f,.5f)});
+        }
+        public static PlatformOutline Triangle()=>Polygon(new[]{new Vector2(-1.6f,-1),new Vector2(1.6f,-1),new Vector2(0,1)});
+        static PlatformOutline Polygon(Vector2[] corners)
+        {
+            var shape=new PlatformOutline(corners.Length);
+            for (int i=0;i<corners.Length;i++)
+                shape.sides[i].Add(new Knot { point=corners[i], incoming=(corners[(i+corners.Length-1)%corners.Length]-corners[i])/3,
+                    outgoing=(corners[(i+1)%corners.Length]-corners[i])/3 });
             return shape;
         }
         public static bool SameShape(PlatformOutline a, PlatformOutline b)
         {
             if (ReferenceEquals(a,b)) return true;
-            if (a==null || b==null) return false;
+            if (a==null || b==null || a.sides.Length!=b.sides.Length) return false;
             for (int side=0; side<a.sides.Length; side++)
             {
                 var left=a.sides[side];
@@ -41,17 +47,30 @@ namespace CoralBayNext.Model.Buildings
                 for (int i=0; i<left.Count; i++)
                     if (!left[i].point.Equals(right[i].point) || !left[i].incoming.Equals(right[i].incoming) ||
                         !left[i].outgoing.Equals(right[i].outgoing) || left[i].straightToNext!=right[i].straightToNext ||
-                        left[i].corner!=right[i].corner || left[i].station!=right[i].station) return false;
+                        left[i].overflow!=right[i].overflow || left[i].corner!=right[i].corner || left[i].station!=right[i].station) return false;
             }
             return true;
         }
         public PlatformOutline Copy()
         {
-            var copy=new PlatformOutline();
-            for(int i=0;i<4;i++) copy.sides[i].AddRange(sides[i]);
+            var copy=new PlatformOutline(sides.Length);
+            for(int i=0;i<sides.Length;i++) copy.sides[i].AddRange(sides[i]);
             return copy;
         }
-        public Knot At(int side,int index) => index==sides[side].Count ? sides[(side+1)%4][0] : sides[side][index];
+        public int KnotCount=>sides.Sum(side=>side.Count);
+        // Keep side identifiers stable for snap anchors. A removed side has no spans.
+        public int OccupiedSide(int start,int step=1)
+        {
+            for(int i=0;i<sides.Length;i++)
+            {
+                int side=(start+i*step+sides.Length*2)%sides.Length;
+                if(sides[side].Count>0)return side;
+            }
+            throw new InvalidOperationException("Empty outline.");
+        }
+        int NextSide(int side)=>OccupiedSide(side+1);
+        int PreviousSide(int side)=>OccupiedSide(side-1,-1);
+        public Knot At(int side,int index)=>index==sides[side].Count?sides[NextSide(side)][0]:sides[side][index];
         // Half-open span interval. Smooth knots are internal to one snap target.
         public Vector2Int SnapSpans(int side,int span)
         {
@@ -92,7 +111,7 @@ namespace CoralBayNext.Model.Buildings
             var left=Vector2.Lerp(p,q,t); var right=Vector2.Lerp(q,r,t);
             var middle=Vector2.Lerp(left,right,t);
             var inserted=new Knot { point=middle,incoming=left-middle,outgoing=right-middle,straightToNext=straight,
-                corner=straight, station=a.station+(Station(side,span+1)-a.station)*t };
+                overflow=a.overflow, corner=straight, station=a.station+(Station(side,span+1)-a.station)*t };
             a.straightToNext=straight;
             a.outgoing=p-a.point; b.incoming=r-b.point;
             if(straight)
@@ -103,37 +122,26 @@ namespace CoralBayNext.Model.Buildings
                 b.incoming=-inserted.outgoing;
             }
             sides[side][span]=a;
-            if(span+1==sides[side].Count) sides[(side+1)%4][0]=b;
+            if(span+1==sides[side].Count) sides[NextSide(side)][0]=b;
             else sides[side][span+1]=b;
             sides[side].Insert(span+1,inserted);
             return span+1;
         }
         public bool TryRemove(int side,int index,Vector2 size)
         {
-            if(side<0 || side>=4 || index<0 || index>=sides[side].Count || sides.Sum(s=>s.Count)<=4) return false;
+            if(side<0 || side>=sides.Length || index<0 || index>=sides[side].Count || KnotCount<=3) return false;
             var candidate=Copy();
             candidate.sides[side].RemoveAt(index);
-            var affected=new HashSet<int>{side};
-            if(index==0) affected.Add((side+3)%4);
-            // Keep four named sides. When a corner disappears, move the boundary to the
-            // preceding surviving knot, borrowing across sides until each has a start.
-            int empty=side;
-            while(candidate.sides[empty].Count==0)
+            if(candidate.sides[side].Count>0)
             {
-                int previous=(empty+3)%4;
-                var source=candidate.sides[previous];
-                candidate.sides[empty].Add(source[source.Count-1]);
-                source.RemoveAt(source.Count-1);
-                affected.Add(previous);
-                empty=previous;
+                var first=candidate.sides[side][0];
+                first.station=0;
+                candidate.sides[side][0]=first;
+                candidate.FitSide(side,size);
             }
-            foreach(int s in affected)
-            {
-                var start=candidate.At(s,0);start.station=0;candidate.sides[s][0]=start;
-                candidate.FitSide(s,size);
-            }
+            if(index==0)candidate.FitSide(candidate.PreviousSide(side),size);
             if(!candidate.Valid()) return false;
-            foreach(int s in Enumerable.Range(0,4)){sides[s].Clear();sides[s].AddRange(candidate.sides[s]);}
+            foreach(int s in Enumerable.Range(0,sides.Length)){sides[s].Clear();sides[s].AddRange(candidate.sides[s]);}
             return true;
         }
 
@@ -143,7 +151,7 @@ namespace CoralBayNext.Model.Buildings
             knot.point=point;
             sides[side][index]=knot;
             FitSide(side,deckSize);
-            if(index==0) FitSide((side+3)%4,deckSize);
+            if(index==0) FitSide(PreviousSide(side),deckSize);
         }
 
         // Fit in deck metres so non-uniform platform dimensions still produce round arcs.
@@ -191,7 +199,7 @@ namespace CoralBayNext.Model.Buildings
                     b.incoming=-Handle(end ? (start ? direction : Reflect(tangents[i])) : tangents[i+1]);
                 }
                 sides[side][i]=a;
-                if(i+1==spans) sides[(side+1)%4][0]=b;
+                if(i+1==spans) sides[NextSide(side)][0]=b;
                 else sides[side][i+1]=b;
             }
         }
@@ -199,21 +207,36 @@ namespace CoralBayNext.Model.Buildings
         public List<Vector2> Sample()
         {
             var points=new List<Vector2>();
-            for(int side=0;side<4;side++)
+            for(int side=0;side<sides.Length;side++)
                 for(int span=0;span<sides[side].Count;span++)
                     for(int i=0;i<Samples;i++) points.Add(Evaluate(side,span,i/(float)Samples));
             return points;
         }
+        // A straight span contributes one edge to window rendering, clipping and validation.
+        public List<Vector2> WindowPoints()
+        {
+            var points=new List<Vector2>();
+            for(int side=0;side<sides.Length;side++)
+                for(int span=0;span<sides[side].Count;span++)
+                {
+                    var a=At(side,span);var b=At(side,span+1);
+                    points.Add(a.point);
+                    var normal=Vector2.Perpendicular(b.point-a.point).normalized;
+                    if(a.straightToNext || Mathf.Abs(Vector2.Dot(a.outgoing,normal))+Mathf.Abs(Vector2.Dot(b.incoming,normal))<.00001f)continue;
+                    for(int i=1;i<Samples;i++)points.Add(Evaluate(side,span,i/(float)Samples));
+                }
+            return points;
+        }
         public bool Valid()
         {
-            if(sides.Any(side=>side.Count==0 || side.Count>=24)) return false;
-            for(int s=0;s<4;s++)
+            if(KnotCount<3 || sides.Any(side=>side.Count>=24)) return false;
+            for(int s=0;s<sides.Length;s++)
                 for(int i=0;i<sides[s].Count;i++)
                     if(!(Station(s,i)<Station(s,i+1)) || (i==0 && Station(s,0)!=0))return false;
             foreach(var side in sides)
                 foreach(var knot in side)
                     if(!(knot.point.sqrMagnitude < 10000 && knot.incoming.sqrMagnitude < 10000 && knot.outgoing.sqrMagnitude < 10000)) return false;
-            var p=Sample();
+            var p=sides.Length==3?WindowPoints():Sample();
             float Cross(Vector2 a,Vector2 b)=>a.x*b.y-a.y*b.x;
             float area=0;
             for(int i=0;i<p.Count;i++)
@@ -233,21 +256,21 @@ namespace CoralBayNext.Model.Buildings
             return area>1e-6f;
         }
         internal JArray Encode() => new JArray(sides.Select(side=>new JArray(side.Select(k=>
-            new JArray(k.point.x,k.point.y,k.incoming.x,k.incoming.y,k.outgoing.x,k.outgoing.y,k.straightToNext,k.corner,k.station)))));
+            new JArray(k.point.x,k.point.y,k.incoming.x,k.incoming.y,k.outgoing.x,k.outgoing.y,k.straightToNext,k.corner,k.station,k.overflow)))));
         internal static PlatformOutline Decode(JToken token)
         {
-            if(token is not JArray rows || rows.Count!=4) throw new FormatException("Invalid platform perimeter.");
-            var result=new PlatformOutline();
-            for(int i=0;i<4;i++)
+            if(token is not JArray rows || (rows.Count!=4 && rows.Count!=3)) throw new FormatException("Invalid platform perimeter.");
+            var result=new PlatformOutline(rows.Count);
+            for(int i=0;i<rows.Count;i++)
             {
-                if(rows[i] is not JArray knots || knots.Count==0 || knots.Count>=24) throw new FormatException("Invalid platform side.");
+                if(rows[i] is not JArray knots || knots.Count>=24) throw new FormatException("Invalid platform side.");
                 foreach(var entry in knots)
                 {
-                    if(entry is not JArray k || (k.Count!=6 && k.Count!=7 && k.Count!=9)) throw new FormatException("Invalid platform knot.");
+                    if(entry is not JArray k || (k.Count!=6 && k.Count!=7 && k.Count!=9 && k.Count!=10)) throw new FormatException("Invalid platform knot.");
                     int index=result.sides[i].Count;
                     result.sides[i].Add(new Knot { point=new Vector2((float)k[0],(float)k[1]),incoming=new Vector2((float)k[2],(float)k[3]),outgoing=new Vector2((float)k[4],(float)k[5]),straightToNext=k.Count>=7 && (bool)k[6],
-                        corner=k.Count==9 ? (bool)k[7] : k.Count==7 && index>0 && (bool)k[6] && result.At(i,index-1).straightToNext,
-                        station=k.Count==9 ? (double)k[8] : index/(double)knots.Count });
+                        overflow=k.Count==10 && (bool)k[9],corner=k.Count>=9 ? (bool)k[7] : k.Count==7 && index>0 && (bool)k[6] && result.At(i,index-1).straightToNext,
+                        station=k.Count>=9 ? (double)k[8] : index/(double)knots.Count });
                 }
             }
             return result;

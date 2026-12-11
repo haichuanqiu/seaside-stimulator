@@ -17,6 +17,7 @@ namespace CoralBayNext.Presentation
         static Material coneThatchMaterial;
         readonly List<HouseBlockView> rooms=new List<HouseBlockView>();
         readonly List<RuntimeNegativeSpace> openings=new List<RuntimeNegativeSpace>();
+        internal CoreOccupancyData FinishedFixtureCore => editingStructure || movingRoot ? null : pipeline.Core;
         readonly BuildingGeometryPipeline pipeline=new BuildingGeometryPipeline();
         readonly MeshBuilder meshBuilder=new MeshBuilder();
         readonly RoofPreviewQueue roofPreviews=new RoofPreviewQueue();
@@ -67,6 +68,7 @@ namespace CoralBayNext.Presentation
         {visibleLevel=level;hideExterior=hideWalls;previewUpperFloor=previewUpper;assembler?.SetVisibility(editingStructure,level,hideWalls,previewUpperFloor);}
         public void SetStructureEditing(bool editing)
         {
+            if(editingStructure==editing)return;
             if(!editing)SetInteractiveCone(null,false);
             editingStructure=editing;
             fixtureCore=null;
@@ -80,16 +82,26 @@ namespace CoralBayNext.Presentation
                 foreach(var surface in surfaces)
                     if(surface && surface.GetComponentInParent<HouseRoomConnectivity>(true)==this)surface.SetStructurePreview(false);
             if(!editing)previewAssembler?.SetVisibility(true,-1,false);
-            if(!editing)RefreshNow();
+            if(!editing)BuildFinishedHouse();
             assembler?.SetVisibility(editingStructure,visibleLevel,hideExterior,previewUpperFloor);
         }
         CoreOccupancyData fixtureCore;
-        public void RefreshFixtureOccupancy()=>Rebuild(true);
-        public void RefreshNow()=>Rebuild();
-        void LateUpdate()
+        public void RefreshFixtureOccupancy(){if(editingStructure)Rebuild(true);}
+        public void RefreshNow(){if(assembler==null && !editingStructure)BuildFinishedHouse();}
+        void BuildFinishedHouse()
         {
+            openingsChanged=false;finishesChanged=false;
             Rebuild();
             SyncRoomWaterAndDecks();
+        }
+        bool openingsChanged;
+        bool finishesChanged;
+        internal void FinishBindingsChanged()=>finishesChanged=true;
+        internal void OpeningsChanged()=>openingsChanged=true;
+        void LateUpdate()
+        {
+            if(editingStructure)Rebuild();
+            else if(!movingRoot && (assembler==null || openingsChanged || finishesChanged))BuildFinishedHouse();
             DrawSelectedRoof();
         }
 
@@ -112,9 +124,17 @@ namespace CoralBayNext.Presentation
                     roomAir[room] = air;
                 }
                 air.Footprint = room.AirFootprint;
+                if(room.Definition && room.Definition.IsFrame)
+                {
+                    // Extrude the triangular cross section along the roof ridge.
+                    air.transform.localPosition=new Vector3(0,room.wallBase,room.depth*.5f);
+                    air.transform.localRotation=Quaternion.Euler(-90,0,0);
+                    air.transform.localScale=new Vector3(room.width,room.depth,room.InteriorHeight);
+                    continue;
+                }
                 air.transform.localPosition = Vector3.up * room.wallBase;
                 air.transform.localRotation = Quaternion.identity;
-                air.transform.localScale = new Vector3(room.width, room.wallHeight, room.depth);
+                air.transform.localScale = new Vector3(room.width, room.InteriorHeight, room.depth);
             }
             foreach (var room in roomAir.Keys.ToArray())
                 if (!room || !live.Contains(room))
@@ -134,14 +154,13 @@ namespace CoralBayNext.Presentation
                 var bounds = deck.OriginalBounds;
                 foreach (var room in live)
                 {
-                    var matrix = deck.transform.worldToLocalMatrix * room.transform.localToWorldMatrix;
-                    float bottom = room.wallBase, top = bottom + room.wallHeight;
+                    var matrix = ToHouse(deck.transform).inverse * ToHouse(room.transform);
+                    float bottom = room.wallBase, top = bottom + room.InteriorHeight;
                     float minFloorY = float.PositiveInfinity, maxY = float.NegativeInfinity;
-                    float floorOffset = deck.transform.worldToLocalMatrix.MultiplyVector(Vector3.up * FloorCeilingSolver.FloorTopOffset).y;
+                    float floorOffset = ToHouse(deck.transform).inverse.MultiplyVector(Vector3.up * FloorCeilingSolver.FloorTopOffset).y;
                     var points = new List<Vector2>(4);
-                    foreach (var point in room.Footprint ?? HouseFootprint.Rectangle)
+                    foreach (var corner in room.DeckCutBoundary(wallThickness))
                     {
-                        var corner=Vector2.Scale(point,new Vector2(room.width,room.depth));
                         var low = matrix.MultiplyPoint3x4(new Vector3(corner.x,bottom,corner.y));
                         var high = matrix.MultiplyPoint3x4(new Vector3(corner.x,top,corner.y));
                         minFloorY = Mathf.Min(minFloorY, low.y + floorOffset); maxY = Mathf.Max(maxY, low.y, high.y);
@@ -149,7 +168,7 @@ namespace CoralBayNext.Presentation
                     }
                     // A deck below the walkable floor does not enter the room, even if
                     // its slab overlaps the lower wall or the room's floor slab.
-                    if (maxY <= bounds.min.y || minFloorY > bounds.max.y + .0001f)
+                    if (maxY <= bounds.min.y || minFloorY > bounds.max.y + Mathf.Abs(floorOffset)*.02f)
                     { changed |= deck.houseCuts.Remove(room); continue; }
                     var path = RuntimeCutSurface.Path(points);
                     if (Clipper.Area(path) < 0) path.Reverse();
@@ -185,7 +204,7 @@ namespace CoralBayNext.Presentation
 
         void CacheRoofGeometry(IReadOnlyList<BuildingPartResult> parts)
         {
-            var matrix = transform.worldToLocalMatrix;
+            var matrix = Matrix4x4.identity;
             removedRoofs.Clear();
             removedRoofs.AddRange(roofGeometry.Keys);
             foreach (var part in parts)
@@ -232,21 +251,34 @@ namespace CoralBayNext.Presentation
             return instances;
         }
 
+        // Compose descendant transforms without a round trip through world coordinates.
+        internal Matrix4x4 ToHouse(Transform child)
+        {
+            var matrix=Matrix4x4.identity;
+            for(var t=child;t!=transform;t=t.parent)
+                matrix=Matrix4x4.TRS(t.localPosition,t.localRotation,t.localScale)*matrix;
+            return matrix;
+        }
+
         BuildingInstance CaptureInstance(HouseBlockView room)
         {
             var node=room.GetComponentInParent<NodeView>();
             string id=node&&!string.IsNullOrEmpty(node.Id)?node.Id:room.GetInstanceID().ToString();
-            var instance=new BuildingInstance{Id=id,LocalToWorld=room.transform.localToWorldMatrix};
-            if(!room.openPavilion)instance.CoreVolumes=new[]{new CoreVolumeParameters{Footprint=room.Footprint,FloorIndex=room.floorIndex,Center=Vector3.up*(room.wallBase+room.wallHeight*.5f),Size=new Vector3(room.width,room.wallHeight,room.depth)}};
+            var instance=new BuildingInstance{Id=id,LocalToWorld=ToHouse(room.transform)};
+            if(!room.openPavilion && !(room.Definition && room.Definition.IsFrame))instance.CoreVolumes=new[]{new CoreVolumeParameters{Footprint=room.Footprint,FloorIndex=room.floorIndex,Center=Vector3.up*(room.wallBase+room.wallHeight*.5f),Size=new Vector3(room.width,room.wallHeight,room.depth)}};
             partMaterials["wall:"+id]=room.Finish(HouseBlockNode.WallSlot,room.wallMaterial);
+            partMaterials["interiorWall:"+id]=room.Finish(HouseBlockNode.InteriorWallSlot,partMaterials["wall:"+id]);
+            partMaterials["interiorWall:"+id+"/roof"]=partMaterials["interiorWall:"+id];
             partMaterials["wall:"+id+"/roof"]=partMaterials["wall:"+id];
             partMaterials["floor:"+id]=room.Finish(HouseBlockNode.FloorSlot,room.timberMaterial);
-            partMaterials["ceiling:"+id]=room.Finish(room.flatRoof ? HouseBlockNode.RoofSlot : HouseBlockNode.CeilingSlot,room.wallMaterial);
+            partMaterials["ceiling:"+id]=room.Finish(HouseBlockNode.CeilingSlot,room.wallMaterial);
+            partMaterials["ceilingExterior:"+id]=room.flatRoof ? room.Finish(HouseBlockNode.RoofSlot,room.wallMaterial) : partMaterials["ceiling:"+id];
+            partMaterials["ceiling:"+id+"/roof"]=partMaterials["ceiling:"+id];
             if(room.RoofShape!=BuildingPartKind.FlatRoof)
             {
                 var kind=room.RoofShape;
                 var option=room.SelectedRoofMaterial;
-                instance.Parts=new[]{room.RoofParameters()};
+                instance.Parts=room.Definition && room.Definition.IsFrame ? room.FrameParts(room.MaterialState) : new[]{room.RoofParameters()};
                 if(kind==BuildingPartKind.ConeRoof&&!coneThatchMaterial)
                     coneThatchMaterial=Resources.Load<Material>("Materials/ConeThatchRoof");
                 var selected=room.Finish(HouseBlockNode.RoofSlot,option?.material);
@@ -263,6 +295,23 @@ namespace CoralBayNext.Presentation
                         if(finish!=null && finish.material)partMaterials[slot.id+":"+id+"/roof"]=room.Finish(slot.id,finish.material);
                     }
             }
+            foreach(var part in instance.Parts)
+            {
+                if(part.Kind==BuildingPartKind.TaperedRoom)
+                {
+                    partMaterials["interiorWall:"+id+"/"+part.Id]=partMaterials["interiorWall:"+id];
+                    partMaterials["wall:"+id+"/"+part.Id]=partMaterials["wall:"+id];
+                    partMaterials["ceiling:"+id+"/"+part.Id]=partMaterials["ceiling:"+id];
+                    partMaterials["floor:"+id+"/"+part.Id]=partMaterials["floor:"+id];
+                    if(!floorMaterials.ContainsKey(part.FloorIndex))floorMaterials.Add(part.FloorIndex,room);
+                }
+                if(part.Kind==BuildingPartKind.GableCover && part.Id!="roof")
+                {
+                    partMaterials["roof:"+id+"/"+part.Id]=partMaterials["roof:"+id+"/roof"];
+                    partMaterials["fascia:"+id+"/"+part.Id]=partMaterials["fascia:"+id+"/roof"];
+                    if(partGenerators.TryGetValue(id+"/roof",out var generator))partGenerators[id+"/"+part.Id]=generator;
+                }
+            }
             if(!floorMaterials.ContainsKey(room.floorIndex))floorMaterials.Add(room.floorIndex,room);
             return instance;
         }
@@ -274,9 +323,10 @@ namespace CoralBayNext.Presentation
             room.ShowCoreSurfaces(this,true);
             var instance=CaptureInstance(room);
             if(instance.Parts.Length==0)return;
-            var matrix=room.transform.worldToLocalMatrix;
+            var matrix=instance.LocalToWorld.inverse;
             foreach(var part in InstanceResolver.Resolve(new[]{instance}).Parts)
             {
+                if(part.Kind==BuildingPartKind.TaperedRoom)continue;
                 var shell=BuildingPartSolver.Preview(part,Mathf.Max(.001f,wallThickness));
                 foreach(var group in shell.Surfaces.GroupBy(surface=>surface.MaterialId))
                 {
@@ -309,7 +359,7 @@ namespace CoralBayNext.Presentation
             var instances=CaptureInstances(true);
             CaptureOpenings(out var cuts,out var floorCuts);
             var thickness=Mathf.Max(.001f,wallThickness);
-            var matrix=transform.worldToLocalMatrix;
+            var matrix=Matrix4x4.identity;
             var generators=new Dictionary<string,string>(partGenerators);
             var geometry=await System.Threading.Tasks.Task.Run(()=>
             {
@@ -324,25 +374,28 @@ namespace CoralBayNext.Presentation
             ReleaseLoadingRoofs();
             SetPreviews(false);
             assembler.SetVisibility(false,visibleLevel,hideExterior,previewUpperFloor);
+            SyncRoomWaterAndDecks();
         }
 
         // During a whole-house move, the assembled local geometry travels with the root.
-        bool movingRoot, pendingRigidRebuild;
+        bool movingRoot;
         internal bool RigidMovePreview
         {
             get => movingRoot;
-            set { movingRoot = value; pendingRigidRebuild = true; }
+            set => movingRoot=value;
         }
         void Rebuild(bool fixtureCheck=false)
         {
             if (RigidMovePreview) return;
-            pendingRigidRebuild = false;
             var instances=CaptureInstances(editingStructure);
             if(editingStructure)
             {
                 if(fixtureCheck)
                 {
-                    fixtureCore=CoreSolver.Solve(InstanceResolver.Resolve(instances).CoreVolumes,Mathf.Max(.001f,wallThickness));
+                    var resolved=InstanceResolver.Resolve(instances);
+                    fixtureCore=CoreSolver.Solve(resolved.CoreVolumes,Mathf.Max(.001f,wallThickness),
+                        resolved.Parts.Where(p=>p.Kind==BuildingPartKind.TaperedRoom).ToArray(),
+                        resolved.Parts.Where(p=>p.Kind==BuildingPartKind.AdjustableRidgeRoof || p.Kind==BuildingPartKind.GableCover || p.Kind==BuildingPartKind.ConeRoof).ToArray());
                     return;
                 }
                 // During a cone-height drag the existing preview can be stretched
@@ -353,7 +406,7 @@ namespace CoralBayNext.Presentation
                     {
                         if(instance.Id+"/roof"!=interactiveConeId)continue;
                         var current=InstanceResolver.Resolve(new[]{instance}).Parts;
-                        if(current.Count==1&&current[0].SameExceptConeDimensions(previous)&&previous.RidgeHeight>.0001f)
+                        if(current.Count==1&&current[0].Ceiling!=CeilingSurface.Vault&&current[0].SameExceptConeDimensions(previous)&&previous.RidgeHeight>.0001f)
                         {
                             previewAssembler.SetConePreviewScale(interactiveConeId,current[0].Center,current[0].RidgeHeight/previous.RidgeHeight,current[0].ConeRadiusScale/previous.ConeRadiusScale);
                             return;
@@ -367,7 +420,7 @@ namespace CoralBayNext.Presentation
             CaptureOpenings(out var cuts,out var floorCuts);
             var geometry=pipeline.Update(instances,cuts,Mathf.Max(.001f,wallThickness),floorCuts);
             CacheRoofGeometry(geometry.Parts);
-            var meshes=meshBuilder.Build(surfaceMaterials.Apply(geometry,partGenerators,pipeline.Resolved.Parts,pipeline.Core),transform.worldToLocalMatrix);
+            var meshes=meshBuilder.Build(surfaceMaterials.Apply(geometry,partGenerators,pipeline.Resolved.Parts,pipeline.Core),Matrix4x4.identity);
             if(assembler==null)assembler=new MeshAssembler(transform);
             assembler.Apply(meshes,MaterialFor,ObjectFor);
             if(loadingRoofs.Count!=0)ReleaseLoadingRoofs();
@@ -383,11 +436,19 @@ namespace CoralBayNext.Presentation
                 var box=source.volume;
                 if(source.floorOpening)
                 {
-                    floorCuts.Add(new GeometryOpening{Id=source.GetInstanceID().ToString(),LocalToWorld=box.transform.localToWorldMatrix,Center=box.center,Size=box.size});
+                    floorCuts.Add(new GeometryOpening{StairFloor=source.GetComponentInParent<BezierStairView>()?.FloorIndex,Id=source.GetInstanceID().ToString(),LocalToWorld=ToHouse(box.transform),Center=box.center,Size=box.size});
                     continue;
                 }
                 if(Mathf.Abs(Vector3.Dot(box.transform.forward,Vector3.up))>.5f)continue;
-                cuts.Add(new GeometryOpening{Id=source.GetInstanceID().ToString(),LocalToWorld=box.transform.localToWorldMatrix,Center=box.center,Size=box.size});
+                if(source.TryGetComponent<BezierWindow>(out var window))
+                {
+                    var bands=window.Bands;
+                    for(int j=0;j<bands.Length;j++)
+                        cuts.Add(new GeometryOpening{Id=source.GetInstanceID()+"/"+j,WindowBand=bands[j],HasSill=j==0,HasLintel=j==bands.Length-1,
+                            LocalToWorld=ToHouse(box.transform),Center=box.center,Size=box.size});
+                    continue;
+                }
+                cuts.Add(new GeometryOpening{Id=source.GetInstanceID().ToString(),LocalToWorld=ToHouse(box.transform),Center=box.center,Size=box.size});
             }
         }
         void BuildRoofPreviews(List<BuildingInstance> instances)
@@ -398,8 +459,9 @@ namespace CoralBayNext.Presentation
             float thickness=Mathf.Max(.001f,wallThickness);
             foreach(var part in resolved.Parts)
             {
+                if(part.Kind==BuildingPartKind.TaperedRoom)continue;
                 alive.Add(part.Id);
-                if(part.Id==interactiveConeId&&part.Kind==BuildingPartKind.ConeRoof&&previewThickness==thickness&&previewParts.TryGetValue(part.Id,out var original)&&part.SameExceptConeDimensions(original)&&original.RidgeHeight>.0001f&&previewResults.TryGetValue(part.Id,out var cached))
+                if(part.Ceiling!=CeilingSurface.Vault&&part.Id==interactiveConeId&&part.Kind==BuildingPartKind.ConeRoof&&previewThickness==thickness&&previewParts.TryGetValue(part.Id,out var original)&&part.SameExceptConeDimensions(original)&&original.RidgeHeight>.0001f&&previewResults.TryGetValue(part.Id,out var cached))
                 {scaledPart=part;originalPart=original;results.Add(cached);continue;}
                 if(previewThickness!=thickness||!previewParts.TryGetValue(part.Id,out var previous)||!part.SameParameters(previous))
                 {previewParts[part.Id]=part;previewResults[part.Id]=BuildingPartSolver.Preview(part,thickness);}
@@ -410,7 +472,7 @@ namespace CoralBayNext.Presentation
             previewThickness=thickness;
             CacheRoofGeometry(results);
             if(previewAssembler==null)previewAssembler=new MeshAssembler(transform,false);
-            var meshes=roofPreviews.Update(results,previewParts,partGenerators,transform.worldToLocalMatrix,PreviewShell);
+            var meshes=roofPreviews.Update(results,previewParts,partGenerators,Matrix4x4.identity,PreviewShell);
             previewAssembler.UpdatePreviewRoofs(meshes.Parts);
             previewAssembler.Apply(meshes,MaterialFor,ObjectFor);
             if(scaledPart!=null)previewAssembler.SetConePreviewScale(scaledPart.Id,scaledPart.Center,scaledPart.RidgeHeight/originalPart.RidgeHeight,scaledPart.ConeRadiusScale/originalPart.ConeRadiusScale);
@@ -422,11 +484,11 @@ namespace CoralBayNext.Presentation
             if(!roofGeometry.TryGetValue(source.PartId,out var roof))return System.Array.Empty<BuildingMeshEntry>();
             if(roof.Shell!=null)return roof.Shell;
             roof.Shell=new List<BuildingMeshEntry>();
-            var groups=source.Surfaces.Where(s=>s.Kind==SurfaceKind.Roof && !s.Region.IsEmpty).GroupBy(s=>s.GroupId).ToArray();
+            var groups=source.Surfaces.Where(s=>!s.Region.IsEmpty && (s.Kind==SurfaceKind.Roof || s.Kind==SurfaceKind.Ceiling || s.Kind==SurfaceKind.InteriorWall)).GroupBy(s=>s.GroupId).ToArray();
             foreach(var group in groups)
             {
                 var surface=group.First();
-                var mesh=groups.Length==1 ? roof.Mesh : PlanarSurfaceMeshBuilder.Build(group.ToList(),transform.worldToLocalMatrix,group.Key);
+                var mesh=groups.Length==1 ? roof.Mesh : PlanarSurfaceMeshBuilder.Build(group.ToList(),Matrix4x4.identity,group.Key);
                 roof.Shell.Add(new BuildingMeshEntry{Id=group.Key,MaterialId=surface.MaterialId,
                     Kind=surface.Kind,FloorIndex=source.FloorIndex,Mesh=mesh});
             }
@@ -452,36 +514,152 @@ namespace CoralBayNext.Presentation
             foreach(var room in rooms)room.ShowCoreSurfaces(this,visible);
         }
         // Placement uses the cached final boundaries, never the overlap between raw block boxes.
-        internal bool SupportsWallArea(RuntimeCutSurface surface,Vector3 localMin,Vector3 localMax)
+        internal bool SupportsWallArea(RuntimeCutSurface surface,Vector3 localMin,Vector3 localMax,bool outlineChecked=false,Vector3[] windowOffsets=null,Vector3 windowOrigin=default)
         {
-            if (movingRoot || pendingRigidRebuild) return true;
+            if (movingRoot) return true;
+            var room=surface.GetComponentInParent<HouseBlockView>();
+            bool frame=room && room.Definition && room.Definition.IsFrame;
+            if(frame && surface.axis!=CutAxis.Z)return false;
+            if(surface.HasWallOutline && !outlineChecked)
+            {
+                localMin.y=Mathf.Max(localMin.y,surface.OriginalBounds.min.y);
+                var requested=(localMin+localMax)*.5f;var fitted=requested;
+                if(!surface.FitWallOutline(localMin-requested,localMax-requested,ref fitted) ||
+                    surface.transform.TransformVector(fitted-requested).sqrMagnitude>1e-7f)return false;
+            }
             var core=editingStructure?fixtureCore:pipeline.Core;
             if(core==null)return true;
             var part=surface.GetComponent<HouseVisualPart>();if(!part||part.kind!=HouseVisualPartKind.Wall)return true;
-            var matrix=surface.transform.localToWorldMatrix;
+            var matrix=ToHouse(surface.transform);
             var box=surface.GetComponent<BoxCollider>();
-            var localCenter=(localMin+localMax)*.5f;localCenter[(int)surface.axis]=box.center[(int)surface.axis];
-            var center=matrix.MultiplyPoint3x4(localCenter);
-            var tangent=matrix.MultiplyVector(surface.axis==CutAxis.X?Vector3.forward:Vector3.right).normalized;
-            var normal=Vector3.Cross(Vector3.up,tangent);
-            float length=matrix.MultiplyVector(surface.axis==CutAxis.X?Vector3.forward*(localMax.z-localMin.z):Vector3.right*(localMax.x-localMin.x)).magnitude;
-            foreach(var floor in core.Floors)
+            float plate=room ? ToHouse(room.transform).MultiplyPoint3x4(Vector3.up*(room.wallBase+room.wallHeight)).y : float.PositiveInfinity;
+            var origin=matrix.MultiplyPoint3x4(box.center);
+            var outward=matrix.MultiplyVector(part.outwardNormal).normalized;
+            var cache=surface.WallSupport;
+            if(cache==null || cache.Core!=core || !cache.Matrix.Equals(matrix) || cache.Origin!=origin ||
+                cache.Plate!=plate || cache.Level!=part.floorIndex || cache.Outward!=outward || cache.Frame!=frame ||
+                cache.Shaped!=surface.HasWallOutline || cache.Axis!=surface.axis)
             {
-                if(floor.FloorIndex!=part.floorIndex)continue;
-                // Doors may deliberately extend below the floor, but not above the storey.
-                float bottom=matrix.MultiplyPoint3x4(localMin).y,top=matrix.MultiplyPoint3x4(localMax).y;
-                if(top>floor.TopY+.02f||top<floor.BottomY||bottom>floor.TopY)continue;
-                foreach(var loop in floor.InnerBoundaries)for(int i=0;i<loop.Vertices.Count;i++)
+                cache=new WallSupport(core,matrix,origin,outward,plate,frame,surface,part,room);
+                surface.WallSupport=cache;
+            }
+            return windowOffsets==null ? cache.Fits(localMin,localMax) : cache.FitsContour(windowOrigin,windowOffsets);
+        }
+
+        // Occupancy is immutable between structural solves. Keep only boundaries on this wall's plane.
+        internal sealed class WallSupport
+        {
+            internal readonly CoreOccupancyData Core;
+            internal readonly Matrix4x4 Matrix;
+            internal readonly Vector3 Origin,Outward;
+            internal readonly float Plate;
+            internal readonly int Level;
+            internal readonly bool Frame,Shaped;
+            internal readonly CutAxis Axis;
+            readonly Vector3 tangent;
+            readonly List<(float bottom,float top,List<Vector2> spans)> bands=new();
+            readonly Paths64 buried=new();
+
+            internal WallSupport(CoreOccupancyData core,Matrix4x4 matrix,Vector3 origin,Vector3 outward,float plate,
+                bool frame,RuntimeCutSurface surface,HouseVisualPart part,HouseBlockView room)
+            {
+                Core=core;Matrix=matrix;Origin=origin;Outward=outward;Plate=plate;Level=part.floorIndex;
+                Frame=frame;Shaped=surface.HasWallOutline;Axis=surface.axis;
+                tangent=matrix.MultiplyVector(Axis==CutAxis.X?Vector3.forward:Vector3.right).normalized;
+                var normal=Vector3.Cross(Vector3.up,tangent);
+                if(frame || Shaped && room)
                 {
-                    var a=loop.Vertices[i];var b=loop.Vertices[(i+1)%loop.Vertices.Count];
-                    var start=new Vector3(a.x,center.y,a.y);var end=new Vector3(b.x,center.y,b.y);var d=end-start;
-                    if(d.sqrMagnitude<.000001f||Mathf.Abs(Vector3.Dot(d.normalized,tangent))<.999f)continue;
-                    if(Mathf.Abs(Vector3.Dot(center-start,normal))>core.WallThickness+.02f)continue;
-                    float t=Vector3.Dot(center-start,d.normalized);
-                    if(t-length*.5f>=-.01f&&t+length*.5f<=d.magnitude+.01f)return true;
+                    var view=room.GetComponentInParent<NodeView>();
+                    string id=view && !string.IsNullOrEmpty(view.Id)?view.Id:room.GetInstanceID().ToString();
+                    float offset=core.WallThickness+.0001f;
+                    if(frame)offset-=matrix.MultiplyVector(Vector3.forward).magnitude*.5f;
+                    var plane=new PlaneData(origin+outward*offset,tangent,Vector3.up,outward);
+                    buried.AddRange(core.Query.ForeignSection(plane,frame?id+"/section-"+(Level-room.floorIndex):null,Level));
+                    buried.AddRange(core.Interiors.RoofSection(plane,null,id,Level));
+                }
+                foreach(var floor in core.Floors)
+                {
+                    if(floor.FloorIndex!=Level)continue;
+                    var spans=new List<Vector2>();
+                    foreach(var loop in floor.InnerBoundaries)for(int i=0;i<loop.Vertices.Count;i++)
+                    {
+                        var a=loop.Vertices[i];var b=loop.Vertices[(i+1)%loop.Vertices.Count];
+                        var start=new Vector3(a.x,origin.y,a.y)-origin;
+                        var end=new Vector3(b.x,origin.y,b.y)-origin;
+                        var d=end-start;
+                        if(d.sqrMagnitude<.000001f || Mathf.Abs(Vector3.Dot(d.normalized,tangent))<.999f ||
+                            Mathf.Abs(Vector3.Dot(start,normal))>core.WallThickness+.02f)continue;
+                        float x=Vector3.Dot(start,tangent),y=Vector3.Dot(end,tangent);
+                        spans.Add(new Vector2(Mathf.Min(x,y),Mathf.Max(x,y)));
+                    }
+                    bands.Add((floor.BottomY,floor.TopY,spans));
                 }
             }
-            return false;
+            Paths64 supportBelowPlate;
+            internal bool FitsContour(Vector3 origin,Vector3[] offsets)
+            {
+                var path=new Path64();
+                foreach(var offset in offsets)
+                {
+                    var p=Matrix.MultiplyPoint3x4(origin+offset)-Origin;
+                    path.Add(GeometryMath.Point(new Vector2(Vector3.Dot(p,tangent),p.y)));
+                }
+                var shape=new Paths64{path};
+                if(Frame || Shaped)
+                {
+                    if(!Frame)
+                    {
+                        var bounds=Clipper.GetBounds(shape);
+                        double plate=(Plate-Origin.y)*GeometryMath.Scale;
+                        if(bounds.bottom>plate)
+                        {
+                            var upper=new Paths64{GeometryMath.Rectangle((float)(bounds.left/GeometryMath.Scale)-1,
+                                (float)(bounds.right/GeometryMath.Scale)+1,Plate-Origin.y,(float)(bounds.bottom/GeometryMath.Scale)+1)};
+                            var cap=Clipper.Intersect(shape,upper,FillRule.NonZero);
+                            if(buried.Count>0 && Clipper.Intersect(cap,buried,FillRule.NonZero).Count>0)return false;
+                            shape=Clipper.Difference(shape,upper,FillRule.NonZero);
+                        }
+                    }
+                    else return buried.Count==0 || Clipper.Intersect(shape,buried,FillRule.NonZero).Count==0;
+                }
+                if(supportBelowPlate==null)
+                {
+                    var rectangles=new Paths64();
+                    foreach(var band in bands)
+                        foreach(var span in band.spans)
+                            rectangles.Add(GeometryMath.Rectangle(span.x-.01f,span.y+.01f,
+                                band.bottom-Origin.y-.02f,band.top-Origin.y+.02f));
+                    supportBelowPlate=Clipper.Union(rectangles,FillRule.NonZero);
+                }
+                return Clipper.Difference(shape,supportBelowPlate,FillRule.NonZero).Count==0;
+            }
+            internal bool Fits(Vector3 min,Vector3 max)
+            {
+                var a=Matrix.MultiplyPoint3x4(min);var b=Matrix.MultiplyPoint3x4(max);
+                float x=Vector3.Dot(a-Origin,tangent),y=Vector3.Dot(b-Origin,tangent);
+                float left=Mathf.Min(x,y),right=Mathf.Max(x,y),bottom=a.y,top=b.y;
+                if(Frame || Shaped && top>Plate+.0001f)
+                {
+                    float low=Frame?bottom:Mathf.Max(Plate+.0001f,bottom);
+                    if(buried.Count>0)
+                    {
+                        var area=new Paths64{GeometryMath.Rectangle(left,right,low-Origin.y,top-Origin.y)};
+                        if(Clipper.Intersect(area,buried,FillRule.NonZero).Count>0)return false;
+                    }
+                    if(Frame || bottom>=Plate-.0001f)return true;
+                    top=Plate;
+                }
+                foreach(var band in bands)
+                {
+                    if(top<band.bottom-.02f || bottom>band.top+.0001f)continue;
+                    bool supported=false;
+                    foreach(var span in band.spans)
+                        if(left>=span.x-.01f && right<=span.y+.01f){supported=true;break;}
+                    if(!supported)return false;
+                    if(top<=band.top+.02f)return true;
+                }
+                return false;
+            }
         }
         internal HouseVisualPart FindPlacementWall(Vector3 point,Vector3 hitNormal)
         {
@@ -495,7 +673,7 @@ namespace CoralBayNext.Presentation
                 var local=surface.transform.InverseTransformPoint(point);var low=box.center-box.size*.5f;var high=box.center+box.size*.5f;
                 var near=new Vector3(Mathf.Clamp(local.x,low.x,high.x),Mathf.Clamp(local.y,low.y,high.y),Mathf.Clamp(local.z,low.z,high.z));
                 float score=(surface.transform.TransformPoint(near)-point).sqrMagnitude;
-                if(score<distance&&SupportsWallArea(surface,local,local)){distance=score;best=part;}
+                if(score<distance && score<=(wallThickness+.03f)*(wallThickness+.03f) && SupportsWallArea(surface,local,local)){distance=score;best=part;}
             }
             return best;
         }

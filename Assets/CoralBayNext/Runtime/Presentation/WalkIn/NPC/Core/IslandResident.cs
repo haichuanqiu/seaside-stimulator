@@ -49,6 +49,8 @@ namespace CoralBayNext.Presentation
             tracks = island.SandTracks?.CreateWalkerTracks(gameObject.scene.GetPhysicsScene(), agent.radius);
             agent.height = WalkAvatar.StandingHeight;
             agent.SetAreaCost(3, 4f);
+            agent.SetAreaCost(BoardwalkViewCurrent.DeckMarginArea, 4f);
+            agent.SetAreaCost(BoardwalkViewCurrent.AlternateMarginArea, 4f);
             agent.angularSpeed = 300;
             agent.updateRotation = false;
             agent.stoppingDistance = .13f;

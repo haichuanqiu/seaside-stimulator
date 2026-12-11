@@ -91,12 +91,9 @@ namespace CoralBayNext.Model.Buildings
                         bad.Add(floor.id);
                 foreach(var level in Children(house.id).OfType<HouseBlockNode>().GroupBy(b=>b.floorIndex))
                 {
-                    float Height(HouseBlockNode b)=>b.dimensions.y*b.transform.scale;
-                    bool Compatible(HouseBlockNode a,HouseBlockNode b)=>
-                        Math.Abs(a.transform.position.y-b.transform.position.y)<=.001f && Math.Abs(Height(a)-Height(b))<=.001f;
+                    bool Compatible(HouseBlockNode a,HouseBlockNode b)=>Math.Abs(a.GroundY-b.GroundY)<=.001f;
                     var blocks=level.ToArray();
-                    if(blocks.Max(b=>b.transform.position.y)-blocks.Min(b=>b.transform.position.y)<=.001f &&
-                        blocks.Max(Height)-blocks.Min(Height)<=.001f)continue;
+                    if(blocks.Max(b=>b.GroundY)-blocks.Min(b=>b.GroundY)<=.001f)continue;
                     var kept=new List<HouseBlockNode>();
                     foreach(var b in blocks.OrderByDescending(a=>blocks.Count(other=>Compatible(a,other))).ThenBy(a=>slots[a.id]))
                         if(kept.All(other=>Compatible(b,other)))kept.Add(b);else bad.Add(b.id);

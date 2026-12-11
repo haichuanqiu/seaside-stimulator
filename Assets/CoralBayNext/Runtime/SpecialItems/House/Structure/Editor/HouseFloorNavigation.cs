@@ -117,11 +117,12 @@ namespace CoralBayNext.Presentation
                 ResetContext();
                 return;
             }
+            if(houseFloorNode==null && document.Find(owner.SelectedId) is BuildingNode selected && selected!=houseNode)
+                houseFloorNode=owner.FloorForSupport(houseNode,selected);
             if (HouseId != houseNode.id)
             {
                 HouseId = houseNode.id;
                 Level = -1;
-                HideObstructingWalls = true;
                 WallsForcedVisible = false;
             }
             HouseFloorNode[] floors = Floors;
@@ -141,7 +142,7 @@ namespace CoralBayNext.Presentation
             currentFloorLabel.text = owner.DisplayName(floors.FirstOrDefault(f => f.index == Level)) ?? "无楼层";
             nextFloor.interactable = floors.Length != 0;
             wholeHouse.SetSelected(owner.SelectedId == houseNode.id);
-            currentFloor.SetSelected(houseFloorNode != null && owner.SelectedId == houseFloorNode.id);
+            currentFloor.SetSelected(houseFloorNode != null);
             UpdateHeldItem();
             bar.SetActive(true);
             lastForcedVisible = WallsForcedVisible;

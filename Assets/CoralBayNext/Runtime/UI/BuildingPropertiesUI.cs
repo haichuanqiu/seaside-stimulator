@@ -177,7 +177,7 @@ namespace CoralBayNext.Presentation
 
         public void Present(IslandBuildingEditor editor)
         {
-            bool pool = editor.Session?.Document.Find(editor.SelectedId) is CoralBayNext.Model.Buildings.ItemNode { HasEditableOutline: true };
+            bool pool = editor.Session?.Document.Find(editor.SelectedId) is CoralBayNext.Model.Buildings.ItemNode { HasEditableOutline: true } or CoralBayNext.Model.Buildings.ItemNode { IsBezierWindow:true };
             if (details && (showingId != editor.SelectedId || hasOutline != pool))
             {
                 expandedActions = shaping = finishesOpen = false;

@@ -8,9 +8,10 @@ namespace CoralBayNext.Presentation
     public sealed partial class IslandBuildingEditor
     {
         [SerializeField] Toggle autoAlignment;
-        const float AlignmentPixels = 8f;
-        const float MaximumCorrection = .75f;
+        const float AlignmentPixels = 3f;
+        const float MaximumCorrection = .075f;
         readonly List<(Vector3 start, Vector3 end)> alignmentGuides = new List<(Vector3, Vector3)>(2);
+        internal bool HasAlignmentMatch => alignmentGuides.Count>0;
         float guideExpires;
         bool snapDragReady;
         Bounds dragFootprint;
@@ -40,25 +41,28 @@ namespace CoralBayNext.Presentation
                 movingBounds.center += position - movingRoot.transform.position;
             }
 
+            direction.y = 0f;
+            direction.Normalize();
             bool constrained = direction.sqrMagnitude > .001f;
             bool allowX = !constrained || Mathf.Abs(direction.x) >= Mathf.Abs(direction.z);
             bool allowZ = !constrained || !allowX;
             float bestX = AlignmentPixels, bestZ = AlignmentPixels;
             float offsetX = 0, offsetZ = 0;
             Vector3 xSource = default, zSource = default, xTarget = default, zTarget = default;
-            float reach = 14f + Mathf.Max(movingBounds.extents.x, movingBounds.extents.z);
+            float reach = 3f + Mathf.Max(movingBounds.extents.x, movingBounds.extents.z);
 
             void Consider(Bounds target)
             {
                 var nearest = target.ClosestPoint(movingBounds.center) - movingBounds.center;
                 if (Mathf.Abs(nearest.x) > reach || Mathf.Abs(nearest.z) > reach) return;
-                if (Mathf.Abs(nearest.y) > (moving is HouseBlockNode ? 1f : 4f)) return;
+                if (Mathf.Abs(nearest.y) > 1f) return;
 
                 for (int i = 0; i < 3; i++)
                 {
                     var source = Feature(movingBounds, i);
                     for (int j = 0; j < 3; j++)
                     {
+                        if (movingBounds.size != Vector3.zero && target.size != Vector3.zero && (i == 1) != (j == 1)) continue;
                         var feature = Feature(target, j);
                         float x = feature.x - source.x;
                         float z = feature.z - source.z;

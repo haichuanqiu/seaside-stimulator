@@ -33,6 +33,7 @@ namespace CoralBayNext.Presentation
             Vector2 Edge(int side,float t)
             {
                 int spans=footprint.sides[side].Count;
+                if(spans==0)return footprint.At(side,0).point;
                 float x=t*spans;
                 int span=Mathf.Min((int)x,spans-1);
                 return footprint.Evaluate(side,span,x-span);

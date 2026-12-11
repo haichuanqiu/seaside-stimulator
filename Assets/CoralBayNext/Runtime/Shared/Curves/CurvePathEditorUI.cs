@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace CoralBayNext.Presentation
 {
-    public sealed class CurvePathEditorUI : SpecialEditorUIView
+    public class CurvePathEditorUI : SpecialEditorUIView
     {
         public Button editPath,remove,detach;
         public Button addPointsTool, editPointsTool, selectPathTool, deletePath;

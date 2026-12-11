@@ -10,6 +10,7 @@ namespace CoralBayNext.Presentation
         internal HouseBlockView block;
         internal bool Contains(Vector3 local)
         {
+            if(block && block.Definition && block.Definition.IsFrame)return interior.Contains(local) && block.FitsFrame(local);
             if(!block || block.Footprint==null)return interior.Contains(local);
             return block.AirFootprint.Contains(new Vector3(local.x/block.width,
                 (local.y-block.wallBase)/block.wallHeight,local.z/block.depth));

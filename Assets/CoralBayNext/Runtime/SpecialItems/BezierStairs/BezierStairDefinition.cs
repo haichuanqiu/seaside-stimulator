@@ -2,10 +2,24 @@ using UnityEngine;
 
 namespace CoralBayNext.Presentation
 {
-    public sealed class BezierStairDefinition : BuildingDefinition, IBuildingPlacementTool
+    public class BezierStairDefinition : BuildingDefinition, IBuildingPlacementTool
     {
         public override string NodeKind => CoralBayNext.Model.Buildings.BezierStairNode.DefinitionId;
+        public enum StairShape { Curve, Straight, Corner }
+        public StairShape initialShape;
         public Material treadMaterial;
+
+        internal Vector3[] InitialControls(Vector3[] curve)
+        {
+            if(initialShape==StairShape.Curve)return curve;
+            var end=curve[^1];
+            if(initialShape==StairShape.Straight)
+                return new[]{Vector3.zero,end/3f,end*2f/3f,end};
+            var half=end*.5f;
+            var corner=half+new Vector3(-half.z,0,half.x);
+            return new[]{Vector3.zero,corner/3f,corner*2f/3f,corner,
+                Vector3.Lerp(corner,end,1f/3f),Vector3.Lerp(corner,end,2f/3f),end};
+        }
         public override IBuildingPlacementTool PlacementTool => this;
         public string Hint => "点击楼层放置室内楼梯，或点击室外表面确定楼梯起点。";
         public int RequiredSupports => 0;

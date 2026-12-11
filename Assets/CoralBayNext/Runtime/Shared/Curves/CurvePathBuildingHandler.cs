@@ -5,6 +5,7 @@ namespace CoralBayNext.Presentation
     public abstract class CurvePathBuildingHandler : SpecialBuildingHandler
     {
         string pausedId;
+        CurvePathTool.SelectionBookmark pausedPoint;
         internal abstract CurvePathTool Tool { get; }
         internal abstract CurvePathTool BindTool(CurvePathEditorUI view);
 
@@ -29,6 +30,8 @@ namespace CoralBayNext.Presentation
 
         public void PausePointEditing()
         {
+            if(!IsEditing)return;
+            pausedPoint=new CurvePathTool.SelectionBookmark(Tool);
             pausedId = Owner.SelectedId;
             Tool.End();
             Owner.RefreshSelection();
@@ -39,11 +42,14 @@ namespace CoralBayNext.Presentation
         {
             pausedId = null;
             Owner.RefreshSelection();
+            pausedPoint.Restore(Tool);
+            pausedPoint=default;
         }
 
         public override void CloseEditor()
         {
             pausedId = null;
+            pausedPoint=default;
             if (Tool && Tool.IsEditing) Tool.End();
         }
         public override bool BeginPlacedItemEdit(BuildingDefinition definition)

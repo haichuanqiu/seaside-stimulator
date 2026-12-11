@@ -7,12 +7,11 @@ namespace CoralBayNext.Presentation.BuildingGeometry
 {
     internal static partial class BuildingPartSolver
     {
-        static BuildingPartResult PolygonRidge(BuildingPart part,CoreOccupancyData core,bool clip,float thickness)
+        static BuildingPartResult PolygonRidge(BuildingPart part,CoreOccupancyData core,bool clip,float thickness,bool slopesOnly=false)
         {
             var walls=HousePlanGeometry.Walls(part);
             var rim=HousePlanGeometry.RidgeEaves(walls,(part.Width-part.WallWidth)*.5f,(part.Length-part.WallLength)*.5f,
-                part.RidgeBackInset,part.RidgeFrontInset);
-            var wallEdges=HousePlanGeometry.Expand(walls,thickness);
+                part.RidgeBackInset,part.RidgeFrontInset,part.LeftExtension,part.RightExtension,part.FrontExtension,part.BackExtension);
             var outline=new Paths64{new Path64(rim.Select(GeometryMath.Point))};
             var ends=HousePlanGeometry.RidgeEnds(rim,part.RidgeBackInset,part.RidgeFrontInset);
             HousePlanGeometry.BoundsOf(rim,out var min,out var max);
@@ -26,7 +25,6 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             if(ends.x-min.y>.0001f)slopes.Add(new Vector3(0,1/(ends.x-min.y),-min.y/(ends.x-min.y)));
             if(max.y-ends.y>.0001f)slopes.Add(new Vector3(0,-1/(max.y-ends.y),max.y/(max.y-ends.y)));
             float Value(Vector3 f,Vector2 p)=>f.x*p.x+f.y*p.y+f.z;
-            float Height(Vector2 p)=>Mathf.Clamp01(slopes.Min(f=>Value(f,p)))*part.RidgeHeight;
             Vector3 World(Vector2 p,float height)=>HousePlanGeometry.World(part,p,height);
             foreach(var slope in slopes)
             {
@@ -61,35 +59,12 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                     }
                     path.Reverse();
                 }
-                if(clip)paths=Clipper.Difference(paths,core.Query.GetOuterPlaneSection(plane).CopyPaths(),FillRule.NonZero);
                 result.Add(new PlanarSurface(plane,new PolygonSet2D(paths),"roof:"+part.Id,group,part.FloorIndex+1,SurfaceKind.Roof));
             }
 
-            // Close the space above each actual wall up to the lower envelope of the roof faces.
-            for(int i=0;i<wallEdges.Length;i++)
-            {
-                var a=wallEdges[i];var b=wallEdges[(i+1)%wallEdges.Length];
-                var stops=new SortedSet<float>{0,1};
-                for(int j=0;j<slopes.Count;j++)for(int k=0;k<j;k++)
-                {
-                    var d=slopes[j]-slopes[k];float start=Value(d,a),end=Value(d,b);
-                    if(start*end<0)stops.Add(start/(start-end));
-                }
-                var vertices=new List<Vector3>{World(a,0),World(b,0)};
-                foreach(float t in stops.Reverse())
-                {
-                    var p=Vector2.Lerp(a,b,t);
-                    vertices.Add(World(p,Height(p)));
-                }
-                if(vertices.All(v=>v.y<=part.Center.y+.00001f))continue;
-                var outward=Vector3.Cross(Vector3.up,vertices[1]-vertices[0]).normalized;
-                var face=GeometryMath.Patch(vertices,outward,"wall:"+part.Id,"Adjustable gable "+part.Id+"/"+i,part.FloorIndex+1,SurfaceKind.Roof);
-                var region=clip?new PolygonSet2D(Clipper.Difference(face.Region.CopyPaths(),core.Query.GetOuterPlaneSection(face.Plane).CopyPaths(),FillRule.NonZero)):face.Region;
-                foreach(var n in new[]{outward,-outward})
-                    result.Add(new PlanarSurface(new PlaneData(face.Plane.Origin,face.Plane.AxisU,face.Plane.AxisV,n),region,face.MaterialId,face.GroupId,face.FloorIndex,face.Kind));
-            }
-            SealRoof(result,core,clip,group,"fascia:"+part.Id);
-            return new BuildingPartResult(part.Id,result,part.FloorIndex+1);
+            if(slopesOnly)return new BuildingPartResult(part.Id,result,part.FloorIndex+1);
+            var roof=SealRoof(result,core,clip,group,"fascia:"+part.Id,part);
+            return new BuildingPartResult(part.Id,result,part.FloorIndex+1,roof:roof);
         }
     }
 }

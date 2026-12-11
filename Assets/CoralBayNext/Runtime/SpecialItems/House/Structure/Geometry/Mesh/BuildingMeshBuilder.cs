@@ -69,6 +69,125 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             return data;
         }
     }
+    // Find shared segments after triangulation: contour triangulation can drop collinear
+    // vertices or introduce new ones. Both render meshes must use the final subdivision.
+    internal static class RoofWallSeams
+    {
+        const float Tolerance=.00005f;
+        sealed class Edge
+        {
+            public PlanarSurfaceMeshBuilder.Buffers buffer;
+            public int triangle,side;
+            public Vector3 a,b;
+            public readonly List<Vector3> points=new();
+        }
+
+        internal static bool Participates(List<PlanarSurface> group)
+        {
+            var face=group[0];
+            if(face.Kind==SurfaceKind.InteriorWall)return true;
+            return face.Kind==SurfaceKind.Ceiling && group.Exists(s=>Mathf.Abs(s.Plane.Normal.y)>.001f && Mathf.Abs(s.Plane.Normal.y)<.99999f);
+        }
+
+        internal static Dictionary<string,PlanarSurfaceMeshBuilder.Buffers> Prepare(Dictionary<string,List<PlanarSurface>> groups,Matrix4x4 matrix)
+        {
+            var buffers=new Dictionary<string,PlanarSurfaceMeshBuilder.Buffers>();
+            var walls=new List<Edge>();var slopes=new List<Edge>();
+            foreach(var pair in groups)
+            {
+                if(!Participates(pair.Value))continue;
+                var data=PlanarSurfaceMeshBuilder.Prepare(pair.Value,matrix);
+                buffers.Add(pair.Key,data);
+                // Cancel shared triangle edges inside a group. Positions, not indices,
+                // identify them because the mesh builder duplicates shading vertices.
+                var edges=new Dictionary<(Vector3,Vector3),Edge>();
+                for(int t=0;t<data.indices.Count;t+=3)
+                    for(int side=0;side<3;side++)
+                    {
+                        var a=data.vertices[data.indices[t+side]];
+                        var b=data.vertices[data.indices[t+(side+1)%3]];
+                        if(edges.Remove((b,a)))continue;
+                        edges[(a,b)]=new Edge{buffer=data,triangle=t,side=side,a=a,b=b};
+                    }
+                (pair.Value[0].Kind==SurfaceKind.InteriorWall?walls:slopes).AddRange(edges.Values);
+            }
+            var canonical=new List<Vector3>();
+            Vector3 Shared(Vector3 p)
+            {
+                foreach(var q in canonical)if((p-q).sqrMagnitude<=Tolerance*Tolerance)return q;
+                canonical.Add(p);return p;
+            }
+            foreach(var slope in slopes)
+            {
+                var delta=slope.b-slope.a;
+                float length=delta.magnitude;
+                if(length<=Tolerance)continue;
+                var axis=delta/length;
+                foreach(var wall in walls)
+                {
+                    if(Vector3.Cross(wall.a-slope.a,axis).sqrMagnitude>Tolerance*Tolerance ||
+                       Vector3.Cross(wall.b-slope.a,axis).sqrMagnitude>Tolerance*Tolerance)continue;
+                    float u=Vector3.Dot(wall.a-slope.a,axis),v=Vector3.Dot(wall.b-slope.a,axis);
+                    float lo=Mathf.Max(0,Mathf.Min(u,v)),hi=Mathf.Min(length,Mathf.Max(u,v));
+                    if(hi-lo<=Tolerance)continue;
+                    foreach(float d in new[]{lo,hi})
+                    {
+                        var p=Shared(d<=Tolerance?slope.a:length-d<=Tolerance?slope.b:slope.a+axis*d);
+                        slope.points.Add(p);wall.points.Add(p);
+                    }
+                }
+            }
+            walls.AddRange(slopes);
+            foreach(var data in buffers.Values)Stitch(data,walls);
+            return buffers;
+        }
+
+        static void Stitch(PlanarSurfaceMeshBuilder.Buffers data,List<Edge> edges)
+        {
+            var endpoints=new Dictionary<Vector3,Vector3>();
+            var splits=new Dictionary<int,List<Vector3>>();
+            foreach(var e in edges)
+            {
+                if(e.buffer!=data || e.points.Count==0)continue;
+                var axis=(e.b-e.a).normalized;
+                e.points.Sort((a,b)=>Vector3.Dot(a-b,axis).CompareTo(0f));
+                foreach(var p in e.points)
+                {
+                    if((p-e.a).sqrMagnitude<=Tolerance*Tolerance){endpoints[e.a]=p;continue;}
+                    if((p-e.b).sqrMagnitude<=Tolerance*Tolerance){endpoints[e.b]=p;continue;}
+                    if(!splits.TryGetValue(e.triangle+e.side,out var list))splits.Add(e.triangle+e.side,list=new List<Vector3>());
+                    if(list.Count==0 || !list[list.Count-1].Equals(p))list.Add(p);
+                }
+            }
+            for(int i=0;i<data.vertices.Count;i++)
+                if(endpoints.TryGetValue(data.vertices[i],out var p))data.vertices[i]=p;
+            if(splits.Count==0)return;
+            var original=data.indices.ToArray();data.indices.Clear();
+            for(int t=0;t<original.Length;t+=3)
+            {
+                if(!splits.ContainsKey(t)&&!splits.ContainsKey(t+1)&&!splits.ContainsKey(t+2))
+                {data.indices.Add(original[t]);data.indices.Add(original[t+1]);data.indices.Add(original[t+2]);continue;}
+                var ring=new List<int>();
+                for(int j=0;j<3;j++)
+                {
+                    int a=original[t+j],b=original[t+(j+1)%3];ring.Add(a);
+                    if(!splits.TryGetValue(t+j,out var points))continue;
+                    var edge=data.vertices[b]-data.vertices[a];
+                    foreach(var point in points)
+                    {
+                        float f=Vector3.Dot(point-data.vertices[a],edge)/edge.sqrMagnitude;
+                        ring.Add(data.vertices.Count);data.vertices.Add(point);data.normals.Add(data.normals[a]);
+                        data.uv.Add(Vector2.Lerp(data.uv[a],data.uv[b],f));data.colors.Add(Color.Lerp(data.colors[a],data.colors[b],f));
+                    }
+                }
+                int x=original[t],y=original[t+1],z=original[t+2],center=data.vertices.Count;
+                data.vertices.Add((data.vertices[x]+data.vertices[y]+data.vertices[z])/3);
+                data.normals.Add(data.normals[x]);data.uv.Add((data.uv[x]+data.uv[y]+data.uv[z])/3);
+                data.colors.Add((data.colors[x]+data.colors[y]+data.colors[z])/3);
+                for(int j=0;j<ring.Count;j++){data.indices.Add(center);data.indices.Add(ring[j]);data.indices.Add(ring[(j+1)%ring.Count]);}
+            }
+        }
+    }
     // Owns Unity meshes, separately from all polygon caches and the scene assembler.
     internal sealed class MeshBuilder : IDisposable
     {
@@ -93,15 +212,16 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             }
             previous=null;
             var groups=GroupSurfaces(geometry,segmentCache);
+            var stitched=RoofWallSeams.Prepare(groups,worldToLocal);
             var result=new List<BuildingMeshEntry>();
             foreach(var pair in groups)
             {
                 bool rebuild=!cache.TryGetValue(pair.Key,out var cached)||!cached.Matrix.Equals(worldToLocal)||cached.Surfaces.Count!=pair.Value.Count;
                 if(!rebuild)for(int i=0;i<pair.Value.Count;i++)if(!ReferenceEquals(cached.Surfaces[i],pair.Value[i])){rebuild=true;break;}
-                if(rebuild)
+                if(rebuild || stitched.ContainsKey(pair.Key))
                 {
                     var first=pair.Value[0];
-                    var mesh=PlanarSurfaceMeshBuilder.Build(pair.Value,worldToLocal,pair.Key);
+                    var mesh=stitched.TryGetValue(pair.Key,out var data)?data.Upload(pair.Key):PlanarSurfaceMeshBuilder.Build(pair.Value,worldToLocal,pair.Key);
                     if(cached!=null)Release(cached.Entry.Mesh);
                     cached=new Cached{Surfaces=pair.Value,Matrix=worldToLocal,Entry=new BuildingMeshEntry{Id=pair.Key,FloorIndex=first.FloorIndex,MaterialId=first.MaterialId,Kind=first.Kind,Mesh=mesh}};
                     cache[pair.Key]=cached;
@@ -144,10 +264,12 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             var prepared=await System.Threading.Tasks.Task.Run(()=>
             {
                 var batches=new List<(string id,List<PlanarSurface> surfaces,PlanarSurfaceMeshBuilder.Buffers buffers)>();
-                foreach(var pair in GroupSurfaces(geometry,segments))
+                var groups=GroupSurfaces(geometry,segments);
+                var stitched=RoofWallSeams.Prepare(groups,matrix);
+                foreach(var pair in groups)
                 {
                     token.ThrowIfCancellationRequested();
-                    batches.Add((pair.Key,pair.Value,PlanarSurfaceMeshBuilder.Prepare(pair.Value,matrix)));
+                    batches.Add((pair.Key,pair.Value,stitched.TryGetValue(pair.Key,out var data)?data:PlanarSurfaceMeshBuilder.Prepare(pair.Value,matrix)));
                 }
                 return batches;
             },token);
@@ -268,7 +390,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                     if(entry!=null&&entry.Instance){entry.Instance.SetActive(false);MeshBuilder.Release(entry.Instance);}
                     entry=new ObjectEntry{Instance=UnityEngine.Object.Instantiate(template,root)};attachments[id]=entry;
                 }
-                var matrix=root.worldToLocalMatrix*source.LocalToWorld;
+                var matrix=source.LocalToWorld;
                 var x=matrix.MultiplyVector(Vector3.right);var y=matrix.MultiplyVector(Vector3.up);var z=matrix.MultiplyVector(Vector3.forward);
                 entry.Instance.transform.localPosition=matrix.MultiplyPoint3x4(Vector3.zero);
                 entry.Instance.transform.localRotation=Quaternion.LookRotation(z,y);
@@ -298,7 +420,13 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 renderer.sharedMaterial=ghost&&upperFloorPreview?upperFloorPreview:originalMaterials[pair.Key];
                 renderer.enabled=visible||(ghost&&upperFloorPreview);
                 if (go.TryGetComponent<MountableSurface>(out var mount)) mount.enabled = visible;
-                renderer.shadowCastingMode=ghost||kinds[pair.Key] == SurfaceKind.RoofDecoration?ShadowCastingMode.Off:ShadowCastingMode.On;
+                var kind = kinds[pair.Key];
+                if (ghost || kind == SurfaceKind.RoofDecoration)
+                    renderer.shadowCastingMode = ShadowCastingMode.Off;
+                else if (kind == SurfaceKind.InteriorWall || kind == SurfaceKind.ExteriorWall)
+                    renderer.shadowCastingMode = ShadowCastingMode.TwoSided;
+                else
+                    renderer.shadowCastingMode = ShadowCastingMode.On;
                 go.GetComponent<MeshCollider>().enabled=buildColliders&&kinds[pair.Key] != SurfaceKind.RoofDecoration&&!editing&&(level<0||go.GetComponent<HouseVisualPart>().floorIndex<=level)&&go.GetComponent<MeshFilter>().sharedMesh.vertexCount>0;
             }
             foreach(var attachment in attachments.Values)if(attachment.Instance)attachment.Instance.SetActive(!editing&&(level<0||attachment.Floor<=level));
@@ -362,9 +490,9 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 }
             return matrix;
         }
-        public void SetConePreviewScale(string partId,Vector3 pivotWorld,float height,float radius)
+        public void SetConePreviewScale(string partId,Vector3 pivot,float height,float radius)
         {
-            var pivot=root.InverseTransformPoint(pivotWorld);
+            // Pivot and mesh vertices are both in house space.
             if (!roofGroups.TryGetValue(partId, out var groups)) return;
             foreach(var name in groups)
             {

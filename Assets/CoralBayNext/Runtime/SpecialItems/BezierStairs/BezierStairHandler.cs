@@ -5,17 +5,18 @@ using UnityEngine;
 
 namespace CoralBayNext.Presentation
 {
-    public sealed class BezierStairHandler : CurvePathBuildingHandler, IWalkPointPlacementTool
+    public class BezierStairHandler : CurvePathBuildingHandler, IWalkPointPlacementTool
     {
         public override string NodeKind => CoralBayNext.Model.Buildings.BezierStairNode.DefinitionId;
         public override string DefinitionId => BezierStairNode.DefinitionId;
-        public override bool Supports(BuildingNode node) => node is BezierStairNode;
-        BezierStairPathTool pathTool;
+        public override bool SupportsDefinition(string id) => Owner.FindDefinition(id) is BezierStairDefinition and not WaterSlideDefinition;
+        public override bool Supports(BuildingNode node) => node is BezierStairNode && node is not SlideNode;
+        protected BezierStairPathTool pathTool;
         internal override CurvePathTool Tool => pathTool;
         internal override CurvePathTool BindTool(CurvePathEditorUI view)
         {
             if (!pathTool) pathTool = gameObject.AddComponent<BezierStairPathTool>();
-            pathTool.handler = this;
+            pathTool.stairHandler = this;
             return pathTool;
         }
 
@@ -28,7 +29,7 @@ namespace CoralBayNext.Presentation
 
         public override bool PreparePlacement(string definitionId, BuildingNode selected, ref string parentId)
         {
-            if (definitionId == DefinitionId) hasStart = false;
+            if (SupportsDefinition(definitionId)){hasStart=false;startAnchor=null;endAnchor=null;}
             return true;
         }
 
@@ -36,15 +37,17 @@ namespace CoralBayNext.Presentation
             out string parent, out StairEdgeAnchor anchor)
         {
             anchor = null;
-            parent = "";
+            parent = Owner.PlacementParent;
             bool surface = Owner.TryPlacementPose(definition, pointer, ref parent, out point, out _, out _, out _);
-            if (!hasStart && surface && Owner.Session.Document.Find(parent) is HouseFloorNode {index: >=0}) return true;
+            if (definition is not WaterSlideDefinition && !hasStart && surface && Owner.Session.Document.Find(parent) is HouseFloorNode {index: >=0}) return true;
             if (Owner.TryPickCurveEdge(pointer, null, 16f * 16f, out var host, out var edge, out var range, out float t, attachment: true))
             {
                 if (highlight) Owner.HighlightRailingEdge(edge, range);
-                point = edge.WorldPoint(t);
-                parent = "";
-                anchor = new StairEdgeAnchor { hostId = host.id, edgeKey = edge.Key, t = t };
+                float offset=definition is WaterSlideDefinition ? -.27f : 0f;
+                point = edge.WorldPoint(t)+Vector3.up*offset;
+                anchor = new StairEdgeAnchor { hostId = host.id, edgeKey = edge.Key, t = t,heightOffset=offset };
+                if(Owner.Session.Document.Find(Owner.PlacementParent) is HouseNode selectedHouse)
+                    parent=Owner.FloorForSupport(selectedHouse,host)?.id ?? parent;
                 return true;
             }
             if (!surface && hasStart)
@@ -65,7 +68,7 @@ namespace CoralBayNext.Presentation
             void Draw(Vector3 center, Quaternion rotation, Vector3 size) =>
                 Graphics.DrawMesh(previewCube, Matrix4x4.TRS(center, rotation, size), definition.treadMaterial,
                     0, Owner.sceneCamera);
-            bool inside = !hasStart && Owner.Session.Document.Find(parent) is HouseFloorNode {index: >=0};
+            bool inside = definition is not WaterSlideDefinition && !hasStart && Owner.Session.Document.Find(parent) is HouseFloorNode {index: >=0};
             if (!hasStart && !inside)
             {
                 Draw(point, Quaternion.identity, new Vector3(.25f, .06f, .25f));
@@ -74,6 +77,7 @@ namespace CoralBayNext.Presentation
             var origin = inside ? point : start;
             var points = inside ? IndoorPoints(Owner.Session.Document, (HouseFloorNode)Owner.Session.Document.Find(parent), point)
                 : OutdoorPoints(point - start, startAnchor, hoverAnchor);
+            points=definition.InitialControls(points);
             var orientation = inside ? Quaternion.Euler(0,Owner.CatalogYaw(parent),0) : Quaternion.identity;
             BezierStairView.ForEachTread(points, 1f, inside, (a, b, run, last) =>
                 Draw(origin + orientation * BezierStairView.Center(a, b), orientation * Quaternion.LookRotation(run),
@@ -85,7 +89,7 @@ namespace CoralBayNext.Presentation
             if (!Locate(definition, pointer, false, out var point, out var parent, out var anchor)) return;
             if (!hasStart)
             {
-                if (Owner.Session.Document.Find(parent) is HouseFloorNode {index: >=0})
+                if (definition is not WaterSlideDefinition && Owner.Session.Document.Find(parent) is HouseFloorNode {index: >=0})
                 {
                     Owner.FinishPointerPlacement(parent, point, Owner.CatalogYaw(parent), repeat);
                     return;
@@ -134,7 +138,7 @@ namespace CoralBayNext.Presentation
             if (!Owner.TryPlacementPose(definition, ray, ref parent, out var point, out _, out var reason, out _, actor))
                 return reason ?? "请瞄准可放置的表面。";
             if (Vector3.Distance(ray.origin, point) > 12f) return "距离太远，请靠近一些。";
-            if (!first && Owner.Session.Document.Find(parent) is HouseFloorNode {index: >=0})
+            if (definition is not WaterSlideDefinition && !first && Owner.Session.Document.Find(parent) is HouseFloorNode {index: >=0})
                 return Owner.FinishWalkPlacement(definition, parent, point, Owner.Session.Document.PlacementHeading(parent) ?? 0f) ?? "已放置。";
 
             var camera = actor.GetComponentInChildren<Camera>();
@@ -142,8 +146,9 @@ namespace CoralBayNext.Presentation
             if (camera && Owner.TryPickCurveEdge(camera.WorldToScreenPoint(point), null, 256f, out var host,
                 out var edge, out _, out var t, camera, attachment: true) && Vector3.Distance(edge.WorldPoint(t), point) < 1f)
             {
-                point = edge.WorldPoint(t);
-                anchor = new StairEdgeAnchor { hostId = host.id, edgeKey = edge.Key, t = t };
+                float offset=definition is WaterSlideDefinition ? -.27f : 0f;
+                point = edge.WorldPoint(t)+Vector3.up*offset;
+                anchor = new StairEdgeAnchor { hostId = host.id, edgeKey = edge.Key, t = t,heightOffset=offset };
             }
             if (!first)
             {
@@ -155,7 +160,7 @@ namespace CoralBayNext.Presentation
             }
             start = first.TransformPoint(local);
             var attached = Resolve(Owner.Session.Document, Owner.Anchors, walkStartAnchor);
-            if (attached != null) start = attached.WorldPoint(walkStartAnchor.t);
+            if (attached != null) start = attached.WorldPoint(walkStartAnchor.t)+Vector3.up*walkStartAnchor.heightOffset;
             if (Vector3.ProjectOnPlane(point - start, Vector3.up).sqrMagnitude < .04f) return "请将终点移离起点。";
             finish = point;
             startAnchor = walkStartAnchor;
@@ -204,14 +209,13 @@ namespace CoralBayNext.Presentation
 
         public override string Create(BuildingSession session, string definitionId, string parentId, Vector3 position)
         {
-            var stair = new BezierStairNode
-            {
-                id = Guid.NewGuid().ToString("N"), parentId = parentId
-            };
+            var stair = NewPathNode(definitionId);
+            stair.id=Guid.NewGuid().ToString("N");
+            stair.parentId=parentId;
             stair.transform.position = position;
             session.Execute("添加曲线楼梯", document =>
             {
-                if (document.Find(parentId) is HouseFloorNode {index: >=0} floor)
+                if (stair is not SlideNode && document.Find(parentId) is HouseFloorNode {index: >=0} floor)
                     stair.path.SetControlPoints(IndoorPoints(document, floor, position));
                 if (committing)
                 {
@@ -219,18 +223,28 @@ namespace CoralBayNext.Presentation
                     stair.startAnchor = startAnchor;
                     stair.endAnchor = endAnchor;
                 }
+                if(Owner.FindDefinition(definitionId) is BezierStairDefinition preset && preset.initialShape!=BezierStairDefinition.StairShape.Curve)
+                {
+                    stair.path.SetControlPoints(preset.InitialControls(stair.path.GetControlPoints()));
+                    if(preset.initialShape==BezierStairDefinition.StairShape.Corner)
+                        stair.path.Points[1].rightAngleTurn=1;
+                }
                 document.nodes.Add(stair);
+                AddCompanions(document,stair,definitionId);
             });
             return stair.id;
         }
 
+        protected virtual BezierStairNode NewPathNode(string definitionId)=>new BezierStairNode();
+        protected virtual void AddCompanions(BuildingDocument document,BezierStairNode node,string definitionId){}
         public override void CreateView(BuildingNode node, GameObject root) => root.AddComponent<BezierStairView>();
 
-        internal void PreviewGeometry(BezierStairNode stair,GameObject root,Vector3[] controls,float width,RibbonBezierPath path)
+        internal virtual void PreviewGeometry(BezierStairNode stair,GameObject root,Vector3[] controls,float width,RibbonBezierPath path)
         {
             var definition = (BezierStairDefinition)Owner.FindDefinition(DefinitionId);
             root.GetComponent<BezierStairView>().Present(width,definition.treadMaterial,controls,
-                Owner.Session.Document.Find(stair.parentId) is HouseFloorNode {index: >=0},path);
+                Owner.Session.Document.Find(stair.parentId) is HouseFloorNode {index: >=0},path,
+                (Owner.Session.Document.Find(stair.parentId) as HouseFloorNode)?.index ?? -1);
         }
 
         public override void SyncView(BuildingNode node, GameObject root, BuildingDocument document, PathAnchorResolver anchors)
@@ -238,7 +252,8 @@ namespace CoralBayNext.Presentation
             var definition = (BezierStairDefinition)Owner.FindDefinition(DefinitionId);
             var stair = (BezierStairNode)node;
             root.GetComponent<BezierStairView>().Present(stair.width, definition.treadMaterial,
-                ResolvedPoints(stair, document, anchors), document.Find(node.parentId) is HouseFloorNode {index: >=0},stair.path);
+                ResolvedPoints(stair, document, anchors), document.Find(node.parentId) is HouseFloorNode {index: >=0},stair.path,
+                (document.Find(node.parentId) as HouseFloorNode)?.index ?? -1);
         }
     }
 }

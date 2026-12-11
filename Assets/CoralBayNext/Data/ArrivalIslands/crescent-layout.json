@@ -1426,6 +1426,35 @@
         "scale": 1.02153313
       },
       "itemId": "crescent-palm"
-    }
+    },
+    {"type":"item","id":"37f32b3fddf34990abf3af6186b4cbad","parentId":"","transform":{"position":{"x":-222.89424,"z":44.36927,"y":0.78433454},"yaw":8.416018383130734,"scale":2.8500602},"itemId":"reef-rock-10"},
+    {"type":"item","id":"0a949a67b7f64687858897bd477d26e1","parentId":"","transform":{"position":{"x":-141.87624,"z":-20.068523,"y":2.6748683},"yaw":323.4280040690801,"scale":2.3074648},"itemId":"reef-rock-10"},
+    {"type":"item","id":"60ec21935d5948e59ca5941367100c43","parentId":"","transform":{"position":{"x":-117.7455,"z":51.01699,"y":1.2169296},"yaw":83.15345085778051,"scale":2.9644015},"itemId":"reef-rock-16"},
+    {"type":"item","id":"ec60bde4930740a785cb9b067c7153c9","parentId":"","transform":{"position":{"x":-136.95921,"z":-14.461443,"y":3.3132489},"yaw":298.8122504543438,"scale":1.7358427},"itemId":"reef-rock-06"},
+    {"type":"item","id":"fbb7d9cd5d234923a6f8219b87afab1e","parentId":"","transform":{"position":{"x":-134.62544,"z":-23.042572,"y":1.8744613},"yaw":178.0745474533005,"scale":2.9362984},"itemId":"reef-rock-15"},
+    {"type":"item","id":"767471eac7754a2e96661d8709b53ca0","parentId":"","transform":{"position":{"x":-213.13902,"z":-3.709477,"y":1.2079269},"yaw":160.5192953212162,"scale":2.745713},"itemId":"reef-rock-10"},
+    {"type":"item","id":"fe93ee95cdef4f0f88a161da336dd807","parentId":"","transform":{"position":{"x":-183.74324,"z":44.606567,"y":3.549272},"yaw":153.15987726181675,"scale":2.6549687},"itemId":"reef-rock-15"},
+    {"type":"item","id":"9427543315d8415a81ba6cdc76383fa4","parentId":"","transform":{"position":{"x":-176.30092,"z":50.096607,"y":2.5784416},"yaw":117.9834410234659,"scale":1.9002023},"itemId":"reef-rock-15"},
+    {"type":"item","id":"f7ff07bc3f06461b8884803a2f6f602c","parentId":"","transform":{"position":{"x":-107.22426,"z":44.298588,"y":1.7469983},"yaw":176.47678862980797,"scale":1.6614683},"itemId":"reef-rock-10"},
+    {"type":"item","id":"917772e0bcd746478d0972f12696be37","parentId":"","transform":{"position":{"x":-176.88202,"z":49.742275,"y":2.5932953},"yaw":313.010658994844,"scale":2.2742255},"itemId":"reef-rock-15"},
+    {"type":"item","id":"1446d474f38044a1a8b6a9eaf8453c24","parentId":"","transform":{"position":{"x":-230.17572,"z":38.56166,"y":0.5017644},"yaw":44.86573147461394,"scale":2.9659579},"itemId":"reef-rock-21"},
+    {"type":"item","id":"733da017e9dc4b17b1ca187a36cc6456","parentId":"","transform":{"position":{"x":-94.237915,"z":13.154858,"y":3.3384686},"yaw":87.50152339967576,"scale":2.7880297},"itemId":"reef-rock-10"},
+    {"type":"item","id":"ca67610b7d2d458faae94dacc76d13cb","parentId":"","transform":{"position":{"x":-182.92987,"z":53.15131,"y":2.2872891},"yaw":91.36880518297443,"scale":1.1391639},"itemId":"reef-rock-10"},
+    {"type":"item","id":"47c79a8cf89f4f4cb82a580cc979485a","parentId":"","transform":{"position":{"x":-226.23749,"z":39.977547,"y":0.9243366},"yaw":339.8906477444641,"scale":2.0486176},"itemId":"reef-rock-12"},
+    {"type":"item","id":"405e88c7e41142469cbf27e8e0243870","parentId":"","transform":{"position":{"x":-150.25607,"z":-16.238531,"y":3.3701453},"yaw":91.40613689763757,"scale":0.9410031},"itemId":"reef-rock-06"},
+    {"type":"item","id":"47ace396beba4509bcd157c8ffa9e8a5","parentId":"","transform":{"position":{"x":-151.34789,"z":-23.919249,"y":1.6281472},"yaw":320.75180355506245,"scale":2.2912095},"itemId":"reef-rock-06"},
+    {"type":"item","id":"3db89e8e8e4645f886ac423fdd9a7538","parentId":"","transform":{"position":{"x":-108.52803,"z":48.294598,"y":1.0736302},"yaw":101.28041345715997,"scale":3.0385866},"itemId":"reef-rock-10"},
+    {"type":"item","id":"2eecd3583d414884b446bfaf9c007598","parentId":"","transform":{"position":{"x":-168.98369,"z":49.957455,"y":2.484068},"yaw":89.68498199450039,"scale":3.133314},"itemId":"reef-rock-12"},
+    {"type":"item","id":"aea957b2f84b4aa7b328d8b0f41fbdac","parentId":"","transform":{"position":{"x":-121.904045,"z":49.084663,"y":2.0244656},"yaw":301.5411299957009,"scale":1.5834963},"itemId":"reef-rock-06"},
+    {"type":"item","id":"d9364ff9b3f64bef870c9763cc107c41","parentId":"","transform":{"position":{"x":-178.69661,"z":49.244904,"y":2.6875193},"yaw":182.36771736008063,"scale":2.4676123},"itemId":"reef-rock-16"},
+    {"type":"item","id":"d69a6900be4a4a6ba2e20b2b67cb21c3","parentId":"","transform":{"position":{"x":-206.41522,"z":-2.6698766,"y":2.1253762},"yaw":354.90799501358686,"scale":1.2755375},"itemId":"reef-rock-12"},
+    {"type":"item","id":"9df96abe899a429dbcefda6d17924cd6","parentId":"","transform":{"position":{"x":-136.15309,"z":-21.812088,"y":2.4213686},"yaw":219.4712878021096,"scale":1.1827337},"itemId":"reef-rock-21"},
+    {"type":"item","id":"6505fc874f364498bd2d1968fe8444c1","parentId":"","transform":{"position":{"x":-176.88817,"z":52.35912,"y":2.2945154},"yaw":191.90842568510163,"scale":1.3547322},"itemId":"reef-rock-16"},
+    {"type":"item","id":"ffa00af6ab51416d913fcbcbe336eab1","parentId":"","transform":{"position":{"x":-145.51274,"z":-23.154243,"y":1.8654537},"yaw":313.8774633334083,"scale":2.522349},"itemId":"reef-rock-21"},
+    {"type":"item","id":"18b8bf716c274b49aca0fe70e152db40","parentId":"","transform":{"position":{"x":-134.31976,"z":-16.127214,"y":3.0918999},"yaw":4.420019954629026,"scale":1.3264664},"itemId":"reef-rock-16"},
+    {"type":"item","id":"65a7fd8430144356aba147e319a62d30","parentId":"","transform":{"position":{"x":-221.4645,"z":-2.146499,"y":0.7716608},"yaw":59.04970945378619,"scale":0.8761593},"itemId":"reef-rock-10"},
+    {"type":"item","id":"a6038fa27ed74005a2afe83de165291e","parentId":"","transform":{"position":{"x":-218.80792,"z":-8.904328,"y":0.07021247},"yaw":198.96562281160357,"scale":2.600031},"itemId":"reef-rock-06"},
+    {"type":"item","id":"e00c34732b8843a19a33aa905f60462d","parentId":"","transform":{"position":{"x":-93.55915,"z":21.69796,"y":3.378716},"yaw":350.4974417065175,"scale":1.2696136},"itemId":"reef-rock-06"},
+    {"type":"item","id":"6ed13a897b7e45b3985954b24de54489","parentId":"","transform":{"position":{"x":-149.36844,"z":-22.6049,"y":1.8402238},"yaw":47.17666907151653,"scale":2.9073174},"itemId":"reef-rock-06"}
   ]
 }

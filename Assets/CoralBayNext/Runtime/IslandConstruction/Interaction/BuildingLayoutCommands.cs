@@ -110,10 +110,22 @@ namespace CoralBayNext.Presentation
         internal string Place(BuildingDefinition definition, string parent, Vector3 position, float placementYaw, HammockEnd[] ends,Vector3? dimensions=null,PlacementCopy template=null)
         {
             PreparePlacement(definition,parent, ref position, ends);
+            if(definition is BuildingItemDefinition pair && pair.pairedWindow && pair.pairedCurtain)
+            {
+                var window=CreateItem(pair.pairedWindow,parent,position,placementYaw,null);
+                var curtain=CreateItem(pair.pairedCurtain,parent,position,placementYaw,null);
+                window.dimensions=curtain.dimensions=dimensions ?? Vector3.one;
+                session.Execute(pair.displayName,doc=>{
+                    doc.nodes.Add(window);doc.nodes.Add(curtain);
+                    ConfigureItem(doc,window,pair.pairedWindow);
+                    ConfigureItem(doc,curtain,pair.pairedCurtain);
+                });
+                return window.id;
+            }
             if (template != null && definition is BuildingItemDefinition repeated)
             {
                 var parts = template.Instantiate(parent,position,placementYaw,dimensions ?? template.Size,ends,out var root);
-                if (parts.nodes.Count == 1 && root is ItemNode leaf && session.CanEditLeaf)
+                if (parts.nodes.Count == 1 && root is ItemNode leaf && !leaf.IsPool && session.CanEditLeaf)
                 {
                     ConfigureItem(session.Document,leaf,repeated);
                     session.EditLeaf(leaf,true);
@@ -134,7 +146,7 @@ namespace CoralBayNext.Presentation
                 }
                 var node = CreateItem(item,parent,position,placementYaw,ends);
                 node.dimensions=dimensions ?? Vector3.one;
-                if (session.CanEditLeaf)
+                if (session.CanEditLeaf && !node.IsPool)
                 {
                     ConfigureItem(session.Document,node,item);
                     session.EditLeaf(node,true);
@@ -156,11 +168,12 @@ namespace CoralBayNext.Presentation
                         createdId=handler.Create(target,definition.id,parent,position);
                     else target.Transaction("放置建筑", () =>
                     {
+                        var existing=target.Document.nodes.Select(n=>n.id).ToHashSet();
                         createdId = handler.Create(target, definition.id, parent, position);
                         target.Execute("设置朝向", doc =>
                         {
                             var rotation = Quaternion.Euler(0, placementYaw, 0);
-                            foreach (var part in doc.nodes.OfType<SpatialNode>().Where(n => doc.IsInside(n.id, createdId) ||
+                            foreach (var part in doc.nodes.OfType<SpatialNode>().Where(n => !existing.Contains(n.id) || doc.IsInside(n.id, createdId) ||
                                 (n is BoardwalkNode { curve: OffsetBezierPath fitted } && fitted.edgeHostId == createdId)))
                             {
                                 part.transform.position = position + rotation * (part.transform.position - position);
@@ -176,7 +189,7 @@ namespace CoralBayNext.Presentation
         }
         internal void PlaceWalkIn(BuildingDefinition definition,string parent,Vector3 position,float yaw,HammockEnd[] ends,Vector3? dimensions=null)
         {
-            if (!(definition is BuildingItemDefinition item) || item.prefab.TryGetComponent<FurnishedBuildingPreset>(out _))
+            if (!(definition is BuildingItemDefinition item) || item.pairedWindow || item.prefab.TryGetComponent<FurnishedBuildingPreset>(out _))
             {
                 Place(definition,parent,position,yaw,ends,dimensions);
                 return;
@@ -236,7 +249,7 @@ namespace CoralBayNext.Presentation
 
         internal void Remove(string id)
         {
-            if (session.CanEditLeaf && session.Document.Find(id) is ItemNode leaf && session.Document.IsIndependentLeaf(id))
+            if (session.CanEditLeaf && session.Document.Find(id) is ItemNode leaf && !leaf.IsPool && session.Document.IsIndependentLeaf(id))
             {
                 session.EditLeaf(leaf,false);
                 return;

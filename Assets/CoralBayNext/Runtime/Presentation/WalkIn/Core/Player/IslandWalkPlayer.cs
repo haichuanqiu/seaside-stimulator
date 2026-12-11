@@ -202,14 +202,17 @@ namespace CoralBayNext.Presentation
         Vector3 actionDirection;
         internal void PlayAction(WalkMotion motion, float speed = 1f) { if (ThirdPerson) avatar?.Play(motion, speed); }
         void OnDestroy()=>avatar?.Dispose();
+        float diveEyeBlend;
         void Follow()
         {
             float t=Time.time,activity=Mathf.Clamp01(swimmingMovement.Motion),bob=0,roll=0,pitchBob=0,side=0;
             if(IsSwimming){bob=Mathf.Sin(t*1.35f)*.045f+Mathf.Sin(t*.63f+1.2f)*.025f+Mathf.Sin(t*3.8f)*.028f*activity;roll=Mathf.Sin(t*.82f)*.7f+Mathf.Sin(t*3.1f)*1.05f*activity;pitchBob=Mathf.Cos(t*.71f)*.45f+Mathf.Sin(t*3.8f+1.4f)*.65f*activity;side=Mathf.Sin(t*3.1f+2.1f)*.018f*activity;}
             cameraBob=Mathf.SmoothDamp(cameraBob,bob,ref cameraBobVelocity,IsSwimming?.22f:.12f);cameraRoll=Mathf.SmoothDampAngle(cameraRoll,roll,ref cameraRollVelocity,IsSwimming?.3f:.12f);
             var rotation = Quaternion.Euler(pitch + pitchBob, yaw, cameraRoll);
+            diveEyeBlend=Mathf.MoveTowards(diveEyeBlend,IsDiving?1f:0f,Time.deltaTime/.38f);
+            var diveEye=transform.TransformPoint(Vector3.up*swimmingMovement.DiveEyeHeight);
             var eye = ((seat ? seat.PlayerEyePosition : null) ??
-                (IsDiving ? transform.TransformPoint(body.center) + Vector3.up * .25f : cameraAnchor.position))
+                Vector3.Lerp(cameraAnchor.position,diveEye,Mathf.SmoothStep(0,1,diveEyeBlend)))
                 + Vector3.up * cameraBob + rotation * Vector3.right * side;
             if (ThirdPerson)
             {

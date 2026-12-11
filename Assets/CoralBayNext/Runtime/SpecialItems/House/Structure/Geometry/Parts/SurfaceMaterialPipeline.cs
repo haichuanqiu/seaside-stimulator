@@ -24,6 +24,8 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             Register(new LaidRoofCourses(LaidRoofCourses.Finish.Clay));
             Register(new LaidRoofCourses(LaidRoofCourses.Finish.SplitWood));
             Register(new LaidRoofCourses(LaidRoofCourses.Finish.Slate));
+            Register(new LaidRoofCourses(LaidRoofCourses.Finish.StandingSeam));
+            Register(new LaidRoofCourses(LaidRoofCourses.Finish.FlatClay));
         }
         public void Register(ISurfaceMaterialGenerator generator)
         { if(generator==null||string.IsNullOrEmpty(generator.Id)||generators.ContainsKey(generator.Id))throw new InvalidOperationException("Invalid surface generator.");generators.Add(generator.Id,generator); }
@@ -83,7 +85,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 var gradient=((tb-ta)*Vector3.Cross(ac,cross)+(tc-ta)*Vector3.Cross(cross,ab))/cross.sqrMagnitude;
                 Color BladeColor(Vector3 point)=>new Color(shade,Mathf.Clamp01(ta+Vector3.Dot(point-a,gradient)),1f,1f);
                 var patch=GeometryMath.Patch(new[]{a,b,c},n,"roof:"+part.Id,"Thatch "+part.Id,part.FloorIndex+1,SurfaceKind.RoofDecoration);
-                var paths=core!=null?Clipper.Difference(patch.Region.CopyPaths(),core.Query.GetOuterPlaneSection(patch.Plane).CopyPaths(),FillRule.NonZero):patch.Region.CopyPaths();
+                var paths=core!=null?Clipper.Difference(patch.Region.CopyPaths(),core.RoofSection(patch.Plane,part),FillRule.NonZero):patch.Region.CopyPaths();
                 surfaces.Add(new PlanarSurface(patch.Plane,new PolygonSet2D(paths),patch.MaterialId,patch.GroupId,patch.FloorIndex,patch.Kind,BladeColor));
             }
             const int layers=5;const float layerStep=1f/layers;
@@ -128,7 +130,8 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                     }
                 }
             }
-            return new BuildingPartResult(source.PartId,surfaces,source.FloorIndex,new List<GeneratedSegment>(source.Segments),new List<GeneratedObject>(source.Objects));
+            source.Roof?.TrimFinish(surfaces,source.Surfaces.Count);
+            return new BuildingPartResult(source.PartId,surfaces,source.FloorIndex,new List<GeneratedSegment>(source.Segments),new List<GeneratedObject>(source.Objects),roof:source.Roof);
         }
         static float Noise(int x,int y,int face)
         { unchecked { uint h=(uint)(x*73856093 ^ y*19349663 ^ face*83492791);h^=h>>16;h*=0x7feb352d;h^=h>>15;return (h&0xffffff)/16777215f; } }
@@ -144,12 +147,12 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 return t>=-.001f&&t<=1.001f&&(point-(start+Mathf.Clamp01(t)*delta)).sqrMagnitude<.0004f;
             }
             Vector2[] customEaves=null;
-            if(part.Kind==BuildingPartKind.AdjustableRidgeRoof && part.WallOutline!=null)
+            if(part.Kind==BuildingPartKind.AdjustableRidgeRoof && (part.RidgeFrontInset<0 || part.RidgeBackInset<0 || part.WallOutline!=null || part.FrontExtension!=0 || part.BackExtension!=0 || part.LeftExtension!=0 || part.RightExtension!=0))
                 customEaves=HousePlanGeometry.RidgeEaves(HousePlanGeometry.Walls(part),(part.Width-part.WallWidth)*.5f,
-                    (part.Length-part.WallLength)*.5f,part.RidgeBackInset,part.RidgeFrontInset);
+                    (part.Length-part.WallLength)*.5f,part.RidgeBackInset,part.RidgeFrontInset,part.LeftExtension,part.RightExtension,part.FrontExtension,part.BackExtension);
             bool RoofEdge(Vector3 a,Vector3 b)
             {
-                if(part.Kind!=BuildingPartKind.AdjustableRidgeRoof)
+                if(part.Kind!=BuildingPartKind.AdjustableRidgeRoof && part.Kind!=BuildingPartKind.GableCover)
                     return Mathf.Abs(a.y-part.Center.y)<.02f&&Mathf.Abs(b.y-part.Center.y)<.02f;
                 if(customEaves!=null)
                 {
@@ -235,7 +238,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                                 var gradient=((t1-t0)*Vector3.Cross(ac,cross)+(t2-t0)*Vector3.Cross(cross,ab))/cross.sqrMagnitude;
                                 Color BladeColor(Vector3 point)=>new Color(random,Mathf.Clamp01(t0+Vector3.Dot(point-p,gradient)),1,1);
                                 var patch=GeometryMath.Patch(new[]{p,q,r},normal,surface.MaterialId,"Thatch "+source.PartId,surface.FloorIndex,SurfaceKind.RoofDecoration);
-                                var region=core!=null?Clipper.Difference(patch.Region.CopyPaths(),core.Query.GetOuterPlaneSection(patch.Plane).CopyPaths(),FillRule.NonZero):patch.Region.CopyPaths();
+                                var region=core!=null?Clipper.Difference(patch.Region.CopyPaths(),core.RoofSection(patch.Plane,part),FillRule.NonZero):patch.Region.CopyPaths();
                                 if(region.Count>0)output.Add(new PlanarSurface(patch.Plane,new PolygonSet2D(region),patch.MaterialId,patch.GroupId,patch.FloorIndex,patch.Kind,BladeColor));
                             }
                             const int steps=6;
@@ -250,7 +253,8 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 }
                 face++;
             }
-            return new BuildingPartResult(source.PartId,output,source.FloorIndex,new List<GeneratedSegment>(source.Segments),new List<GeneratedObject>(source.Objects));
+            source.Roof?.TrimFinish(output,source.Surfaces.Count);
+            return new BuildingPartResult(source.PartId,output,source.FloorIndex,new List<GeneratedSegment>(source.Segments),new List<GeneratedObject>(source.Objects),roof:source.Roof);
         }
     }
 }

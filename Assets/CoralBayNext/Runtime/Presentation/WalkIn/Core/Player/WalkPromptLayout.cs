@@ -8,20 +8,22 @@ namespace CoralBayNext.Presentation
     internal sealed class WalkPromptLayout
     {
         readonly Text label;
+        readonly float horizontalPadding;
         readonly RectTransform panel;
         Vector2 lastLimit;
         float lastScale;
         string lastText;
         internal float Width => panel.rect.width;
 
-        internal WalkPromptLayout(Text text)
+        internal WalkPromptLayout(Text text, float left = 8, float right = 8)
         {
             label = text;
+            horizontalPadding = left + right;
             panel = (RectTransform)text.transform.parent;
             text.rectTransform.anchorMin = Vector2.zero;
             text.rectTransform.anchorMax = Vector2.one;
-            text.rectTransform.offsetMin = new Vector2(8, 3);
-            text.rectTransform.offsetMax = new Vector2(-8, -3);
+            text.rectTransform.offsetMin = new Vector2(left, 3);
+            text.rectTransform.offsetMax = new Vector2(-right, -3);
             text.supportRichText = false;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Truncate;
@@ -53,8 +55,8 @@ namespace CoralBayNext.Presentation
             settings.resizeTextForBestFit = false;
             var generator = label.cachedTextGeneratorForLayout;
             float units = label.pixelsPerUnit;
-            float width = Mathf.Min(limit.x, Mathf.Ceil(generator.GetPreferredWidth(caption, settings) / units) + 18);
-            settings.generationExtents = new Vector2(Mathf.Max(1, width - 16), 0);
+            float width = Mathf.Min(limit.x, Mathf.Ceil(generator.GetPreferredWidth(caption, settings) / units) + horizontalPadding + 2);
+            settings.generationExtents = new Vector2(Mathf.Max(1, width - horizontalPadding), 0);
             float height = Mathf.Ceil(generator.GetPreferredHeight(caption, settings) / units) + 8;
             panel.sizeDelta = new Vector2(width, Mathf.Min(limit.y, Mathf.Max(30, height)));
         }

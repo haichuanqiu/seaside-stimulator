@@ -43,7 +43,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
     }
     internal static class CoreSolver
     {
-        public static CoreOccupancyData Solve(IReadOnlyList<CoreVolume> volumes,float wallThickness)
+        public static CoreOccupancyData Solve(IReadOnlyList<CoreVolume> volumes,float wallThickness,IReadOnlyList<BuildingPart> frames=null,IReadOnlyList<BuildingPart> roofs=null)
         {
             var groups=new SortedDictionary<int,List<CoreVolume>>();
             foreach(var volume in volumes)
@@ -51,20 +51,28 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             var floors=new List<FloorOccupancyData>();
             foreach(var pair in groups)
             {
-                var first=pair.Value[0];var paths=new Paths64();
+                float bottom=pair.Value[0].BottomY;
+                var tops=new List<float>();
                 foreach(var volume in pair.Value)
                 {
-                    // Authoring operations propagate height and elevation to the whole storey.
-                    // This invariant prevents silently manufacturing extra floors from invalid data.
-                    if(Mathf.Abs(volume.BottomY-first.BottomY)>.001f||Mathf.Abs(volume.TopY-first.TopY)>.001f)
-                        throw new InvalidOperationException("All core volumes on a floor must share bottom and top elevations.");
-                    paths.AddRange(volume.Footprint.CopyPaths());
+                    if(Mathf.Abs(volume.BottomY-bottom)>.001f)
+                        throw new InvalidOperationException("Core volumes on a floor must share a ground elevation.");
+                    tops.Add(volume.TopY);
                 }
-                var inner=Clipper.Union(paths,FillRule.NonZero);
-                var outer=Clipper.InflatePaths(inner,wallThickness*GeometryMath.Scale,JoinType.Miter,EndType.Polygon);
-                floors.Add(new FloorOccupancyData(pair.Key,first.BottomY,first.TopY,inner,outer));
+                tops.Sort();
+                foreach(float top in tops)
+                {
+                    if(top-bottom<=.001f)continue;
+                    var paths=new Paths64();
+                    foreach(var volume in pair.Value)
+                        if(volume.TopY>=top-.001f)paths.AddRange(volume.Footprint.CopyPaths());
+                    var inner=Clipper.Union(paths,FillRule.NonZero);
+                    var outer=Clipper.InflatePaths(inner,wallThickness*GeometryMath.Scale,JoinType.Miter,EndType.Polygon);
+                    floors.Add(new FloorOccupancyData(pair.Key,bottom,top,inner,outer));
+                    bottom=top;
+                }
             }
-            return new CoreOccupancyData(volumes,floors,wallThickness);
+            return new CoreOccupancyData(volumes,floors,wallThickness,frames,roofs);
         }
     }
 }

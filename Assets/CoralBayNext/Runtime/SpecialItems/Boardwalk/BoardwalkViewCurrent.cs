@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using CoralBayNext.Model.Buildings;
 using UnityEngine;
@@ -83,7 +84,31 @@ namespace CoralBayNext.Presentation
             return found;
         }
 
+        internal const int DeckMarginArea=5, AlternateMarginArea=6, CenterLaneArea=7;
+        float walkLaneWidth;
         WalkLandmark walkMarker;
+        internal void AddCenterLane(List<UnityEngine.AI.NavMeshBuildSource> sources)
+        {
+            var trail=walkMarker ? walkMarker.scenicTrail : null;
+            if(trail==null)return;
+            for(int i=1;i<trail.Length;i++)
+            {
+                var a=transform.TransformPoint(trail[i-1]);
+                var b=transform.TransformPoint(trail[i]);
+                if((b-a).sqrMagnitude<.0001f)continue;
+                var frame=Matrix4x4.TRS((a+b)*.5f,Quaternion.LookRotation(b-a),Vector3.one);
+                float length=(b-a).magnitude+.06f;
+                // Break long edge polygons into short stretches. Otherwise the funnel can
+                // wait for a distant tile boundary before crossing to the cheaper centre.
+                if(((i-1)/2)%2==0)
+                    sources.Add(new UnityEngine.AI.NavMeshBuildSource {
+                        shape=UnityEngine.AI.NavMeshBuildSourceShape.ModifierBox,area=AlternateMarginArea,
+                        transform=frame,size=new Vector3(walkLaneWidth,.45f,length)});
+                sources.Add(new UnityEngine.AI.NavMeshBuildSource {
+                    shape=UnityEngine.AI.NavMeshBuildSourceShape.ModifierBox,area=CenterLaneArea,
+                    transform=frame,size=new Vector3(.48f,.45f,length+.12f)});
+            }
+        }
         Mesh mesh;string last;BuildingDocument document;PathAnchorResolver resolver;
         Matrix4x4 lastPose;
         FlagstoneMeadowMask meadowMask;
@@ -191,7 +216,7 @@ namespace CoralBayNext.Presentation
             if (node.IsRailing && node.points[node.points.Count-1].target is PathAnchorReference endLink)
                 signature.Append("|end:").Append(endLink.targetId).Append(endLink.anchor)
                     .Append((document?.Find(endLink.targetId) as BoardwalkNode)?.transform.scale);
-            foreach(var knot in node.points)
+            foreach(var knot in (points as BezierPath.ResolvedKnots)?.source ?? node.points)
             {
                 if(knot.incoming.HasValue)signature.Append("|in:").Append(knot.id).Append(knot.incoming.Value.ToString("R",CultureInfo.InvariantCulture));
                 if(knot.outgoing.HasValue)signature.Append("|out:").Append(knot.id).Append(knot.outgoing.Value.ToString("R",CultureInfo.InvariantCulture));
@@ -309,6 +334,10 @@ namespace CoralBayNext.Presentation
                 }
                 if (!walkMarker && !TryGetComponent(out walkMarker)) walkMarker = gameObject.AddComponent<WalkLandmark>();
                 walkMarker.landmarkTag = "boardwalk";
+                walkLaneWidth=node.width*transform.lossyScale.x;
+                int count=Mathf.Clamp(Mathf.CeilToInt(arc.Length*transform.lossyScale.x/.75f),1,1400);
+                walkMarker.scenicTrail=Enumerable.Range(0,count+1).Select(i=>
+                    resolver.SurfacePoint(node,points,arc.Parameter(arc.Length*i/count))+Vector3.up*DeckHeight).ToArray();
                 walkMarker.localPoint = resolver.SurfacePoint(node,points, arc.Parameter(arc.Length * .5f)) + Vector3.up * DeckHeight;
             }
             var openings=new List<BoardwalkRailingLayout.Opening>();
@@ -441,8 +470,9 @@ namespace CoralBayNext.Presentation
                             var foot = transform.InverseTransformPoint(ground + Vector3.down * .15f);
                             pileLength = Mathf.Max(.025f, p.y - foot.y);
                         }
-                        float half = pileLength * .5f;
-                        Box(p - Vector3.up * half, new Vector3(.1f, half, .1f), 0);
+                        float recess = Mathf.Min(.06f,pileLength * .5f);
+                        float half = (pileLength-recess) * .5f;
+                        Box(p - Vector3.up * (half+recess), new Vector3(.1f, half, .1f), 0);
                     }
                 }
             }

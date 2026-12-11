@@ -9,11 +9,29 @@ namespace CoralBayNext.Director
     {
         [SerializeField] GlobalEconomyManager globalEconomy;
 
+        GUIStyle buttonStyle;
+
         void OnGUI()
         {
             var wallet = globalEconomy ? globalEconomy.Economy : null;
             if (wallet == null) return;
-            if (GUI.Button(new Rect(16, Screen.height - 92, 130, 38), "+1,000 金币"))
+            if (buttonStyle == null)
+            {
+                var plate = Resources.Load<Sprite>("CoralBayNext/InteractionPlate");
+                buttonStyle = new GUIStyle
+                {
+                    alignment = TextAnchor.MiddleCenter,
+                    border = new RectOffset(8, 8, 8, 8),
+                    fontSize = 14
+                };
+                buttonStyle.normal.background = plate.texture;
+                buttonStyle.normal.textColor = new Color32(255, 245, 220, 255);
+            }
+            var original = GUI.backgroundColor;
+            GUI.backgroundColor = new Color32(40, 65, 66, 248);
+            bool clicked = GUI.Button(new Rect(20, Screen.height - 102, 130, 30), "+1,000 金币", buttonStyle);
+            GUI.backgroundColor = original;
+            if (clicked)
                 wallet.AddMoney(100000000, DateTime.UtcNow);
         }
     }

@@ -7,30 +7,42 @@ namespace CoralBayNext.Presentation.BuildingGeometry
     // Baked into one decoration mesh per roof. The structural shell still owns all collision.
     internal sealed class LaidRoofCourses : ISurfaceMaterialGenerator
     {
-        internal enum Finish { Clay, SplitWood, Slate }
+        internal enum Finish { Clay, SplitWood, Slate, StandingSeam, FlatClay }
         readonly Finish finish;
         public LaidRoofCourses(Finish finish){this.finish=finish;}
-        public string Id => finish switch { Finish.Clay=>"laid-clay", Finish.SplitWood=>"split-wood", _=>"cut-slate" };
-        const float Lip=.073f;
+        public string Id => finish switch { Finish.Clay=>"laid-clay", Finish.SplitWood=>"split-wood", Finish.Slate=>"cut-slate", Finish.StandingSeam=>"folded-metal", _=>"flat-clay" };
+        // One module in cross-section, from the left joint to the next joint.
+        // Heights are metres. The broad pan and narrow, folded lock differ from the rounded clay roll.
+        static readonly Vector2[] ZincProfile = {
+            new(0,.036f),new(.026f,.036f),new(.039f,.004f),new(.071f,0),
+            new(.90f,0),new(.954f,.003f),new(.968f,.039f),new(.992f,.039f),new(1,.036f)
+        };
+        static readonly Vector2[] FlatProfile = { new(0,0),new(1,0) };
+        static readonly Vector2[] SpanishProfile = {
+            new(0,.008f),new(.15f,0),new(.35f,.006f),new(.48f,.035f),new(.58f,.071f),
+            new(.68f,.081f),new(.78f,.074f),new(.89f,.042f),new(1,.008f)
+        };
 
         public BuildingPartResult Generate(BuildingPartResult source,BuildingPart part,CoreOccupancyData core)
         {
             var result=new List<PlanarSurface>(source.Surfaces);
             string material="roof:"+part.Id, group="Tile courses "+part.Id;
             // Bound the course count on exceptionally large authoring scales.
-            float scale=Mathf.Max(1f,Mathf.Max(part.Width,Mathf.Max(part.Length,part.RidgeHeight))/42f);
-            bool clay=finish==Finish.Clay;
-            bool shingledRidge=finish==Finish.SplitWood && part.Kind==BuildingPartKind.AdjustableRidgeRoof;
+            bool clay=finish==Finish.Clay, metal=finish==Finish.StandingSeam, flat=finish==Finish.FlatClay;
+            bool profiled=clay || metal || flat;
+            float extent=Mathf.Max(part.Width,Mathf.Max(part.Length,part.RidgeHeight));
+            float scale=Mathf.Max(1f,extent/(profiled ? 24f : 42f));
+            bool shingledRidge=finish==Finish.SplitWood && (part.Kind==BuildingPartKind.AdjustableRidgeRoof || part.Kind==BuildingPartKind.GableCover);
             float back=-part.Length*.5f,front=part.Length*.5f;
-            if(shingledRidge && part.WallOutline!=null)
+            if(shingledRidge && (part.WallOutline!=null || part.FrontExtension!=0 || part.BackExtension!=0 || part.LeftExtension!=0 || part.RightExtension!=0))
             {
                 var rim=HousePlanGeometry.RidgeEaves(HousePlanGeometry.Walls(part),(part.Width-part.WallWidth)*.5f,
-                    (part.Length-part.WallLength)*.5f,part.RidgeBackInset,part.RidgeFrontInset);
+                    (part.Length-part.WallLength)*.5f,part.RidgeBackInset,part.RidgeFrontInset,part.LeftExtension,part.RightExtension,part.FrontExtension,part.BackExtension);
                 HousePlanGeometry.BoundsOf(rim,out var min,out var max);
                 back=min.y;front=max.y;
             }
-            float pitch=scale*(finish switch { Finish.SplitWood=>.95f, Finish.Slate=>.60f, _=>.74f });
-            var joins=clay ? new Dictionary<(Vector3Int,Vector3Int),Vector3>() : null;
+            float pitch=scale*(finish switch { Finish.SplitWood=>.95f, Finish.Slate=>.60f, Finish.FlatClay=>.38f, _=>.52f });
+            var joins=profiled ? new Dictionary<(Vector3Int,Vector3Int),Vector3>() : null;
             var slateEdges=finish==Finish.Slate ? new List<SlateEdgeSection>() : null;
             foreach(var face in source.Surfaces)
             {
@@ -51,7 +63,8 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                     if(part.RidgeFrontInset<.0001f)verges[along>0 ? 1 : 0]=front*along;
                 }
                 var paths=face.Region.CopyPaths();
-                if(clay)AddSharedCaps(face,paths,joins,part,result);
+                var edges=profiled ? ExposedEdges(source,frame,material,"fascia:"+part.Id) : null;
+                if(joins!=null)AddSharedCaps(face,paths,joins,part,scale,frame,edges,result);
                 float low=float.PositiveInfinity,high=float.NegativeInfinity,left=float.PositiveInfinity,right=float.NegativeInfinity;
                 foreach(var path in paths)for(int i=0;i<path.Count;i++)
                 {
@@ -59,48 +72,132 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                     path[i]=GeometryMath.Point(p);
                     low=Mathf.Min(low,p.y);high=Mathf.Max(high,p.y);left=Mathf.Min(left,p.x);right=Mathf.Max(right,p.x);
                 }
-                // Use the eave datum on both triangles of a hip, including after a room cuts the roof.
+                if(metal || clay)
+                {
+                    AddProfile(paths,frame,left,right,low,high,0,scale,metal ? .59f : .43f,metal ? ZincProfile : SpanishProfile,face,result,group,edges);
+                    continue;
+                }
                 for(int row=Mathf.FloorToInt((low+.0001f)/pitch);row<Mathf.CeilToInt((high-.0001f)/pitch);row++)
                 {
                     float start=row*pitch;
-                    if(!clay)
-                    {
-                        AddShingles(paths,frame,start,row,left,right,scale,pitch,face,result,group,shingledRidge,verges,slateEdges);
-                        continue;
-                    }
-                    var band=new Paths64{GeometryMath.Rectangle(left-1,right+1,start,start+pitch)};
-                    var cut=Clipper.Intersect(paths,band,FillRule.NonZero);
-                    if(cut.Count==0)continue;
-                    var run=uphill*pitch-Vector3.up*Lip;
-                    var foot=eave+uphill*start+Vector3.up*(Lip+.008f);
-                    var top=new PlaneData(foot,across,run,Vector3.Cross(across,run).normalized);
-                    var lifted=new Paths64();
-                    float seed=Mathf.Repeat(row*.381966f,1);
-                    foreach(var path in cut)
-                    {
-                        var loop=new Path64();
-                        for(int i=0;i<path.Count;i++)
-                        {
-                            var a=GeometryMath.Vector(path[i]);
-                            var b=GeometryMath.Vector(path[(i+1)%path.Count]);
-                            loop.Add(GeometryMath.Point(new Vector2(a.x,(a.y-start)*run.magnitude/pitch)));
-                            if(Mathf.Abs(a.y-start)>.0001f || Mathf.Abs(b.y-start)>.0001f || Mathf.Abs(b.x-a.x)<.001f)continue;
-                            var u=foot+across*a.x;var v=foot+across*b.x;
-                            var lip=GeometryMath.Patch(new[]{u,v,v-Vector3.up*Lip,u-Vector3.up*Lip},
-                                Vector3.ProjectOnPlane(-uphill,Vector3.up).normalized,material,group,face.FloorIndex,SurfaceKind.RoofDecoration);
-                            result.Add(new PlanarSurface(lip.Plane,lip.Region,material,group,face.FloorIndex,
-                                SurfaceKind.RoofDecoration,_=>new Color(seed,0,.25f,1)));
-                        }
-                        lifted.Add(loop);
-                    }
-                    result.Add(new PlanarSurface(top,new PolygonSet2D(lifted),material,group,face.FloorIndex,
-                        SurfaceKind.RoofDecoration,w=>new Color(seed,Mathf.Clamp01(top.Project(w).y/run.magnitude),.5f,1)));
+                    if(flat) AddProfile(paths,frame,left,right,start,start+pitch,row,scale,.53f,FlatProfile,face,result,group,edges);
+                    else AddShingles(paths,frame,start,row,left,right,scale,pitch,face,result,group,shingledRidge,verges,slateEdges);
                 }
             }
             if(slateEdges!=null)
                 foreach(var edge in slateEdges)edge.Emit(material,group,result);
             if(part.Kind==BuildingPartKind.ConeRoof)CloseCrown(source,part,core,result);
-            return new BuildingPartResult(source.PartId,result,source.FloorIndex,new List<GeneratedSegment>(source.Segments),new List<GeneratedObject>(source.Objects));
+            source.Roof?.TrimFinish(result,source.Surfaces.Count);
+            return new BuildingPartResult(source.PartId,result,source.FloorIndex,new List<GeneratedSegment>(source.Segments),new List<GeneratedObject>(source.Objects),roof:source.Roof);
+        }
+
+        // Only the exposed top edges of the structural fascia need a skirt.
+        readonly struct ProfileEdge
+        {
+            readonly Vector2 start, direction;
+            readonly float length;
+            public readonly Vector3 Outward;
+
+            public ProfileEdge(Vector2 a,Vector2 b,Vector3 outward)
+            {
+                start=a;
+                length=(b-a).magnitude;
+                direction=(b-a)/length;
+                Outward=outward;
+            }
+
+            public bool Contains(Vector2 point)
+            {
+                const float tolerance=.0004f;
+                var delta=point-start;
+                float t=Vector2.Dot(delta,direction);
+                return t>=-tolerance && t<=length+tolerance &&
+                    Mathf.Abs(delta.x*direction.y-delta.y*direction.x)<=tolerance;
+            }
+        }
+
+        static List<ProfileEdge> ExposedEdges(BuildingPartResult source,PlaneData frame,string material,string fascia)
+        {
+            var edges=new List<ProfileEdge>();
+            foreach(var side in source.Surfaces)
+            {
+                if((side.MaterialId!=fascia && side.MaterialId!=material) || Mathf.Abs(side.Plane.Normal.y)>.0001f)continue;
+                foreach(var path in side.Region.CopyPaths())
+                for(int i=0;i<path.Count;i++)
+                {
+                    var a=side.Plane.Unproject(GeometryMath.Vector(path[i]));
+                    var b=side.Plane.Unproject(GeometryMath.Vector(path[(i+1)%path.Count]));
+                    if(Mathf.Abs(Vector3.Dot(a-frame.Origin,frame.Normal))>.0003f ||
+                       Mathf.Abs(Vector3.Dot(b-frame.Origin,frame.Normal))>.0003f || (b-a).sqrMagnitude<1e-8f)continue;
+                    edges.Add(new ProfileEdge(frame.Project(a),frame.Project(b),side.Plane.Normal));
+                }
+            }
+            return edges;
+        }
+
+        void AddProfile(Paths64 outline,PlaneData frame,float left,float right,float start,float end,
+            int row,float scale,float module,Vector2[] profile,PlanarSurface face,List<PlanarSurface> output,string group,List<ProfileEdge> edges)
+        {
+            float width=module*scale, length=end-start;
+            if(length<.0001f)return;
+            bool flat=finish==Finish.FlatClay, clay=finish==Finish.Clay;
+            float lap=flat ? .031f*scale : 0;
+            float bond=flat ? (row&1)*.5f : 0f;
+            var horizontalRun=Vector3.ProjectOnPlane(frame.AxisV,Vector3.up);
+            var station=horizontalRun/Mathf.Max(.000001f,horizontalRun.sqrMagnitude);
+            for(int col=Mathf.FloorToInt(left/width-bond);col<Mathf.CeilToInt(right/width-bond);col++)
+            {
+                float seed=Grain(col,row,211);
+                for(int j=1;j<profile.Length;j++)
+                {
+                    var p=profile[j-1];var q=profile[j];
+                    float sheetStart=(col+bond)*width;
+                    float x=sheetStart+p.x*width, next=sheetStart+q.x*width;
+                    var lo=GeometryMath.Point(new Vector2(x,start));
+                    var hi=GeometryMath.Point(new Vector2(next,end));
+                    var cut=Clipper.RectClip(new Rect64(lo.X,lo.Y,hi.X,hi.Y),outline);
+                    if(cut.Count==0)continue;
+                    var across=frame.AxisU+Vector3.up*((q.y-p.y)*scale/(next-x));
+                    var uphill=frame.AxisV-Vector3.up*(lap/length);
+                    var normal=Vector3.Cross(across,uphill).normalized;
+                    var origin=frame.Unproject(new Vector2(x,start))+Vector3.up*(.014f*scale+p.y*scale+lap);
+                    var plane=new PlaneData(origin,across,Vector3.Cross(normal,across),normal);
+                    Vector3 World(Vector2 uv)=>origin+across*(uv.x-x)+uphill*(uv.y-start);
+                    var projected=new Paths64();
+                    foreach(var contour in cut)
+                    {
+                        var loop=new Path64(contour.Count);
+                        for(int k=0;k<contour.Count;k++)
+                        {
+                            var a=GeometryMath.Vector(contour[k]);var b=GeometryMath.Vector(contour[(k+1)%contour.Count]);
+                            var va=World(a);loop.Add(GeometryMath.Point(plane.Project(va)));
+                            if((b-a).sqrMagnitude<1e-10f)continue;
+                            var outward=Vector3.zero;
+                            foreach(var edge in edges)
+                                if(edge.Contains(a) && edge.Contains(b)){outward=edge.Outward;break;}
+                            bool toDeck=outward!=Vector3.zero;
+                            if(!toDeck)
+                            {
+                                if(!flat || Mathf.Abs(a.y-start)>.00015f || Mathf.Abs(b.y-start)>.00015f)continue;
+                                outward=-station.normalized;
+                            }
+                            var vb=World(b);
+                            var baseA=toDeck ? frame.Unproject(a) : va-Vector3.up*lap;
+                            var baseB=toDeck ? frame.Unproject(b) : vb-Vector3.up*lap;
+                            var lip=GeometryMath.Patch(new[]{va,vb,baseB,baseA},outward,
+                                face.MaterialId,group,face.FloorIndex,SurfaceKind.RoofDecoration);
+                            output.Add(new PlanarSurface(lip.Plane,lip.Region,face.MaterialId,group,face.FloorIndex,lip.Kind,_=>new Color(seed,0,.25f,1)));
+                        }
+                        projected.Add(loop);
+                    }
+                    output.Add(new PlanarSurface(plane,new PolygonSet2D(projected),face.MaterialId,group,face.FloorIndex,
+                        SurfaceKind.RoofDecoration,w=>{
+                            float run=Vector3.Dot(w-origin,station);
+                            return new Color(seed,clay ? (start+run)/(.52f*scale) : run/length,flat ? .68f : .84f,
+                                (Vector3.Dot(w-frame.Origin,frame.AxisU)-sheetStart)/width);
+                        }));
+                }
+            }
         }
 
         static float Grain(int col,int row,int salt)
@@ -296,7 +393,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                         face.FloorIndex,SurfaceKind.RoofDecoration);
                     var region=triangle.Region;
                     if(core!=null)region=new PolygonSet2D(Clipper.Difference(region.CopyPaths(),
-                        core.Query.GetOuterPlaneSection(triangle.Plane).CopyPaths(),FillRule.NonZero));
+                        core.RoofSection(triangle.Plane,part),FillRule.NonZero));
                     result.Add(new PlanarSurface(triangle.Plane,region,triangle.MaterialId,triangle.GroupId,triangle.FloorIndex,
                         SurfaceKind.RoofDecoration,_=>new Color(.5f,1,.75f,1)));
                 }
@@ -304,8 +401,8 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             }
         }
 
-        static void AddSharedCaps(PlanarSurface face,Paths64 paths,Dictionary<(Vector3Int,Vector3Int),Vector3> joins,
-            BuildingPart part,List<PlanarSurface> result)
+        void AddSharedCaps(PlanarSurface face,Paths64 paths,Dictionary<(Vector3Int,Vector3Int),Vector3> joins,
+            BuildingPart part,float scale,PlaneData frame,List<ProfileEdge> edges,List<PlanarSurface> result)
         {
             foreach(var path in paths)for(int i=0;i<path.Count;i++)
             {
@@ -316,33 +413,62 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 bool swap=ka.x!=kb.x ? ka.x>kb.x : ka.y!=kb.y ? ka.y>kb.y : ka.z>kb.z;
                 var key=swap ? (kb,ka) : (ka,kb);
                 if(!joins.TryGetValue(key,out var adjacent)){joins[key]=face.Plane.Normal;continue;}
-                if(Vector3.Dot(adjacent,face.Plane.Normal)>.998f)continue;
+                if(Vector3.Dot(adjacent,face.Plane.Normal)>.999999f)continue;
                 if(a.y>b.y)(a,b)=(b,a);
                 var axis=(b-a).normalized;
+                // Recess the end face just inside a free verge so it cannot flicker
+                // against the coplanar end of a tile or a metal rib.
+                float recess=Mathf.Min(.005f*scale,Vector3.Distance(a,b)*.05f);
+                var endA=frame.Project(a);
+                var endB=frame.Project(b);
+                if(edges.Exists(edge=>edge.Contains(endA) && Vector3.Dot(edge.Outward,axis)<-.01f))a+=axis*recess;
+                if(edges.Exists(edge=>edge.Contains(endB) && Vector3.Dot(edge.Outward,axis)>.01f))b-=axis*recess;
                 var normal=(adjacent+face.Plane.Normal).normalized;
                 var side=Vector3.Cross(axis,normal).normalized;
                 bool cone=part.Kind==BuildingPartKind.ConeRoof;
-                float radius=cone ? .105f : .225f;
-                int count=Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(a,b)/.84f),1,64);
+                // The small facets around a cone approximate a curved surface, not a series of hips.
+                if(cone && Vector3.Dot(adjacent,face.Plane.Normal)>.95f)continue;
+                bool metal=finish==Finish.StandingSeam;
+                float radius=(cone ? .095f : finish==Finish.FlatClay ? .125f : .15f)*scale;
+                float rise=(metal ? .075f : finish==Finish.FlatClay ? .10f : .145f)*scale;
+                int facets=metal ? 2 : 6;
+                int count=metal ? 1 : Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(a,b)/(.61f*scale)),1,96);
+                float taper=metal ? 1f : .85f;
                 string group="Ridge caps "+part.Id;
+
+                // In a section perpendicular to the ridge, the two roof planes form
+                // the seat. Each toe touches its own slope, even on an asymmetric hip.
+                float slopeA=-Vector3.Dot(side,adjacent)/Vector3.Dot(normal,adjacent);
+                float slopeB=-Vector3.Dot(side,face.Plane.Normal)/Vector3.Dot(normal,face.Plane.Normal);
+                var arch=new Vector3[facets+1];
+                for(int j=0;j<=facets;j++)
+                {
+                    float angle=Mathf.PI*j/facets;
+                    float x=radius*Mathf.Cos(angle);
+                    float seat=Mathf.Min(x*slopeA,x*slopeB);
+                    arch[j]=side*x+normal*(seat+rise*Mathf.Sin(angle));
+                }
                 for(int k=0;k<count;k++)
                 {
-                    Vector3 lo=Vector3.Lerp(a,b,k/(float)count)+Vector3.up*.045f;
-                    Vector3 hi=Vector3.Lerp(a,b,(k+1f)/count)+Vector3.up*.045f;
-                    float seed=Mathf.Repeat(k*.618f,1f);
-                    Vector3 Arch(float t)=>side*Mathf.Cos(t*Mathf.PI)+normal*Mathf.Sin(t*Mathf.PI);
-                    for(int j=0;j<6;j++)
+                    var lo=Vector3.Lerp(a,b,k/(float)count);
+                    var hi=Vector3.Lerp(a,b,(k+1f)/count);
+                    var color=metal ? new Color(.5f,.5f,.84f,1) : new Color(Mathf.Repeat(k*.618f,1f),1,.75f,1);
+                    void Panel(Vector3[] corners,Vector3 outward)
                     {
-                        var start=Arch(j/6f);var end=Arch((j+1f)/6);
-                        var p=lo+radius*start;var q=lo+radius*end;
-                        var patch=GeometryMath.Patch(new[]{p,q,hi+end*(radius*.85f),hi+start*(radius*.85f)},
-                            (start+end).normalized,face.MaterialId,group,face.FloorIndex,SurfaceKind.RoofDecoration);
-                        result.Add(new PlanarSurface(patch.Plane,patch.Region,face.MaterialId,group,face.FloorIndex,
-                            SurfaceKind.RoofDecoration,_=>new Color(seed,1,.75f,1)));
-                        var rim=GeometryMath.Patch(new[]{lo+start*(radius*.80f),lo+end*(radius*.80f),q,p},-axis,
-                            face.MaterialId,group,face.FloorIndex,SurfaceKind.RoofDecoration);
-                        result.Add(new PlanarSurface(rim.Plane,rim.Region,face.MaterialId,group,face.FloorIndex,
-                            SurfaceKind.RoofDecoration,_=>new Color(seed,.4f,.75f,1)));
+                        var patch=GeometryMath.Patch(corners,outward,face.MaterialId,group,face.FloorIndex,SurfaceKind.RoofDecoration);
+                        result.Add(new PlanarSurface(patch.Plane,patch.Region,face.MaterialId,group,face.FloorIndex,patch.Kind,_=>color));
+                    }
+                    for(int j=0;j<facets;j++)
+                    {
+                        var u=arch[j];var v=arch[j+1];
+                        var p=lo+u;var q=lo+v;
+                        var r=hi+v*taper;var t=hi+u*taper;
+                        var outward=Vector3.Cross(q-p,t-p).normalized;
+                        if(Vector3.Dot(outward,normal)<0)outward=-outward;
+                        Panel(new[]{p,q,r,t},outward);
+                        if(k==0)Panel(new[]{lo,p,q},-axis);
+                        else Panel(new[]{lo+u*taper,lo+v*taper,q,p},-axis);
+                        if(k==count-1)Panel(new[]{hi,r,t},axis);
                     }
                 }
             }

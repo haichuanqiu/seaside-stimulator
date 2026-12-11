@@ -33,7 +33,32 @@ namespace CoralBayNext.Presentation
                     return new Vector2(v.x,v.z);
                 }).ToList());
             }
-            for(int side=0;side<4;side++) yield return new Edge(platform,shape,side,local,world,cuts);
+            if(platform.IsSeaPlatform)
+            {
+                string House(string id)
+                {
+                    for(var n=document.Find(id);n!=null;n=document.Find(n.parentId))
+                        if(n is HouseNode)return n.id;
+                    return null;
+                }
+                var scope=House(platform.parentId);
+                foreach(var pool in document.nodes.OfType<ItemNode>().Where(n=>n.IsPool && House(n.parentId)==scope))
+                {
+                    var prefab=(resolver.Definition(pool.itemId) as BuildingItemDefinition)?.prefab;
+                    var volume=prefab ? prefab.GetComponent<RuntimeNegativeSpace>()?.volume : null;
+                    if(!volume)continue;
+                    var toDeck=world.inverse*Matrix4x4.TRS(pool.transform.position,Quaternion.Euler(0,pool.transform.yaw,0),pool.dimensions*pool.transform.scale);
+                    var box=toDeck*prefab.transform.worldToLocalMatrix*volume.transform.localToWorldMatrix;
+                    float center=box.MultiplyPoint3x4(volume.center).y;
+                    float half=Mathf.Abs(box.MultiplyVector(Vector3.forward).y)*volume.size.z*.5f;
+                    if(center+half<-.5f || center-half>.5f)continue;
+                    cuts.Add(CurvedPool.DeckOpening(pool.platformOutline).Select(p=>{
+                        var v=toDeck.MultiplyPoint3x4(new Vector3(p.x,0,p.y));
+                        return new Vector2(v.x,v.z);
+                    }).ToList());
+                }
+            }
+            for(int side=0;side<shape.sides.Length;side++) if(shape.sides[side].Count>0) yield return new Edge(platform,shape,side,local,world,cuts);
             if (children.Count == 0) yield break;
             var boundary = shape.Sample();
             for (int i = 0; i < children.Count; i++)
@@ -43,8 +68,8 @@ namespace CoralBayNext.Presentation
                 if (Mathf.Abs(toParent.MultiplyPoint3x4(Vector3.up * .5f).y - .5f) < .0001f) continue;
                 var childShape = child.platformOutline ?? PlatformOutline.Rectangle();
                 var otherCuts = cuts.Where((_, index) => index != i).ToList();
-                for (int side = 0; side < 4; side++)
-                    yield return new Edge(platform, childShape, side, local, world, otherCuts,
+                for (int side = 0; side < childShape.sides.Length; side++)
+                    if(childShape.sides[side].Count>0) yield return new Edge(platform, childShape, side, local, world, otherCuts,
                         boundary, toParent, "inset-" + child.id + "-side-" + side);
             }
         }

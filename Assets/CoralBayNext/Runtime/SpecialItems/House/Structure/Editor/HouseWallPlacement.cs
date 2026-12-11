@@ -54,14 +54,16 @@ namespace CoralBayNext.Presentation
                 }
             }
             foreach(var renderer in root.GetComponentsInChildren<Renderer>(true))
-            {var filter=renderer.GetComponent<MeshFilter>();if(filter&&filter.sharedMesh)Include(filter.transform,filter.sharedMesh.bounds);}
+            {var filter=renderer.GetComponent<MeshFilter>();if(renderer.gameObject.activeSelf&&filter&&filter.sharedMesh)Include(filter.transform,filter.sharedMesh.bounds);}
             foreach(var cutter in root.GetComponentsInChildren<RuntimeNegativeSpace>(true))if(cutter.volume)Include(cutter.volume.transform,new Bounds(cutter.volume.center,cutter.volume.size));
             if(!found)return false;
             var low=box.center-box.size*.5f;var high=box.center+box.size*.5f;int tangent=surface.axis==CutAxis.X?2:0;
             float lo=low[tangent]-min[tangent],hi=high[tangent]-max[tangent],bottom=low.y-min.y,top=high.y-max.y;
             if(lo>hi+.0001f||bottom>top+.0001f)return false;
             var position=part.transform.InverseTransformPoint(root.position);position[tangent]=Mathf.Clamp(position[tangent],lo,hi);position.y=Mathf.Clamp(position.y,bottom,top);position[(int)surface.axis]=box.center[(int)surface.axis];
-            if(surface.IntersectsRoomCutBounds(position+min,position+max))return false;
+            var window=root.GetComponentInChildren<BezierWindow>(true);
+            var offsets=window?Array.ConvertAll(window.Outline,p=>part.transform.InverseTransformVector(window.transform.TransformPoint(p)-root.position)):null;
+            if(!surface.FitWallOutline(min,max,ref position,offsets) || surface.IntersectsRoomCutBounds(position+min,position+max,offsets,position))return false;
             root.position=part.transform.TransformPoint(position);return true;
         }
         public static string FloorAtWall(BuildingDocument doc, RaycastHit hit)
@@ -70,7 +72,7 @@ namespace CoralBayNext.Presentation
             if(!collider)return null;
             var part=collider.GetComponentInParent<HouseVisualPart>();
             var pipeline=collider.GetComponentInParent<HouseRoomConnectivity>();
-            if(pipeline && pipeline.OwnsGeneratedObject(collider.gameObject))part=pipeline.FindPlacementWall(hit.point,hit.normal);
+            if(pipeline && pipeline.OwnsGeneratedObject(collider.gameObject))part=pipeline.IsGeneratedWall(hit.collider.gameObject) ? pipeline.FindPlacementWall(hit.point,hit.normal) : null;
             var view=part?part.GetComponentInParent<NodeView>():null;
             
             if(!part || part.kind!=HouseVisualPartKind.Wall || !view || !(doc.Find(view.Id) is HouseBlockNode block))return null;
@@ -88,7 +90,7 @@ namespace CoralBayNext.Presentation
             if(floor==null||floor.index<0)return true;
             var part=hit.collider?hit.collider.GetComponentInParent<HouseVisualPart>():null;
             var pipeline=hit.collider?hit.collider.GetComponentInParent<HouseRoomConnectivity>():null;
-            if(pipeline&&pipeline.OwnsGeneratedObject(hit.collider.gameObject))part=pipeline.FindPlacementWall(hit.point,hit.normal);
+            if(pipeline&&pipeline.OwnsGeneratedObject(hit.collider.gameObject))part=pipeline.IsGeneratedWall(hit.collider.gameObject) ? pipeline.FindPlacementWall(hit.point,hit.normal) : null;
             var node=part?part.GetComponentInParent<NodeView>():null;
             var block=node?document.Find(node.Id) as HouseBlockNode:null;
             var surface=part?part.GetComponent<RuntimeCutSurface>():null;
@@ -120,21 +122,32 @@ namespace CoralBayNext.Presentation
             int tangent=surface.axis==CutAxis.X?2:0;
             float fit=Mathf.Min(1f,wall.size[tangent]/Mathf.Max(.00001f,max[tangent]-min[tangent]),
                 wall.size.y/Mathf.Max(.00001f,max.y-min.y));
-            if(fit<1f)
-            {
-                if(fit<.1f){reason="墙面太小，已达到门窗的最小尺寸。";return false;}
-                dimensions=Vector3.Scale(requestedSize,new Vector3(fit,fit,1f));
-                min[tangent]*=fit;max[tangent]*=fit;
-                min.y*=fit;max.y*=fit;
-            }
-            float minAlong=low[tangent]-min[tangent],maxAlong=high[tangent]-max[tangent];
-            float minHeight=low.y-min.y,maxHeight=high.y-max.y;
-            if(minAlong>maxAlong+.0001f||minHeight>maxHeight+.0001f){reason="门窗尺寸超过当前墙面。";return false;}
             var target=part.transform.InverseTransformPoint(hit.point);
-            target[tangent]=Mathf.Clamp(target[tangent],minAlong,maxAlong);
-            target.y=Mathf.Clamp(target.y,minHeight,maxHeight);
-            target[(int)surface.axis]=wall.center[(int)surface.axis];
-            if(surface.IntersectsRoomCutBounds(target+min,target+max)){reason="此处墙面已被裁切，无法放置门窗。";return false;}
+            var click=target;
+            var window=prefab.GetComponentInChildren<BezierWindow>(true);
+            var offsets=window?Array.ConvertAll(window.Outline,p=>part.transform.InverseTransformVector(rotation*Vector3.Scale(requestedSize,prefab.InverseTransformPoint(window.transform.TransformPoint(p))))):null;
+            bool FitAtClick(float scale,out Vector3 origin)
+            {
+                var a=min;var b=max;
+                a[tangent]*=scale;b[tangent]*=scale;a.y*=scale;b.y*=scale;
+                origin=click;
+                origin[tangent]=Mathf.Clamp(click[tangent],low[tangent]-a[tangent],high[tangent]-b[tangent]);
+                origin.y=Mathf.Clamp(click.y,low.y-a.y,high.y-b.y);
+                origin[(int)surface.axis]=wall.center[(int)surface.axis];
+                return surface.FitWallOutline(a,b,ref origin,offsets,scale) && !surface.IntersectsRoomCutBounds(origin+a,origin+b,offsets==null || scale==1 ? offsets : Array.ConvertAll(offsets,p=>p*scale),origin);
+            }
+            if(!FitAtClick(fit,out target))
+            {
+                float lower=0f,upper=fit;
+                for(int i=0;i<18;i++)
+                {
+                    float trial=(lower+upper)*.5f;
+                    if(FitAtClick(trial,out _))lower=trial;else upper=trial;
+                }
+                fit=lower;
+                if(fit<.0001f || !FitAtClick(fit,out target)){reason="点击的位置没有可用墙面。";return false;}
+            }
+            dimensions=Vector3.Scale(requestedSize,new Vector3(fit,fit,1f));
             position=part.transform.TransformPoint(target);yaw=rotation.eulerAngles.y;
             return true;
         }

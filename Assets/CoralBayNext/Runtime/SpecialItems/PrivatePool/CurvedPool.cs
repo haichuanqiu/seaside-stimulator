@@ -18,10 +18,30 @@ namespace CoralBayNext.Presentation
         static readonly HashSet<CurvedPool> active=new();
         internal static int SupportRevision {get;private set;}
         Matrix4x4 lastPose;
+        ArrivalIslandWorld islandWorld;
+        Renderer ocean;
+        MaterialPropertyBlock oceanProperties;
+        void BindOcean()
+        {
+            if(!waterRenderer)return;
+            if(!islandWorld)islandWorld=GetComponentInParent<ArrivalIslandWorld>();
+            if(!ocean && islandWorld && islandWorld.SeaSurface is Component sea)ocean=sea.GetComponent<Renderer>();
+            if(!ocean || !ocean.sharedMaterial)return;
+            if(waterRenderer.sharedMaterial!=ocean.sharedMaterial)
+                waterRenderer.sharedMaterial=ocean.sharedMaterial;
+            oceanProperties??=new MaterialPropertyBlock();
+            ocean.GetPropertyBlock(oceanProperties);
+            oceanProperties.SetFloat("_WaveScale",0);
+            oceanProperties.SetFloat("_SeaLevel",WaterHandle.y);
+            oceanProperties.SetFloat("_HasSandElevation",0);
+            oceanProperties.SetInt("_GWCutCount",0);
+            waterRenderer.SetPropertyBlock(oceanProperties);
+        }
         void OnEnable(){active.Add(this);SupportRevision++;}
         void OnDisable(){active.Remove(this);SupportRevision++;}
         void LateUpdate()
         {
+            BindOcean();
             var pose=transform.localToWorldMatrix;
             if(lastPose!=pose){lastPose=pose;SupportRevision++;}
         }
@@ -69,7 +89,8 @@ namespace CoralBayNext.Presentation
             anchor.y=WaterLevel;walk.transform.localPosition=anchor;
             walk.depth=WaterLevel-PoolAssembly.Floor+.1f;
         }
-        MeshFilter floor,wall,water;
+        MeshFilter floor,wall,water,overflowWall;
+        PlatformOutline lastShape;
         Path64 last;
         RuntimeNegativeSpace cutter;
         Vector3 initialSize,initialCenter;
@@ -83,6 +104,7 @@ namespace CoralBayNext.Presentation
             cutter=GetComponent<RuntimeNegativeSpace>();initialCenter=cutter.volume.center; initialSize=cutter.volume.size;
             walk=GetComponentInChildren<WalkWater>();walk.pool=this;
             floor=Part("Pool floor",true); wall=Part("Pool wall",true);water=Part("Pool water",false);
+            overflowWall=Part("Pool wall",true);
             waterRenderer=water.GetComponent<MeshRenderer>();
         }
         internal void FinishTargets(out MeshRenderer bottom,out MeshRenderer rim)
@@ -115,7 +137,8 @@ namespace CoralBayNext.Presentation
             EnsureParts();
             var points=shape==null ? PlatformOutline.Rectangle().sides.Select(s=>s[0].point) : shape.Sample();
             var path=RuntimeCutSurface.Path(points.Select(p=>Vector2.Scale(p,new Vector2(6,4.5f))).ToList());
-            if(last!=null && last.SequenceEqual(path))return;
+            if(last!=null && last.SequenceEqual(path) && PlatformOutline.SameShape(lastShape,shape))return;
+            lastShape=shape?.Copy();
             var outer=Clipper.Union(new Paths64{path},FillRule.NonZero);
             basin=Clipper.InflatePaths(outer,-25000,JoinType.Miter,EndType.Polygon);
             outerFootprint=outer;
@@ -126,7 +149,38 @@ namespace CoralBayNext.Presentation
             ClearMeshes();
             // The floor meets the inside edge. Only the wall owns the pool's exterior faces.
             Set(floor,basin,Bottom,FloorTop);
-            Set(wall,ring,Bottom,.6f);
+            var overflowCuts=new Paths64();
+            if(shape!=null)
+                for(int side=0;side<shape.sides.Length;side++)
+                    for(int span=0;span<shape.sides[side].Count;)
+                    {
+                        if(!shape.At(side,span).overflow){span++;continue;}
+                        var line=new List<Vector2>();
+                        do
+                        {
+                            for(int j=line.Count==0?0:1;j<=PlatformOutline.Samples;j++)
+                                line.Add(Vector2.Scale(shape.Evaluate(side,span,j/(float)PlatformOutline.Samples),new Vector2(6,4.5f)));
+                            span++;
+                        }while(span<shape.sides[side].Count && shape.At(side,span).overflow);
+                        // Leave a full coping tile at each end of the spillway.
+                        void TrimEnd()
+                        {
+                            float remaining=.27f;
+                            while(line.Count>1)
+                            {
+                                int k=line.Count-1;
+                                float length=Vector2.Distance(line[k],line[k-1]);
+                                if(length>remaining){line[k]=Vector2.MoveTowards(line[k],line[k-1],remaining);break;}
+                                remaining-=length;line.RemoveAt(k);
+                            }
+                        }
+                        TrimEnd();line.Reverse();TrimEnd();
+                        if(line.Count>1)overflowCuts.AddRange(Clipper.InflatePaths(new Paths64{RuntimeCutSurface.Path(line)},31000,JoinType.Round,EndType.Butt));
+                    }
+            var lowRim=Clipper.Intersect(ring,overflowCuts,FillRule.NonZero);
+            Set(wall,lowRim.Count==0?ring:Clipper.Difference(ring,lowRim,FillRule.NonZero),Bottom,PoolAssembly.Rim);
+            Set(overflowWall,lowRim,Bottom,PoolAssembly.DefaultWaterLevel-.025f);
+
             Set(water,basin,.5f,PoolAssembly.DefaultWaterLevel);
             // Pick a top triangle inside the water even for concave outlines.
             var vertices=water.sharedMesh.vertices;
@@ -143,8 +197,7 @@ namespace CoralBayNext.Presentation
             last=path;
             // End the cut 5 cm inside the outer rim, including around edited bends.
             var box=cutter.volume;
-            var inset=Clipper.InflatePaths(outer,-5000,JoinType.Miter,EndType.Polygon);
-            var cut=inset.Count==1?inset[0]:path;
+            var cut=DeckOpening(outer,path);
             var toVolume=box.transform.worldToLocalMatrix*transform.localToWorldMatrix;
             Opening=cut.Select(p=>(Vector2)toVolume.MultiplyPoint3x4(
                 new Vector3((float)(p.X/100000d),0,(float)(p.Y/100000d)))).ToList();
@@ -153,13 +206,27 @@ namespace CoralBayNext.Presentation
             box.center=b.center;box.size=new Vector3(b.size.x,b.size.y,initialSize.z);
             cutter.RefreshTarget();
         }
+        static Path64 DeckOpening(Paths64 outer,Path64 path)
+        {
+            var inset=Clipper.InflatePaths(outer,-5000,JoinType.Miter,EndType.Polygon);
+            return inset.Count==1 ? inset[0] : path;
+        }
+
+        internal static IEnumerable<Vector2> DeckOpening(PlatformOutline shape)
+        {
+            var outline=(shape ?? PlatformOutline.Rectangle()).Sample();
+            var path=RuntimeCutSurface.Path(outline.Select(p=>Vector2.Scale(p,new Vector2(OutlineSize.x,OutlineSize.z))).ToList());
+            return DeckOpening(Clipper.Union(new Paths64{path},FillRule.NonZero),path)
+                .Select(p=>new Vector2((float)(p.X/100000d),(float)(p.Y/100000d)));
+        }
+
         internal IEnumerable<Vector3> OpeningWorld()
         {
             foreach(var v in Opening)yield return cutter.volume.transform.TransformPoint(new Vector3(v.x,v.y,initialCenter.z));
         }
         void Set(MeshFilter filter,Paths64 path,float min,float max)
         {
-            var mesh=RuntimeCutSurface.Extrude(path,min,max,CutAxis.Y,Vector3.up,filter.name,separateRingFaces:filter==wall, sides:filter!=floor, innerBottom:filter==wall ? FloorTop : min);
+            var mesh=RuntimeCutSurface.Extrude(path,min,max,CutAxis.Y,Vector3.up,filter.name,separateRingFaces:filter==wall || filter==overflowWall, sides:filter!=floor, innerBottom:filter==wall ? FloorTop : min);
             filter.sharedMesh=mesh;meshes.Add(mesh);
             if(filter.TryGetComponent<MeshCollider>(out var col)){col.sharedMesh=null;if(mesh.vertexCount>0)col.sharedMesh=mesh;}
         }

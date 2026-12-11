@@ -8,52 +8,29 @@ namespace CoralBayNext.Presentation
     [RequireComponent(typeof(MeshFilter),typeof(MeshRenderer),typeof(MeshCollider))]
     public sealed class WaterSlideView:MonoBehaviour
     {
-        [SerializeField, Range(30f, 49f)] float stairAngle = 48f;
         public Material surfaceMaterial,sideMaterial,stepMaterial; Mesh mesh, collisionMesh;string last;
         static int SegmentSamples(Vector3 start, Vector3 end) =>
             Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(start,end)/.2f),8,128);
 
-        static Vector3 Sample(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float t)
+        public void Sync(SlideNode node,WaterSlideDefinition definition)=>Present(node.path.GetControlPoints(),node.width);
+        internal void Present(Vector3[] controls,float width)
         {
-            float t2=t*t,t3=t2*t;
-            return (2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3)*.5f;
-        }
-
-        (Vector3 top, Vector3 foot, Vector3 forward, float height, float run) StairGeometry(Vector3 entry, Vector3 next)
-        {
-            var top = entry + Vector3.up*.27f;
-            var forward = Vector3.ProjectOnPlane(next-entry,Vector3.up).normalized;
-            if (forward.sqrMagnitude < .001f) forward = Vector3.forward;
-            float height = Mathf.Max(.4f,top.y);
-            float run = height / Mathf.Tan(stairAngle * Mathf.Deg2Rad);
-            return (top,top-forward*run-Vector3.up*height,forward,height,run);
-        }
-
-        internal Vector3 NewSlideStairFoot()
-        {
-            var points = new SlideNode().points;
-            var next = Sample(points[0],points[0],points[1],points[2],1f/SegmentSamples(points[0],points[1]));
-            return transform.localRotation * Vector3.Scale(transform.localScale, StairGeometry(points[0],next).foot) + transform.localPosition;
-        }
-        public void Sync(SlideNode node,WaterSlideDefinition definition)
-        {
-            var signature=new StringBuilder(node.width.ToString("R",CultureInfo.InvariantCulture));
-            signature.Append('|').Append(stairAngle.ToString("R",CultureInfo.InvariantCulture));
-            foreach(var point in node.points)signature.Append('|').Append(point.x.ToString("R",CultureInfo.InvariantCulture)).Append(',').Append(point.y.ToString("R",CultureInfo.InvariantCulture)).Append(',').Append(point.z.ToString("R",CultureInfo.InvariantCulture));
+            var signature=new StringBuilder(width.ToString("R",CultureInfo.InvariantCulture));
+            foreach(var point in controls)signature.Append('|').Append(point.ToString("R"));
             string key=signature.ToString();if(key==last)return;last=key;
-            var samples=new List<Vector3>();var p=node.points;
-            for(int i=0;i<p.Count-1;i++)
+            var samples=new List<Vector3>();
+            for(int k=0;k+3<controls.Length;k+=3)
             {
-                var a=p[Mathf.Max(0,i-1)];var b=p[i];var c=p[i+1];var d=p[Mathf.Min(p.Count-1,i+2)];int count=SegmentSamples(b,c);
-                for(int j=i==0?0:1;j<=count;j++) samples.Add(Sample(a,b,c,d,j/(float)count));
+                int count=SegmentSamples(controls[k],controls[k+3]);
+                for(int j=k==0?0:1;j<=count;j++)
+                    samples.Add(BezierStairNode.Evaluate(controls,k/3,j/(float)count));
             }
-            var walkSlide=GetComponent<WalkSlide>();if(!walkSlide)walkSlide=gameObject.AddComponent<WalkSlide>();walkSlide.SetPath(samples,node.width);
+            var walkSlide=GetComponent<WalkSlide>();if(!walkSlide)walkSlide=gameObject.AddComponent<WalkSlide>();walkSlide.SetPath(samples,width);
             var vertices=new List<Vector3>();var uv=new List<Vector2>();var triangles=new[]{new List<int>(),new List<int>(),new List<int>()};
-            void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int slot){int n=vertices.Count;vertices.AddRange(new[]{a,b,c,d});uv.AddRange(new[]{Vector2.zero,Vector2.up,Vector2.one,Vector2.right});triangles[slot].AddRange(new[]{n,n+1,n+2,n,n+2,n+3});}
             // Walk around the shell from the left inner lip, across the bed, and back underneath.
             const int bowlSegments = 24, lipSegments = 6;
             const float depthOfBowl = .5f, wall = .075f;
-            float halfWidth = node.width * .5f;
+            float halfWidth = width * .5f;
             var profile = new List<Vector2>();
             var materialSlots = new List<int>();
             for (int j = 0; j <= bowlSegments; j++)
@@ -128,33 +105,13 @@ namespace CoralBayNext.Presentation
             }
             Cap(0,true);
             Cap(samples.Count-1,false);
-            var (top, foot, forward, height, run) = StairGeometry(samples[0],samples[1]);
-            walkSlide.SetStairFoot(foot);
-            var stepSide = Vector3.Cross(Vector3.up,forward)*halfWidth;
-            int steps = Mathf.Clamp(Mathf.CeilToInt(height/.16f),2,256);
-            float tread = run / steps;
-            int shellVertexCount = vertices.Count;
-            for (int i=0; i<steps; i++)
-            {
-                var front = foot + forward*(i*tread) + Vector3.up*(height*(i+1)/steps);
-                var a = front-stepSide;
-                var b = a+forward*tread;
-                var d = front+stepSide;
-                var c = d+forward*tread;
-                var drop=Vector3.down*.055f;
-                Quad(a,b,c,d,2); Quad(d+drop,c+drop,b+drop,a+drop,2);
-                Quad(a+drop,b+drop,b,a,2); Quad(d,c,c+drop,d+drop,2);
-                Quad(a+drop,a,d,d+drop,2); Quad(b,b+drop,c+drop,c,2);
-            }
+            walkSlide.SetStairFoot(samples[0]+Vector3.up*.27f);
             if(mesh)Destroy(mesh);mesh=new Mesh{name="Water slide surface"};if(vertices.Count>65535)mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;mesh.SetVertices(vertices);mesh.SetUVs(0,uv);mesh.subMeshCount=3;for(int i=0;i<3;i++)mesh.SetTriangles(triangles[i],i);mesh.RecalculateNormals();mesh.RecalculateBounds();
             GetComponent<MeshFilter>().sharedMesh=mesh;GetComponent<MeshRenderer>().sharedMaterials=new[]{surfaceMaterial,sideMaterial,stepMaterial};
             // Keep the ride shell selectable and give the walker a continuous stair slope.
-            var hitVertices = vertices.GetRange(0,shellVertexCount);
+            var hitVertices = vertices;
             var hitTriangles = new List<int>(triangles[0]);
             hitTriangles.AddRange(triangles[1]);
-            int start = hitVertices.Count;
-            hitVertices.AddRange(new[]{foot-stepSide,top-stepSide,top+stepSide,foot+stepSide});
-            hitTriangles.AddRange(new[]{start,start+1,start+2,start,start+2,start+3});
             var collider = GetComponent<MeshCollider>();
             collider.sharedMesh = null;
             if (collisionMesh) Destroy(collisionMesh);

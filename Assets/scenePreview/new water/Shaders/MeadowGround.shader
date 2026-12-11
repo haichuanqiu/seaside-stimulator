@@ -30,6 +30,7 @@ Shader "GoodWater/Meadow Ground"
             #pragma fragment Frag
             #pragma multi_compile_fog
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "MeadowPainting.hlsl"
             #include "Assets/CoralBayNext/Shaders/IslandWind.hlsl"
@@ -77,7 +78,12 @@ Shader "GoodWater/Meadow Ground"
 #if !defined(_MEADOW_AERIAL)
                 pigmentMask=mask;
 #endif
-                half3 tint=MeadowPigment(_RootColor.rgb,_TipColor.rgb,paint,.21+.62*i.level,brushMark,pigmentMask,i.world,.5,meadowSample.rgb);
+                float patchHue=MeadowPatchHue(p);
+                half3 tint=MeadowPigment(_RootColor.rgb,_TipColor.rgb,paint,.21+.62*i.level,brushMark,pigmentMask,i.world,patchHue,meadowSample.rgb);
+                // Use the local mean blade height and visible crown, including shoreline pigment.
+                float lengthScale=lerp(.22,2.04,smoothstep(.08,1,pigmentMask))*lerp(.73,1.29,MeadowLushness(p))*1.04;
+                half3 tip=MeadowCrownPigment(_RootColor.rgb,_TipColor.rgb,paint,.88,pigmentMask,i.world,patchHue,meadowSample.rgb,lengthScale);
+                tint=lerp(tint,tip,.98*smoothstep(.12,.24,pigmentMask));
                 return half4(MixFog(tint*MeadowLight(i.world),i.fog),alpha);
             }
             ENDHLSL

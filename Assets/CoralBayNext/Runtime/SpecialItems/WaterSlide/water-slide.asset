@@ -18,7 +18,7 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 991ce0ab8beb85641ae2970301f71913, type: 3}
   itemType: slide
   canCreateDirectly: 1
-  editorUIPrefab: {fileID: 2355686103708673744, guid: f2bc246efd567a0439e6a94f753349ac, type: 3}
+  editorUIPrefab: {fileID: 6075118292588457849, guid: 92c04a7862008ad4b8f318a90969a9dd, type: 3}
   adjustmentPanelPrefab: {fileID: 0}
   shortcutTags:
   - poolside
@@ -28,3 +28,4 @@ MonoBehaviour:
   - slide
   basePrefab: {fileID: 1005, guid: 04fa6cb82fba4e4191a9c041706b025d, type: 3}
   incomePerMinute: 0
+  withLanding: 1

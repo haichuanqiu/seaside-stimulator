@@ -13,8 +13,18 @@ MonoBehaviour:
   m_Name: BuildingItemCatalog
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemCatalog
   items:
+  - {fileID: 11400000, guid: 445dd430c864416896816aedafe2543d, type: 2}
+  - {fileID: 11400000, guid: 7dbb70a5886942f38e105c3d9789d45b, type: 2}
+  - {fileID: 11400000, guid: bda12e9506fa44b685b3f52b7b708f91, type: 2}
+  - {fileID: 11400000, guid: be9719ffc83c4cbeae92ff2ddf54cdcf, type: 2}
+  - {fileID: 11400000, guid: 1b088ff00bce4101bf815a69309af77d, type: 2}
+  - {fileID: 11400000, guid: cfb5f8e01bc44abfa9beaa714b596d75, type: 2}
+  - {fileID: 11400000, guid: 714a34626e7a4db59623b14c5fc91bc5, type: 2}
+  - {fileID: 11400000, guid: 43c1b9fe0f1a4b02b1ac82690ac60d4a, type: 2}
   - {fileID: 11400000, guid: bcff87778e2745188345c982c1461865, type: 2}
   - {fileID: 11400000, guid: d5aea8bb10124ab29578d114c35354a0, type: 2}
+  - {fileID: 11400000, guid: b21a7d8ed39447e4a80b37dc7ca5ebcd, type: 2}
+  - {fileID: 11400000, guid: 62f1a338f2ff481fb7fc1b8ab84dc364, type: 2}
   - {fileID: 11400000, guid: 449ebf8703744514a3c60272fcd04dea, type: 2}
   - {fileID: 11400000, guid: 1c70678bff6e4202984c5e9ddc2176db, type: 2}
   - {fileID: 11400000, guid: 52d47bfecc18ac344bcd845791f7a80a, type: 2}
@@ -69,3 +79,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f0c2ff44103a4904ba9a9fd0afbb322e, type: 2}
   - {fileID: 11400000, guid: eab7c9914f48e6444ba2c158d866d65d, type: 2}
   - {fileID: 11400000, guid: a23b28656e4b2f54c830f8c8db2390c6, type: 2}
+  - {fileID: 11400000, guid: 075da2c44b4d46bc814ac7328f100cea, type: 2}
+  - {fileID: 11400000, guid: 4f8a3eeb7c3c48d491d8f295fd2cbc0c, type: 2}
+  - {fileID: 11400000, guid: 5cdf6e59dc624808ac0515b814a3041d, type: 2}
+  - {fileID: 11400000, guid: 22272da5dda74b748634323473240a3f, type: 2}
+  - {fileID: 11400000, guid: 2688d62efb96446a95a9bad2e126b824, type: 2}
+  - {fileID: 11400000, guid: a803bc4eb1f94e2884aa2bfe4bc4a4b8, type: 2}

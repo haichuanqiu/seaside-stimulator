@@ -52,8 +52,24 @@ MonoBehaviour:
   - id: metal
     displayName: "立边金属板"
     material: {fileID: 2100000, guid: 155607e9089f4744be8272cd4b569256, type: 2}
-    generatorId:
+    generatorId: folded-metal
   - id: brick
     displayName: "红砖"
     material: {fileID: 2100000, guid: 522e201833f1448cafbcbae566699b64, type: 2}
+    generatorId: flat-clay
+  - id: plaster
+    displayName: "石灰抹面"
+    material: {fileID: 2100000, guid: d4e27d28e7464af09c4c9c1bc2ca0091, type: 2}
+    generatorId:
+  - id: concrete
+    displayName: "清水混凝土"
+    material: {fileID: 2100000, guid: aae24b6c25ac46638eb8bda568f91659, type: 2}
+    generatorId:
+  - id: limestone
+    displayName: "石灰岩"
+    material: {fileID: 2100000, guid: 28bff693b1404d68af93be7076bcdb10, type: 2}
+    generatorId:
+  - id: wood
+    displayName: "木板"
+    material: {fileID: 2100000, guid: 8fabf4c40ed44badad6901facc03bc8e, type: 2}
     generatorId:

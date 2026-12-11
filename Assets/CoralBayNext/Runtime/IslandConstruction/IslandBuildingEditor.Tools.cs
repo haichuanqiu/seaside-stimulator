@@ -312,6 +312,7 @@ namespace CoralBayNext.Presentation
             bool flag = PlaceSelectedAt(position, angle,dimensions);
             RememberPlacedItem(id);
             placing = repeat && ((bool)catalog.Find(id) || catalog.FindDefinition(id) is HouseDefinition);
+            if(placing && placementHouseScope!=null)placementParent=placementHouseScope;
             if (placing && !flag)
             {
                 PresentToolBar(Session.Document.Find(SelectedId));
@@ -396,7 +397,7 @@ namespace CoralBayNext.Presentation
                     ? $"{HeldItemDefinition?.displayName}   ·   松开放置   ·   Esc 取消"
                     : $"{HeldItemDefinition?.displayName}   ·   左键放置   ·   Esc 收起工具");
             else if (ordinaryProperties.OutlineEditorOpen)
-                toolBar.Present(null, "拖节点 · 点边插点 · Esc 完成");
+                toolBar.Present(null, selected is ItemNode {IsPool:true} ? "拖节点 · Shift + 单击边切换溢水 · Esc 退出" : "拖节点 · 点边插点 · Esc 完成");
             else if (Editors.IsEditing)
                 toolBar.Present(null, string.Empty);
             else if (selected is SpatialNode && !IsWallMounted(selected) && !IsHammock(selected))

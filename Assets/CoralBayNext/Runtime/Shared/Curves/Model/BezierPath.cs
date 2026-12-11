@@ -76,6 +76,9 @@ namespace CoralBayNext.Model.Buildings
 
         public void SetControlPoints(Vector3[] controls)
         {
+            if (controls?.Length == 2)
+                controls = new[] { controls[0],Vector3.Lerp(controls[0],controls[1],1f/3f),
+                    Vector3.Lerp(controls[0],controls[1],2f/3f),controls[1] };
             if (controls == null || controls.Length < 4 || (controls.Length - 1) % 3 != 0)
                 throw new InvalidOperationException("贝塞尔路径的控制点不完整。");
             int count = 1 + controls.Length / 3;

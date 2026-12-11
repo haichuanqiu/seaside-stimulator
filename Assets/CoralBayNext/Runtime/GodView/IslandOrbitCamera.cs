@@ -15,11 +15,9 @@ namespace CoralBayNext.Presentation
           [SerializeField, Min(0f)]
           private float verticalRotateSensitivity = 0.2f;
 
-          [SerializeField, Range(0f, 89f)]
-          private float minPitch = 15f;
+          private const float minPitch = -89f;
 
-          [SerializeField, Range(0f, 89f)]
-          private float maxPitch = 82f;
+          private const float maxPitch = 89f;
 
           [Header("Zoom Settings")]
           [SerializeField, Min(0f)]
@@ -65,7 +63,7 @@ namespace CoralBayNext.Presentation
 
           private void OnValidate()
           {
-               maxPitch = Mathf.Max(minPitch, maxPitch);
+               
                maxDistance = Mathf.Max(minDistance, maxDistance);
           }
 
@@ -266,7 +264,7 @@ namespace CoralBayNext.Presentation
                    (keyboard.dKey.isPressed ? 1 : 0) -
                    (keyboard.aKey.isPressed ? 1 : 0),
 
-                   0f,
+                   (keyboard.pageUpKey.isPressed ? 1 : 0) - (keyboard.pageDownKey.isPressed ? 1 : 0),
 
                    (keyboard.wKey.isPressed ? 1 : 0) -
                    (keyboard.sKey.isPressed ? 1 : 0)

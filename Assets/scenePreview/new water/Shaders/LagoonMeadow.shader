@@ -13,7 +13,7 @@ Shader "GoodWater/Island Meadow"
         [NoScaleOffset] _PaintGroups("Painted colour and detail groups",2D)="gray"{}
         [NoScaleOffset] _DensityMap("Meadow paint (alpha)", 2D) = "white" {}
         _Density("Clump density", Range(0, 2)) = 1
-        _MinGrowthMask("Minimum grass mask", Range(0,.49)) = .24
+        _MinGrowthMask("Minimum grass mask", Range(0,.49)) = .42
         _MinTuftHeight("Minimum tuft crown height (world units)", Range(0,.5)) = .18
         [HideInInspector] _CompanionTufts("Interleaved tuft planting",Float)=0
         _Height("Blade height multiplier", Range(.25, 2)) = 1
@@ -37,6 +37,7 @@ Shader "GoodWater/Island Meadow"
             #pragma shader_feature_local _ MEADOW_SURFACE_FIT MEADOW_FIELD_TILE
             #pragma fragment Frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "MeadowPainting.hlsl"
@@ -63,7 +64,7 @@ Shader "GoodWater/Island Meadow"
             {
                 uint roll=shapeKey & 15u;
                 float edgeRoll=(((shapeKey>>4)&255u)+.5)/256.0;
-                if (edgeRoll<.90*(1-densityGrowth))
+                if (edgeRoll<1-densityGrowth)
                     return roll<9u ? 1u : 2u;
                 return 3u+(roll>=6u)+(roll>=12u)+(roll>=15u);
             }
@@ -113,32 +114,56 @@ Shader "GoodWater/Island Meadow"
                 float mask=meadowSample.a;
                 float pigmentMask=MeadowBrushMask(mask,v.tuft.xy,_BrushFill,root.xz);
                 mask=pigmentMask*_GrowthMaskScale;
+                uint leaf=v.id/7u;
+                uint ribbonKey=LeafHash(leaf ^ asuint(v.tuft.w) ^ asuint(root.x));
+                const float fullDensityMask=.50;
+                float interior=smoothstep(.36,fullDensityMask,mask);
+                if (interior<1 && mask>_MinGrowthMask)
+                {
+                    // Ribbons sharing a tuft become separate planting sites at the margin.
+                    float angle=(ribbonKey & 65535u)*(6.283185/65536.0);
+                    float radius=.19*sqrt((ribbonKey>>16)/65535.0)*(1-interior);
+                    float2 spread=float2(cos(angle),sin(angle))*radius;
+                    root.xz+=spread;
+#if defined(MEADOW_FIELD_TILE)
+                    v.tuft.xy+=spread*_FieldMapping.zw;
+#else
+                    v.tuft.xy+=TransformWorldToObjectDir(float3(spread.x,0,spread.y),false).xz;
+#endif
+                    paint=SAMPLE_TEXTURE2D_LOD(_PaintGroups,sampler_PaintGroups,v.tuft.xy,0).rgb;
+                    meadowSample=SAMPLE_TEXTURE2D_LOD(_DensityMap,sampler_DensityMap,MeadowMaskUV(v.tuft.xy,paint),0);
+                    pigmentMask=MeadowBrushMask(meadowSample.a,v.tuft.xy,_BrushFill,root.xz);
+                    mask=pigmentMask*_GrowthMaskScale;
+                    interior=smoothstep(.36,fullDensityMask,mask);
+                }
                 float turfCover=MeadowTurfCover(pigmentMask,_GrowthMaskScale,_FullCoverMask,0,root);
                 // Leave a tinted turf margin around even the sparsest tufts.
-                const float fullDensityMask=.50;
                 float densityGrowth=smoothstep(_MinGrowthMask,fullDensityMask,mask);
                 float lushness=MeadowLushness(root.xz);
-                float interior=smoothstep(.36,fullDensityMask,mask);
                 float coverage=sqrt(densityGrowth)*_Density*lerp(lerp(.4,.88,interior),1.08,lushness);
                 coverage*=lerp(.44,1.10,group);
+                coverage*=lerp(1.08,1.0,interior);
 #if defined(MEADOW_FIELD_TILE)
                 coverage=saturate(coverage)*(1-smoothstep(55,100,MeadowViewSpan(root)));
 #endif
-                // Thin whole tufts at the margin instead of shrinking them into stubble.
-                if (mask<=_MinGrowthMask || coverage<=v.tuft.z)
+                float ribbonRoll=(LeafHash(ribbonKey)&65535u)/65536.0;
+                float placementRoll=interior<1 ? ribbonRoll : v.tuft.z;
+                if (mask<=_MinGrowthMask || coverage<=placementRoll)
                 {
                     o=(Varyings)0;
                     o.pos=float4(2,2,2,1);
                     return o;
                 }
                 // Each baked ribbon has three pairs of vertices and one crown vertex.
-                uint leaf=v.id/7u;
-                o.shapeKey=LeafHash(leaf ^ asuint(v.tuft.w) ^ asuint(root.x));
-                o.leafCount=LeafCount(o.shapeKey,densityGrowth);
+                o.shapeKey=ribbonKey;
+                o.leafCount=LeafCount(o.shapeKey,interior);
                 float seed=frac(leaf*.618034);
                 float angle=MeadowFlow(root.xz)+6.283185*frac(seed+v.tuft.w);
                 float2 axis=float2(cos(angle),sin(angle));
-                float2 side=float2(-axis.y,axis.x);
+                // Rotate the upright ribbon with the view, including in overhead build mode.
+                float2 side=UNITY_MATRIX_V[0].xz;
+                side*=rsqrt(max(dot(side,side),1e-8));
+                float2 face=float2(-side.y,side.x);
                 // Traverse the baked triangle strip across the ribbon. Its bottom
                 // contour now has four vertices to follow a curved footprint.
                 uint rowVertex=v.id%7u;
@@ -177,7 +202,7 @@ Shader "GoodWater/Island Meadow"
                 // Sweep a vertical sheet along a shallow horizontal arc.
                 float arc=lerp(.55,.85,seed);
                 float radius=halfWidth/sin(arc);
-                blade.xz=baseOffset+radius*(side*sin(edge*arc)+axis*(1-cos(edge*arc)))
+                blade.xz=baseOffset+radius*(side*sin(edge*arc)+face*(1-cos(edge*arc)))
                     +rise*t*wind;
                 o.world=root+blade;
 #if defined(MEADOW_FIELD_TILE)
@@ -190,37 +215,14 @@ Shader "GoodWater/Island Meadow"
                 o.world.y=TransformObjectToWorld(foot).y-.012+blade.y;
 #endif
                 o.pos = TransformWorldToHClip(o.world);
-                float tuftHue=frac(v.tuft.w*17.37);
-#if defined(MEADOW_FIELD_TILE)
-                // The same mesh is reused in every tile. Seed each clump at its
-                // planted world position so repeated tiles have different colours.
-                tuftHue=MeadowCorner(floor(root.xz*32));
-#endif
+                float patchHue=MeadowPatchHue(root.xz);
+                float tuftHue=lerp(patchHue,frac(v.tuft.w*17.37),.10);
 #if !defined(_MEADOW_AERIAL)
                 pigmentMask=mask;
 #endif
-                o.tint = MeadowPigment(_RootColor.rgb,_TipColor.rgb,paint,t,smoothstep(.46,.76,seed)*t,pigmentMask,root,tuftHue,meadowSample.rgb);
-                half3 turf=MeadowPigment(_RootColor.rgb,_TipColor.rgb,paint,.21,0,pigmentMask,root,.5,meadowSample.rgb);
+                o.tint=MeadowCrownPigment(_RootColor.rgb,_TipColor.rgb,paint,t,pigmentMask,root,tuftHue,meadowSample.rgb,lengthScale);
+                half3 turf=MeadowCrownPigment(_RootColor.rgb,_TipColor.rgb,paint,.88,pigmentMask,root,patchHue,meadowSample.rgb,lengthScale);
                 o.groundTint=lerp(_BeachColor.rgb,turf,turfCover);
-#if defined(MEADOW_FIELD_TILE) || (defined(MEADOW_SURFACE_FIT) && defined(_MEADOW_AERIAL))
-                // Vary whole neighbouring tufts together, using the root so wind
-                // and camera motion cannot move the colour across the blades.
-                float broad=MeadowWash(root.xz*3.7+float2(31,-17));
-                float2 turned=float2(.8*root.x+.6*root.z,-.6*root.x+.8*root.z);
-                float pockets=MeadowWash(turned*12.3+float2(-49,83));
-                float value=smoothstep(.24,.76,.48*broad+.34*pockets+.18*tuftHue);
-                float detail=1-smoothstep(45,105,MeadowViewSpan(root));
-                half3 variation=lerp(half3(.79,.97,1.22),half3(1.30,1.04,.78),value);
-                o.tint*=lerp(half3(1,1,1),variation*lerp(.92,1.10,t),detail);
-#if defined(_MEADOW_AERIAL)
-                // Use the planted height before camera fading so moving the view
-                // cannot turn a mature clump into pale shoreline grass.
-                float shortTuft=1-smoothstep(.36,1.05,lengthScale);
-                float sandyMargin=1-smoothstep(.22,.55,pigmentMask);
-                half3 paleLeaf=lerp(half3(.49,.42,.12),half3(.59,.49,.15),tuftHue);
-                o.tint=lerp(o.tint,paleLeaf,.82*shortTuft*sandyMargin);
-#endif
-#endif
                 o.fog = ComputeFogFactor(o.pos.z);
                 return o;
             }

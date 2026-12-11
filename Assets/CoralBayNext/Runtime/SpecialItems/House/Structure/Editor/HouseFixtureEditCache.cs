@@ -21,7 +21,7 @@ namespace CoralBayNext.Presentation
             if(block==null||!owner.TryGetNodeObject(block.id,out var blockRoot))return;
             var definition=owner.FindDefinition(block.definitionId) as HouseBlockDefinition;if(!definition)return;
             var view=definition;var inverse=Quaternion.Inverse(Quaternion.Euler(0,block.transform.yaw,0));
-            var oldSize=Vector3.Scale(new Vector3(view.width,view.wallHeight,view.depth),block.dimensions)*block.transform.scale;
+            var oldSize=Vector3.Scale(new Vector3(view.width,view.DefaultHeight,view.depth),block.dimensions)*block.transform.scale;
             foreach(var id in ids.Distinct())
             {
                 if(entries.ContainsKey(id)||!(owner.Session.Document.Find(id) is ItemNode item)||!owner.TryGetNodeObject(id,out var root))continue;
@@ -39,12 +39,12 @@ namespace CoralBayNext.Presentation
                 var direction=inverse*(source?source.volume.transform.forward:Quaternion.Euler(0,item.transform.yaw,0)*Vector3.forward);
                 if(!source)
                 {
-                    var relative=inverse*(center-block.transform.position);
+                    var relative=inverse*(center-block.GroundPosition);
                     bool acrossX=Mathf.Abs(direction.x)>Mathf.Abs(direction.z);
                     float gap=acrossX?Mathf.Abs(Mathf.Abs(relative.x)-oldSize.x*.5f):Mathf.Abs(Mathf.Abs(relative.z)-oldSize.z*.5f);
                     if(gap>.35f||relative.y<0||relative.y>oldSize.y+.3f||Mathf.Abs(acrossX?relative.z:relative.x)>(acrossX?oldSize.z:oldSize.x)*.5f)continue;
                 }
-                entries[id]=new Entry{item=(ItemNode)item.Copy(),children=owner.Session.Document.nodes.Where(n=>n.id!=id&&owner.Session.Document.IsInside(n.id,id)).Select(n=>n.Copy()).ToArray(),center=inverse*(center-block.transform.position),itemOffset=inverse*(item.transform.position-center),oldSize=oldSize,relativeYaw=Mathf.DeltaAngle(block.transform.yaw,item.transform.yaw),wallX=Mathf.Abs(direction.x)>Mathf.Abs(direction.z)};
+                entries[id]=new Entry{item=(ItemNode)item.Copy(),children=owner.Session.Document.nodes.Where(n=>n.id!=id&&owner.Session.Document.IsInside(n.id,id)).Select(n=>n.Copy()).ToArray(),center=inverse*(center-block.GroundPosition),itemOffset=inverse*(item.transform.position-center),oldSize=oldSize,relativeYaw=Mathf.DeltaAngle(block.transform.yaw,item.transform.yaw),wallX=Mathf.Abs(direction.x)>Mathf.Abs(direction.z)};
                 entries[id].blockId=block.id;entries[id].floor=block.floorIndex;
             }
         }
@@ -78,11 +78,8 @@ namespace CoralBayNext.Presentation
             if(entries.Count==0)return;
             var ids=blockIds.ToArray();
             if(ids.Length==0)return;
-            if(owner.TryGetNodeObject(ids[0],out var first))
-            {
-                var house=first.GetComponentInParent<HouseView>();
-                if(house&&house.TryGetComponent<HouseRoomConnectivity>(out var connectivity))connectivity.RefreshFixtureOccupancy();
-            }
+            if(owner.TryGetNodeObject(ids[0],out var root))
+                root.GetComponentInParent<HouseRoomConnectivity>()?.RefreshFixtureOccupancy();
             var restored=new List<(Entry entry,Vector3 position,float yaw)>();
             var rejected=new List<Entry>();
             foreach(var id in ids)CollectRestorations(owner,id,preservePosition,restored,rejected);
@@ -113,7 +110,7 @@ namespace CoralBayNext.Presentation
         {
             if(entries.Count==0||!(owner.Session.Document.Find(blockId) is HouseBlockNode block)||!owner.TryGetNodeObject(blockId,out var blockRoot))return;
             var definition=owner.FindDefinition(block.definitionId) as HouseBlockDefinition;if(!definition)return;
-            var view=definition;var size=Vector3.Scale(new Vector3(view.width,view.wallHeight,view.depth),block.dimensions)*block.transform.scale;
+            var view=definition;var size=Vector3.Scale(new Vector3(view.width,view.DefaultHeight,view.depth),block.dimensions)*block.transform.scale;
             var rotation=Quaternion.Euler(0,block.transform.yaw,0);var walls=blockRoot.GetComponentsInChildren<RuntimeCutSurface>(true).Where(s=>s.GetComponent<HouseVisualPart>()&&s.GetComponent<HouseVisualPart>().kind==HouseVisualPartKind.Wall).ToArray();
             foreach(var pair in entries.ToArray())
             {
@@ -124,11 +121,14 @@ namespace CoralBayNext.Presentation
                 var itemDefinition=owner.catalog.Find(entry.item.itemId);if(!itemDefinition||!itemDefinition.prefab)continue;
                 var local=entry.center;
                 if(!preservePosition){if(entry.wallX)local.x+=Mathf.Sign(local.x)*(size.x-entry.oldSize.x)*.5f;else local.z+=Mathf.Sign(local.z)*(size.z-entry.oldSize.z)*.5f;}
-                var position=block.transform.position+rotation*(local+entry.itemOffset);
+                var position=block.GroundPosition+rotation*(local+entry.itemOffset);
                 var preview=UnityEngine.Object.Instantiate(itemDefinition.prefab);preview.SetActive(false);
                 try
                 {
-                    preview.transform.SetPositionAndRotation(position,Quaternion.Euler(0,block.transform.yaw+entry.relativeYaw,0));preview.transform.localScale=entry.item.dimensions*entry.item.transform.scale;
+                    preview.transform.SetPositionAndRotation(position,Quaternion.Euler(0,block.transform.yaw+entry.relativeYaw,0));var item=current ?? entry.item;
+                    preview.transform.localScale=item.dimensions*item.transform.scale;
+                    var window=preview.GetComponentInChildren<BezierWindow>(true);
+                    if(window)window.ApplyItem(item);
                     var sources=preview.GetComponentsInChildren<RuntimeNegativeSpace>(true).Where(s=>s&&s.volume).ToArray();
                     bool Fits(RuntimeCutSurface wall)
                     {

@@ -286,14 +286,14 @@ Shader "GoodWater/Physical Lagoon"
                 Light sun = GetMainLight();
                 float3 bounce = reflect(ray,n);
                 float transmission = (1 - smoothstep(.92, 1, sin2Air)) * .98;
-                float3 reflected = DiveWaterLight(bounce, 1, sun);
+                float3 reflected = DiveWaterLight(bounce, 1, sun, 0);
                 if (transmission < .95)
                     reflected = DiveReflection(i.world, bounce, reflected);
                 float3 exitLight = lerp(reflected, sky, transmission);
                 float path = distance(i.world, _WorldSpaceCameraPos);
                 float3 waterEntry = _WorldSpaceCameraPos;
                 if (_GWCutCount > 0) path = WaterPathFromEye(waterEntry, ray, path);
-                float3 waterLight = DiveWaterLight(ray, max(0, _DiveCameraLevel - waterEntry.y), sun);
+                float3 waterLight = DiveWaterLight(ray, max(0, _DiveCameraLevel - waterEntry.y), sun, Luminance(sun.color));
                 float3 shafts = DiveLightShafts(waterEntry,ray,path,sun);
                 return half4(DiveTransmit(exitLight, waterLight*(1+shafts), path), 1);
             }
@@ -551,7 +551,7 @@ Shader "GoodWater/Physical Lagoon"
                     clip(distanceInWater-.001);
                 }
                 Light sun = GetMainLight();
-                float3 waterLight = DiveWaterLight(ray, max(0, _DiveCameraLevel - eye.y), sun);
+                float3 waterLight = DiveWaterLight(ray, max(0, _DiveCameraLevel - eye.y), sun, Luminance(sun.color));
                 float3 scene = SampleSceneColor(uv);
                 float3 lighting = 1;
                 if (raw != UNITY_RAW_FAR_CLIP_VALUE && receiver.y < _SeaLevel && !WaterCutContains(receiver))

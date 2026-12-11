@@ -105,8 +105,9 @@ namespace CoralBayNext.Presentation
                 {
                     var point = BoardwalkPointData.Free(knots[i] + Vector3.up*height);
                     var handle = (knots[Mathf.Min(i+1,SpanCount)] - knots[Mathf.Max(0,i-1)])/6f;
-                    if (i>0) point.incoming = deck.points[i].incoming ?? -handle;
-                    if (i<SpanCount) point.outgoing = deck.points[i].outgoing ?? handle;
+                    var knot=(knots as BezierPath.ResolvedKnots)?.source[i] ?? deck.points[i];
+                    if (i>0) point.incoming = knot.incoming ?? -handle;
+                    if (i<SpanCount) point.outgoing = knot.outgoing ?? handle;
                     points.Add(point);
                 }
                 return points;

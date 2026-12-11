@@ -97,9 +97,29 @@ namespace CoralBayNext.Presentation
                 shapeItemId=SelectedId;
                 if(Session.Document.Find(SelectedId) is ItemNode item && SelectedObject)
                 {
+                    if(item.IsBezierWindow && ordinaryProperties.OutlineEditorOpen)
+                    {
+                        var window=SelectedObject.GetComponentInChildren<BezierWindow>();
+                        if(window)
+                        {
+                            var cutter=window.GetComponent<RuntimeNegativeSpace>();
+                            var wall=cutter.Target;
+                            if(!wall && HouseWallPlacement.TryFindWall(this,item,SelectedObject.transform,out var part))
+                                wall=part.GetComponent<RuntimeCutSurface>();
+                            bool Fits(PlatformOutline shape)
+                            {
+                                var host=cutter.Target ? cutter.Target : wall;
+                                return host && host.FitsWindowOutline(window.transform,shape.WindowPoints());
+                            }
+                            itemOutlineTool=new OutlineEditTool(this,item.id,window.transform,
+                            (n,shape)=>window.Apply(shape,true),
+                            (n,shape)=>Session.Execute("编辑窗户轮廓",doc=>((ItemNode)doc.Require(n.id)).platformOutline=shape),true,Fits,directions=>(cutter.Target ? cutter.Target : wall)?.WindowSlideDirections(window.transform,directions));
+                        }
+                        status.text=OutlineEditTool.Hint;
+                    }
                     if(item.IsPool && ordinaryProperties.OutlineEditorOpen)
                     {
-                        status.text=OutlineEditTool.Hint;
+                        status.text=OutlineEditTool.Hint+"  Shift + 单击两角之间的边切换溢水。";
                         var pool=SelectedObject.GetComponentInChildren<CurvedPool>();
                         if(pool)itemOutlineTool=new OutlineEditTool(this,item.id,pool.Frame,
                             (n,shape)=>{pool.Apply(shape);RefreshNegativeSpaces();},

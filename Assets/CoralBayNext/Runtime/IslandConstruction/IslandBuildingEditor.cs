@@ -71,6 +71,9 @@ namespace CoralBayNext.Presentation
         {
             pivot = default;
             if (!editing || placing || SelectedId == null) return false;
+            if (Session?.Document.Find(SelectedId) is BoardwalkNode &&
+                GetComponent<BoardwalkBuildingHandler>()?.boardwalkEditor is BoardwalkPathEditor path &&
+                path.TryGetSelectedPointPivot(SelectedId,out pivot)) return true;
             if (Session?.Document.Find(SelectedId) is GroupNode)
             {
                 pivot = Session.Document.Center(SelectedId);
@@ -175,6 +178,7 @@ namespace CoralBayNext.Presentation
             {
                 if (placing)
                 {
+                    placementHouseScope=null;
                     placementParent = target;
                     if (resumeAfterCancel && placementBookScope != null && placementBookScope != target)
                     {
@@ -210,7 +214,8 @@ namespace CoralBayNext.Presentation
         float catalogHeading;
         float? repeatedHeading;
         BuildingLayoutCommands.PlacementCopy placementCopy;
-        string placingId,placementParent="";
+        string placingId,placementParent="",placementHouseScope;
+        internal string PlacementParent => placementParent;
         void Start()
         {
             if(globalEconomy&&globalEconomy.Economy!=null)globalEconomy.Economy.Changed+=OnEconomyChanged;
@@ -278,6 +283,7 @@ namespace CoralBayNext.Presentation
             bool handbookOpen = HandbookOpen;
             if (PrepareCatalogPlacement(id, out placementParent))
             {
+                placementHouseScope=(Session.Document.Find(placementParent) as HouseNode)?.id;
                 if (handbookOpen)
                 {
                     SelectedId = Session.Document.Find(bookScope)?.id;
@@ -505,13 +511,18 @@ namespace CoralBayNext.Presentation
             if(houseSynchronizationScope==null){ResolveBuildingConnections(candidate);return;}
             var hosts=new HashSet<string>();
             CollectChangedRoomEdges(candidate,hosts);
+            CollectChangedPlatformEdges(Session.Document,candidate,hosts);
             foreach(var stair in candidate.nodes.OfType<BezierStairNode>().Where(n=>candidate.IsInside(n.id,houseSynchronizationScope)))hosts.Add(stair.id);
             if(hosts.Count>0)RefitEdgeAttachments(candidate,hosts);
         }
         internal void WithHouseSynchronization(string houseId,Action action)
         {
             var previous=houseSynchronizationScope;var previousNodeScope=Session.NodeUpdateScope;
-            houseSynchronizationScope=houseId;Session.NodeUpdateScope=houseId;
+            var doc=Session.Document;
+            bool linkedOutside=doc.nodes.OfType<BoardwalkNode>().Any(path=>!doc.IsInside(path.id,houseId) &&
+                path.points.Any(k=>k.target?.anchor=="socket" && doc.IsInside(k.target.targetId,houseId)));
+            houseSynchronizationScope=linkedOutside ? null : houseId;
+            Session.NodeUpdateScope=houseSynchronizationScope;
             try{action();}finally{houseSynchronizationScope=previous;Session.NodeUpdateScope=previousNodeScope;}
         }
         void Sync()
@@ -964,8 +975,7 @@ namespace CoralBayNext.Presentation
                         pos=>AlignOnGround(pos,transformHandlesId,true)))
                     {
                         transformHandlesChanged=true;
-                        if(Session.Document.Find(transformHandlesId) is HouseNode)
-                            PreviewHouseHandlePose(SelectedObject.position,SelectedObject.eulerAngles.y,SelectedObject.lossyScale.x);
+                        // House children inherit the handle pose until the document is committed.
                     }
                     if (previousPose != SelectedObject.localToWorldMatrix) RefreshNetOpening(transformHandlesId);
                     RefreshTransformPreviewFields();
@@ -1008,6 +1018,14 @@ namespace CoralBayNext.Presentation
             if (HandbookOpen && view && Session.Document.Find(view.Id) is BoardwalkNode { IsRailing:true })
             {
                 SelectNode(view.Id);
+                return;
+            }
+            if(hasHit && Session.Document.Find(SelectedId) is HouseNode house &&
+                (hit.collider.GetComponentInParent<HouseVisualPart>() is {kind:HouseVisualPartKind.Wall} ||
+                 hit.collider.GetComponentInParent<HouseRoomConnectivity>()?.IsGeneratedWall(hit.collider.gameObject)==true) &&
+                Session.Document.Find(Layout.ParentForSurface(hit.collider.transform,hit)) is HouseFloorNode floor && floor.parentId==house.id)
+            {
+                SelectNode(floor.id);
                 return;
             }
             CloseInventoryPanels();
@@ -1081,6 +1099,16 @@ namespace CoralBayNext.Presentation
             return Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
         }
 
+        internal HouseFloorNode FloorForSupport(HouseNode house,BuildingNode support)
+        {
+            for(var n=support;n!=null;n=Session.Document.Find(n.parentId))
+            {
+                if(n is HouseFloorNode floor && floor.parentId==house.id)return floor;
+                if(n is HouseBlockNode block && block.parentId==house.id)
+                    return Session.Document.Children(house.id).OfType<HouseFloorNode>().FirstOrDefault(f=>f.index==block.floorIndex);
+            }
+            return null;
+        }
         internal bool TryPlacementPose(BuildingDefinition definition, Vector2 pointer, ref string parent,
             out Vector3 point, out float angle, out string reason, out bool hasSurface) =>
             TryPlacementPose(definition,pointer,ref parent,out point,out angle,out reason,out hasSurface,out _);
@@ -1099,7 +1127,13 @@ namespace CoralBayNext.Presentation
             dimensions=!actor && placing && definition.id==placingId && placementCopy!=null ? placementCopy.Size : Vector3.one;
             bool hasHit = TryPlacementHit(ray, out var hit, actor,ignoreWater:definition.id==ItemNode.UnderseaPlatformId || !actor && editing && areaIndoors);
             bool useSurfaceParent = actor || string.IsNullOrEmpty(parent);
-            if (useSurfaceParent) parent = Layout.ParentForSurface(hasHit ? hit.collider.transform : null, hit);
+            if(Session.Document.Find(parent) is HouseNode selectedHouse)
+            {
+                var support=Layout.ParentForSurface(hasHit ? hit.collider.transform : null,hit);
+                var floor=FloorForSupport(selectedHouse,Session.Document.Find(support));
+                parent=floor?.id ?? Session.Document.Children(selectedHouse.id).OfType<HouseFloorNode>().FirstOrDefault(f=>f.index==HouseFloorNode.OutdoorIndex)?.id;
+            }
+            else if (useSurfaceParent) parent = Layout.ParentForSurface(hasHit ? hit.collider.transform : null, hit);
             hasSurface = hasHit;
             angle = 0;
             point = default;
@@ -1109,14 +1143,25 @@ namespace CoralBayNext.Presentation
             {
                 hasSurface = true;
                 point = water;
-                if (useSurfaceParent) parent = Layout.ParentForSurface(waterSurface, default);
+                if(useSurfaceParent)parent=Layout.ParentForSurface(waterSurface,default);
                 angle = InitialYaw(parent,actor,point);
             }
             else
             {
                 if (!hasHit) { reason = "请选择可放置的地面、平台或水面。"; return false; }
                 point = hit.point;
-                if (string.IsNullOrEmpty(parent) && definition.HasTag("wall-mounted"))
+                if(definition.HasTag("curtain") && hit.collider.GetComponentInParent<NodeView>() is NodeView windowView &&
+                    Session.Document.Find(windowView.Id) is ItemNode window &&
+                    FindDefinition(window.itemId) is BuildingItemDefinition windowType && windowType.HasTag("wall-mounted") &&
+                    !windowType.HasTag("curtain") && windowType.prefab.GetComponentInChildren<RuntimeNegativeSpace>())
+                {
+                    parent=window.parentId;
+                    point=window.transform.position;
+                    angle=window.transform.yaw;
+                    dimensions=window.dimensions*window.transform.scale;
+                    return true;
+                }
+                if (definition.HasTag("wall-mounted"))
                     parent = HouseWallPlacement.FloorAtWall(Session.Document, hit) ?? parent;
                 angle = InitialYaw(parent,actor,point);
                 foreach (var handler in InteractionHandlers(Session.Document.Find(parent),definition))
@@ -1164,15 +1209,6 @@ namespace CoralBayNext.Presentation
         bool transformHandlesDragging,transformHandlesChanged;string transformHandlesId;BuildingDocument transformHandlesSnapshot;
         bool IsWallMounted(BuildingNode node)=>node is ItemNode item&&catalog.Find(item.itemId)&&catalog.Find(item.itemId).HasTag("wall-mounted");
         bool ConstrainManipulation(BuildingNode node,Transform target){foreach(var handler in InteractionHandlers(node))if(!handler.ConstrainManipulation(node,target))return false;return true;}
-        void PreviewHouseHandlePose(Vector3 position,float yaw,float scale)
-        {
-            var candidate=Session.Document.Copy();
-            HouseDocumentOperations.Transform(candidate,transformHandlesId,new WorldPose(position,yaw,scale));
-            ResolveBuildingConnections(candidate);
-            ShowSocketMove(candidate,false,dragPathViews,lastDragPreview);
-            lastDragPreview=candidate;
-        }
-
         void FinishTransformHandles()
         {
             var result=transformHandles.Result;bool rotated=transformHandles.IsRotating;
@@ -1249,6 +1285,7 @@ namespace CoralBayNext.Presentation
                 {
                     objects[dragId].GetComponentsInChildren(true,movingHouses);
                     foreach (var house in movingHouses) house.RigidMovePreview=true;
+                    dragRootStart = objects[dragId].transform.position;
                 }
                 dragPreviewStarted = true;
             }
@@ -1279,6 +1316,13 @@ namespace CoralBayNext.Presentation
 
             dragPreview = position;
             dragMoved = (position - dragStart).sqrMagnitude > .0001f;
+            if (movingHouses.Count > 0)
+            {
+                if (node is GroupNode)
+                    objects[dragId].transform.position = dragRootStart + (position - dragStart);
+                RefreshTransformPreviewFields();
+                return;
+            }
             var candidate=Session.Document.Copy();
             MoveSelection(candidate,dragId,position);
             ResolveBuildingConnections(candidate);
@@ -1287,6 +1331,7 @@ namespace CoralBayNext.Presentation
             RefreshTransformPreviewFields();
         }
 
+        Vector3 dragRootStart;
         readonly List<HouseRoomConnectivity> movingHouses = new();
         BuildingDocument lastDragPreview;
         readonly HashSet<BoardwalkViewCurrent> dragPathViews = new();
@@ -1294,6 +1339,8 @@ namespace CoralBayNext.Presentation
         {
             foreach (var house in movingHouses)
                 if (house) house.RigidMovePreview=false;
+            if (movingHouses.Count > 0 && dragId != null && objects.TryGetValue(dragId,out var root))
+                root.transform.position=dragRootStart;
             movingHouses.Clear();
             foreach (var path in dragPathViews)
                 if (path) path.EndMovePreview();

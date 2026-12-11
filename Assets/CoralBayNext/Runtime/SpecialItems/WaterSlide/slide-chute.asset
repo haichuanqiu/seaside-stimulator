@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2cd6ad84a0a31d49a19f9abb9f72e77, type: 3}
+  m_Name: slide-chute
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.WaterSlideDefinition
+  id: slide-chute
+  displayName: "\u6ED1\u9053"
+  constructionPrice: 800
+  icon: {fileID: 21300000, guid: 991ce0ab8beb85641ae2970301f71913, type: 3}
+  itemType: slide
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 6075118292588457849, guid: 92c04a7862008ad4b8f318a90969a9dd, type: 3}
+  adjustmentPanelPrefab: {fileID: 0}
+  shortcutTags:
+  - poolside
+  tags:
+  - pools-and-facilities
+  - water
+  - slide
+  basePrefab: {fileID: 1005, guid: 04fa6cb82fba4e4191a9c041706b025d, type: 3}
+  incomePerMinute: 0
+  treadMaterial: {fileID: 2100000, guid: ff5adb0cb1d6228489bb852de6e77896, type: 2}
+  withLanding: 0

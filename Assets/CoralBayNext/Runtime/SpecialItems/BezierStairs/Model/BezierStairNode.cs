@@ -16,7 +16,7 @@ namespace CoralBayNext.Model.Buildings
         public StairEdgeAnchor Copy() => (StairEdgeAnchor)MemberwiseClone();
     }
 
-    public sealed class BezierStairNode : SpatialNode
+    public class BezierStairNode : SpatialNode
     {
         public const string DefinitionId = "bezier-stairs";
         public static Vector3[] DefaultControls() => new[] { Vector3.zero, new Vector3(0, 1, 2.5f), new Vector3(2.5f, 2, 5), new Vector3(5, 3, 5) };
@@ -40,7 +40,7 @@ namespace CoralBayNext.Model.Buildings
             return result;
         }
 
-        public const float ReturnTurnDot = -.70710678f;
+        public const float ReturnTurnDot = -.5f;
 
         // Separate free outer endpoints into parallel lanes. A fixed end determines its lane;
         // when both ends are fixed the landing must accommodate the available approach angles.
@@ -122,7 +122,7 @@ namespace CoralBayNext.Model.Buildings
     }
 
     [Preserve]
-    public sealed class BezierStairNodeCodec : SpecialNodeCodec
+    public class BezierStairNodeCodec : SpecialNodeCodec
     {
         public override string Type => BezierStairNode.DefinitionId;
         public override string[] Fields => new[] { "points", "width", "startAnchor", "endAnchor", "cornerTurns" };

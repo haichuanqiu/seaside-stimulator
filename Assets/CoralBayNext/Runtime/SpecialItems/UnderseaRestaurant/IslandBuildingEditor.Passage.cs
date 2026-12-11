@@ -53,7 +53,7 @@ namespace CoralBayNext.Presentation
             return true;
         }
 
-        static bool IsPassageCurve(BuildingDefinition d)=>d is BezierStairDefinition ||
+        static bool IsPassageCurve(BuildingDefinition d)=>d is BezierStairDefinition && d is not WaterSlideDefinition {withLanding:true} ||
             d is BoardwalkDefinition {curveKind:BezierPathKind.Ribbon,heightMode:PathHeightMode.FixedHeight} deck &&
             !deck.placementRailing && !deck.placementDeck;
 
@@ -72,9 +72,12 @@ namespace CoralBayNext.Presentation
                 var pose=new NodeTransform{position=start};
                 if(definition is BezierStairDefinition)
                 {
-                    var stair=new BezierStairNode{id=id,parentId=hostId,transform=pose,
-                        startAnchor=new StairEdgeAnchor{hostId=hostId,edgeKey="lower"},
-                        endAnchor=new StairEdgeAnchor{hostId=hostId,edgeKey="upper"}};
+                    bool chute=definition is WaterSlideDefinition;
+                    if(chute)(start,end)=(end,start);
+                    BezierStairNode stair=chute ? new SlideNode{definitionId=definition.id} : new BezierStairNode();
+                    stair.id=id;stair.parentId=hostId;pose.position=start;stair.transform=pose;
+                    stair.startAnchor=new StairEdgeAnchor{hostId=hostId,edgeKey=chute?"upper":"lower",heightOffset=chute?-.27f:0f};
+                    stair.endAnchor=new StairEdgeAnchor{hostId=hostId,edgeKey=chute?"lower":"upper",heightOffset=chute?-.27f:0f};
                     var span=end-start;
                     stair.path.SetControlPoints(new[]{Vector3.zero,span/3,2*span/3,span});
                     doc.nodes.Add(stair);

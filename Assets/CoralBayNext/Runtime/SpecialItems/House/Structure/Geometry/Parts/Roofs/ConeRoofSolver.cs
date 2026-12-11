@@ -7,7 +7,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
 {
     internal static partial class BuildingPartSolver
     {
-        static BuildingPartResult Cone(BuildingPart part,CoreOccupancyData core,bool clip,float previewWallThickness=0f)
+        static BuildingPartResult Cone(BuildingPart part,CoreOccupancyData core,bool clip,float previewWallThickness=0f,bool slopesOnly=false)
         {
             var surfaces=new List<PlanarSurface>();
             var peak=part.Center+part.AxisY*part.RidgeHeight;
@@ -39,8 +39,9 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                     else {Slope(a,b,apexXZ);Slope(b,c,apexXZ);Slope(c,a,apexXZ);}
                 }
             }
-            SealRoof(surfaces,core,clip,"Cone roof "+part.Id);
-            return new BuildingPartResult(part.Id,surfaces,part.FloorIndex+1,radialEaves:radial ? eaves : null);
+            if(slopesOnly)return new BuildingPartResult(part.Id,surfaces,part.FloorIndex+1);
+            var roof=SealRoof(surfaces,core,clip,"Cone roof "+part.Id,part:part);
+            return new BuildingPartResult(part.Id,surfaces,part.FloorIndex+1,radialEaves:radial ? eaves : null,roof:roof);
 
             Vector3 Lift(Vector2 p)
             {
@@ -76,8 +77,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 var normal=Vector3.Cross(summit-p,q-p).normalized;
                 if(normal.y<0)normal=-normal;
                 var patch=GeometryMath.Patch(new[]{p,summit,q},normal,"roof:"+part.Id,"Cone roof "+part.Id,part.FloorIndex+1,SurfaceKind.Roof);
-                var region=clip?Clipper.Difference(patch.Region.CopyPaths(),core.Query.GetOuterPlaneSection(patch.Plane).CopyPaths(),FillRule.NonZero):patch.Region.CopyPaths();
-                AddRoofSurface(surfaces,new PlanarSurface(patch.Plane,new PolygonSet2D(region),patch.MaterialId,patch.GroupId,patch.FloorIndex,patch.Kind),core,clip);
+                surfaces.Add(patch);
             }
         }
 

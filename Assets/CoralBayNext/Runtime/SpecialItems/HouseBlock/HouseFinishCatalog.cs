@@ -8,7 +8,7 @@ namespace CoralBayNext.Presentation
     public sealed class HouseFinishCatalog : ScriptableObject
     {
         public RoofMaterialOption[] surfaces;
-        public HouseMaterialSlot Slot(string id,string name,string defaultId) =>
-            new HouseMaterialSlot { id=id,displayName=name,defaultId=defaultId,options=surfaces };
+        public HouseMaterialSlot Slot(string id,string name,string defaultId,bool interior=false,string scopeLabel=null) =>
+            new HouseMaterialSlot { id=id,interior=interior,scopeLabel=scopeLabel,displayName=name,defaultId=defaultId,options=surfaces };
     }
 }

@@ -14,7 +14,7 @@ namespace CoralBayNext.Presentation
         public override string ContainerKind => HouseFloorNode.Kind;
         public HouseDefinition houseDefinition;
         public HouseFloorNavigation houseNavigation;
-        readonly HashSet<string> cutFixtures=new HashSet<string>();
+        readonly Dictionary<string,HouseWallFixtureClip> cutFixtures=new();
         int cutOriginRevision=-1;
         void OnEnable(){HouseWallFixtureClip.FixtureCut+=OnFixtureCut;}
         void OnDisable(){HouseWallFixtureClip.FixtureCut-=OnFixtureCut;cutFixtures.Clear();cutOriginRevision=-1;}
@@ -30,13 +30,19 @@ namespace CoralBayNext.Presentation
             if(!Owner.TryGetNodeObject(item.id,out var owned)||!fixture.transform.IsChildOf(owned.transform))return;
             if(cutFixtures.Count==0)cutOriginRevision=Owner.Session.LastEditFrame==Time.frameCount?Owner.Session.Revision:-1;
             else if(cutOriginRevision!=Owner.Session.Revision)cutOriginRevision=-1;
-            cutFixtures.Add(item.id);
+            cutFixtures[item.id]=fixture;
         }
         void Update()
         {
             if(cutFixtures.Count==0)return;
-            var ids=new HashSet<string>(cutFixtures);cutFixtures.Clear();int origin=cutOriginRevision;cutOriginRevision=-1;
-            if(!Owner||!Owner.IsEditing||Owner.Session==null)return;
+            var ids=new HashSet<string>();
+            if(Owner && Owner.IsEditing && !Owner.HasActivePreview && Owner.Session!=null &&
+                !(UI is HouseEditorUI editor && editor.HasActivePreview))
+                foreach(var pair in cutFixtures)
+                    if(pair.Value && pair.Value.StillCut() && Owner.TryGetNodeObject(pair.Key,out var root) &&
+                        pair.Value.transform.IsChildOf(root.transform))ids.Add(pair.Key);
+            cutFixtures.Clear();int origin=cutOriginRevision;cutOriginRevision=-1;
+            if(ids.Count==0)return;
             try
             {
                 if(UI is HouseEditorUI houseUI)houseUI.CacheClippedFixtures(ids);
@@ -95,7 +101,7 @@ namespace CoralBayNext.Presentation
         }
         public override bool PreparePlacement(string definitionId,BuildingNode selected,ref string parentId)
         {
-            if(selected is HouseNode){Owner.status.text="请先选择房屋楼层。";return false;}
+            if(selected is HouseNode house){parentId=house.id;return !Find(definitionId);}
             if(string.IsNullOrEmpty(parentId)&&houseNavigation)parentId=houseNavigation.ActiveFloorId??"";
             for(var p=Owner.Session.Document.Find(parentId);p!=null;p=Owner.Session.Document.Find(p.parentId))
                 if(p is HouseFloorNode floor){if(Find(definitionId)){Owner.status.text="房屋楼层不能嵌套房屋。";return false;}if(houseNavigation)houseNavigation.Switch(floor.index);break;}
@@ -305,12 +311,11 @@ namespace CoralBayNext.Presentation
 
                 var points = Owner.Anchors.LocalPoints(path);
                 var endpoint = root.transform.TransformPoint(points[index]);
-                var adjacent = root.transform.TransformPoint(points[index == 0 ? 1 : index - 1]);
-                var outward = Vector3.ProjectOnPlane(endpoint - adjacent, Vector3.up);
-                if (outward.sqrMagnitude < .00001f)
+                var approach = PathAnchorResolver.EndpointApproach(path,points,index);
+                if (approach.sqrMagnitude <= 1e-10f)
                     throw new InvalidOperationException("The boardwalk endpoint has no horizontal direction.");
 
-                var rotation = Quaternion.LookRotation(-outward) * Quaternion.Inverse(Quaternion.LookRotation(entranceForward));
+                var rotation = Quaternion.LookRotation(approach) * Quaternion.Inverse(Quaternion.LookRotation(entranceForward));
                 var deckPoint = endpoint + Vector3.up * (BoardwalkViewCurrent.DeckHeight * path.transform.scale);
                 var position = deckPoint - rotation * entrancePosition;
                 string entranceId;

@@ -15,6 +15,25 @@ namespace CoralBayNext.Presentation
         internal bool initialized;
         public void RefreshTarget() { initialized=false; }
         internal bool Changed => !initialized || previousMatrix!=volume.transform.localToWorldMatrix || previousSize!=volume.size || previousCenter!=volume.center;
-        internal void Remember() { previousMatrix=volume.transform.localToWorldMatrix;previousSize=volume.size;previousCenter=volume.center;initialized=true; }
+        HouseRoomConnectivity cachedHouse;
+        Matrix4x4 housePose;
+        bool hasHousePose;
+        void OnEnable(){hasHousePose=false;}
+        void OnDestroy(){if(cachedHouse && !floorOpening)cachedHouse.OpeningsChanged();}
+        void NotifyHouse()
+        {
+            if(floorOpening)return;
+            var house=GetComponentInParent<HouseRoomConnectivity>(true);
+            if(cachedHouse!=house && cachedHouse)cachedHouse.OpeningsChanged();
+            if(house)
+            {
+                var pose=house.ToHouse(volume.transform);
+                if(house!=cachedHouse || !hasHousePose || pose!=housePose || previousSize!=volume.size || previousCenter!=volume.center)
+                    house.OpeningsChanged();
+                housePose=pose;hasHousePose=true;
+            }
+            cachedHouse=house;
+        }
+        internal void Remember() {NotifyHouse(); previousMatrix=volume.transform.localToWorldMatrix;previousSize=volume.size;previousCenter=volume.center;initialized=true; }
     }
 }

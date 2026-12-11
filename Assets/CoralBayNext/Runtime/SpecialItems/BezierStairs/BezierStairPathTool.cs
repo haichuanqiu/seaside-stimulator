@@ -6,9 +6,9 @@ using UnityEngine.InputSystem;
 
 namespace CoralBayNext.Presentation
 {
-    public sealed class BezierStairPathTool : CurvePathTool
+    public class BezierStairPathTool : CurvePathTool
     {
-        internal BezierStairHandler handler;
+        internal BezierStairHandler stairHandler;
         int revision, resolvedFrame = -1, hoverSpan = -1;
         float hoverT;
         bool inserting;
@@ -20,7 +20,7 @@ namespace CoralBayNext.Presentation
         CurveScreenHandles.HeightDrag endpointHeight;
         bool raisingEndpoint;
 
-        BezierStairNode Current => owner.Session?.Document.Find(editingId) as BezierStairNode;
+        BezierStairNode Current => IsEditing ? owner.Session.Document.Find(editingId) as BezierStairNode : null;
         bool Editing => IsEditing && Current != null;
         int Last => (Current.path.Points.Count - 1) * 3;
         int Knot => index < 0 ? -1 : (index + 1) / 3;
@@ -39,7 +39,7 @@ namespace CoralBayNext.Presentation
             {
                 if (resolvedFrame != Time.frameCount)
                 {
-                    resolved = handler.ResolvedPoints(Current,owner.Session.Document,owner.Anchors);
+                    resolved = stairHandler.ResolvedPoints(Current,owner.Session.Document,owner.Anchors);
                     resolvedFrame = Time.frameCount;
                 }
                 return resolved;
@@ -88,7 +88,7 @@ namespace CoralBayNext.Presentation
         void ShowPreview(Vector3[] controls,float width)
         {
             if (owner.SelectedObject && owner.SelectedId == editingId)
-                handler.PreviewGeometry(Current,owner.SelectedObject.gameObject,controls,width,insertionPath ?? Current.path);
+                stairHandler.PreviewGeometry(Current,owner.SelectedObject.gameObject,controls,width,insertionPath ?? Current.path);
         }
 
         protected override void CancelGesture()
@@ -207,9 +207,12 @@ namespace CoralBayNext.Presentation
             if (revision != owner.Session.Revision) Refresh();
         }
 
+        bool CanRaiseKnot => index >= 0 && index <= Last && index % 3 == 0 &&
+            (index == 0 || index == Last || Current.path.Points[index / 3].rightAngleTurn != 0);
+
         bool BeginEndpointHeightDrag(Vector2 pointer)
         {
-            if (dragging || addingPoints || selectingPath || !Editing || (index != 0 && index != Last))
+            if (dragging || addingPoints || selectingPath || !Editing || !CanRaiseKnot)
                 return false;
             var point = owner.SelectedObject.TransformPoint(Points[index]);
             if (!endpointHeight.Begin(owner.sceneCamera,point,pointer)) return false;
@@ -289,21 +292,18 @@ namespace CoralBayNext.Presentation
             if (!mouse.leftButton.wasPressedThisFrame) return;
             int nearest = -1;
             float threshold = 24f;
-            if (!addingPoints)
+            for (int i = 0; i < Points.Length; i++)
             {
-                for (int i = 0; i < Points.Length; i++)
-                {
-                    if (!VisibleControl(i)) continue;
-                    float distance = CurveScreenHandles.Distance(owner.sceneCamera,root.TransformPoint(Points[i]),pointer);
-                    if (distance < threshold) { nearest = i; threshold = distance; }
-                }
+                if (!VisibleControl(i) || addingPoints && i%3!=0) continue;
+                float distance = CurveScreenHandles.Distance(owner.sceneCamera,root.TransformPoint(Points[i]),pointer);
+                if (distance < threshold) { nearest = i; threshold = distance; }
             }
             if (nearest < 0 && hitPath != null && hitPath.id != editingId)
             {
                 owner.SelectNode(hitPath.id);
                 return;
             }
-            if (hoverSpan >= 0 && (addingPoints || threshold > 14f))
+            if (hoverSpan >= 0 && (nearest < 0 || threshold > 14f))
             {
                 var path = (RibbonBezierPath)Current.path.Copy();
                 path.SetControlPoints(Points);
@@ -343,7 +343,7 @@ namespace CoralBayNext.Presentation
             }
             else if (locked != null)
             {
-                var edge = handler.Resolve(owner.Session.Document,owner.Anchors,locked);
+                var edge = stairHandler.Resolve(owner.Session.Document,owner.Anchors,locked);
                 float distance = float.PositiveInfinity;
                 if (edge != null && edge.TryPickAttachment(owner.sceneCamera,pointer,ref distance,out var range,out var station))
                 {
@@ -356,8 +356,9 @@ namespace CoralBayNext.Presentation
             else if (endpoint && owner.TryPickCurveEdge(pointer,null,256f,out var host,
                 out var edge,out var range,out var station,attachment:true))
             {
-                dragAnchor = new StairEdgeAnchor { hostId = host.id, edgeKey = edge.Key, t = station };
-                preview = edge.WorldPoint(station);
+                float offset=Current is SlideNode ? -.27f : 0f;
+                dragAnchor = new StairEdgeAnchor { hostId = host.id, edgeKey = edge.Key, t = station,heightOffset=offset };
+                preview = edge.WorldPoint(station)+root.TransformVector(Vector3.up*offset);
                 owner.HighlightRailingEdge(edge,range);
             }
             else
@@ -365,7 +366,7 @@ namespace CoralBayNext.Presentation
                 dragAnchor = null;
                 if (dragPlane.Raycast(ray,out float distance))
                     preview = owner.AlignOnGround(original + ray.GetPoint(distance) - initialHit,editingId,false,
-                        dragStart.Where((_,i)=>i != index).Select(root.TransformPoint));
+                        dragStart.Where((_,i)=>i%3==0 && i != index).Select(root.TransformPoint));
             }
             var local = root.InverseTransformPoint(preview);
             if ((preview-previousTarget).sqrMagnitude < .0000001f && wasSnapped==(dragAnchor!=null)) return;
@@ -466,7 +467,7 @@ namespace CoralBayNext.Presentation
             GUI.color = color;
         }
 
-        void OnGUI()
+        protected void OnGUI()
         {
             if (Event.current.type != EventType.Repaint || !Editing || !owner.sceneCamera || !owner.SelectedObject) return;
             var root = owner.SelectedObject;
@@ -474,7 +475,7 @@ namespace CoralBayNext.Presentation
             var layout=root.GetComponent<BezierStairView>()?.Layout;
             DrawPath(root,controls,layout);
             if (selectingPath) return;
-            if (!addingPoints && (!dragging || raisingEndpoint) && (index==0 || index==controls.Length-1))
+            if (!addingPoints && (!dragging || raisingEndpoint) && CanRaiseKnot)
                 endpointHeight.Draw(owner.sceneCamera,root.TransformPoint(controls[index]),raisingEndpoint);
             if (!dragging && hoverSpan >= 0 && hoverSpan < Last / 3)
                 CurveScreenHandles.Draw(owner.sceneCamera,root.TransformPoint(layout?.FlightPoint(hoverSpan,hoverT) ?? BezierStairView.EvaluateSpan(controls,hoverSpan,hoverT)),Color.white,9,true);

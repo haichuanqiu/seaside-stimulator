@@ -24,7 +24,8 @@ namespace CoralBayNext.Presentation
         internal void SetRoomOutline(List<Vector2> points)
         {
             roomOutline=points!=null;
-            outline=points==null ? null : Path(points);
+            outline=points==null ? null : Clipper.TrimCollinear(Path(points));
+            if(outline!=null && !Clipper.IsPositive(outline))outline.Reverse();
             Rebuild();
         }
         bool roomOutline;

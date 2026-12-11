@@ -16,9 +16,10 @@ namespace CoralBayNext.Model.Buildings
             Vector2 Edge(float t)
             {
                 if(outline==null)return new Vector2(.5f,t-.5f);
-                float u=t*outline.sides[1].Count;
-                int span=Mathf.Min((int)u,outline.sides[1].Count-1);
-                return outline.Evaluate(1,span,u-span);
+                int side=outline.OccupiedSide(1);
+                float u=t*outline.sides[side].Count;
+                int span=Mathf.Min((int)u,outline.sides[side].Count-1);
+                return outline.Evaluate(side,span,u-span);
             }
             var size=new Vector2(6f*basin.dimensions.x,4.5f*basin.dimensions.z);
             var tangent=Vector2.Scale(Edge(.501f)-Edge(.499f),size).normalized;

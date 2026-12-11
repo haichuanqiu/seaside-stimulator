@@ -95,7 +95,7 @@ namespace CoralBayNext.Presentation
             if (screen.z <= 0) return;
             var area = WalkPromptLayout.VisibleArea(view);
             var action = aimedOpening ? aimedOpening.Action : aimedSeat.UseAction;
-            facilityLayout.Fit("[F]  " + action, area, 320);
+            facilityLayout.Fit(action, area, 320);
             facilityLayout.Place(screen, Vector2.zero, area);
         }
 
@@ -113,16 +113,39 @@ namespace CoralBayNext.Presentation
             facilityPrompt.SetParent(canvas.transform, false);
             facilityPrompt.pivot = new Vector2(0, .5f);
             var background = root.GetComponent<UnityEngine.UI.Image>();
-            background.color = new Color32(25, 59, 60, 235);
+            background.sprite = Resources.Load<Sprite>("CoralBayNext/InteractionPlate");
+            background.type = UnityEngine.UI.Image.Type.Sliced;
+            background.color = new Color32(30, 58, 63, 248);
+            var key = new GameObject("Keycap", typeof(RectTransform), typeof(UnityEngine.UI.Image)).GetComponent<UnityEngine.UI.Image>();
+            var cap = key.rectTransform;
+            cap.SetParent(facilityPrompt, false);
+            cap.anchorMin = cap.anchorMax = cap.pivot = new Vector2(0, .5f);
+            cap.anchoredPosition = new Vector2(4, 0);
+            cap.sizeDelta = new Vector2(24, 22);
+            key.sprite = Resources.Load<Sprite>("CoralBayNext/WalkKeycap");
+            key.type = UnityEngine.UI.Image.Type.Sliced;
+            key.color = new Color32(249, 225, 183, 255);
+            key.raycastTarget = false;
+            var letter = new GameObject("Key", typeof(RectTransform), typeof(UnityEngine.UI.Text)).GetComponent<UnityEngine.UI.Text>();
+            letter.rectTransform.SetParent(cap, false);
+            letter.rectTransform.anchorMin = Vector2.zero;
+            letter.rectTransform.anchorMax = Vector2.one;
+            letter.rectTransform.offsetMin = letter.rectTransform.offsetMax = Vector2.zero;
+            letter.font = IslandUIFont.Display;
+            letter.fontSize = 15;
+            letter.alignment = TextAnchor.MiddleCenter;
+            letter.color = new Color32(25, 54, 55, 255);
+            letter.text = "F";
+            letter.raycastTarget = false;
             background.raycastTarget = false;
             var facilityAction = new GameObject("Action", typeof(RectTransform), typeof(UnityEngine.UI.Text)).GetComponent<UnityEngine.UI.Text>();
             facilityAction.rectTransform.SetParent(facilityPrompt, false);
             facilityAction.font = IslandUIFont.Display;
             facilityAction.fontSize = 18;
             facilityAction.alignment = TextAnchor.MiddleCenter;
-            facilityAction.color = new Color32(255, 239, 206, 255);
+            facilityAction.color = new Color32(255, 247, 228, 255);
             facilityAction.raycastTarget = false;
-            facilityLayout = new WalkPromptLayout(facilityAction);
+            facilityLayout = new WalkPromptLayout(facilityAction, 35, 12);
         }
     }
 }

@@ -15,7 +15,8 @@ namespace CoralBayNext.Editor
             if(!definition){definition=ScriptableObject.CreateInstance<WaterSlideDefinition>();AssetDatabase.CreateAsset(definition,path);}
             editor.GetComponent<SlideBuildingHandler>().slideDefinition=definition;
             
-            definition.editorUIPrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CoralBayNext/Prefabs/UI/water-slideEditorUI.prefab").GetComponent<SpecialEditorUIView>();
+            definition.withLanding=true;
+            definition.editorUIPrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CoralBayNext/Prefabs/UI/boardwalkEditorUI.prefab").GetComponent<SpecialEditorUIView>();
             EditorUtility.SetDirty(definition);EditorUtility.SetDirty(editor);EditorSceneManager.SaveScene(flow.gameObject.scene);AssetDatabase.SaveAssets();
         }
     }

@@ -33,20 +33,60 @@ namespace CoralBayNext.Presentation
             return pieces;
         }
 
-        internal void TranslateSocketOwner(BuildingDocument doc,string socketId,Vector3 delta)
+        internal void FollowBoardwalkEndpoints(BuildingDocument doc,BoardwalkNode path,int edited,
+            Vector3 socketDelta,bool movingSocket)
         {
-            var target=doc.Require(socketId);
-            for(var node=target;node!=null;node=doc.Find(node.parentId))
-                if(node is HouseNode or AreaNode){target=node;break;}
-            if(target is AreaNode)doc.TransformGroup(target.id,doc.Center(target.id)+delta,0,1);
-            else
+            int last=path.points.Count-1;
+            var resolver=CreateAnchorResolver(doc);
+            var knots=resolver.LocalPoints(path);
+            if(movingSocket)
+                knots[edited]+=Quaternion.Euler(0,-path.transform.yaw,0)*socketDelta/path.transform.scale;
+
+            var original=(BoardwalkNode)Session.Document.Require(path.id);
+            List<Vector3> oldKnots=null;
+            string driven=null;
+            void Follow(int end)
             {
-                var pose=doc.World(target.id);
-                ApplyPose(doc,target,new(pose.Position+delta,pose.Yaw,pose.Scale));
+                var link=path.points[end].target;
+                if(link?.anchor!="socket" || original.points[end].target is not {anchor:"socket"} prior ||
+                    prior.targetId!=link.targetId || prior.pointId!=link.pointId)return;
+                var target=doc.Require(link.targetId);
+                for(var node=target;node!=null;node=doc.Find(node.parentId))
+                    if(node is HouseNode or AreaNode){target=node;break;}
+                if(target.id==driven)return;
+
+                bool dragged=movingSocket && end==edited;
+                var approach=PathAnchorResolver.EndpointApproach(path,knots,end);
+                if(!dragged)
+                {
+                    oldKnots??=Anchors.LocalPoints(original);
+                    var previous=PathAnchorResolver.EndpointApproach(original,oldKnots,end);
+                    if(previous.normalized==approach.normalized)return;
+                }
+                var forward=resolver.SocketForward(link);
+                float yaw=0;
+                if(!path.IsRailing && (!dragged || socketDelta.x!=0 || socketDelta.z!=0) &&
+                    approach.sqrMagnitude>1e-10f && forward.sqrMagnitude>1e-10f && !doc.IsInside(path.id,target.id))
+                    yaw=Vector3.SignedAngle(forward,approach,Vector3.up);
+                var delta=dragged ? socketDelta : Vector3.zero;
+                if(delta==Vector3.zero && Mathf.Abs(yaw)<.0001f)return;
+                // A rigid house can follow only one entrance at a time. Give the dragged end priority.
+                driven=target.id;
+                var pivot=resolver.SocketPoint(link);
+                var turn=Quaternion.Euler(0,yaw,0);
+                Vector3 Move(Vector3 p)=>pivot+delta+turn*(p-pivot);
+                if(target is AreaNode)doc.TransformGroup(target.id,Move(doc.Center(target.id)),yaw,1);
+                else
+                {
+                    var pose=doc.World(target.id);
+                    ApplyPose(doc,target,new(Move(pose.Position),pose.Yaw+yaw,pose.Scale));
+                }
             }
+            Follow(edited==last ? last : 0);
+            Follow(edited==last ? 0 : last);
         }
 
-        internal void ShowSocketMove(BuildingDocument preview,bool restore,HashSet<BoardwalkViewCurrent> dragViews=null,BuildingDocument previousPreview=null)
+        internal void ShowSocketMove(BuildingDocument preview,bool restore,HashSet<BoardwalkViewCurrent> dragViews=null,BuildingDocument previousPreview=null,string editedPath=null)
         {
             var moved=new HashSet<string>();
             foreach(var item in preview.nodes.OfType<SpatialNode>())
@@ -68,6 +108,7 @@ namespace CoralBayNext.Presentation
             var paths=doc.nodes.OfType<BoardwalkNode>().ToArray();
             var connected=paths.Where(p=>!p.IsRailing && (moved.Contains(p.id) ||
                 p.points.Any(k=>k.target!=null && moved.Contains(k.target.targetId)))).Select(p=>p.id).ToHashSet();
+            if(editedPath!=null)connected.Add(editedPath);
             ExpandConnectedDecks(paths,connected);
             moved.UnionWith(connected);
             var following=PathsFollowing(paths,moved);
@@ -86,10 +127,10 @@ namespace CoralBayNext.Presentation
                     objects.TryGetValue(stair.id,out var root))HandlerFor(stair)?.SyncView(stair,root,doc,resolver);
         }
 
-        internal void PreviewSocketMove(BuildingDocument preview)
+        internal void PreviewSocketMove(BuildingDocument preview,string editedPath)
         {
             ResolveBuildingConnections(preview);
-            ShowSocketMove(preview,false);
+            ShowSocketMove(preview,false,editedPath:editedPath);
         }
 
         void CollectChangedRoomEdges(BuildingDocument candidate,HashSet<string> hosts)
@@ -104,7 +145,7 @@ namespace CoralBayNext.Presentation
                 if(shapeChanged && from.Length!=to.Length && DefinitionForNode(block) is HouseBlockDefinition type &&
                     type.edgeProvider is BalconyEdgeProvider balcony)
                     balcony.RemapEdges(candidate,old,block,type);
-                if(shapeChanged || old.dimensions!=block.dimensions || old.frontEave!=block.frontEave ||
+                if(shapeChanged || old.dimensions!=block.dimensions || old.leftExtension!=block.leftExtension || old.rightExtension!=block.rightExtension || old.frontEave!=block.frontEave ||
                     old.backEave!=block.backEave || old.transform.position!=block.transform.position ||
                     old.transform.yaw!=block.transform.yaw || old.transform.scale!=block.transform.scale)hosts.Add(block.id);
             }
@@ -182,9 +223,12 @@ namespace CoralBayNext.Presentation
                     old.transform.yaw==platform.transform.yaw && old.transform.scale==platform.transform.scale &&
                     old.dimensions==platform.dimensions && PlatformOutline.SameShape(old.platformOutline,platform.platformOutline)) continue;
                 hosts.Add(platform.id);
+                if(platform.IsPool)hosts.UnionWith(after.nodes.OfType<ItemNode>().Where(i=>i.IsSeaPlatform).Select(i=>i.id));
                 foreach (var ancestor in after.PlatformChain(platform.id)) hosts.Add(ancestor.id);
                 foreach (var child in after.PlatformDescendants(platform.id)) hosts.Add(child.id);
             }
+            if(before.nodes.OfType<ItemNode>().Any(p=>p.IsPool && after.Find(p.id)==null))
+                hosts.UnionWith(after.nodes.OfType<ItemNode>().Where(i=>i.IsSeaPlatform).Select(i=>i.id));
             foreach (var old in before.nodes.OfType<ItemNode>().Where(p=>p.IsSeaPlatform))
                 if (after.Find(old.id)?.parentId!=old.parentId)
                     foreach (var ancestor in after.PlatformChain(old.parentId)) hosts.Add(ancestor.id);
@@ -265,6 +309,8 @@ namespace CoralBayNext.Presentation
                         !hosts.Contains(anchor.hostId) || doc.Find(anchor.hostId) is not ItemNode {HasEditableOutline:true})return;
                     var edge=resolver.ResolveStairAnchor(anchor);
                     if(edge!=null)anchor.t=edge.RemapStation(oldResolver.ResolveStairAnchor(old),old.t);
+                    else if(anchor==stair.startAnchor)stair.startAnchor=null;
+                    else stair.endAnchor=null;
                 }
                 Remap(stair.startAnchor,oldStair.startAnchor);
                 Remap(stair.endAnchor,oldStair.endAnchor);

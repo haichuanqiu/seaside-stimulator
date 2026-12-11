@@ -52,19 +52,30 @@ namespace CoralBayNext.Presentation
                 return base.CreateReplacement(session,previous,target,pose);
             var old=Definition(block.definitionId);
             var dimensions=Vector3.Scale(block.dimensions,new Vector3(old.width/next.width,old.wallHeight/next.wallHeight,old.depth/next.depth));
+            pose=new WorldPose(new Vector3(pose.Position.x,block.GroundY-next.wallBase*dimensions.y*pose.Scale,pose.Position.z),pose.Yaw,pose.Scale);
             return CreateBlock(session,next,block.parentId,pose,dimensions,block.floorIndex,block.footprint);
         }
         public override System.Collections.Generic.IEnumerable<string> ReplacementRemovals(BuildingNode previous,BuildingDefinition target)=>
             Array.Empty<string>();
                 public override void SyncView(BuildingNode node,GameObject root,BuildingDocument document,PathAnchorResolver anchors)
         {
-            var data=(HouseBlockNode)node;var view=root.GetComponentInChildren<HouseBlockView>();view.transform.localScale=data.dimensions;view.Sync(data);view.floorIndex=data.floorIndex;
+            var data=(HouseBlockNode)node;var view=root.GetComponentInChildren<HouseBlockView>();view.transform.localScale=data.dimensions;view.floorIndex=data.floorIndex;view.SyncFrameLevels(document,data);view.Sync(data);
             if (!view.TryGetComponent<WalkRoom>(out var room)) room = view.gameObject.AddComponent<WalkRoom>();
             room.block=view;
             room.enabled = !view.terrace && !view.openPavilion;
-            room.interior = new Bounds(Vector3.up * (view.wallBase + view.wallHeight * .5f),
-                new Vector3(view.width, view.wallHeight, view.depth));
-            foreach(var part in view.GetComponentsInChildren<HouseVisualPart>(true))part.floorIndex=data.floorIndex+(part.kind==HouseVisualPartKind.Roof?1:0);
+            room.interior = new Bounds(Vector3.up * (view.wallBase + view.InteriorHeight * .5f),
+                new Vector3(view.width, view.InteriorHeight, view.depth));
+            foreach(var part in view.GetComponentsInChildren<HouseVisualPart>(true))
+            {
+                if(view.Definition.IsFrame)
+                {
+                    float localY=view.transform.InverseTransformPoint(part.transform.position).y;
+                    int section=0;
+                    while(section+1<view.Definition.frameSections.Length && localY>=view.wallBase+view.SectionBase(section+1))section++;
+                    part.floorIndex=data.floorIndex+section+(part.kind==HouseVisualPartKind.Ceiling?1:0);
+                }
+                else part.floorIndex=data.floorIndex+(part.kind==HouseVisualPartKind.Roof?1:0);
+            }
         }
     }
 }

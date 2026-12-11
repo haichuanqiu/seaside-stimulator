@@ -23,11 +23,11 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         public static Vector3 World(BuildingPart part,Vector2 p,float height=0) =>
             part.Center+part.AxisX*p.x+part.AxisZ*p.y+part.AxisY*height;
 
-        public static Vector2[] Expand(Vector2[] points,float padding,float front=0,float back=0,float? paddingX=null)
+        public static Vector2[] Expand(Vector2[] points,float padding,float front=0,float back=0,float? paddingX=null,float left=0,float right=0)
         {
             var shifts=new Vector2[points.Length];
             float xPad=paddingX ?? padding;
-            float Offset(Vector2 n)=>Mathf.Sqrt(n.x*n.x*xPad*xPad+n.y*n.y*padding*padding)+Mathf.Max(n.y,0)*front+Mathf.Max(-n.y,0)*back;
+            float Offset(Vector2 n)=>Mathf.Sqrt(n.x*n.x*xPad*xPad+n.y*n.y*padding*padding)+Mathf.Max(n.y,0)*front+Mathf.Max(-n.y,0)*back+Mathf.Max(n.x,0)*right+Mathf.Max(-n.x,0)*left;
             for(int i=0;i<points.Length;i++)
             {
                 var a=(points[i]-points[(i+points.Length-1)%points.Length]).normalized;
@@ -36,7 +36,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 var shift=n*Offset(n);
                 float divisor=Vector2.Dot(a,m);
                 if(Mathf.Abs(divisor)>1e-6f)shift+=a*((Offset(m)-Vector2.Dot(shift,m))/divisor);
-                shifts[i]=Vector2.ClampMagnitude(shift,4f*(Mathf.Max(padding,xPad)+front+back));
+                shifts[i]=Vector2.ClampMagnitude(shift,4f*(Mathf.Max(padding,xPad)+Mathf.Abs(front)+Mathf.Abs(back)+Mathf.Abs(left)+Mathf.Abs(right)));
             }
             var ring=new Vector2[points.Length];
             for(float factor=1;factor>.0001f;factor*=.5f)
@@ -75,8 +75,25 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             return new Vector2(float.IsFinite(near)?near:min.y,float.IsFinite(far)?far:max.y);
         }
 
-        public static Vector2[] RidgeEaves(Vector2[] walls,float padX,float padZ,float backInset,float frontInset) =>
-            Expand(walls,padZ,Mathf.Max(0,-frontInset),Mathf.Max(0,-backInset),padX);
+        public static Vector2[] RidgeEaves(Vector2[] walls,float padX,float padZ,float backInset,float frontInset,float left=0,float right=0,float front=0,float back=0)
+        {
+            var ring=Expand(walls,padZ,front,back,padX,left,right);
+            if(frontInset>=0 && backInset>=0)return ring;
+            var span=CenterSpan(ring);
+            var outline=new System.Collections.Generic.List<Vector2>(ring.Length+2);
+            float Tip(float z) => Mathf.Abs(z-span.y)<.0001f ? -Mathf.Min(0,frontInset) :
+                Mathf.Abs(z-span.x)<.0001f ? Mathf.Min(0,backInset) : 0;
+            for(int i=0;i<ring.Length;i++)
+            {
+                var a=ring[i];var b=ring[(i+1)%ring.Length];
+                outline.Add(Mathf.Abs(a.x)<.00001f ? a+Vector2.up*Tip(a.y) : a);
+                if(a.x*b.x>=0 || Mathf.Min(Mathf.Abs(a.x),Mathf.Abs(b.x))<.00001f)continue;
+                float z=Mathf.Lerp(a.y,b.y,-a.x/(b.x-a.x));
+                float shift=Tip(z);
+                if(shift!=0)outline.Add(new Vector2(0,z+shift));
+            }
+            return outline.ToArray();
+        }
 
         public static Vector2 RidgeEnds(Vector2[] ring,float backInset,float frontInset)
         {

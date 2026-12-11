@@ -11,6 +11,8 @@ namespace CoralBayNext.Presentation
         public CutAxis axis=CutAxis.Z;
         public bool acceptsFloorInsets;
         HouseRoomConnectivity buildingPipeline;
+        internal BuildingGeometry.CoreOccupancyData FinishedFixtureCore => buildingPipeline ? buildingPipeline.FinishedFixtureCore : null;
+        internal HouseRoomConnectivity.WallSupport WallSupport;
         bool buildingPreview;
         bool structurePreview;
         internal void SetStructurePreview(bool preview)
@@ -50,19 +52,62 @@ namespace CoralBayNext.Presentation
         {
             if(buildingPipeline&&source&&source.volume)
             {
+                if(source.TryGetComponent<BezierWindow>(out var window))
+                    return !FitsWindowOutline(window.transform,window.Outline);
                 var box=source.volume;var matrix=transform.worldToLocalMatrix*box.transform.localToWorldMatrix;
                 var min=Vector3.positiveInfinity;var max=Vector3.negativeInfinity;
                 for(int i=0;i<8;i++){var p=matrix.MultiplyPoint3x4(box.center+Vector3.Scale(box.size*.5f,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1)));min=Vector3.Min(min,p);max=Vector3.Max(max,p);}
-                return !buildingPipeline.SupportsWallArea(this,min,max);
+                return !buildingPipeline.SupportsWallArea(this,min,max,false);
             }
             return false;
         }
-        internal bool IntersectsRoomCutBounds(Vector3 min,Vector3 max) =>
-            buildingPipeline&&!buildingPipeline.SupportsWallArea(this,min,max);
+        internal bool IntersectsRoomCutBounds(Vector3 min,Vector3 max,Vector3[] offsets=null,Vector3 origin=default) =>
+            buildingPipeline&&!buildingPipeline.SupportsWallArea(this,min,max,offsets!=null,offsets,origin);
+        internal void WindowSlideDirections(Transform window,List<Vector2> directions)
+        {
+            if(!HasWallOutline)return;
+            var toWindow=window.worldToLocalMatrix*transform.localToWorldMatrix;
+            for(int i=0;i<outline.Count;i++)
+            {
+                var d=Point(outline[(i+1)%outline.Count])-Point(outline[i]);
+                var local=axis==CutAxis.X ? new Vector3(0,d.x,d.y) : new Vector3(d.x,d.y,0);
+                Vector2 tangent=toWindow.MultiplyVector(local);
+                if(tangent.sqrMagnitude>1e-12f)directions.Add(tangent.normalized);
+            }
+        }
+
+        internal bool FitsWindowOutline(Transform window,IReadOnlyList<Vector2> points)
+        {
+            Capture();
+            var matrix=transform.worldToLocalMatrix*window.localToWorldMatrix;
+            var projected=new List<Vector2>(points.Count);
+            var offsets=new Vector3[points.Count];
+            var origin=matrix.MultiplyPoint3x4(Vector3.zero);
+            var min=Vector3.positiveInfinity;
+            var max=Vector3.negativeInfinity;
+            for(int i=0;i<points.Count;i++)
+            {
+                var p=matrix.MultiplyPoint3x4(points[i]);
+                projected.Add(Project(p,axis));
+                offsets[i]=p-origin;
+                min=Vector3.Min(min,p);
+                max=Vector3.Max(max,p);
+            }
+            var fitted=origin;
+            if(!FitWallOutline(min-origin,max-origin,ref fitted,offsets) ||
+                transform.TransformVector(fitted-origin).sqrMagnitude>1e-7f)return false;
+            var path=Path(projected);
+            if(!Clipper.IsPositive(path))path.Reverse();
+            return (!buildingPipeline || buildingPipeline.SupportsWallArea(this,min,max,true,offsets,origin)) && SupportsOpeningPath(path,false);
+        }
         public bool SupportsOpening(RuntimeNegativeSpace source,bool allowBelowWall=false)
         {
             if(!source||!source.volume)return false;
             var opening=ProjectSource(source);if(opening==null)return false;
+            return SupportsOpeningPath(opening,allowBelowWall);
+        }
+        bool SupportsOpeningPath(Path64 opening,bool allowBelowWall)
+        {
             var openingPaths=new Paths64{opening};
             if(allowBelowWall&&(axis==CutAxis.X||axis==CutAxis.Z))
             {
@@ -75,17 +120,22 @@ namespace CoralBayNext.Presentation
                 openingPaths=Clipper.Intersect(openingPaths,new Paths64{clip},FillRule.NonZero);
                 if(openingPaths.Count==0)return false;
             }
+            var silhouette=roomOutline?Subject():OriginalSilhouette();
+            var outside=Clipper.Difference(openingPaths,silhouette,FillRule.NonZero);
+            foreach(var path in outside)if(Math.Abs(Clipper.Area(path))>Precision*Precision*.0001)return false;
+            return true;
+        }
+        Paths64 originalSilhouette;
+        Paths64 OriginalSilhouette()
+        {
+            if(originalSilhouette!=null)return originalSilhouette;
             var triangles=new Paths64();var vertices=original.vertices;var indices=original.triangles;
             for(int i=0;i+2<indices.Length;i+=3)
             {
                 var triangle=Path(new List<Vector2>{Project(vertices[indices[i]],axis),Project(vertices[indices[i+1]],axis),Project(vertices[indices[i+2]],axis)});
                 var area=Clipper.Area(triangle);if(Math.Abs(area)<=1)continue;if(area<0)triangle.Reverse();triangles.Add(triangle);
             }
-            if(triangles.Count==0)return false;
-            var silhouette=roomOutline ? Subject() : Clipper.Union(triangles,FillRule.NonZero);
-            var outside=Clipper.Difference(openingPaths,silhouette,FillRule.NonZero);
-            foreach(var path in outside)if(Math.Abs(Clipper.Area(path))>Precision*Precision*.0001)return false;
-            return true;
+            return originalSilhouette=Clipper.Union(triangles,FillRule.NonZero);
         }
         Mesh original,generated;
         BoxCollider originalCollider;
@@ -108,13 +158,70 @@ namespace CoralBayNext.Presentation
                 for(int i=0;i<outline.Count;i++)
                 {
                     var v=Point(outline[i]);
-                    var vertex=new Vector3(v.x,original.bounds.center.y,v.y);
+                    var vertex=Point3(v,original.bounds.center[(int)axis],axis);
                     if(i==0)localBounds.center=vertex;else localBounds.Encapsulate(vertex);
                 }
                 proxy.center=localBounds.center;
-                proxy.size=new Vector3(localBounds.size.x,original.bounds.size.y,localBounds.size.z);
+                var size=localBounds.size;
+                size[(int)axis]=original.bounds.size[(int)axis];
+                proxy.size=size;
             }
         }
+        internal bool HasWallOutline=>roomOutline && axis!=CutAxis.Y;
+
+        // The legal origins of a rectangular fixture are the wall polygon inset by
+        // the four offsets of its frame. Keep the nearest legal origin to the cursor.
+        internal bool FitWallOutline(Vector3 min,Vector3 max,ref Vector3 origin,Vector3[] offsets=null,float size=1f)
+        {
+            if(!HasWallOutline)return true;
+            var lo=Project(min,axis);var hi=Project(max,axis);
+            var wanted=Project(origin,axis);
+            var bounds=OriginalBounds;
+            var a0=Project(bounds.min,axis)-hi-Vector2.one;
+            var a1=Project(bounds.max,axis)-lo+Vector2.one;
+            var allowed=new List<Vector2>{a0,new(a1.x,a0.y),a1,new(a0.x,a1.y)};
+            bool positive=Clipper.IsPositive(outline);
+            bool fits=true;
+            for(int i=0;i<outline.Count;i++)
+            {
+                var a=Point(outline[i]);var b=Point(outline[(i+1)%outline.Count]);
+                var d=b-a;if(d.sqrMagnitude<1e-12f)continue;
+                var n=Vector2.Perpendicular(d).normalized*(positive?1:-1);
+                var corner=new Vector2(n.x>=0?lo.x:hi.x,n.y>=0?lo.y:hi.y);
+                float support=Vector2.Dot(n,corner);
+                if(offsets!=null)
+                {
+                    support=float.PositiveInfinity;
+                    foreach(var offset in offsets)support=Mathf.Min(support,Vector2.Dot(n,Project(offset,axis))*size);
+                }
+                float Distance(Vector2 p)=>Vector2.Dot(n,p-a)+support+.00001f;
+                fits&=Distance(wanted)>=0;
+                var next=new List<Vector2>();var prev=allowed[allowed.Count-1];float dp=Distance(prev);
+                foreach(var p in allowed)
+                {
+                    float ds=Distance(p);
+                    if((dp<0)!=(ds<0))next.Add(Vector2.Lerp(prev,p,dp/(dp-ds)));
+                    if(ds>=0)next.Add(p);
+                    prev=p;dp=ds;
+                }
+                if(next.Count==0)return false;
+                allowed=next;
+            }
+            if(fits)return true;
+            var closest=wanted;float best=float.PositiveInfinity;
+            var scale=Project(transform.lossyScale,axis);
+            for(int i=0;i<allowed.Count;i++)
+            {
+                var a=allowed[i];var d=allowed[(i+1)%allowed.Count]-a;
+                var world=Vector2.Scale(scale,d);
+                float t=world.sqrMagnitude>0 ? Mathf.Clamp01(Vector2.Dot(Vector2.Scale(scale,wanted-a),world)/world.sqrMagnitude) : 0;
+                var p=a+t*d;float distance=Vector2.Scale(scale,p-wanted).sqrMagnitude;
+                if(distance<best){best=distance;closest=p;}
+            }
+            origin=Point3(closest,origin[(int)axis],axis);
+            return true;
+        }
+
         internal Path64 ProjectSource(RuntimeNegativeSpace source)
         {
             Capture();var box=source.volume;var matrix=transform.worldToLocalMatrix*box.transform.localToWorldMatrix;
@@ -126,6 +233,8 @@ namespace CoralBayNext.Presentation
             var points=new List<Vector2>();
             if(source.TryGetComponent<CurvedPool>(out var pool) && pool.Opening!=null)
                 foreach(var p in pool.OpeningWorld()) points.Add(Project(transform.InverseTransformPoint(p),axis));
+            else if(source.TryGetComponent<BezierWindow>(out var window))
+                foreach(var p in window.Outline)points.Add(Project(matrix.MultiplyPoint3x4(new Vector3(p.x,p.y,0)),axis));
             else foreach(var corner in new[]{new Vector2(-1,-1),new Vector2(1,-1),new Vector2(1,1),new Vector2(-1,1)})
                 points.Add(Project(matrix.MultiplyPoint3x4(box.center+new Vector3(corner.x*box.size.x*.5f,corner.y*box.size.y*.5f,0)),axis));
             var path=Path(points);if(Clipper.Area(path)<0)path.Reverse();

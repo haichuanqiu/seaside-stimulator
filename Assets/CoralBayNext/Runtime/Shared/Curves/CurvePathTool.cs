@@ -16,8 +16,9 @@ namespace CoralBayNext.Presentation
         CurvePathBuildingHandler handler;
         protected string editingId, pickedPathId;
         protected bool selectingPath, addingPoints, dragging, adjustingWidth;
+        int displayedKnotCount;
         protected int index = -1, openedFrame;
-        public bool IsEditing => editingId != null;
+        public bool IsEditing => owner && Controls && handler && owner.Session?.Document != null && !string.IsNullOrEmpty(editingId);
         public bool HasSelectedPath => selectingPath && pickedPathId != null;
         internal bool HasPathTarget => IsEditing && owner.Session?.Document.Find(editingId) != null && (!selectingPath || HasSelectedPath);
         internal bool CanUsePathActions => HasPathTarget && !dragging && !PlacingEndpoint && !adjustingWidth;
@@ -25,7 +26,7 @@ namespace CoralBayNext.Presentation
         public virtual bool PlacingEndpoint => false;
         internal virtual bool EditingRailing => false;
         internal virtual string EditHint => null;
-        protected virtual string HostAfterRemoval => null;
+        protected virtual string HostAfterRemoval => owner.Session.Document.Find(editingId)?.parentId;
         protected virtual string PointKey => null;
         protected virtual int ResolvePoint(string key, int fallback) => fallback;
         protected abstract void Refresh();
@@ -164,10 +165,10 @@ namespace CoralBayNext.Presentation
             if (!IsEditing || PlacingEndpoint) return;
             CancelGesture();
             CloseExtraTool();
+            // Keep the active knot while the whole path is selected.
             selectingPath = whole;
             addingPoints = insert;
             pickedPathId = whole ? editingId : null;
-            index = -1;
             Refresh();
         }
 
@@ -176,6 +177,7 @@ namespace CoralBayNext.Presentation
 
         protected void Present(int knot, int count, bool bound, bool attach = false)
         {
+            displayedKnotCount=count;
             bool showNode = !selectingPath && knot >= 0;
             view.pointLabel.gameObject.SetActive(showNode);
             if (showNode) view.pointLabel.text = $"节点 {knot + 1} / {count}" + (bound ? " · 已连接" : "");
@@ -252,12 +254,10 @@ namespace CoralBayNext.Presentation
             }
             if (!dragging && !adjustingWidth && owner.HandleHistoryShortcut(keyboard)) return true;
             if (!CanUsePathActions || !CurveScreenHandles.DeletePressed) return false;
-            if (index >= 0 && !selectingPath && view.remove.gameObject.activeSelf) RemovePoint();
-            else if (index >= 0 && !selectingPath && ProtectLastPoints) owner.status.text = "路径至少需要两个节点。要拆整段，请点击拆除按钮。";
-            else DeletePath();
+            if (index < 0 || selectingPath || displayedKnotCount == 2) DeletePath();
+            else if (view.remove.gameObject.activeSelf) RemovePoint();
             return true;
         }
-        protected virtual bool ProtectLastPoints => false;
         protected virtual void CancelInput() => CancelGesture();
 
         protected void PickPath(Ray ray)

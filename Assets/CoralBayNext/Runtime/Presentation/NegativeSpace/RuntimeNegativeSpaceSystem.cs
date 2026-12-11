@@ -50,7 +50,11 @@ namespace CoralBayNext.Presentation
                     if (!source.enabled || !source.volume) continue;
                     var id=Scope(source);
                     if (only.HasValue && id!=only.Value) continue;
-                    if (!source.floorOpening) Group(id).sources.Add(source);
+                    if (!source.floorOpening)
+                    {
+                        Group(id).sources.Add(source);
+                        if(source.isActiveAndEnabled && source.GetComponent<CurvedPool>())Group(id).decks.Add(source);
+                    }
                     else if (source.cutSupportingDeck && source.isActiveAndEnabled) Group(id).decks.Add(source);
                 }
                 foreach (var surface in obj.GetComponentsInChildren<RuntimeCutSurface>(true))
@@ -135,6 +139,9 @@ namespace CoralBayNext.Presentation
                 {
                     if(!source.Changed && sources.Contains(source) && source.target &&
                         (currentSurfaces.Contains(source.target) || (append && surfaces.Contains(source.target))))continue;
+                    var previousTarget=source.target;
+                    bool windowSource=source.TryGetComponent<BezierWindow>(out var window);
+                    bool bestSupported=false;
                     if(source.target){source.target.cuts.Remove(source);dirty.Add(source.target);}source.target=null;
                     var box=source.volume;var scale=box.transform.lossyScale;var size=Vector3.Scale(box.size,new Vector3(Mathf.Abs(scale.x),Mathf.Abs(scale.y),Mathf.Abs(scale.z)))*.5f;
                     var center=box.transform.TransformPoint(box.center);float best=float.PositiveInfinity;
@@ -142,9 +149,13 @@ namespace CoralBayNext.Presentation
                     foreach(var hit in Physics.OverlapBox(center,size,box.transform.rotation,~0,QueryTriggerInteraction.Collide))
                     {
                         if(!lookup.TryGetValue(hit,out var target)||target.GetComponentInParent<NodeView>()==owner)continue;
+                        if(target.acceptsFloorInsets && source.GetComponent<CurvedPool>())continue;
                         var path=target.ProjectSource(source);if(path==null)continue;
                         float distance=(hit.ClosestPoint(center)-center).sqrMagnitude;
-                        if(distance>=best)continue;best=distance;source.target=target;
+                        bool supported=windowSource && target.axis!=CutAxis.Y && target.FitsWindowOutline(window.transform,window.Outline);
+                        if(bestSupported && !supported)continue;
+                        if(supported==bestSupported && (distance>best || distance==best && target!=previousTarget))continue;
+                        bestSupported=supported;best=distance;source.target=target;
                     }
                     if(source.target){source.target.cuts[source]=source.target.ProjectSource(source);dirty.Add(source.target);}
                     source.Remember();
@@ -159,7 +170,7 @@ namespace CoralBayNext.Presentation
         {
             bool changed = false;
             foreach (var previous in deck.cuts.Keys.ToArray())
-                if (!previous || (previous.floorOpening && !openings.Contains(previous)))
+                if (!previous || ((previous.floorOpening || previous.GetComponent<CurvedPool>()) && !openings.Contains(previous)))
                     changed |= deck.cuts.Remove(previous);
 
             foreach (var opening in openings)

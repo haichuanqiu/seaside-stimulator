@@ -3,23 +3,25 @@ using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UnityEngine.Scripting;
-
 namespace CoralBayNext.Model.Buildings
 {
-    [Preserve] public sealed class SlideNodeCodec:SpecialNodeCodec
+    [Preserve] public sealed class SlideNodeCodec : BezierStairNodeCodec
     {
-        public override string Type => SlideNode.Kind;
-        public override string[] Fields=>new[]{"definitionId","width","points"};
+        public override string Type=>SlideNode.Kind;
+        public override string[] Fields=>base.Fields.Append("definitionId").ToArray();
         public override BuildingNode Create()=>new SlideNode();
-        public override void Validate(BuildingNode node,BuildingDocument document,Func<string,bool> definitionExists){var slide=(SlideNode)node;if(string.IsNullOrEmpty(slide.definitionId)||!definitionExists(slide.definitionId))throw new InvalidOperationException("滑梯定义不存在。");slide.Validate();}
+        public override void Validate(BuildingNode node,BuildingDocument document,Func<string,bool> exists)
+        {
+            if(!exists(node.AssetId))throw new InvalidOperationException("Unknown slide definition.");
+            base.Validate(node,document,id=>id==Type || exists(id));
+        }
         public override void Write(JsonWriter writer,BuildingNode node)
         {
-            var slide=(SlideNode)node;writer.WritePropertyName("definitionId");writer.WriteValue(slide.definitionId);writer.WritePropertyName("width");writer.WriteValue(slide.width);writer.WritePropertyName("points");writer.WriteStartArray();foreach(var point in slide.points)WriteVector(writer,point);writer.WriteEndArray();
+            base.Write(writer,node);writer.WritePropertyName("definitionId");writer.WriteValue(node.AssetId);
         }
         public override void Read(JObject data,BuildingNode node)
         {
-            var slide=(SlideNode)node;slide.definitionId=(string)data["definitionId"];slide.width=(float)data["width"];
-            if(!(data["points"] is JArray points))throw new JsonSerializationException("滑梯节点无效。");slide.points=points.Select(ReadVector).ToList();
+            base.Read(data,node);((SlideNode)node).definitionId=(string)data["definitionId"];
         }
     }
 }

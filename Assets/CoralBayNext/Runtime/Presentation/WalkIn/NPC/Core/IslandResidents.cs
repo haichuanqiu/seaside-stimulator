@@ -183,9 +183,17 @@ namespace CoralBayNext.Presentation
             NavMeshBuilder.CollectSources(root, Physics.DefaultRaycastLayers, NavMeshCollectGeometry.PhysicsColliders,
                 0, new List<NavMeshBuildMarkup>(), sources);
             sources.RemoveAll(s => s.component is Collider c && (c.isTrigger || !bounds.Intersects(c.bounds)));
-            for (int i = 0; i < sources.Count; i++)
+            int physicsSources=sources.Count;
+            for (int i = 0; i < physicsSources; i++)
             {
                 var source = sources[i];
+                if(source.component && source.component.TryGetComponent<BoardwalkViewCurrent>(out var deck) &&
+                    deck.TryGetComponent<WalkLandmark>(out var mark) && mark.HasTag(WalkLandmark.Boardwalk))
+                {
+                    source.area=BoardwalkViewCurrent.DeckMarginArea;
+                    sources[i]=source;
+                    deck.AddCenterLane(sources);
+                }
                 if (source.component && source.component.TryGetComponent<ResidentGround>(out _))
                 {
                     source.area = ResidentGround.Area;

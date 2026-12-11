@@ -18,6 +18,8 @@ namespace CoralBayNext.Presentation
         bool revealOnApproach;
         Vector2 rotateScreen, rotationStartPointer;
         Quaternion startRotation;
+        internal static readonly Color SnapColor=new Color32(255,168,40,255);
+        internal bool SnapMatched { get; set; }
         public bool IsRotating => active == RotationHandle;
         bool IsResizingEdge => active >= FirstEdgeHandle && active < CenterHeightHandle;
         bool CanResizeEdges => allowResize && (scaleMode == HandleScaleMode.Volume || scaleMode == HandleScaleMode.Footprint);
@@ -70,11 +72,19 @@ namespace CoralBayNext.Presentation
             result.center=center;result.size=size;return true;
         }
         Vector3 Point(int i){if(i==0)return axes*bounds.center;bool top=i>=5;int c=top?i-5:i-1;if(scaleMode==HandleScaleMode.Wall)return axes*new Vector3((c&1)==0?bounds.min.x:bounds.max.x,(c&2)==0?bounds.min.y:bounds.max.y,bounds.center.z);return axes*new Vector3((c&1)==0?bounds.min.x:bounds.max.x,top?wallTop:bounds.center.y,(c&2)==0?bounds.min.z:bounds.max.z);}
+        internal float NearestPointDistance(Vector2 pointer)
+        {
+            if(!visible || !view || !target)return float.PositiveInfinity;
+            float distance=float.PositiveInfinity;
+            for(int i=0;i<HandleCount;i++)
+                distance=Mathf.Min(distance,Vector2.Distance(pointer,screen[i]));
+            return distance;
+        }
         public bool Begin(Vector2 pointer)
         {
             if(!visible||!view||!target)return false;int chosen=-1;float closest=24;
             for(int i=0;i<HandleCount;i++){var d=Vector2.Distance(pointer,screen[i]);if(d<closest){closest=d;chosen=i;}}
-            if (allowRotation && Vector2.Distance(pointer, rotateScreen) <= 16f)
+            if (closest > 12f && allowRotation && Vector2.Distance(pointer, rotateScreen) <= 16f)
             {
                 active = RotationHandle;
                 rotationStartPointer = pointer;
@@ -156,7 +166,7 @@ namespace CoralBayNext.Presentation
             }
             return picked;
         }
-        public bool Drag(Vector2 pointer, bool snapRotation=false, Func<Vector3,Vector3> snapMove=null)
+        public bool Drag(Vector2 pointer, bool snapRotation=false, Func<Vector3,Vector3> snapMove=null,Func<Vector3,Vector3,Vector3,Vector3> snapResize=null)
         {
             if(active<0||!target||!view)return false;
             if (IsRotating)
@@ -222,12 +232,33 @@ namespace CoralBayNext.Presentation
                     target.position = startPosition + Vector3.up * ((startPosition.y - startBounds.center.y) * (factor - 1f));
             }
             else{var local=Quaternion.Inverse(startAxes)*delta;int corner=active-1;float sx=(corner&1)==0?-1:1,sy=(corner&2)==0?-1:1;float rx=Mathf.Clamp(1+sx*local.x/startBounds.size.x,.2f,4f);var offset=Quaternion.Inverse(startAxes)*(startPosition-fixedCorner);if(scaleMode==HandleScaleMode.Wall){float ry=Mathf.Clamp(1+sy*local.y/startBounds.size.y,.2f,4f);var factor=new Vector3(rx,ry,1);target.position=fixedCorner+startAxes*Vector3.Scale(offset,factor);target.localScale=Vector3.Scale(startScale,factor);}else{float rz=Mathf.Clamp(1+sy*local.z/startBounds.size.z,.2f,4f);if(scaleMode!=HandleScaleMode.Uniform){target.position=fixedCorner+startAxes*Vector3.Scale(offset,new Vector3(rx,1,rz));target.localScale=Vector3.Scale(startScale,new Vector3(rx,1,rz));}else{float factor=(rx+rz)*.5f;target.position=fixedCorner+startAxes*(offset*factor);target.localScale=startScale*factor;}}}
-            if(transformConstraint!=null&&!transformConstraint(target)){target.SetPositionAndRotation(oldPosition,oldRotation);target.localScale=oldScale;}
+            if(snapResize!=null && (IsResizingEdge || active>=1 && active<=4) && scaleMode!=HandleScaleMode.Wall)
+            {
+                var dirs=Vector3.zero;
+                if(IsResizingEdge)
+                {
+                    int edge=active-FirstEdgeHandle;
+                    dirs[edge%2==0?2:0]=edge==0 || edge==3?-1:1;
+                }
+                else {dirs.x=((active-1)&1)==0?-1:1;dirs.z=((active-1)&2)==0?-1:1;}
+                var factor=new Vector3(target.localScale.x/startScale.x,1,target.localScale.z/startScale.z);
+                var correction=Quaternion.Inverse(startAxes)*snapResize(target.position,factor,dirs);
+                var before=factor;
+                if(dirs.x!=0)factor.x=Mathf.Clamp(factor.x+correction.x*dirs.x/startBounds.size.x,.2f,4f);
+                if(dirs.z!=0)factor.z=Mathf.Clamp(factor.z+correction.z*dirs.z/startBounds.size.z,.2f,4f);
+                if(dirs.x!=0 && Mathf.Abs((factor.x-before.x)*startBounds.size.x-correction.x*dirs.x)>.00001f ||
+                     dirs.z!=0 && Mathf.Abs((factor.z-before.z)*startBounds.size.z-correction.z*dirs.z)>.00001f)
+                      SnapMatched=false;
+                  var anchor=IsResizingEdge?startAxes*(startBounds.center-Vector3.Scale(startBounds.extents,dirs)):fixedCorner;
+                target.position+=startAxes*Vector3.Scale(Quaternion.Inverse(startAxes)*(startPosition-anchor),factor-before);
+                target.localScale=Vector3.Scale(startScale,factor);
+            }
+            if(transformConstraint!=null&&!transformConstraint(target)){SnapMatched=false;target.SetPositionAndRotation(oldPosition,oldRotation);target.localScale=oldScale;}
             Result=new HandleTransformResult{position=target.position,scaleFactor=new Vector3(target.localScale.x/startScale.x,target.localScale.y/startScale.y,target.localScale.z/startScale.z)};
             return (target.position-startPosition).sqrMagnitude>.000001f||(target.localScale-startScale).sqrMagnitude>.000001f;
         }
-        public void End(){active=-1;}
-        public void Cancel(){if(active>=0&&target){target.SetPositionAndRotation(startPosition,startRotation);target.localScale=startScale;}active=-1;}
+        public void End(){SnapMatched=false;active=-1;}
+        public void Cancel(){SnapMatched=false;if(active>=0&&target){target.SetPositionAndRotation(startPosition,startRotation);target.localScale=startScale;}active=-1;}
         void OnGUI()
         {
             if(Event.current.type!=EventType.Repaint||!target||!view)return;
@@ -252,7 +283,7 @@ namespace CoralBayNext.Presentation
                     1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(8f, 32f, distance));
                 if (opacity <= 0f) return;
                 float halfWidth = highlighted ? 2f : 1f;
-                GUI.color = highlighted ? Color.white : new Color(.3f, 1f, .8f, opacity);
+                GUI.color = highlighted ? (IsResizingEdge && SnapMatched ? SnapColor : Color.white) : new Color(.3f, 1f, .8f, opacity);
                 GUI.matrix = matrix * Matrix4x4.TRS(new Vector3(a.x, a.y, 0),
                     Quaternion.Euler(0, 0, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg), Vector3.one);
                 GUI.DrawTexture(new Rect(0, -halfWidth, delta.magnitude, halfWidth * 2f), Texture2D.whiteTexture);
@@ -277,7 +308,7 @@ namespace CoralBayNext.Presentation
                 float r = (i == 0 ? 11f : 9f) * Mathf.Lerp(.55f, 1f, amount);
                 GUI.color = new Color(.04f, .09f, .1f, .95f * amount);
                 GUI.DrawTexture(new Rect(p.x-r-2,p.y-r-2,(r+2)*2,(r+2)*2),circle);
-                Color color = i == active ? Color.white : i == 0 ? new Color(1,.75f,.2f) : new Color(.3f,1,.8f);
+                Color color = i == active ? (SnapMatched ? SnapColor : Color.white) : i == 0 ? new Color(1,.75f,.2f) : new Color(.3f,1,.8f);
                 color.a *= amount;
                 GUI.color = color;
                 GUI.DrawTexture(new Rect(p.x-r,p.y-r,r*2,r*2),circle);

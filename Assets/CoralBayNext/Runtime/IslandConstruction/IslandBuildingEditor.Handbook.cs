@@ -195,7 +195,7 @@ namespace CoralBayNext.Presentation
             ReadPage(new BookPage { category=tag,index=index,recent=recent,scroll=1 });
         }
 
-        string DefaultBookScope() => ActiveAreaLayer()?.id ?? (Session.Document.Find(SelectedId) is HouseNode ? null : ToolFloor()?.id);
+        string DefaultBookScope() => Session.Document.Find(SelectedId) is HouseNode house ? house.id : ActiveAreaLayer()?.id ?? ToolFloor()?.id;
 
         void OpenScopedBook(BuildingNode node)
         {
