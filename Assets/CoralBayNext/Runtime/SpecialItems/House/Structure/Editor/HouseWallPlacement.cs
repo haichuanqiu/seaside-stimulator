@@ -43,6 +43,17 @@ namespace CoralBayNext.Presentation
         {
             if(!TryFindWall(owner,item,root,out var part))return false;
             var box=part.GetComponent<BoxCollider>();var surface=part.GetComponent<RuntimeCutSurface>();
+            var window=root.GetComponentInChildren<BezierWindow>(true);
+            if(window)
+            {
+                var previous=root.position;
+                var mount=part.transform.InverseTransformPoint(previous);
+                mount[(int)surface.axis]=box.center[(int)surface.axis];
+                root.position=part.transform.TransformPoint(mount);
+                if(surface.FitsWindowOutline(window.transform,window.Outline))return true;
+                root.position=previous;
+                return false;
+            }
             var min=new Vector3(float.PositiveInfinity,float.PositiveInfinity,float.PositiveInfinity);var max=new Vector3(float.NegativeInfinity,float.NegativeInfinity,float.NegativeInfinity);bool found=false;
             void Include(Transform transform,Bounds bounds)
             {
@@ -53,17 +64,16 @@ namespace CoralBayNext.Presentation
                     min=Vector3.Min(min,offset);max=Vector3.Max(max,offset);found=true;
                 }
             }
-            foreach(var renderer in root.GetComponentsInChildren<Renderer>(true))
-            {var filter=renderer.GetComponent<MeshFilter>();if(renderer.gameObject.activeSelf&&filter&&filter.sharedMesh)Include(filter.transform,filter.sharedMesh.bounds);}
             foreach(var cutter in root.GetComponentsInChildren<RuntimeNegativeSpace>(true))if(cutter.volume)Include(cutter.volume.transform,new Bounds(cutter.volume.center,cutter.volume.size));
+            if(!found)
+                foreach(var renderer in root.GetComponentsInChildren<Renderer>(true))
+                {var filter=renderer.GetComponent<MeshFilter>();if(renderer.gameObject.activeSelf&&filter&&filter.sharedMesh)Include(filter.transform,filter.sharedMesh.bounds);}
             if(!found)return false;
             var low=box.center-box.size*.5f;var high=box.center+box.size*.5f;int tangent=surface.axis==CutAxis.X?2:0;
             float lo=low[tangent]-min[tangent],hi=high[tangent]-max[tangent],bottom=low.y-min.y,top=high.y-max.y;
             if(lo>hi+.0001f||bottom>top+.0001f)return false;
             var position=part.transform.InverseTransformPoint(root.position);position[tangent]=Mathf.Clamp(position[tangent],lo,hi);position.y=Mathf.Clamp(position.y,bottom,top);position[(int)surface.axis]=box.center[(int)surface.axis];
-            var window=root.GetComponentInChildren<BezierWindow>(true);
-            var offsets=window?Array.ConvertAll(window.Outline,p=>part.transform.InverseTransformVector(window.transform.TransformPoint(p)-root.position)):null;
-            if(!surface.FitWallOutline(min,max,ref position,offsets) || surface.IntersectsRoomCutBounds(position+min,position+max,offsets,position))return false;
+            if(!surface.FitWallOutline(min,max,ref position) || surface.IntersectsRoomCutBounds(position+min,position+max))return false;
             root.position=part.transform.TransformPoint(position);return true;
         }
         public static string FloorAtWall(BuildingDocument doc, RaycastHit hit)
@@ -112,11 +122,11 @@ namespace CoralBayNext.Presentation
                     min=Vector3.Min(min,offset);max=Vector3.Max(max,offset);foundBounds=true;
                 }
             }
-            foreach(var renderer in item.prefab.GetComponentsInChildren<Renderer>(true))
+            foreach(var cutter in item.prefab.GetComponentsInChildren<RuntimeNegativeSpace>(true))if(cutter.volume)Include(cutter.volume.transform,new Bounds(cutter.volume.center,cutter.volume.size));
+            if(!foundBounds)foreach(var renderer in item.prefab.GetComponentsInChildren<Renderer>(true))
             {
                 var filter=renderer.GetComponent<MeshFilter>();if(filter&&filter.sharedMesh)Include(filter.transform,filter.sharedMesh.bounds);
             }
-            foreach(var cutter in item.prefab.GetComponentsInChildren<RuntimeNegativeSpace>(true))if(cutter.volume)Include(cutter.volume.transform,new Bounds(cutter.volume.center,cutter.volume.size));
             if(!foundBounds){reason="门窗缺少可计算的放置范围。";return false;}
             var low=wall.center-wall.size*.5f;var high=wall.center+wall.size*.5f;
             int tangent=surface.axis==CutAxis.X?2:0;

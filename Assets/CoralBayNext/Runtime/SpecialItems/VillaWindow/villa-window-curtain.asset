@@ -29,3 +29,6 @@ MonoBehaviour:
   - wall-mounted
   prefab: {fileID: 4127389887084308612, guid: fc3a2f2c13534417bf0f85a852fa153f, type: 3}
   supportsStructuralPlacement: 0
+  curtainRailCenter: {x: 0, y: 1.78, z: -0.21}
+  curtainRailWidth: 4.44
+  curtainDrop: 3.49

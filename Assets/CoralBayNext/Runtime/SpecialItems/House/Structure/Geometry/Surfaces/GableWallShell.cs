@@ -81,7 +81,10 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                     var normal=inside ? -outward : outward;
                     var plane=new PlaneData(new Vector3(a.x,roof.Center.y,a.y),delta,Vector3.up,normal);
                     var profile=new Path64();
-                    foreach(var uv in Profile(roof,slopes,plane,delta.magnitude,inside ? BuildingPartSolver.RoofDepth : 0))profile.Add(GeometryMath.Point(uv));
+                    // Bury the lining's upper edge within the roof shell. Keep its
+                    // base at the storey datum so lifting the edge cannot open a sill gap.
+                    float clearance = inside ? BuildingPartSolver.RoofDepth * .1f : 0f;
+                    foreach(var uv in Profile(roof,slopes,plane,delta.magnitude,clearance))profile.Add(GeometryMath.Point(uv));
                     if(profile.Count<3 || System.Math.Abs(Clipper.Area(profile))<1)continue;
                     var sample=new PlaneData(plane.Origin+outward*.0001f,plane.AxisU,plane.AxisV,normal);
                     var cuts=inside ? core.Interiors.Section(plane,roof.OwnerId,roof.FloorIndex,side:-1) : core.RoofSection(sample,roof);

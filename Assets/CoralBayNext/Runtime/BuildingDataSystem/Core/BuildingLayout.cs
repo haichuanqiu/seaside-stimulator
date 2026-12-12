@@ -65,6 +65,13 @@ namespace CoralBayNext.Model.Buildings
         public static bool SupportsCurtains(string id) => id is "villa-linen-window-curtain" or "villa-window-curtain" or "villa-glass-door-curtain";
         public bool HasCurtains => SupportsCurtains(itemId);
         public bool curtainsOpen=true;
+        public string curtainWindowId;
+        public Vector3 freeCurtainDimensions = Vector3.one;
+        public void ReleaseCurtain()
+        {
+            dimensions = freeCurtainDimensions;
+            curtainWindowId = null;
+        }
         public Dictionary<string,string> surfaceMaterials = new(), surfaceColors = new();
         public PassageLandingLink landing;
         public override string AssetId => itemId;
@@ -77,7 +84,7 @@ namespace CoralBayNext.Model.Buildings
         public PlatformOutline platformOutline;
         public Vector3 ladderStart=Vector3.zero,ladderLanding=new Vector3(0,2.4f,.9f);
         public bool IsPool => itemId==PoolAssembly.Basin;
-        public bool HasFootprintHandles => IsPool || itemId=="overwater-hammock";
+        public bool HasFootprintHandles => IsPool || itemId=="overwater-hammock" || itemId=="glass-floor";
         public bool IsLadder => itemId=="ladder" || itemId==PoolAssembly.Ladder;
         public bool IsBezierWindow => itemId=="triangle-window";
         public bool HasEditableOutline => IsSeaPlatform || IsPool;
@@ -86,7 +93,7 @@ namespace CoralBayNext.Model.Buildings
         public bool DrainsPlatform => itemId==UnderseaPlatformId;
         public Vector3 dimensions=Vector3.one;
         public override string Type => ItemNode.Kind;
-        public override BuildingNode Copy()=>new ItemNode{id=id,parentId=parentId,transform=transform.Copy(),itemId=itemId,surfaceMaterials=new(surfaceMaterials),surfaceColors=new(surfaceColors),curtainsOpen=curtainsOpen,landing=landing,poolWaterLevel=poolWaterLevel,dryHeight=dryHeight,ladderStart=ladderStart,ladderLanding=ladderLanding,platformOutline=platformOutline?.Copy(),dimensions=dimensions,hammockEnds=(HammockEnd[])hammockEnds?.Clone(),openings=openings.Select(o=>new Opening{center=o.center,size=o.size}).ToArray()};
+        public override BuildingNode Copy()=>new ItemNode{id=id,parentId=parentId,transform=transform.Copy(),itemId=itemId,surfaceMaterials=new(surfaceMaterials),surfaceColors=new(surfaceColors),curtainsOpen=curtainsOpen,curtainWindowId=curtainWindowId,freeCurtainDimensions=freeCurtainDimensions,landing=landing,poolWaterLevel=poolWaterLevel,dryHeight=dryHeight,ladderStart=ladderStart,ladderLanding=ladderLanding,platformOutline=platformOutline?.Copy(),dimensions=dimensions,hammockEnds=(HammockEnd[])hammockEnds?.Clone(),openings=openings.Select(o=>new Opening{center=o.center,size=o.size}).ToArray()};
     }
     public class GroupNode:BuildingNode
     {
@@ -111,6 +118,11 @@ namespace CoralBayNext.Model.Buildings
             {
                 if (finished.surfaceMaterials.Count > 0) { writer.WritePropertyName("surfaceMaterials"); serializer.Serialize(writer,finished.surfaceMaterials); }
                 if (finished.surfaceColors.Count > 0) { writer.WritePropertyName("surfaceColors"); serializer.Serialize(writer,finished.surfaceColors); }
+            }
+            if (node is ItemNode { curtainWindowId: not null } curtain)
+            {
+                writer.WritePropertyName("curtainWindow"); writer.WriteValue(curtain.curtainWindowId);
+                writer.WritePropertyName("freeCurtainDimensions"); SpecialNodeCodec.WriteVector(writer,curtain.freeCurtainDimensions);
             }
             if (node is ItemNode { HasCurtains: true } window)
             {
@@ -147,6 +159,12 @@ namespace CoralBayNext.Model.Buildings
             }
             if(node is ItemNode pool && data.TryGetValue("poolWaterLevel",out var level)){allowed.Add("poolWaterLevel");pool.poolWaterLevel=(float)level;}
             if(node is ItemNode platform && data.TryGetValue("dryHeight",out var height)){allowed.Add("dryHeight"); platform.dryHeight=Mathf.Max(.05f,(float)height);}
+            if (node is ItemNode curtain && data.TryGetValue("curtainWindow",out var host))
+            {
+                allowed.Add("curtainWindow"); allowed.Add("freeCurtainDimensions");
+                curtain.curtainWindowId = (string)host;
+                curtain.freeCurtainDimensions = SpecialNodeCodec.ReadVector(data["freeCurtainDimensions"]);
+            }
             if (node is ItemNode attached && data.TryGetValue("landing",out var landing)) { allowed.Add("landing"); attached.landing=new PassageLandingLink((string)landing["hostId"],(string)landing["key"]); }
             if (node is ItemNode window && ItemNode.SupportsCurtains((string)data["itemId"]) && data.TryGetValue("curtainsOpen",out var curtains))
             {
@@ -208,6 +226,7 @@ namespace CoralBayNext.Model.Buildings
                 if (path.curve is OffsetBezierPath { fittedToEdge:true } fit) yield return fit.edgeHostId;
                 foreach (var point in path.points) if (point.target != null) yield return point.target.targetId;
             }
+            if (node is ItemNode { curtainWindowId: {} window }) yield return window;
             if (node is ItemNode {landing: { } link}) yield return link.hostId;
             if (node is ItemNode item && item.hammockEnds != null)
                 foreach (var end in item.hammockEnds) yield return end.nodeId;
@@ -315,7 +334,10 @@ namespace CoralBayNext.Model.Buildings
         public void RemoveNodes(ISet<string> removed)
         {
             foreach (var item in nodes.OfType<ItemNode>())
+                {
                 if (item.landing != null && removed.Contains(item.landing.hostId)) item.landing=null;
+                if (item.curtainWindowId != null && removed.Contains(item.curtainWindowId)) item.ReleaseCurtain();
+            }
             nodes.RemoveAll(node=>removed.Contains(node.id));
         }
 

@@ -33,9 +33,11 @@ namespace CoralBayNext.Presentation
             foreach(var part in parts)if(part&&!initialVisibility.ContainsKey(part))initialVisibility[part]=part.gameObject.activeSelf;
         }
         bool previewUpperFloor;
-        public void ShowLevel(int selectedLevel,Camera camera,bool hideWalls=true,bool previewUpper=false)
+        string selectedFixtureId;
+        public void ShowLevel(int selectedLevel,Camera camera,bool hideWalls=true,bool previewUpper=false,string selectedId=null)
         {
-            level=selectedLevel;viewCamera=camera;hideObstructingWalls=hideWalls;previewUpperFloor=previewUpper;RefreshVisibility();
+            level=selectedLevel;viewCamera=camera;hideObstructingWalls=hideWalls;previewUpperFloor=previewUpper;
+            selectedFixtureId=selectedId;RefreshVisibility();
         }
         // Run after the orbit camera, so orbiting immediately changes the front cutaway walls.
         public void SetStructureEditing(bool editing)
@@ -77,8 +79,9 @@ namespace CoralBayNext.Presentation
                 bool hiddenByCutaway = interior && wall &&
                     HouseRoomConnectivity.IsExteriorCutawayFloor(wall.floorIndex, level, hideObstructingWalls) &&
                     FacesCamera(wall, viewCamera);
-                bool show = !interior || !wall || (wall.gameObject.activeSelf && !hiddenByCutaway);
                 var item = source.GetComponentInParent<NodeView>();
+                bool show = !interior || !wall || (item && item.Id == selectedFixtureId) ||
+                    (wall.gameObject.activeSelf && !hiddenByCutaway);
                 var fixture = item && item.Definition && item.Definition.HasTag("wall-mounted")
                     ? (Component)item : source;
                 sourceRenderers.Clear();fixture.GetComponentsInChildren(true,sourceRenderers);

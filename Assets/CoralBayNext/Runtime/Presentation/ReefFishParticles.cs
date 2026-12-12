@@ -22,9 +22,11 @@ namespace CoralBayNext.Presentation
         float nextFrame;
         static int cameraFrame = -1;
         static Camera view;
-        static Vector3 eye, forward;
-        static float focalPixels;
+        static IslandWalkPlayer diver;
+        static float nextSearch;
+        static Vector3 eye, playerPosition;
 
+        // Zero means render cadence. Measure the closest part of the school, not its pivot.
         float AnimationRate()
         {
             if (!Application.isPlaying) return 30f;
@@ -32,21 +34,17 @@ namespace CoralBayNext.Presentation
             {
                 cameraFrame = Time.frameCount;
                 view = Camera.main;
-                if (view)
+                if (!diver && Time.unscaledTime >= nextSearch)
                 {
-                    eye = view.transform.position;
-                    forward = view.transform.forward;
-                    focalPixels = .5f * view.pixelHeight / (view.orthographic ? view.orthographicSize :
-                        Mathf.Tan(.5f * view.fieldOfView * Mathf.Deg2Rad));
+                    diver = FindFirstObjectByType<IslandWalkPlayer>();
+                    nextSearch = Time.unscaledTime + 1;
                 }
+                if (view) eye = view.transform.position;
+                playerPosition = diver && diver.isActiveAndEnabled ? diver.transform.position : eye;
             }
-            if (!view) return 30f;
             var bounds = display.bounds;
-            float depth = view.orthographic ? 1f : Mathf.Max(.01f,
-                Vector3.Dot(bounds.center - eye, forward) - bounds.extents.magnitude);
-            var scale = transform.lossyScale;
-            float pixels = length * 1.18f * Mathf.Max(Mathf.Abs(scale.x), Mathf.Max(Mathf.Abs(scale.y), Mathf.Abs(scale.z))) * focalPixels / depth;
-            return pixels < 2f ? 10f : pixels < 5f ? 20f : 30f;
+            float d2 = Mathf.Min(bounds.SqrDistance(playerPosition),bounds.SqrDistance(eye));
+            return d2 < 20*20 ? 0 : d2 < 36*36 ? 45 : d2 < 56*56 ? 30 : 15;
         }
 
         void OnEnable()
@@ -67,6 +65,9 @@ namespace CoralBayNext.Presentation
                 members[i] = new Individual { phase = Sample() * 6.2832f, lane = Sample(), height = Sample()*2-1, gait = Sample() };
                 buffer[i].startSize = length * Mathf.Lerp(.72f, 1.18f, Sample());
                 buffer[i].startColor = Color32.Lerp(primary, accent, Mathf.Pow(Sample(), 1.7f));
+                var tint = buffer[i].startColor;
+                tint.a = (byte)(members[i].phase*40.58f);
+                buffer[i].startColor = tint;
                 buffer[i].randomSeed = (uint)random.Next(1,int.MaxValue);
                 buffer[i].remainingLifetime = buffer[i].startLifetime = 100000f;
             }
@@ -119,8 +120,6 @@ namespace CoralBayNext.Presentation
                 buffer[i].position = p;
                 if (heading.sqrMagnitude > 1e-10f)
                     buffer[i].rotation3D = Quaternion.LookRotation(heading).eulerAngles;
-                float beat = Mathf.Sin(time*(7f+fish.gait*4f)+fish.phase);
-                buffer[i].SetMeshIndex(Mathf.RoundToInt((beat+1f)*1.5f));
             }
             particles.SetParticles(buffer, buffer.Length);
         }
@@ -129,8 +128,14 @@ namespace CoralBayNext.Presentation
         {
             if (members == null || !display.isVisible) return;
             float now = Clock();
-            if (now < nextFrame) return;
             float rate = AnimationRate();
+            if (rate == 0)
+            {
+                nextFrame = 0;
+                Draw(now);
+                return;
+            }
+            if (now < nextFrame) return;
             // Offset the sampling grid per school so distant fish don't all update on one frame.
             float phase = (seed & 1023) / 1024f;
             nextFrame = (Mathf.Floor(now * rate + phase) + 1f - phase) / rate;

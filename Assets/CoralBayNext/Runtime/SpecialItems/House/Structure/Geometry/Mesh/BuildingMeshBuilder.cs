@@ -322,6 +322,8 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         readonly Dictionary<string,SurfaceKind> kinds=new Dictionary<string,SurfaceKind>();
         readonly Dictionary<string,Material> originalMaterials=new Dictionary<string,Material>();
         Material upperFloorPreview;
+        Material wallShadowMaterial;
+        readonly Dictionary<string,MeshRenderer> wallCasters=new();
         sealed class ObjectEntry { public GeneratedObject Source; public GameObject Instance; public int Floor; }
         readonly Dictionary<string,ObjectEntry> attachments=new Dictionary<string,ObjectEntry>();
         public MeshAssembler(Transform root,bool buildColliders=true){this.root=root;this.buildColliders=buildColliders;}
@@ -337,6 +339,13 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         }
         IEnumerable<int> ApplyGroups(BuildingMeshResult result,Func<string,int,Material> material,Func<string,GameObject> prefab,bool incremental)
         {
+            if (buildColliders && !wallShadowMaterial)
+            {
+                var shader = Resources.Load<Shader>("WallShadowCoverage");
+                if (shader && shader.isSupported) wallShadowMaterial = new Material(shader);
+            }
+            if (wallShadowMaterial && root.TryGetComponent<HouseRoomConnectivity>(out var house))
+                wallShadowMaterial.SetFloat("_WallInset", Mathf.Min(.01f, house.wallThickness * .1f));
             double deadline=incremental?Time.realtimeSinceStartupAsDouble+.002:0;
             var alive=new HashSet<string>();
             foreach(var entry in result.Entries)
@@ -355,6 +364,22 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 if(filter.sharedMesh!=entry.Mesh)
                 {go.transform.localPosition=Vector3.zero;go.transform.localRotation=Quaternion.identity;go.transform.localScale=Vector3.one;filter.sharedMesh=entry.Mesh;collider.sharedMesh=null;if(buildColliders&&entry.Kind != SurfaceKind.RoofDecoration&&entry.Mesh.vertexCount>0)collider.sharedMesh=entry.Mesh;}
                 originalMaterials[entry.Id]=material(entry.MaterialId,entry.FloorIndex);
+                if (wallShadowMaterial && (entry.Kind == SurfaceKind.InteriorWall || entry.Kind == SurfaceKind.ExteriorWall))
+                {
+                    if (!wallCasters.TryGetValue(entry.Id, out var caster))
+                    {
+                        var shadow = new GameObject("Wall shadow");
+                        shadow.transform.SetParent(go.transform, false);
+                        shadow.layer = go.layer;
+                        shadow.AddComponent<MeshFilter>();
+                        caster = shadow.AddComponent<MeshRenderer>();
+                        caster.sharedMaterial = wallShadowMaterial;
+                        caster.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                        wallCasters.Add(entry.Id, caster);
+                    }
+                    caster.GetComponent<MeshFilter>().sharedMesh = entry.Mesh;
+                    caster.enabled = !incremental && go.GetComponent<MeshRenderer>().enabled;
+                }
                 var visual=go.GetComponent<HouseVisualPart>();visual.floorIndex=entry.FloorIndex;
                 kinds[entry.Id]=entry.Kind;
                 visual.kind=entry.Kind switch
@@ -377,7 +402,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 }
             }
             var removed=new List<string>();foreach(var key in objects.Keys)if(!alive.Contains(key))removed.Add(key);
-            foreach(var key in removed){objects[key].SetActive(false);MeshBuilder.Release(objects[key]);objects.Remove(key);kinds.Remove(key);originalMaterials.Remove(key);}
+            foreach(var key in removed){objects[key].SetActive(false);MeshBuilder.Release(objects[key]);objects.Remove(key);kinds.Remove(key);originalMaterials.Remove(key);wallCasters.Remove(key);}
             var attached=new HashSet<string>();
             foreach(var part in result.Parts)foreach(var source in part.Objects)
             {
@@ -405,12 +430,17 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             foreach(var pair in objects)
             {
                 var go=pair.Value;if(!go)continue;
-                bool visible=!editing&&(level<0||go.GetComponent<HouseVisualPart>().floorIndex<=level);
-                if (kinds[pair.Key] == SurfaceKind.ExteriorWall &&
-                    HouseRoomConnectivity.IsExteriorCutawayFloor(go.GetComponent<HouseVisualPart>().floorIndex, level, hideExterior))
+                var kind = kinds[pair.Key];
+                int partLevel = go.GetComponent<HouseVisualPart>().floorIndex;
+                bool visible=!editing&&(level<0||partLevel<=level);
+                if (kind == SurfaceKind.ExteriorWall &&
+                    HouseRoomConnectivity.IsExteriorCutawayFloor(partLevel, level, hideExterior))
                     visible = false;
+                bool overhead = level >= 0 && kind == SurfaceKind.Ceiling && partLevel >= level;
+                if (overhead) visible = false;
                 // Exterior cutaway keeps collision. Hidden upper storeys must not intercept picking.
-                bool ghost=previewUpperFloor&&!editing&&level>=0&&kinds[pair.Key]==SurfaceKind.Floor&&go.GetComponent<HouseVisualPart>().floorIndex==level+1;
+                bool ghost=previewUpperFloor&&!editing&&level>=0&&
+                    (partLevel==level+1 && kind==SurfaceKind.Floor || overhead && partLevel<=level+1);
                 if(ghost&&!upperFloorPreview)
                 {
                     var shader=Resources.Load<Shader>("UpperFloorPreview");
@@ -420,14 +450,15 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 renderer.sharedMaterial=ghost&&upperFloorPreview?upperFloorPreview:originalMaterials[pair.Key];
                 renderer.enabled=visible||(ghost&&upperFloorPreview);
                 if (go.TryGetComponent<MountableSurface>(out var mount)) mount.enabled = visible;
-                var kind = kinds[pair.Key];
-                if (ghost || kind == SurfaceKind.RoofDecoration)
+                bool hasWallCaster = wallCasters.TryGetValue(pair.Key, out var caster);
+                if (hasWallCaster) caster.enabled = visible;
+                if (hasWallCaster || ghost || kind == SurfaceKind.RoofDecoration)
                     renderer.shadowCastingMode = ShadowCastingMode.Off;
                 else if (kind == SurfaceKind.InteriorWall || kind == SurfaceKind.ExteriorWall)
                     renderer.shadowCastingMode = ShadowCastingMode.TwoSided;
                 else
                     renderer.shadowCastingMode = ShadowCastingMode.On;
-                go.GetComponent<MeshCollider>().enabled=buildColliders&&kinds[pair.Key] != SurfaceKind.RoofDecoration&&!editing&&(level<0||go.GetComponent<HouseVisualPart>().floorIndex<=level)&&go.GetComponent<MeshFilter>().sharedMesh.vertexCount>0;
+                go.GetComponent<MeshCollider>().enabled=buildColliders&&kind != SurfaceKind.RoofDecoration&&!editing&&(level<0||partLevel<=level)&&go.GetComponent<MeshFilter>().sharedMesh.vertexCount>0;
             }
             foreach(var attachment in attachments.Values)if(attachment.Instance)attachment.Instance.SetActive(!editing&&(level<0||attachment.Floor<=level));
         }
@@ -502,6 +533,6 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             }
         }
         public void Dispose()
-        {foreach(var go in objects.Values)if(go){go.SetActive(false);MeshBuilder.Release(go);}objects.Clear();kinds.Clear();originalMaterials.Clear();if(upperFloorPreview)MeshBuilder.Release(upperFloorPreview);foreach(var entry in attachments.Values)if(entry.Instance){entry.Instance.SetActive(false);MeshBuilder.Release(entry.Instance);}attachments.Clear();}
+        {foreach(var go in objects.Values)if(go){go.SetActive(false);MeshBuilder.Release(go);}objects.Clear();kinds.Clear();originalMaterials.Clear();wallCasters.Clear();if(wallShadowMaterial)MeshBuilder.Release(wallShadowMaterial);if(upperFloorPreview)MeshBuilder.Release(upperFloorPreview);foreach(var entry in attachments.Values)if(entry.Instance){entry.Instance.SetActive(false);MeshBuilder.Release(entry.Instance);}attachments.Clear();}
     }
 }

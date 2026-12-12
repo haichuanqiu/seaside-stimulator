@@ -52,7 +52,7 @@ namespace CoralBayNext.Presentation
                     float center=box.MultiplyPoint3x4(volume.center).y;
                     float half=Mathf.Abs(box.MultiplyVector(Vector3.forward).y)*volume.size.z*.5f;
                     if(center+half<-.5f || center-half>.5f)continue;
-                    cuts.Add(CurvedPool.DeckOpening(pool.platformOutline).Select(p=>{
+                    cuts.Add(CurvedPool.DeckOpening(pool.platformOutline,pool.dimensions*pool.transform.scale).Select(p=>{
                         var v=toDeck.MultiplyPoint3x4(new Vector3(p.x,0,p.y));
                         return new Vector2(v.x,v.z);
                     }).ToList());

@@ -50,6 +50,7 @@ namespace CoralBayNext.Presentation
                 worldRoot=new GameObject("Island Runtime Content");worldRoot.transform.SetParent(transform,false);
                 environment=Instantiate(definition.environmentPrefab,worldRoot.transform,false);
                 environment.name=definition.islandId+" Environment";
+                if (environment.TryGetComponent<IslandReefGardens>(out var reef)) reef.SetIslandSeed(definition.islandId);
                 SeaSurface=environment.GetComponentInChildren<IIslandSeaSurface>();
                 CurrentIsland=definition;
                 previousWind=Shader.GetGlobalVector(WindId);

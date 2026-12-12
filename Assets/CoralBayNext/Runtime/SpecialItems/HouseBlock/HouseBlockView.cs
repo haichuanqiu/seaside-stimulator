@@ -131,19 +131,22 @@ namespace CoralBayNext.Presentation
             if(ceiling)ceiling.GetComponent<RuntimeCutSurface>().SetRoomOutline(slab);
         }
 
-        internal Material Finish(string slot,Material fallback) =>
-            finishes.TryGetValue(slot,out var finish) ? finish.result : fallback;
+        internal Material Finish(string slot,Material fallback,int section=0) =>
+            finishes.TryGetValue(FinishKey(slot,section),out var finish) ? finish.result : fallback;
 
-        internal void SyncFinishes(HouseBlockNode node)
+        static string FinishKey(string slot,int section)=>section==0 ? slot : section+"/"+slot;
+
+        bool SyncFinishSlots(HouseBlockNode node,int section)
         {
-            if(!Definition)return;
             bool bindingChanged=false;
             foreach(var slot in Definition.MaterialSlots())
             {
+                if(section>0 && !slot.interior)continue;
                 var choice=slot.Resolve(node.MaterialId(slot.id));
                 if(choice==null || !choice.material)continue;
                 node.surfaceColors.TryGetValue(slot.id,out var hex);
-                finishes.TryGetValue(slot.id,out var old);
+                string key=FinishKey(slot.id,section);
+                finishes.TryGetValue(key,out var old);
                 if(old.source==choice.material && old.tint==hex)continue;
                 var material=choice.material;
                 if(hex!=null && ColorUtility.TryParseHtmlString("#"+hex,out var color))
@@ -159,14 +162,40 @@ namespace CoralBayNext.Presentation
                 }
                 if(old.result && old.result!=old.source && old.result!=material)BuildingGeometry.MeshBuilder.Release(old.result);
                 bindingChanged|=old.result!=material;
-                finishes[slot.id]=(choice.material,hex,material);
+                finishes[key]=(choice.material,hex,material);
             }
+            return bindingChanged;
+        }
+
+        internal void SyncFrameFinishes(BuildingDocument document,HouseBlockNode node)
+        {
+            if(!Definition.IsFrame || Definition.frameSections.Length<2)return;
+            bool changed=false;
+            for(int section=1;section<Definition.frameSections.Length;section++)
+            {
+                var draft=new HouseBlockNode();
+                var floor=document.Children(node.parentId).OfType<HouseFloorNode>()
+                    .FirstOrDefault(candidate=>candidate.index==node.floorIndex+section);
+                if(floor!=null)Definition.ApplyFinishDefaults(draft,floor.finishDefaults);
+                changed|=SyncFinishSlots(draft,section);
+                if(frameFloors[section])frameFloors[section].GetComponent<Renderer>().sharedMaterial=
+                    Finish(HouseBlockNode.FloorSlot,timberMaterial,section);
+            }
+            if(changed)GetComponentInParent<HouseRoomConnectivity>(true)?.FinishBindingsChanged();
+        }
+
+        internal void SyncFinishes(HouseBlockNode node)
+        {
+            if(!Definition)return;
+            bool bindingChanged=SyncFinishSlots(node,0);
             if(bindingChanged)GetComponentInParent<HouseRoomConnectivity>(true)?.FinishBindingsChanged();
             if(walls && !openPavilion)
                 foreach(Transform wall in walls)
                 {
                     bool lining=Definition.IsFrame && wall.GetComponent<HouseVisualPart>().kind==HouseVisualPartKind.Support;
-                    wall.GetComponent<Renderer>().sharedMaterial=Finish(lining?HouseBlockNode.CeilingSlot:HouseBlockNode.WallSlot,wallMaterial);
+                    var part=wall.GetComponent<HouseVisualPart>();
+                    wall.GetComponent<Renderer>().sharedMaterial=Finish(lining?HouseBlockNode.InteriorWallSlot:HouseBlockNode.WallSlot,
+                        wallMaterial,lining?Mathf.Max(0,part.floorIndex-floorIndex):0);
                 }
             if(floor)floor.GetComponent<Renderer>().sharedMaterial=Finish(HouseBlockNode.FloorSlot,timberMaterial);
             if(Definition.IsFrame)
@@ -228,7 +257,7 @@ namespace CoralBayNext.Presentation
                 var cover=FrameCover(Definition.frameRoofs[0],node,0);
                 float z=cover.Center.z+(side==FrontEdgeHandle?1:-1)*cover.Length*.5f;
                 a=new Vector3(cover.Width*.5f,cover.Center.y,z);
-                b=new Vector3(0,cover.Center.y+cover.RidgeHeight,z);
+                b=new Vector3(-cover.Width*.5f,cover.Center.y,z);
                 return;
             }
             var walls=HousePlanGeometry.Scale(RoofFootprint ?? HouseFootprint.Rectangle,width,depth);
@@ -259,6 +288,11 @@ namespace CoralBayNext.Presentation
             if(Definition && Definition.IsFrame)
             {
                 var cover=FrameCover(Definition.frameRoofs[0],node,0);
+                if(side==-1 || side==1)
+                {
+                    float inset=side>0 ? cover.RidgeFrontInset : cover.RidgeBackInset;
+                    return cover.Center+new Vector3(0,cover.RidgeHeight,side*(cover.Length*.5f-inset));
+                }
                 return cover.Center+Vector3.right*(cover.Width*.5f)+Vector3.forward*(cover.Length*.5f);
             }
             if(RoofShape==BuildingPartKind.AdjustableRidgeRoof && side==RiseHandle)

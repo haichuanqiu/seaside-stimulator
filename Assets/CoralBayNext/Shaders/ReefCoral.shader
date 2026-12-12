@@ -1,5 +1,11 @@
 Shader "CoralBayNext/Reef Coral"
 {
+    Properties
+    {
+        [Toggle(_REEF_DENSITY_MAP)] _UseReefDensityMap("Use underwater meadow density", Float) = 0
+        [NoScaleOffset] _DensityMap("Underwater meadow density (alpha)", 2D) = "white" {}
+        [HideInInspector] _FieldMapping("Field center XZ and inverse size", Vector) = (0,0,0,0)
+    }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
@@ -8,6 +14,7 @@ Shader "CoralBayNext/Reef Coral"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             float4 _CoralBayDaylight;
         #include "IslandWind.hlsl"
+        #include "ReefDensity.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
         struct ReefDepthPosition
         {
@@ -50,6 +57,7 @@ Shader "CoralBayNext/Reef Coral"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma shader_feature_local_vertex _REEF_DENSITY_MAP
             #pragma multi_compile_instancing
             #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
@@ -76,6 +84,9 @@ Shader "CoralBayNext/Reef Coral"
                 half3 tint = seed < .22 ? half3(.94,.16,.30) : seed < .47 ? half3(1,.34,.085) :
                     seed < .70 ? half3(.58,.20,.79) : seed < .88 ? half3(.91,.59,.16) : half3(.23,.66,.45);
                 o.color = lerp(tint * .68, lerp(tint, half3(1,.83,.71), .23), smoothstep(0,.52,input.position.y));
+                #if defined(_REEF_DENSITY_MAP)
+                o.color *= lerp(.75h,1.13h,ReefDensity(TransformObjectToWorld(input.position).xz));
+                #endif
                 o.normal = TransformObjectToWorldNormal(input.normal);
                 o.position = TransformWorldToHClip(o.world);
                 o.fog = ComputeFogFactor(o.position.z);

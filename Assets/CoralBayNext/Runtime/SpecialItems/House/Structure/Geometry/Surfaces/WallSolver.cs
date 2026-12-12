@@ -164,7 +164,20 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 if(delta.sqrMagnitude<.00000001f)continue;
                 var normal=Vector3.Cross(Vector3.up,delta).normalized*(inside?-1:1);
                 var plane=new PlaneData(origin,delta,Vector3.up,normal);
-                var region=Clipper.Difference(new Paths64{GeometryMath.Rectangle(0,delta.magnitude,0,floor.TopY-floor.BottomY)},Cuts(plane,cutters),FillRule.NonZero);
+                float start = 0f, end = delta.magnitude;
+                if (inside)
+                {
+                    float overlap = Mathf.Min(.005f, core.WallThickness * .1f);
+                    var previous = loop.Vertices[(i + loop.Vertices.Count - 1) % loop.Vertices.Count];
+                    var next = loop.Vertices[(i + 2) % loop.Vertices.Count];
+                    var perpendicular = Vector2.Perpendicular((b - a).normalized);
+                    // Extend at turns only; overlapping straight runs would be coplanar.
+                    if (Mathf.Abs(Vector2.Dot((a - previous).normalized, perpendicular)) > .0001f)
+                        start -= overlap;
+                    if (Mathf.Abs(Vector2.Dot((next - b).normalized, perpendicular)) > .0001f)
+                        end += overlap;
+                }
+                var region=Clipper.Difference(new Paths64{GeometryMath.Rectangle(start,end,0,floor.TopY-floor.BottomY)},Cuts(plane,cutters),FillRule.NonZero);
                 if(core.Frames.Count>0)
                 {
                     var sample=new PlaneData(origin+normal*(inside ? -.0001f : .0001f),delta,Vector3.up,normal);

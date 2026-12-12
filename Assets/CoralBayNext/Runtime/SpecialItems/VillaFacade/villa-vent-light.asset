@@ -33,3 +33,6 @@ MonoBehaviour:
   prefab: {fileID: 522442549947708187, guid: 1e8ce5b36af65d84eb623fb1cd6c3a7b, type: 3}
   walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0
+  curtainRailCenter: {x: 0, y: 0.66, z: -0.21}
+  curtainRailWidth: 1.06
+  curtainDrop: 1.3

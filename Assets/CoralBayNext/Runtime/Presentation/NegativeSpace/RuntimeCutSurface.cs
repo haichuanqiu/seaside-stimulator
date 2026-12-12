@@ -8,6 +8,9 @@ namespace CoralBayNext.Presentation
     [RequireComponent(typeof(MeshFilter),typeof(MeshRenderer),typeof(BoxCollider))]
     public sealed partial class RuntimeCutSurface : MonoBehaviour
     {
+        internal static bool IsWindow(RuntimeNegativeSpace source) =>
+            source.GetComponent<BezierWindow>() ||
+            source.GetComponentInParent<NodeView>() is NodeView view && view.Definition && view.Definition.HasTag("window");
         public CutAxis axis=CutAxis.Z;
         public bool acceptsFloorInsets;
         HouseRoomConnectivity buildingPipeline;
@@ -81,28 +84,43 @@ namespace CoralBayNext.Presentation
             Capture();
             var matrix=transform.worldToLocalMatrix*window.localToWorldMatrix;
             var projected=new List<Vector2>(points.Count);
-            var offsets=new Vector3[points.Count];
-            var origin=matrix.MultiplyPoint3x4(Vector3.zero);
-            var min=Vector3.positiveInfinity;
-            var max=Vector3.negativeInfinity;
-            for(int i=0;i<points.Count;i++)
+            foreach(var point in points)projected.Add(Project(matrix.MultiplyPoint3x4(point),axis));
+            return FitsWindowPath(Path(projected),.15f);
+        }
+        internal bool FitsWindowOpening(RuntimeNegativeSpace source)
+        {
+            if(!source || !source.volume)return false;
+            var opening=ProjectSource(source);
+            return opening!=null && (source.GetComponent<BezierWindow>() ?
+                FitsWindowPath(opening,.15f) : SupportsOpeningPath(opening,false) && !IntersectsRoomCut(source));
+        }
+
+        bool FitsWindowPath(Path64 opening,float margin)
+        {
+            if(opening==null || axis==CutAxis.Y)return false;
+            if(!Clipper.IsPositive(opening))opening.Reverse();
+            var wall=roomOutline?Subject():OriginalSilhouette();
+            var openingPaths=new Paths64{opening};
+            var scale=transform.lossyScale;
+            float localMargin=margin/Mathf.Max(.001f,Mathf.Abs(scale.y),Mathf.Abs(axis==CutAxis.X?scale.z:scale.x));
+            var allowed=Clipper.InflatePaths(wall,localMargin*Precision,JoinType.Round,EndType.Polygon);
+            if(Math.Abs(Clipper.Area(Clipper.Difference(openingPaths,allowed,FillRule.NonZero)))>1)return false;
+            var overlap=Clipper.Intersect(openingPaths,wall,FillRule.NonZero);
+            bool hasWall=false;
+            foreach(var path in overlap)
             {
-                var p=matrix.MultiplyPoint3x4(points[i]);
-                projected.Add(Project(p,axis));
-                offsets[i]=p-origin;
-                min=Vector3.Min(min,p);
-                max=Vector3.Max(max,p);
+                if(Clipper.Area(path)<=1)continue;
+                hasWall=true;
+                if(!buildingPipeline)continue;
+                var points=path.ConvertAll(p=>Point3(Point(p),original.bounds.center[(int)axis],axis)).ToArray();
+                if(!buildingPipeline.SupportsWallArea(this,default,default,true,points))return false;
             }
-            var fitted=origin;
-            if(!FitWallOutline(min-origin,max-origin,ref fitted,offsets) ||
-                transform.TransformVector(fitted-origin).sqrMagnitude>1e-7f)return false;
-            var path=Path(projected);
-            if(!Clipper.IsPositive(path))path.Reverse();
-            return (!buildingPipeline || buildingPipeline.SupportsWallArea(this,min,max,true,offsets,origin)) && SupportsOpeningPath(path,false);
+            return hasWall;
         }
         public bool SupportsOpening(RuntimeNegativeSpace source,bool allowBelowWall=false)
         {
             if(!source||!source.volume)return false;
+            if(IsWindow(source))return FitsWindowOpening(source);
             var opening=ProjectSource(source);if(opening==null)return false;
             return SupportsOpeningPath(opening,allowBelowWall);
         }

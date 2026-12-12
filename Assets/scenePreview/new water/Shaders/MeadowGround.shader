@@ -13,6 +13,9 @@ Shader "GoodWater/Meadow Ground"
         [HideInInspector] _BrushFill("Additional meadow",Float)=0
         [NoScaleOffset] _PaintGroups("Painted colour and detail groups",2D)="gray"{}
         [NoScaleOffset] _DensityMap("Meadow paint (alpha)",2D)="white"{}
+        [HideInInspector][NoScaleOffset] _MeadowSurfaceY("Meadow surface height",2D)="black"{}
+        [HideInInspector] _FitGroundToHeight("Fit turf to the island surface",Float)=0
+        [HideInInspector] _DryGroundFade("Dry ground start and end",Vector)=(0,0,0,0)
         _RootColor("Cool meadow",Color)=(.32,.54,.31,1)
         _TipColor("Warm meadow",Color)=(.68,.78,.39,1)
     }
@@ -36,17 +39,27 @@ Shader "GoodWater/Meadow Ground"
             #include "Assets/CoralBayNext/Shaders/IslandWind.hlsl"
             TEXTURE2D(_FiberMap); SAMPLER(sampler_FiberMap);
             TEXTURE2D(_DensityMap); SAMPLER(sampler_DensityMap);
+            TEXTURE2D(_MeadowSurfaceY); SAMPLER(sampler_MeadowSurfaceY);
             CBUFFER_START(UnityPerMaterial)
             half4 _RootColor,_TipColor;
             float _BrushFill, _GrowthMaskScale, _LocalGround, _FullCoverMask;
+            float _FitGroundToHeight;
+            float4 _DryGroundFade;
             CBUFFER_END
-            struct V {float4 pos:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; half3 normal:TEXCOORD2; half fog:TEXCOORD3; float level:TEXCOORD4;};
+            struct V {float4 pos:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; half3 normal:TEXCOORD2; half fog:TEXCOORD3; float level:TEXCOORD4; float groundY:TEXCOORD5;};
             V Vert(float3 pos:POSITION,float3 normal:NORMAL,float2 shell:TEXCOORD3)
             {
                 V o; o.world=TransformObjectToWorld(pos); o.level=shell.x;
+                o.uv=pos.xz+.5;
+                o.groundY=o.world.y;
+                if (_FitGroundToHeight>.5)
+                {
+                    o.groundY=SAMPLE_TEXTURE2D_LOD(_MeadowSurfaceY,sampler_MeadowSurfaceY,o.uv,0).r;
+                    o.world.y=max(o.world.y,o.groundY)+.016;
+                }
                 o.world.y+=shell.x*lerp(.055,.14,MeadowLushness(o.world.xz));
                 o.pos=TransformWorldToHClip(o.world);
-                o.uv=pos.xz+.5; o.normal=TransformObjectToWorldNormal(normal); o.fog=ComputeFogFactor(o.pos.z); return o;
+                o.normal=TransformObjectToWorldNormal(normal); o.fog=ComputeFogFactor(o.pos.z); return o;
             }
             half4 Frag(V i):SV_Target
             {
@@ -66,6 +79,8 @@ Shader "GoodWater/Meadow Ground"
                 brush-=i.level*(wind.xy*sway*wind.z+float2(0,.003*flow));
                 float fiber=SAMPLE_TEXTURE2D(_FiberMap,sampler_FiberMap,brush).r;
                 half alpha=MeadowTurfCover(pigmentMask,_GrowthMaskScale,_FullCoverMask,_LocalGround,i.world);
+                if (_DryGroundFade.y>_DryGroundFade.x)
+                    alpha*=smoothstep(_DryGroundFade.x,_DryGroundFade.y,i.groundY);
                 if (i.level>0)
                 {
                     float depth=i.level/max(.08,sqrt(mask));

@@ -18,7 +18,6 @@ namespace CoralBayNext.Model.Buildings
         public string MaterialId(string slot)=>slot==RoofSlot ? roofMaterialId : surfaceMaterials.TryGetValue(slot,out var id) ? id : null;
         public void SetMaterial(string slot,string id)
         {
-            surfaceColors.Remove(slot);
             if(slot==RoofSlot)roofMaterialId=id;
             else surfaceMaterials[slot]=id;
         }
@@ -69,7 +68,7 @@ namespace CoralBayNext.Model.Buildings
             float minSide=n.definitionId=="house-block-ridge" ? -n.ridgeOverhang : 0;
             if(!(n.frontExtension>=-n.ridgeOverhang && n.frontExtension<=5 && n.backExtension>=-n.ridgeOverhang && n.backExtension<=5 && n.leftExtension>=minSide && n.leftExtension<=5 && n.rightExtension>=minSide && n.rightExtension<=5))
                 throw new InvalidOperationException("Invalid roof side extension.");
-            float minimum=n.definitionId=="house-block-ridge"?-5f:0f;
+            float minimum=n.definitionId is "house-block-ridge" or "house-block-aframe-1" or "house-block-aframe-2" ? -5f : 0f;
             if(string.IsNullOrEmpty(n.definitionId)||!definitionExists(n.definitionId)||!(n.frontEave>=minimum&&n.frontEave<=5)||!(n.backEave>=minimum&&n.backEave<=5))throw new InvalidOperationException("房屋体块定义无效或屋顶控制点超出范围。");
         }
         public override void Write(JsonWriter writer,BuildingNode node)

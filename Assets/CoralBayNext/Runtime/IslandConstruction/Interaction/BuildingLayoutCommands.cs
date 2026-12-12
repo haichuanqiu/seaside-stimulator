@@ -15,15 +15,102 @@ namespace CoralBayNext.Presentation
         readonly Func<BuildingDefinition,bool> available;
         readonly Func<BuildingDocument,PathAnchorResolver> resolveAnchors;
         readonly Transform content;
+        readonly Func<string,BuildingDefinition> definitionFor;
+        internal static bool IsCurtainHost(BuildingDefinition d) =>
+            d is BuildingItemDefinition { curtainRailWidth: > 0, curtainDrop: > 0 } && !d.HasTag("curtain");
+
+        internal static bool TryCurtainFit(BuildingDefinition fabric, BuildingDefinition host, ItemNode window,
+            out Vector3 position, out Vector3 size)
+        {
+            position = window.transform.position;
+            size = window.dimensions * window.transform.scale;
+            if (!IsCurtainHost(host) || fabric is not BuildingItemDefinition { curtainRailWidth: > 0, curtainDrop: > 0 } source)
+                return false;
+            var target = (BuildingItemDefinition)host;
+            var rail = Vector3.Scale(size,target.curtainRailCenter);
+            size.x *= target.curtainRailWidth / source.curtainRailWidth;
+            size.y *= target.curtainDrop / source.curtainDrop;
+            position += Quaternion.Euler(0,window.transform.yaw,0) * (rail - Vector3.Scale(size,source.curtainRailCenter));
+            return true;
+        }
+
+        internal static void RestoreCurtainFits(BuildingDocument doc, Func<string,BuildingDefinition> definitionFor)
+        {
+            foreach (var curtain in doc.nodes.OfType<ItemNode>())
+            {
+                if (curtain.curtainWindowId == null) continue;
+                if (doc.Find(curtain.curtainWindowId) is ItemNode window &&
+                    TryCurtainFit(definitionFor(curtain.itemId),definitionFor(window.itemId),window,out var position,out var size))
+                    ApplyCurtainFit(curtain,window,position,size);
+                else curtain.ReleaseCurtain();
+            }
+        }
+
+        void FitCurtain(ItemNode curtain, ItemNode window)
+        {
+            if (TryCurtainFit(definitionFor(curtain.itemId),definitionFor(window.itemId),window,out var position,out var size))
+                ApplyCurtainFit(curtain,window,position,size);
+        }
+
+        static void ApplyCurtainFit(ItemNode curtain, ItemNode window, Vector3 position, Vector3 size)
+        {
+            curtain.curtainWindowId = window.id;
+            curtain.parentId = window.parentId;
+            curtain.transform.position = position;
+            curtain.transform.yaw = window.transform.yaw;
+            curtain.dimensions = size / curtain.transform.scale;
+        }
+
+        void SnapCurtain(BuildingDocument doc, ItemNode curtain, Vector3 freeSize, string exclude = null)
+        {
+            ItemNode best = null;
+            float distance = .35f * .35f;
+            foreach (var node in doc.nodes)
+            {
+                if (node is not ItemNode window || window.id == exclude || window.parentId != curtain.parentId) continue;
+                if (!TryCurtainFit(definitionFor(curtain.itemId),definitionFor(window.itemId),window,out var position,out _)) continue;
+                float d = (position - curtain.transform.position).sqrMagnitude;
+                if (d > distance) continue;
+                best = window;
+                distance = d;
+            }
+            if (best == null) return;
+            curtain.freeCurtainDimensions = freeSize;
+            FitCurtain(curtain,best);
+        }
+
+        internal void ResolveCurtains(BuildingDocument doc)
+        {
+            foreach (var curtain in doc.nodes.OfType<ItemNode>())
+            {
+                if (!curtain.HasCurtains && curtain.curtainWindowId == null) continue;
+                var old = session.Document.Find(curtain.id) as ItemNode;
+                bool moved = old != null && (old.transform.position != curtain.transform.position || old.parentId != curtain.parentId);
+                if (curtain.curtainWindowId is {} host)
+                {
+                    if (doc.Find(host) is ItemNode window && TryCurtainFit(definitionFor(curtain.itemId),definitionFor(window.itemId),window,out var anchor,out _) &&
+                        (!moved || (curtain.parentId == window.parentId &&
+                        (curtain.transform.position - anchor).sqrMagnitude <= .5f * .5f)))
+                    {
+                        FitCurtain(curtain,window);
+                        continue;
+                    }
+                    curtain.ReleaseCurtain();
+                    if (moved) SnapCurtain(doc,curtain,curtain.dimensions,host);
+                }
+                else if (moved) SnapCurtain(doc,curtain,curtain.dimensions);
+            }
+        }
 
         internal BuildingLayoutCommands(BuildingSession session, BuildingEditorFactory<SpecialBuildingHandler> editors,
-            Func<BuildingDefinition,bool> available, Func<BuildingDocument,PathAnchorResolver> resolveAnchors, Transform content)
+            Func<BuildingDefinition,bool> available, Func<BuildingDocument,PathAnchorResolver> resolveAnchors, Transform content, Func<string,BuildingDefinition> definitionFor)
         {
             this.session = session;
             this.editors = editors;
             this.available = available;
             this.resolveAnchors = resolveAnchors;
             this.content = content;
+            this.definitionFor = definitionFor;
         }
 
         // The snapshot is in placement-local space. Each click creates new node IDs, including
@@ -40,7 +127,7 @@ namespace CoralBayNext.Presentation
                 rootId = root.id;
                 var origin = document.World(rootId);
                 Heading = root is AreaNode area ? area.heading : origin.Yaw;
-                Size = root is ItemNode item ? item.dimensions * item.transform.scale : Vector3.one;
+                Size = root is ItemNode item ? (item.curtainWindowId == null ? item.dimensions : item.freeCurtainDimensions) * item.transform.scale : Vector3.one;
                 var ids = document.SubtreeIds(rootId);
                 foreach (var id in ids)
                 {
@@ -115,6 +202,8 @@ namespace CoralBayNext.Presentation
                 var window=CreateItem(pair.pairedWindow,parent,position,placementYaw,null);
                 var curtain=CreateItem(pair.pairedCurtain,parent,position,placementYaw,null);
                 window.dimensions=curtain.dimensions=dimensions ?? Vector3.one;
+                curtain.freeCurtainDimensions=curtain.dimensions;
+                FitCurtain(curtain,window);
                 session.Execute(pair.displayName,doc=>{
                     doc.nodes.Add(window);doc.nodes.Add(curtain);
                     ConfigureItem(doc,window,pair.pairedWindow);
@@ -125,6 +214,7 @@ namespace CoralBayNext.Presentation
             if (template != null && definition is BuildingItemDefinition repeated)
             {
                 var parts = template.Instantiate(parent,position,placementYaw,dimensions ?? template.Size,ends,out var root);
+                if (root is ItemNode copiedCurtain && repeated.HasTag("curtain")) SnapCurtain(session.Document,copiedCurtain,template.Size / copiedCurtain.transform.scale);
                 if (parts.nodes.Count == 1 && root is ItemNode leaf && !leaf.IsPool && session.CanEditLeaf)
                 {
                     ConfigureItem(session.Document,leaf,repeated);
@@ -146,6 +236,7 @@ namespace CoralBayNext.Presentation
                 }
                 var node = CreateItem(item,parent,position,placementYaw,ends);
                 node.dimensions=dimensions ?? Vector3.one;
+                if (item.HasTag("curtain")) SnapCurtain(session.Document,node,Vector3.one);
                 if (session.CanEditLeaf && !node.IsPool)
                 {
                     ConfigureItem(session.Document,node,item);
@@ -197,6 +288,7 @@ namespace CoralBayNext.Presentation
             PreparePlacement(definition,parent,ref position,ends);
             var node = CreateItem(item,parent,position,yaw,ends);
             node.dimensions=dimensions ?? Vector3.one;
+            if (item.HasTag("curtain")) SnapCurtain(session.Document,node,Vector3.one);
             ConfigureItem(session.Document,node,item);
             session.AppendForSave(node);
         }

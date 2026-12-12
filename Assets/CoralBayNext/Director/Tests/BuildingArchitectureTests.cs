@@ -13,6 +13,26 @@ namespace CoralBayNext.Director.Tests
 {
     public sealed class BuildingArchitectureTests
     {
+        [TestCase("BlueBayLagoon")]
+        [TestCase("CrescentEnvironment")]
+        [TestCase("FireflyCoveEnvironment")]
+        [TestCase("PostmarkEnvironment")]
+        public void EnvironmentResolvesDiveAssets(string prefab)
+        {
+            var root = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CoralBayNext/Prefabs/Environments/"+prefab+".prefab");
+            var reef = new SerializedObject(root.GetComponentInChildren<IslandReefGardens>(true));
+            var gardens = reef.FindProperty("coralGardens").objectReferenceValue as GameObject;
+            Assert.IsNotNull(gardens);
+            Assert.IsTrue(gardens.transform.Cast<Transform>().Any(t=>t.Find("Reef faces")));
+            foreach (var key in new[] { "reefRocks","reefHeads","reefFans","reefFronds","fishSchools" })
+            {
+                var entries = reef.FindProperty(key);
+                Assert.Greater(entries.arraySize,0,key);
+                for (int i=0;i<entries.arraySize;i++)
+                    Assert.IsNotNull(entries.GetArrayElementAtIndex(i).objectReferenceValue,key+" "+i);
+            }
+        }
+
         [Test]
         public void SavedItemUsesItsCurrentDefinitionLabel()
         {
@@ -376,6 +396,196 @@ namespace CoralBayNext.Director.Tests
                 {""type"":""group"",""id"":""child"",""parentId"":""unknown""}]}";
             var store = new BuildingStore("unused",_=>true,reportRecovery:_=>{});
             CollectionAssert.AreEqual(new[] {"keep"},store.DecodeSaved(json).nodes.Select(n=>n.id));
+        }
+
+        [Test]
+        public void PaintedSeabedShadersCompileTheirForwardPasses()
+        {
+            const string folder="Assets/scenePreview/ReefIsles/MoonhookLagoon/";
+            foreach(string file in new[]{"LagoonAlgaeGround.shader","LagoonAlgae.shader","BubbleTipAnemone.shader","LagoonAlgaeGlow.shader"})
+            {
+                var shader=AssetDatabase.LoadAssetAtPath<Shader>(folder+file);
+                Assert.IsNotNull(shader,file);
+                var material=new Material(shader);
+                try
+                {
+                    material.SetFloat("_PaintedMeadow",1);
+                    ShaderUtil.CompilePass(material,0,true);
+                    Assert.IsFalse(ShaderUtil.ShaderHasError(shader),file);
+                }
+                finally { UnityEngine.Object.DestroyImmediate(material); }
+            }
+        }
+
+        [Test]
+        public void TaperedUpperFloorSoffitReachesTheLowerWallWithoutFillingTheStairOpening()
+        {
+            var runtime=typeof(HouseBlockView).Assembly;
+            Type GeometryType(string name)=>runtime.GetType("CoralBayNext.Presentation.BuildingGeometry."+name,true);
+            object Make(string name,params (string field,object value)[] values)
+            {
+                var type=GeometryType(name);
+                var node=Activator.CreateInstance(type);
+                foreach(var (field,value) in values)type.GetField(field).SetValue(node,value);
+                return node;
+            }
+            Array Items(string name,params object[] values)
+            {
+                var array=Array.CreateInstance(GeometryType(name),values.Length);
+                for(int i=0;i<values.Length;i++)array.SetValue(values[i],i);
+                return array;
+            }
+            object Frame(int floor,float width,float crown)=>Make("BuildingPartParameters",
+                ("Id","section-"+floor),("Kind",CoralBayNext.Presentation.BuildingGeometry.BuildingPartKind.TaperedRoom),
+                ("FloorIndex",floor),("Center",Vector3.up*(floor*3f)),("Width",width),("WallWidth",crown),
+                ("Length",4f),("WallLength",4f),("RidgeHeight",3f));
+            var house=Make("BuildingInstance",("Id","house"),("LocalToWorld",Matrix4x4.identity),
+                ("Parts",Items("BuildingPartParameters",Frame(0,4f,2f),Frame(1,2f,0f))));
+            var stair=Make("Opening",("Id","stairs"),("LocalToWorld",Matrix4x4.identity),
+                ("Center",Vector3.up*3f),("Size",Vector3.one));
+            var pipeline=Activator.CreateInstance(GeometryType("BuildingGeometryPipeline"));
+            var result=pipeline.GetType().GetMethod("Update").Invoke(pipeline,
+                new object[]{Items("BuildingInstance",house),Items("Opening"),.1f,Items("Opening",stair)});
+            object Read(object item,string name)=>item.GetType().GetField(name)?.GetValue(item) ??
+                item.GetType().GetProperty(name).GetValue(item);
+            var parts=((System.Collections.IEnumerable)Read(result,"Parts")).Cast<object>();
+            var upper=parts.Single(part=>(string)Read(part,"PartId")=="house/section-1");
+            var underside=((System.Collections.IEnumerable)Read(upper,"Surfaces")).Cast<object>()
+                .Single(face=>(string)Read(face,"MaterialId")=="ceilingBelow:house/section-1");
+            var plane=Read(underside,"Plane");
+            var region=Read(underside,"Region");
+            var paths=(System.Collections.IEnumerable)region.GetType().GetMethod("CopyPaths").Invoke(region,null);
+            var point=GeometryType("GeometryMath").GetMethod("Point",new[]{typeof(Vector2)});
+            bool Contains(Vector3 world)
+            {
+                var uv=plane.GetType().GetMethod("Project").Invoke(plane,new object[]{world});
+                object p=point.Invoke(null,new[]{uv});
+                Type clipper=paths.GetType().Assembly.GetType("Clipper2Lib.Clipper",true);
+                var inside=clipper.GetMethods().Single(method=>method.Name=="PointInPolygon" &&
+                    method.GetParameters()[0].ParameterType==p.GetType());
+                return paths.Cast<object>().Count(path=>inside.Invoke(null,new[]{p,path}).ToString()=="IsInside")%2!=0;
+            }
+            Assert.IsTrue(Contains(new Vector3(1.005f,2.98f,0)));
+            Assert.IsFalse(Contains(new Vector3(0,2.98f,0)));
+        }
+
+        [Test]
+        public void RectangularWindowJambKeepsItsWidthAndDepthWhenResized()
+        {
+            var definition=AssetDatabase.LoadAssetAtPath<BuildingItemDefinition>(
+                "Assets/CoralBayNext/Runtime/SpecialItems/VillaWindow/villa-window.asset");
+            var item=new GameObject("Window test");
+            try
+            {
+                var model=UnityEngine.Object.Instantiate(definition.prefab,item.transform);
+                var jamb=model.transform.Find("Right jamb");
+                Vector3 stock=jamb.lossyScale;
+                var profiles=typeof(IslandBuildingEditor).Assembly.GetType("CoralBayNext.Presentation.FixedBuildingProfiles",true);
+                const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.NonPublic;
+                var attached=profiles.GetMethod("Attach",flags|System.Reflection.BindingFlags.Static)
+                    .Invoke(null,new object[]{item.transform,definition});
+                foreach(var size in new[]{new Vector3(2f,.75f,1.5f),Vector3.one*1.5f})
+                {
+                    item.transform.localScale=size;
+                    profiles.GetMethod("Refresh",flags|System.Reflection.BindingFlags.Instance).Invoke(attached,null);
+                    Assert.AreEqual(stock.x,jamb.lossyScale.x,.0001f);
+                    Assert.AreEqual(stock.y*size.y,jamb.lossyScale.y,.0001f);
+                    Assert.AreEqual(stock.z,jamb.lossyScale.z,.0001f);
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(item); }
+        }
+
+        [Test]
+        public void BezierWindowFrameKeepsItsWorldWidthAndDepthWhenResized()
+        {
+            var item=new GameObject("Shaped window test");
+            try
+            {
+                var cutter=item.AddComponent<RuntimeNegativeSpace>();
+                cutter.volume=item.AddComponent<BoxCollider>();
+                var window=item.AddComponent<BezierWindow>();
+                const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
+                if(!item.transform.Find("Window frame"))typeof(BezierWindow).GetMethod("Awake",flags).Invoke(window,null);
+                var pane=item.GetComponent<MeshFilter>();
+                var frame=item.transform.Find("Window frame").GetComponent<MeshFilter>();
+                foreach(var size in new[]{Vector3.one,new Vector3(2f,.6f,1.5f)})
+                {
+                    item.transform.localScale=size;
+                    typeof(BezierWindow).GetMethod("RefreshFrame",flags).Invoke(window,new object[]{false});
+                    Assert.Greater(frame.sharedMesh.vertexCount,0);
+                    Assert.AreEqual(.0475f,(frame.sharedMesh.bounds.max.x-pane.sharedMesh.bounds.max.x)*size.x,.003f);
+                    Assert.AreEqual(.22f,frame.sharedMesh.bounds.size.z*size.z,.0001f);
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(item); }
+        }
+
+        [Test]
+        public void PoolLadderStaysTheSameDistanceInsideTheCopingWhenResized()
+        {
+            var basin=new ItemNode {dimensions=new Vector3(2f,1f,.7f)};
+            basin.transform.scale=1.5f;
+            var ladder=new ItemNode();
+            PoolAssembly.Fit(basin,ladder);
+            Assert.AreEqual(3f*basin.dimensions.x*basin.transform.scale-.12f,ladder.transform.position.x,.0001f);
+        }
+
+        [Test]
+        public void ReplacingHouseFinishKeepsItsChosenTint()
+        {
+            var block=new HouseBlockNode();
+            block.surfaceColors[HouseBlockNode.FloorSlot]="C69D74";
+            block.SetMaterial(HouseBlockNode.FloorSlot,"wood");
+            Assert.AreEqual("C69D74",block.surfaceColors[HouseBlockNode.FloorSlot]);
+        }
+
+        [Test]
+        public void ShapedWindowHasASmallAllowancePastTheWallEdge()
+        {
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var window = new GameObject("Window cutter");
+            window.SetActive(false);
+            try
+            {
+                var surface = wall.AddComponent<RuntimeCutSurface>();
+                wall.transform.localScale = new Vector3(4f,3f,1f);
+                window.AddComponent<BezierWindow>();
+                var cutter = window.AddComponent<RuntimeNegativeSpace>();
+                cutter.volume = window.AddComponent<BoxCollider>();
+                cutter.volume.size = new Vector3(3.2f, 2f, 1f);
+                window.transform.position = Vector3.right * .48f;
+                Assert.IsTrue(surface.SupportsOpening(cutter));
+                window.transform.position = Vector3.right * .75f;
+                Assert.IsFalse(surface.SupportsOpening(cutter));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(window);
+                UnityEngine.Object.DestroyImmediate(wall);
+            }
+        }
+
+        [Test]
+        public void AFramePresetHasATallerUpperRoomAndAllowsOutwardRidgeEnds()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<BuildingItemCatalog>("Assets/CoralBayNext/Data/HouseBlockCatalog.asset");
+            var frame = (HouseBlockDefinition)catalog.FindDefinition("house-block-aframe-2");
+            float lowerHeight=frame.SectionBase(1);
+            Assert.AreEqual(lowerHeight * 1.3f, frame.DefaultHeight - lowerHeight, .0001f);
+            Assert.AreEqual(lowerHeight, frame.frameRoofs.Single().extension * frame.wallHeight, .0001f);
+
+            var document = new BuildingDocument();
+            document.nodes.Add(new HouseNode { id="house", definitionId="house" });
+            document.nodes.Add(new HouseFloorNode { id="ground", parentId="house", index=0, elevation=frame.wallBase });
+            frame.AddBlock(document, new HouseBlockNode
+            {
+                id="frame", parentId="house", definitionId=frame.id, frontEave=-1f, backEave=-2f
+            });
+            var store = new BuildingStore("unused", _=>true);
+            var restored = (HouseBlockNode)store.DecodeSaved(store.Encode(document)).Require("frame");
+            Assert.AreEqual(-1f, restored.frontEave);
+            Assert.AreEqual(-2f, restored.backEave);
         }
 
         [Test]

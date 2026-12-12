@@ -754,7 +754,8 @@ namespace CoralBayNext.Presentation
             }
             var focused=UnityEngine.EventSystems.EventSystem.current?UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject:null;
             bool typing=focused&&focused.GetComponent<InputField>()&&focused.GetComponent<InputField>().isFocused;
-            if(keyboard?.escapeKey.wasPressedThisFrame==true)
+            bool historyShortcut=owner.IsHistoryShortcut(keyboard);
+            if(keyboard?.escapeKey.wasPressedThisFrame==true || (historyShortcut && !typing && (handleDragging || eaveDragging)))
             {
                 if(outlineHost!=null){StopOutline();RefreshBuildingMode();return;}
                 if(typing){UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);return;}
@@ -771,12 +772,25 @@ namespace CoralBayNext.Presentation
             }
             if(typing)return;
             if (outlineHost!=null && (outlineHost!=selectedStructureId || activeTab!=ActionTab.Edit || pendingDefinition!=null)) StopOutline();
-            if (outlineHost!=null && UpdateOutline()) return;
+            if (outlineHost!=null)
+            {
+                if(historyShortcut && (roomOutlineTool?.Dragging==true || outlineTool?.Dragging==true))
+                {
+                    roomOutlineTool?.Cancel();
+                    outlineTool?.Cancel();
+                    return;
+                }
+                if(!historyShortcut && UpdateOutline())return;
+            }
+            if(historyShortcut && !handleDragging && !eaveDragging)
+            {
+                owner.HandleHistoryShortcut(keyboard,editingControls:true);
+                RefreshBuildingMode();
+                return;
+            }
             if(keyboard!=null&&!handleDragging&&!eaveDragging)
             {
                 bool control=keyboard.leftCtrlKey.isPressed||keyboard.rightCtrlKey.isPressed;
-                if(control&&keyboard.zKey.wasPressedThisFrame){if(keyboard.leftShiftKey.isPressed||keyboard.rightShiftKey.isPressed)owner.Session.Redo();else owner.Session.Undo();RefreshBuildingMode();return;}
-                if(control&&keyboard.yKey.wasPressedThisFrame){owner.Session.Redo();RefreshBuildingMode();return;}
                 if(pendingDefinition==null&&activeTab==ActionTab.Edit&&keyboard.deleteKey.wasPressedThisFrame){DeleteSelectedBlock();return;}
                 int turn = (keyboard.periodKey.wasPressedThisFrame ? 1 : 0) -
                     (keyboard.commaKey.wasPressedThisFrame ? 1 : 0);
@@ -1086,7 +1100,7 @@ namespace CoralBayNext.Presentation
 
         static readonly int[] ridgeHandles={HouseBlockView.RiseHandle,HouseBlockView.LeftEdgeHandle,HouseBlockView.RightEdgeHandle,HouseBlockView.FrontEdgeHandle,HouseBlockView.BackEdgeHandle,-1,1};
         static readonly int[] endHandles={-1,1}, balconyHandles={-1,1,HouseBlockView.LeftEdgeHandle,HouseBlockView.RightEdgeHandle};
-        static readonly int[] frameHandles={HouseBlockView.DropHandle,HouseBlockView.FrontEdgeHandle,HouseBlockView.BackEdgeHandle};
+        static readonly int[] frameHandles={HouseBlockView.DropHandle,HouseBlockView.FrontEdgeHandle,HouseBlockView.BackEdgeHandle,-1,1};
         static int[] RoofHandles(HouseBlockView view)=>view.Definition.IsFrame ? frameHandles : view.RoofShape==BuildingPartKind.AdjustableRidgeRoof ? ridgeHandles :
             view.RoofShape==BuildingPartKind.Balcony ? balconyHandles : endHandles;
         static Vector3 HandleAxis(HouseBlockView view,int handle)
@@ -1103,7 +1117,8 @@ namespace CoralBayNext.Presentation
         }
         static bool IsDraggableEdge(HouseBlockView view,int side)=>view.RoofShape==BuildingPartKind.Balcony || side==HouseBlockView.LeftEdgeHandle || side==HouseBlockView.RightEdgeHandle || side==HouseBlockView.FrontEdgeHandle || side==HouseBlockView.BackEdgeHandle;
         static bool IsGableEdge(HouseBlockView view,int side) =>
-            (side==HouseBlockView.FrontEdgeHandle || side==HouseBlockView.BackEdgeHandle) && view.RoofShape==BuildingPartKind.AdjustableRidgeRoof && !view.Definition.IsFrame;
+            (side==HouseBlockView.FrontEdgeHandle || side==HouseBlockView.BackEdgeHandle) &&
+            (view.RoofShape==BuildingPartKind.AdjustableRidgeRoof || view.Definition.IsFrame);
 
         static void EdgeSegment(HouseBlockView view,HouseBlockNode node,int side,int segment,out Vector3 a,out Vector3 b)
         {
@@ -1159,7 +1174,8 @@ namespace CoralBayNext.Presentation
             var vector=view.transform.TransformVector(unit);
             eaveAxis=vector.normalized;
             eaveUnit=Mathf.Max(.001f,vector.magnitude);
-            if((view.RoofShape==BuildingPartKind.AdjustableRidgeRoof && !view.Definition.IsFrame) || (cone && best>0))
+            if((view.RoofShape==BuildingPartKind.AdjustableRidgeRoof && !view.Definition.IsFrame) ||
+                (view.Definition.IsFrame && (best==-1 || best==1)) || (cone && best>0))
                 eaveUnit=unit.magnitude*node.transform.scale;
             var anchor=view.transform.TransformPoint(view.Handle(best,node));
             var ray=owner.sceneCamera.ScreenPointToRay(pointer);
@@ -1225,7 +1241,7 @@ namespace CoralBayNext.Presentation
                 max=10;
             }
             if(eaveSide==HouseBlockView.FrontEdgeHandle || eaveSide==HouseBlockView.BackEdgeHandle){min=-current.ridgeOverhang;max=5;if(view.Definition.IsFrame)travel*=current.dimensions.z;}
-            bool ridgeEnd=ridge && eaveSide<HouseBlockView.RiseHandle;
+            bool ridgeEnd=(ridge || view.Definition.IsFrame) && (eaveSide==-1 || eaveSide==1);
             float requested=eaveStart+(ridgeEnd ? -travel : travel)/eaveUnit;
             float value=Mathf.Clamp(requested,min,max);
             eaveSnapMatched &= requested==value;

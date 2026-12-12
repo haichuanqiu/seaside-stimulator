@@ -49,7 +49,7 @@ namespace CoralBayNext.Presentation
         public HouseFrameSection[] frameSections=System.Array.Empty<HouseFrameSection>();
         public HouseFrameRoof[] frameRoofs=System.Array.Empty<HouseFrameRoof>();
         public bool SupportsCeilingShape=>roofShape is BuildingPartKind.ConeRoof or BuildingPartKind.AdjustableRidgeRoof;
-        public bool FollowsRoof(HouseBlockNode node)=>SupportsCeilingShape && (node?.followRoofCeiling ?? IsFrame);
+        public bool FollowsRoof(HouseBlockNode node)=>SupportsCeilingShape && (node?.followRoofCeiling ?? true);
         public bool IsFrame=>frameSections.Length>0;
         public float SectionBase(int index)=>frameSections.Take(index).Sum(s=>s.height)*wallHeight;
         public float DefaultHeight=>IsFrame ? SectionBase(frameSections.Length) : wallHeight;

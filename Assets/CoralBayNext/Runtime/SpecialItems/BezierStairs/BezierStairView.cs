@@ -23,12 +23,15 @@ namespace CoralBayNext.Presentation
         internal StairLandingLayout Layout { get; private set; }
         float width;
         float geometryScale;
+        HouseRoomConnectivity clearanceHouse;
+        Matrix4x4 clearancePose;
 
         // Allow the 1.93 m Walk In capsule and its radius to pass the slab edge.
         const float HeadClearance = 2.50f;
         const float SideClearance = .05f;
         const float LongitudinalClearance = .40f;
         const float MaxStepRise = .28f;
+        internal const float TreadThickness=.2f;
 
         internal static Vector3 EvaluateSpan(Vector3[] controls, int span, float t)
         {
@@ -46,6 +49,7 @@ namespace CoralBayNext.Presentation
             turns = cornerTurns;
             geometryScale = scale;
             indoor = inside;
+            SyncClearanceHouse(true);
             FloorIndex=floorIndex;
             points = (Vector3[])resolved.Clone();
             width = stairWidth;
@@ -70,14 +74,14 @@ namespace CoralBayNext.Presentation
                 return;
             }
             var sections=new List<(Vector3 center,Vector3 forward)>();
-            ForEachTread(points, scale, inside, (start, end, run, last) =>
+            ForEachTread(points, scale, (start, end, run, last) =>
             {
                 var step = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 step.name = "Tread";
                 step.transform.SetParent(geometry.transform, false);
-                step.transform.localPosition = Center(start, end);
+                step.transform.localPosition = Center(start, end, scale);
                 step.transform.localRotation = Quaternion.LookRotation(run);
-                step.transform.localScale = new Vector3(width, .2f, run.magnitude + .06f);
+                step.transform.localScale = new Vector3(width, TreadThickness/scale, run.magnitude + .06f/scale);
                 step.GetComponent<Renderer>().sharedMaterial = material;
                 if(inside)
                 {
@@ -108,13 +112,33 @@ namespace CoralBayNext.Presentation
             if (Application.isPlaying) Destroy(value);
             else DestroyImmediate(value);
         }
+        void OnEnable() => SyncClearanceHouse(true);
+        void LateUpdate() => SyncClearanceHouse(false);
+        void OnDisable()
+        {
+            if (clearanceHouse) clearanceHouse.OpeningsChanged();
+        }
         void OnDestroy(){Release(landingMesh);Release(walkMesh);}
+
+        void SyncClearanceHouse(bool geometryChanged)
+        {
+            var house = indoor ? GetComponentInParent<HouseRoomConnectivity>(true) : null;
+            if (house != clearanceHouse && clearanceHouse) clearanceHouse.OpeningsChanged();
+            if (house)
+            {
+                var pose = house.ToHouse(transform);
+                if (geometryChanged || house != clearanceHouse || pose != clearancePose)
+                    house.OpeningsChanged();
+                clearancePose = pose;
+            }
+            clearanceHouse = house;
+        }
 
         void BuildWalkSurface(List<Vector3> quads)
         {
             var vertices=new List<Vector3>();
             var triangles=new List<int>();
-            var down=Vector3.down*.2f;
+            var down=Vector3.down*(TreadThickness/geometryScale);
             for(int i=0;i<quads.Count;i+=4)
             {
                 var a=quads[i];var b=quads[i+1];var c=quads[i+2];var d=quads[i+3];
@@ -159,7 +183,7 @@ namespace CoralBayNext.Presentation
                 AddClearance(start.center,end.center,run,last,2f*Mathf.Max(start.right.magnitude,end.right.magnitude));
             }
             var ramp=new List<Vector3>();
-            var down = .2f*Vector3.down;
+            var down = Vector3.down*(TreadThickness/geometryScale);
             Layout.Build(geometryScale,MaxStepRise,indoor,(start,end,last,span) =>
             {
                 treadSpans.Add(span);
@@ -188,12 +212,14 @@ namespace CoralBayNext.Presentation
             else geometry.AddComponent<MeshCollider>().sharedMesh = landingMesh;
         }
 
-        internal static Vector3 Center(Vector3 start, Vector3 end) =>
-            new Vector3((start.x + end.x) * .5f, end.y - .1f, (start.z + end.z) * .5f);
+        internal static Vector3 Center(Vector3 start, Vector3 end,float scale=1f) =>
+            new Vector3((start.x + end.x) * .5f, end.y - TreadThickness*.5f/scale, (start.z + end.z) * .5f);
 
-        internal static void ForEachTread(Vector3[] points, float scale, bool inside,
+        internal static void ForEachTread(Vector3[] points, float scale,
             System.Action<Vector3, Vector3, Vector3, bool> visit)
         {
+            const int samples = 64;
+            var distances = new float[samples + 1];
             for (int span = 0; span < (points.Length - 1) / 3; span++)
             {
                 int k = span * 3;
@@ -201,31 +227,26 @@ namespace CoralBayNext.Presentation
                 var b = points[k+1];
                 var c = points[k+2];
                 var d = points[k+3];
-                float length = Vector3.Distance(a,b) + Vector3.Distance(b,c) + Vector3.Distance(c,d);
-                float rise = d.y - a.y;
-                float maxSlope = 3f * Mathf.Max(Mathf.Abs(b.y-a.y), Mathf.Max(Mathf.Abs(c.y-b.y), Mathf.Abs(d.y-c.y)));
-                bool monotone = (b.y-a.y)*rise >= 0 && (c.y-b.y)*rise >= 0 && (d.y-c.y)*rise >= 0 && (rise != 0 || maxSlope == 0);
-                float verticalSteps = (!inside && monotone ? Mathf.Abs(rise) : maxSlope) * scale / MaxStepRise;
-                // A flat curved run still needs treads that follow its bends.
-                bool curved = length - Vector3.Distance(a,d) > .01f;
-                int steps = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max(inside || curved ? length / .3f : 0, verticalSteps)),1,128);
+                Vector3 Point(float t) => BezierPath.EvaluateCubic(a,b,c,d,t);
+                var previous = a;
+                for (int sample = 1; sample <= samples; sample++)
+                {
+                    var point = Point(sample / (float)samples);
+                    distances[sample] = distances[sample - 1] + Vector3.ProjectOnPlane(point - previous, Vector3.up).magnitude;
+                    previous = point;
+                }
+                float length = distances[samples];
+                int steps = Mathf.Clamp(Mathf.CeilToInt(scale * Mathf.Max(length / .3f, Mathf.Abs(d.y - a.y) / MaxStepRise)), 1, 128);
                 var start = a;
+                int station = 1;
                 for (int i = 1; i <= steps; i++)
                 {
-                    float t = i / (float)steps;
-                    if (!inside && monotone && i < steps && Mathf.Abs(rise) > .0001f)
-                    {
-                        float level = Mathf.Lerp(a.y,d.y,t);
-                        float low = 0f, high = 1f;
-                        for (int pass = 0; pass < 16; pass++)
-                        {
-                            float middle = (low + high) * .5f;
-                            if ((EvaluateSpan(points,span,middle).y - level) * rise < 0f) low = middle;
-                            else high = middle;
-                        }
-                        t = (low + high) * .5f;
-                    }
-                    var end = EvaluateSpan(points,span,t);
+                    float fraction = i / (float)steps;
+                    float distance = length * fraction;
+                    while (station < samples && distances[station] < distance) station++;
+                    float substep = Mathf.InverseLerp(distances[station-1], distances[station], distance);
+                    var end = i == steps ? d : Point((station - 1 + substep) / samples);
+                    end.y = Mathf.Lerp(a.y, d.y, fraction);
                     var run = Vector3.ProjectOnPlane(end - start, Vector3.up);
                     if (run.sqrMagnitude > .000001f) visit(start,end,run,i == steps && k+3 == points.Length-1);
                     start = end;
@@ -235,12 +256,12 @@ namespace CoralBayNext.Presentation
 
         void AddClearance(Vector3 start, Vector3 end, Vector3 run, bool last,float clearWidth)
         {
+            if (run.sqrMagnitude < .000001f) return;
             // Cut the actual slabs reached by the clearance above each tread.
             // Keep the lower floor intact, but provide capsule clearance at both landings.
             float lowerLanding = Mathf.Min(points[0].y, points[^1].y);
             float bottom = Mathf.Max(lowerLanding + .02f / geometryScale, Mathf.Min(start.y, end.y) - .18f / geometryScale);
-            float upperLanding = Mathf.Max(points[0].y, points[^1].y);
-            float top = Mathf.Max(upperLanding + .12f / geometryScale, Mathf.Max(start.y, end.y) + HeadClearance / geometryScale);
+            float top = Mathf.Max(start.y, end.y) + HeadClearance / geometryScale;
             if (top <= bottom) return;
 
             float padding = SideClearance / geometryScale;

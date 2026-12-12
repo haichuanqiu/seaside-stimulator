@@ -7,23 +7,23 @@ namespace GoodWater
     [AddComponentMenu("Good Water/Blue Bay Render Quality Manager")]
     public sealed class BlueBayRenderQualityManager : MonoBehaviour
     {
-        readonly Dictionary<Material, Material> ultraGrass = new();
-        bool ultraGrassActive;
+        readonly Dictionary<Material, Material> denseGrass = new();
+        bool denseGrassActive;
 
         void LateUpdate()
         {
-            if (GoodWaterSurface.Ultra != ultraGrassActive)
-                SetUltraGrass(GoodWaterSurface.Ultra);
+            if (CoralBayNext.Presentation.IslandWalkMode.DenseGrass != denseGrassActive)
+                SetDenseGrass(CoralBayNext.Presentation.IslandWalkMode.DenseGrass);
         }
 
         void OnDisable()
         {
-            if (ultraGrassActive) SetUltraGrass(false);
+            if (denseGrassActive) SetDenseGrass(false);
         }
 
-        void SetUltraGrass(bool enabledTier)
+        void SetDenseGrass(bool enabledTier)
         {
-            ultraGrassActive = enabledTier;
+            denseGrassActive = enabledTier;
             foreach (var renderer in GetComponentsInChildren<MeshRenderer>(true))
             {
                 var first = renderer.sharedMaterial;
@@ -31,22 +31,22 @@ namespace GoodWater
                 var layers = renderer.sharedMaterials;
                 if (enabledTier && layers.Length == 2 && layers[1] && layers[1].GetFloat("_CompanionTufts") == 1)
                     renderer.sharedMaterials = new[] { first, layers[1], ExtraLayer(first), ExtraLayer(layers[1]) };
-                else if (!enabledTier && layers.Length == 4 && ultraGrass.TryGetValue(first, out var extra) && layers[2] == extra)
+                else if (!enabledTier && layers.Length == 4 && denseGrass.TryGetValue(first, out var extra) && layers[2] == extra)
                     renderer.sharedMaterials = new[] { first, layers[1] };
             }
             if (enabledTier) return;
-            foreach (var material in ultraGrass.Values) Destroy(material);
-            ultraGrass.Clear();
+            foreach (var material in denseGrass.Values) Destroy(material);
+            denseGrass.Clear();
         }
 
         Material ExtraLayer(Material source)
         {
-            if (ultraGrass.TryGetValue(source, out var layer)) return layer;
+            if (denseGrass.TryGetValue(source, out var layer)) return layer;
             layer = new Material(source) { hideFlags = HideFlags.HideAndDontSave };
             layer.SetFloat("_CompanionTufts", source.GetFloat("_CompanionTufts") + 2);
             const float extraLayerHeightScale = .95f;
             layer.SetFloat("_Height", source.GetFloat("_Height") * extraLayerHeightScale);
-            ultraGrass.Add(source, layer);
+            denseGrass.Add(source, layer);
             return layer;
         }
 

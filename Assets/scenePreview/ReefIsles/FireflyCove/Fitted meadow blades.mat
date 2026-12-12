@@ -36,6 +36,7 @@ Material:
     m_Ints: []
     m_Floats: []
     m_Colors:
+    - _DryGroundFade: {r: 0.12, g: 0.3, b: 0, a: 0}
     - _FieldMapping: {r: -13.6, g: -6.45, b: 0.00245098, a: 0.00628535}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

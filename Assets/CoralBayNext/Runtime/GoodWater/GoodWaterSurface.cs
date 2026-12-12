@@ -519,15 +519,22 @@ namespace GoodWater
             bool dryView = volumes.Count > 0 && (CoralBayNext.Presentation.WalkDryVolume.Contains(scene, eye) ||
                 (camera == walkingCamera && resortWalker && CoralBayNext.Presentation.WalkDryVolume.Contains(scene, resortWalker.transform.position)));
             if (data) Shader.SetGlobalVector(GlassView, new Vector4(dryView ? 1 : 0, MeanSeaLevel, WaveTime, 0));
-            if (!dryView && nearWater && eye.y < eyeWaterLevel + camera.nearClipPlane * 2 && data &&
-                data.renderType == CameraRenderType.Base && data.scriptableRenderer != null)
+            var diveRenderer = data && data.renderType == CameraRenderType.Base ? data.scriptableRenderer : null;
+#if UNITY_EDITOR
+            // Scene View uses URP's default renderer without an additional camera data component.
+            if (!data && camera.cameraType == CameraType.SceneView &&
+                gameObject.scene == UnityEngine.SceneManagement.SceneManager.GetActiveScene() &&
+                GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
+                diveRenderer = urp.scriptableRenderer;
+#endif
+            if (!dryView && nearWater && eye.y < eyeWaterLevel + camera.nearClipPlane * 2 && diveRenderer != null)
             {
                 if (divePass == null || diveMaterial != surface.sharedMaterial)
                 {
                     diveMaterial = surface.sharedMaterial;
                     divePass = new GoodWaterDivePass(diveMaterial, block);
                 }
-                data.scriptableRenderer.EnqueuePass(divePass);
+                diveRenderer.EnqueuePass(divePass);
             }
         }
 

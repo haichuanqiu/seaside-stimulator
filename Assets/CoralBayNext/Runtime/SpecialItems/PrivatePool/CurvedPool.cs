@@ -41,6 +41,7 @@ namespace CoralBayNext.Presentation
         void OnDisable(){active.Remove(this);SupportRevision++;}
         void LateUpdate()
         {
+            if(last!=null && PlanScale(transform.lossyScale)!=lastPlanScale)Apply(lastShape);
             BindOcean();
             var pose=transform.localToWorldMatrix;
             if(lastPose!=pose){lastPose=pose;SupportRevision++;}
@@ -92,6 +93,7 @@ namespace CoralBayNext.Presentation
         MeshFilter floor,wall,water,overflowWall;
         PlatformOutline lastShape;
         Path64 last;
+        Vector2 lastPlanScale;
         RuntimeNegativeSpace cutter;
         Vector3 initialSize,initialCenter;
         readonly List<Mesh> meshes=new();
@@ -137,10 +139,20 @@ namespace CoralBayNext.Presentation
             EnsureParts();
             var points=shape==null ? PlatformOutline.Rectangle().sides.Select(s=>s[0].point) : shape.Sample();
             var path=RuntimeCutSurface.Path(points.Select(p=>Vector2.Scale(p,new Vector2(6,4.5f))).ToList());
-            if(last!=null && last.SequenceEqual(path) && PlatformOutline.SameShape(lastShape,shape))return;
+            var scale=PlanScale(transform.lossyScale);
+            if(last!=null && scale==lastPlanScale && last.SequenceEqual(path) && PlatformOutline.SameShape(lastShape,shape))return;
+            lastPlanScale=scale;
             lastShape=shape?.Copy();
             var outer=Clipper.Union(new Paths64{path},FillRule.NonZero);
-            basin=Clipper.InflatePaths(outer,-25000,JoinType.Miter,EndType.Polygon);
+            var metricOuter=ScalePaths(outer,scale);
+            double rim=PoolAssembly.CopingWidth*100000d;
+            var inset=Clipper.InflatePaths(metricOuter,-rim,JoinType.Miter,EndType.Polygon);
+            while(inset.Count==0 && rim>1)
+            {
+                rim*=.5;
+                inset=Clipper.InflatePaths(metricOuter,-rim,JoinType.Miter,EndType.Polygon);
+            }
+            basin=ScalePaths(inset,new Vector2(1f/scale.x,1f/scale.y));
             outerFootprint=outer;
             var bounds=Clipper.GetBounds(outer);
             footprintBounds=Rect.MinMaxRect(bounds.left/100000f,bounds.top/100000f,bounds.right/100000f,bounds.bottom/100000f);
@@ -159,7 +171,7 @@ namespace CoralBayNext.Presentation
                         do
                         {
                             for(int j=line.Count==0?0:1;j<=PlatformOutline.Samples;j++)
-                                line.Add(Vector2.Scale(shape.Evaluate(side,span,j/(float)PlatformOutline.Samples),new Vector2(6,4.5f)));
+                                line.Add(Vector2.Scale(shape.Evaluate(side,span,j/(float)PlatformOutline.Samples),new Vector2(6*scale.x,4.5f*scale.y)));
                             span++;
                         }while(span<shape.sides[side].Count && shape.At(side,span).overflow);
                         // Leave a full coping tile at each end of the spillway.
@@ -177,7 +189,7 @@ namespace CoralBayNext.Presentation
                         TrimEnd();line.Reverse();TrimEnd();
                         if(line.Count>1)overflowCuts.AddRange(Clipper.InflatePaths(new Paths64{RuntimeCutSurface.Path(line)},31000,JoinType.Round,EndType.Butt));
                     }
-            var lowRim=Clipper.Intersect(ring,overflowCuts,FillRule.NonZero);
+            var lowRim=Clipper.Intersect(ring,ScalePaths(overflowCuts,new Vector2(1f/scale.x,1f/scale.y)),FillRule.NonZero);
             Set(wall,lowRim.Count==0?ring:Clipper.Difference(ring,lowRim,FillRule.NonZero),Bottom,PoolAssembly.Rim);
             Set(overflowWall,lowRim,Bottom,PoolAssembly.DefaultWaterLevel-.025f);
 
@@ -197,7 +209,7 @@ namespace CoralBayNext.Presentation
             last=path;
             // End the cut 5 cm inside the outer rim, including around edited bends.
             var box=cutter.volume;
-            var cut=DeckOpening(outer,path);
+            var cut=DeckOpening(outer,path,scale);
             var toVolume=box.transform.worldToLocalMatrix*transform.localToWorldMatrix;
             Opening=cut.Select(p=>(Vector2)toVolume.MultiplyPoint3x4(
                 new Vector3((float)(p.X/100000d),0,(float)(p.Y/100000d)))).ToList();
@@ -206,17 +218,23 @@ namespace CoralBayNext.Presentation
             box.center=b.center;box.size=new Vector3(b.size.x,b.size.y,initialSize.z);
             cutter.RefreshTarget();
         }
-        static Path64 DeckOpening(Paths64 outer,Path64 path)
+        static Vector2 PlanScale(Vector3 scale) =>
+            new Vector2(Mathf.Max(.001f,Mathf.Abs(scale.x)),Mathf.Max(.001f,Mathf.Abs(scale.z)));
+
+        static Paths64 ScalePaths(Paths64 paths,Vector2 scale) => new Paths64(paths.Select(path=>
+            new Path64(path.Select(p=>new Point64(p.X*(double)scale.x,p.Y*(double)scale.y)))));
+
+        static Path64 DeckOpening(Paths64 outer,Path64 path,Vector2 scale)
         {
-            var inset=Clipper.InflatePaths(outer,-5000,JoinType.Miter,EndType.Polygon);
-            return inset.Count==1 ? inset[0] : path;
+            var inset=Clipper.InflatePaths(ScalePaths(outer,scale),-5000,JoinType.Miter,EndType.Polygon);
+            return inset.Count==1 ? ScalePaths(inset,new Vector2(1f/scale.x,1f/scale.y))[0] : path;
         }
 
-        internal static IEnumerable<Vector2> DeckOpening(PlatformOutline shape)
+        internal static IEnumerable<Vector2> DeckOpening(PlatformOutline shape,Vector3 scale)
         {
             var outline=(shape ?? PlatformOutline.Rectangle()).Sample();
             var path=RuntimeCutSurface.Path(outline.Select(p=>Vector2.Scale(p,new Vector2(OutlineSize.x,OutlineSize.z))).ToList());
-            return DeckOpening(Clipper.Union(new Paths64{path},FillRule.NonZero),path)
+            return DeckOpening(Clipper.Union(new Paths64{path},FillRule.NonZero),path,PlanScale(scale))
                 .Select(p=>new Vector2((float)(p.X/100000d),(float)(p.Y/100000d)));
         }
 

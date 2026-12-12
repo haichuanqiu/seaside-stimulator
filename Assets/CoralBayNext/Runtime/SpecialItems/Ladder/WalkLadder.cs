@@ -10,6 +10,8 @@ namespace CoralBayNext.Presentation
         readonly List<Transform> rungs=new();
         static readonly HashSet<WalkLadder> active=new();
         Vector3 start,landing;
+        Vector3 lastScale;
+        bool posed;
         public Vector3 StartPoint=>transform.TransformPoint(start);
         public Vector3 Landing=>transform.TransformPoint(landing);
         public Vector3 Lip=>transform.TransformPoint(Top(start,landing));
@@ -21,6 +23,10 @@ namespace CoralBayNext.Presentation
         }
         void OnEnable()=>active.Add(this);
         void OnDisable()=>active.Remove(this);
+        void LateUpdate()
+        {
+            if(posed && transform.lossyScale!=lastScale)Apply(start,landing);
+        }
         public void ApplyItem(CoralBayNext.Model.Buildings.ItemNode item)
         {
             if(item.IsLadder)Apply(item.ladderStart,item.ladderLanding);
@@ -28,6 +34,8 @@ namespace CoralBayNext.Presentation
         public void Apply(Vector3 a,Vector3 b)
         {
             start=a;landing=b;
+            lastScale=transform.lossyScale;
+            posed=true;
             var top=Top(a,b);
             var axis=top-a;
             var forward=Vector3.ProjectOnPlane(b-a,Vector3.up).normalized;
@@ -37,7 +45,9 @@ namespace CoralBayNext.Presentation
             {
                 part.localPosition=(from+to)*.5f;
                 part.localRotation=Quaternion.FromToRotation(Vector3.up,(to-from).normalized);
-                part.localScale=new Vector3(width,(to-from).magnitude,width);
+                var axes=transform.localToWorldMatrix*Matrix4x4.Rotate(part.localRotation);
+                part.localScale=new Vector3(width/Mathf.Max(.001f,axes.MultiplyVector(Vector3.right).magnitude),
+                    (to-from).magnitude,width/Mathf.Max(.001f,axes.MultiplyVector(Vector3.forward).magnitude));
             }
             if(handgrips)
             {

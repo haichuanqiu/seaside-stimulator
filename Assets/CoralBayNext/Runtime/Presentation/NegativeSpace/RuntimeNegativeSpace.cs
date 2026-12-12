@@ -19,10 +19,16 @@ namespace CoralBayNext.Presentation
         Matrix4x4 housePose;
         bool hasHousePose;
         void OnEnable(){hasHousePose=false;}
-        void OnDestroy(){if(cachedHouse && !floorOpening)cachedHouse.OpeningsChanged();}
+        void OnDisable()
+        {
+            if (!floorOpening || !cachedHouse) return;
+            cachedHouse.OpeningsChanged();
+            cachedHouse=null;
+            hasHousePose=false;
+        }
+        void OnDestroy(){if(cachedHouse)cachedHouse.OpeningsChanged();}
         void NotifyHouse()
         {
-            if(floorOpening)return;
             var house=GetComponentInParent<HouseRoomConnectivity>(true);
             if(cachedHouse!=house && cachedHouse)cachedHouse.OpeningsChanged();
             if(house)

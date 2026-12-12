@@ -17,7 +17,7 @@ namespace CoralBayNext.Presentation
         HouseBlockNode scopeDraft;
         HouseMaterialSlot[] scopeSlots;
         int scopeRevision;
-        bool ScopeOpen=>scopeDraft!=null;
+        internal bool ScopeOpen=>scopeDraft!=null;
 
         void BindScopeFinishes()
         {
@@ -85,12 +85,14 @@ namespace CoralBayNext.Presentation
             var node=owner.Session.Document.Require(scopeId);
             var floor=node as HouseFloorNode;
             var blocks=owner.Session.Document.Children(floor?.parentId??scopeId).OfType<HouseBlockNode>()
-                .Where(b=>floor==null || b.floorIndex==floor.index).ToArray();
+                .ToArray();
             var defaults=floor==null?((HouseNode)node).finishDefaults:floor.finishDefaults;
             var surfaces=new List<(HouseBlockNode block,HouseMaterialSlot slot,string key)>();
             foreach(var block in blocks)
             {
                 if(owner.FindDefinition(block.definitionId) is not HouseBlockDefinition definition)continue;
+                if(floor!=null && (floor.index<block.floorIndex ||
+                    floor.index>=block.floorIndex+Mathf.Max(1,definition.frameSections.Length)))continue;
                 foreach(var source in definition.MaterialSlots())
                     if(source.interior==(floor!=null) && source.Choices.Any())
                         surfaces.Add((block,source,definition.FinishDefaultKey(source.id)));
@@ -107,9 +109,11 @@ namespace CoralBayNext.Presentation
                     options=group.SelectMany(entry=>entry.slot.Choices).GroupBy(o=>o.id).Select(g=>g.First()).ToArray()
                 };
                 available.Add(slot);
-                string choice=defaults.GetValueOrDefault(key) ?? first.block.MaterialId(first.slot.id);
+                bool upperFrameStorey=floor!=null && first.block.floorIndex!=floor.index;
+                string choice=defaults.GetValueOrDefault(key) ?? (upperFrameStorey ? null : first.block.MaterialId(first.slot.id));
                 scopeDraft.SetMaterial(key,slot.Resolve(choice).id);
-                string color=defaults.GetValueOrDefault("color."+key) ?? first.block.surfaceColors.GetValueOrDefault(first.slot.id);
+                string color=defaults.GetValueOrDefault("color."+key) ??
+                    (upperFrameStorey ? null : first.block.surfaceColors.GetValueOrDefault(first.slot.id));
                 if(!string.IsNullOrEmpty(color))scopeDraft.surfaceColors[key]=color;
             }
             scopeSlots=available.ToArray();

@@ -18,6 +18,7 @@ namespace CoralBayNext.Presentation
         public bool WallsForcedVisible {get;private set;}
         bool CutawayEnabled => HideObstructingWalls && !WallsForcedVisible;
         bool lastForcedVisible;
+        string framedFloorId;
         Color houseNormal,floorNormal;
         void UpdateHeldItem()
         {
@@ -147,6 +148,16 @@ namespace CoralBayNext.Presentation
             bar.SetActive(true);
             lastForcedVisible = WallsForcedVisible;
             ApplyVisibility(HouseId, Level);
+            if (owner.IsEditing && document.Find(owner.SelectedId) is HouseFloorNode selectedFloor && selectedFloor.index >= 0)
+            {
+                if (framedFloorId != selectedFloor.id && owner.TryFloorBounds(selectedFloor,out var bounds) &&
+                    owner.sceneCamera && owner.sceneCamera.TryGetComponent<IslandOrbitCamera>(out var orbit))
+                {
+                    orbit.FrameFloor(bounds);
+                    framedFloorId = selectedFloor.id;
+                }
+            }
+            else framedFloorId = null;
             RefreshWallButton();
         }
         public void NextFloor()
@@ -164,6 +175,7 @@ namespace CoralBayNext.Presentation
         }
         public void ResetContext()
         {
+            framedFloorId = null;
             if(HouseId!=null&&owner.Session!=null)ApplyVisibility(null,HouseFloorNode.OutdoorIndex);
             HouseId=null;Level=HouseFloorNode.OutdoorIndex;lastForcedVisible=false;WallsForcedVisible=false;if(bar)bar.SetActive(false);
         }
@@ -171,6 +183,8 @@ namespace CoralBayNext.Presentation
         void ApplyVisibility(string activeHouse,int level)
         {
             if(owner.Session==null)return;
+            bool previewStairHeadroom = owner.IsEditing &&
+                owner.Session.Document.Find(owner.SelectedId) is BezierStairNode and not SlideNode;
             foreach(var node in owner.Session.Document.nodes)
             {
                 if(!owner.TryGetNodeObject(node.id,out var root))continue;
@@ -178,7 +192,8 @@ namespace CoralBayNext.Presentation
                 {
                     bool current=house.id==activeHouse;
                     var view=root.GetComponentInChildren<HouseView>(true);
-                    if(view)view.ShowLevel(current?level:HouseFloorNode.OutdoorIndex,owner.sceneCamera,CutawayEnabled,owner.IsEditing&&current);
+                    if(view)view.ShowLevel(current?level:HouseFloorNode.OutdoorIndex,owner.sceneCamera,CutawayEnabled,
+                        current && previewStairHeadroom, current ? owner.SelectedId : null);
                 }
                 if(node is HouseFloorNode floor)
                     root.SetActive(floor.parentId!=activeHouse||level<0||floor.index==HouseFloorNode.OutdoorIndex||floor.index>=0&&floor.index<=level);

@@ -10,7 +10,7 @@ namespace CoralBayNext.Presentation
     {
         internal float InteriorHeight=>Definition && Definition.IsFrame ? Definition.SectionBase(Definition.frameSections.Length) : wallHeight;
         float[] frameBases;
-        internal float SectionBase(int i)=>frameBases==null ? Definition.SectionBase(i) : frameBases[i];
+        internal float SectionBase(int i)=>frameBases==null || frameBases.Length!=Definition.frameSections.Length+1 ? Definition.SectionBase(i) : frameBases[i];
         float SectionWidth(int i)
         {
             if(i==Definition.frameSections.Length)return Definition.frameSections[i-1].topWidth;
@@ -63,7 +63,7 @@ namespace CoralBayNext.Presentation
         {
             float height=SectionBase(roof.section+1)-SectionBase(roof.section);
             float half=width*SectionWidth(roof.section)*.5f;
-            float drop=Mathf.Max(.05f,height+RoofExtension(roof)+node.frameEaveOffset);
+            float drop=Mathf.Max(.05f,height+RoofExtension(roof)+(node?.frameEaveOffset ?? 0));
             float apex=wallBase+SectionBase(roof.section)+height;
             // A small normal clearance keeps the weather skin outside the structural lining.
             var scale=transform.lossyScale;
@@ -71,9 +71,13 @@ namespace CoralBayNext.Presentation
             float skin=house ? Mathf.Max(.001f,house.wallThickness) : wallThickness;
             float slope=height*scale.y/(half*scale.x);
             float clearance=(skin+.005f)*Mathf.Sqrt(1+slope*slope)/scale.y;
+            float depthScale=node?.dimensions.z ?? 1f;
+            float front=(node?.frontExtension ?? 0)/depthScale;
+            float back=(node?.backExtension ?? 0)/depthScale;
             return new BuildingPartParameters{Id=index==0?"roof":"roof-"+index,Kind=BuildingPartKind.GableCover,
-                FloorIndex=floorIndex+roof.section,Center=Vector3.up*(apex-drop+clearance)+Vector3.forward*((node.frontExtension-node.backExtension)*.5f/node.dimensions.z),Width=2*half*drop/height,
-                Length=depth+(2*node.ridgeOverhang+node.frontExtension+node.backExtension)/node.dimensions.z,WallLength=depth,WallWidth=width,RidgeHeight=drop};
+                FloorIndex=floorIndex+roof.section,Center=Vector3.up*(apex-drop+clearance)+Vector3.forward*((front-back)*.5f),Width=2*half*drop/height,
+                Length=depth+2*(node?.ridgeOverhang ?? .5f)/depthScale+front+back,WallLength=depth,WallWidth=width,RidgeHeight=drop,
+                RidgeFrontInset=(node?.frontEave ?? Definition.defaultEave)/depthScale,RidgeBackInset=(node?.backEave ?? Definition.defaultEave)/depthScale};
         }
         internal BuildingPartParameters[] FrameParts(HouseBlockNode node)
         {

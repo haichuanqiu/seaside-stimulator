@@ -4,6 +4,7 @@ Shader "GoodWater/Island Meadow"
     {
         [HideInInspector][NoScaleOffset] _MeadowSurfaceY("Local surface height",2D)="black"{}
         [HideInInspector] _FieldMapping("Field centre XZ and inverse size",Vector)=(0,0,1,1)
+        [HideInInspector] _DryGroundFade("Dry ground start and end",Vector)=(0,0,0,0)
         [HideInInspector] _FlagstoneMask("Stone path exclusion",2D)="black"{}
         [HideInInspector] _FlagstoneMaskMapping("Stone path mask mapping",Vector)=(0,0,0,0)
         [HideInInspector] _BrushMap("Brush strokes",2D)="black"{}
@@ -51,7 +52,42 @@ Shader "GoodWater/Island Meadow"
             float _Density, _Height, _Wind, _MinGrowthMask, _MinTuftHeight;
             float _BrushFill, _GrowthMaskScale;
             float4 _FieldMapping;
+            float4 _DryGroundFade;
             CBUFFER_END
+            float _CoralBayUltraQuality;
+            float4 _IslandGrassTrail[6];
+            float _IslandGrassReach;
+
+            void BrushGrass(float3 site, float rise, float seed, inout float3 world)
+            {
+                float2 delta=site.xz-_IslandGrassTrail[0].xz;
+                [branch] if (rise<=0 || dot(delta,delta)>=_IslandGrassReach) return;
+                float2 push=0;
+                float pressure=0;
+                float width=lerp(.56,.68,seed);
+                // Blend overlapping footprints. The leading samples part the grass,
+                // older ones carry it forward briefly as the stems spring back.
+                [unroll] for (int j=0;j<5;j++)
+                {
+                    float4 a=_IslandGrassTrail[j], b=_IslandGrassTrail[j+1];
+                    float2 motion=a.xz-b.xz;
+                    float speed2=dot(motion,motion);
+                    float u=saturate(dot(a.xz-site.xz,motion)/(speed2+.0001));
+                    float4 foot=lerp(a,b,u);
+                    float2 away=site.xz-foot.xz;
+                    float d2=dot(away,away);
+                    float weight=(1-smoothstep(.01,width*width,d2))*
+                        (1-smoothstep(.15,.65,abs(site.y-foot.y)))*foot.w;
+                    float age=(j+u)*.2;
+                    weight*=1-smoothstep(0,1,age);
+                    float2 travel=motion*rsqrt(speed2+.035);
+                    push+=weight*(away*rsqrt(d2+.025)+travel*(.38+.65*age));
+                    pressure+=weight;
+                }
+                float bend=pressure/(pressure+.70);
+                world.xz+=rise*.95*push*rsqrt(dot(push,push)+.55);
+                world.y-=rise*.68*bend;
+            }
             struct Attributes { uint id:SV_VertexID; float4 vertex:POSITION; float4 tuft:TEXCOORD0; float4 blade:TEXCOORD1; };
             struct Varyings { float4 pos:SV_POSITION; float3 world:TEXCOORD0; half3 tint:TEXCOORD1; half fog:TEXCOORD2; float2 contact:TEXCOORD3; half3 groundTint:TEXCOORD4; half2 fan:TEXCOORD5; nointerpolation uint shapeKey:TEXCOORD6; nointerpolation uint leafCount:TEXCOORD7; };
             uint LeafHash(uint value)
@@ -93,6 +129,28 @@ Shader "GoodWater/Island Meadow"
             {
                 Varyings o;
                 float3 root = TransformObjectToWorld(v.vertex.xyz);
+                // Stable per-ribbon rank. Neither camera motion nor tier changes reseed a blade.
+                uint leaf=v.id/7u;
+                uint lodKey=LeafHash(leaf ^ asuint(v.tuft.w) ^ asuint(root.z) ^ (uint(_CompanionTufts)*2654435761u));
+                float rank=(lodKey & 65535u)/65536.0;
+                float viewSpan=MeadowViewSpan(root);
+                float metres=unity_OrthoParams.w>.5 ? viewSpan : distance(root,_WorldSpaceCameraPos);
+                float emergence=1;
+                if (_CompanionTufts>1.5 && _CoralBayUltraQuality<.5)
+                {
+                    float end=lerp(23,39,rank);
+                    emergence=1-smoothstep(end-9,end,metres);
+                }
+                // Keep the broad silhouette longer than the extra infill. Fade the
+                // final survivors too, including in orthographic build mode.
+                float endSpan=lerp(66,100,rank);
+                emergence=min(emergence,1-smoothstep(endSpan-13,endSpan,viewSpan));
+                if (emergence<=0)
+                {
+                    o=(Varyings)0;
+                    o.pos=float4(2,2,2,1);
+                    return o;
+                }
                 float2 offset;
                 float group=GatherMeadowTufts(root.xz,offset);
                 if (_CompanionTufts>.5)
@@ -114,7 +172,6 @@ Shader "GoodWater/Island Meadow"
                 float mask=meadowSample.a;
                 float pigmentMask=MeadowBrushMask(mask,v.tuft.xy,_BrushFill,root.xz);
                 mask=pigmentMask*_GrowthMaskScale;
-                uint leaf=v.id/7u;
                 uint ribbonKey=LeafHash(leaf ^ asuint(v.tuft.w) ^ asuint(root.x));
                 const float fullDensityMask=.50;
                 float interior=smoothstep(.36,fullDensityMask,mask);
@@ -144,7 +201,12 @@ Shader "GoodWater/Island Meadow"
                 coverage*=lerp(.44,1.10,group);
                 coverage*=lerp(1.08,1.0,interior);
 #if defined(MEADOW_FIELD_TILE)
-                coverage=saturate(coverage)*(1-smoothstep(55,100,MeadowViewSpan(root)));
+                coverage=saturate(coverage);
+                if (_DryGroundFade.y>_DryGroundFade.x)
+                {
+                    float groundY=SAMPLE_TEXTURE2D_LOD(_MeadowSurfaceY,sampler_MeadowSurfaceY,v.tuft.xy,0).r;
+                    coverage*=smoothstep(_DryGroundFade.x,_DryGroundFade.y,groundY);
+                }
 #endif
                 float ribbonRoll=(LeafHash(ribbonKey)&65535u)/65536.0;
                 float placementRoll=interior<1 ? ribbonRoll : v.tuft.z;
@@ -189,7 +251,7 @@ Shader "GoodWater/Island Meadow"
                 float gust=.49+.31*sin(front)+.10*sin(alongWind*.31-windTime*.83);
                 float2 crosswind=float2(-windDirection.y,windDirection.x);
                 float sway=.12*cos(front)+.035*sin(windTime*2.1+phase);
-                blade.y=max(blade.y*lengthScale,t*_MinTuftHeight);
+                blade.y=max(blade.y*lengthScale,t*_MinTuftHeight)*emergence;
                 o.contact=float2(t,blade.y);
 #if defined(MEADOW_FIELD_TILE) || defined(MEADOW_SURFACE_FIT)
                 o.contact.y-=.012; // The fitted ribbon starts below the turf.
@@ -201,19 +263,21 @@ Shader "GoodWater/Island Meadow"
                 float2 wind=amplitude*(windDirection*gust+crosswind*sway);
                 // Sweep a vertical sheet along a shallow horizontal arc.
                 float arc=lerp(.55,.85,seed);
-                float radius=halfWidth/sin(arc);
+                float radius=halfWidth*emergence/sin(arc);
                 blade.xz=baseOffset+radius*(side*sin(edge*arc)+face*(1-cos(edge*arc)))
                     +rise*t*wind;
                 o.world=root+blade;
 #if defined(MEADOW_FIELD_TILE)
                 float2 groundUV=(o.world.xz-_FieldMapping.xy)*_FieldMapping.zw+.5;
-                o.world.y=SAMPLE_TEXTURE2D_LOD(_MeadowSurfaceY,sampler_MeadowSurfaceY,groundUV,0).r-.012+blade.y;
+                float rootLift=_DryGroundFade.y>_DryGroundFade.x ? .019 : -.012;
+                o.world.y=SAMPLE_TEXTURE2D_LOD(_MeadowSurfaceY,sampler_MeadowSurfaceY,groundUV,0).r+rootLift+blade.y;
 #elif defined(MEADOW_SURFACE_FIT)
                 // Sample at the displaced ribbon, including its spread across the slope.
                 float3 foot=TransformWorldToObject(float3(o.world.x,root.y,o.world.z));
                 foot.y=SAMPLE_TEXTURE2D_LOD(_MeadowSurfaceY,sampler_MeadowSurfaceY,foot.xz/1.2+.5,0).r;
                 o.world.y=TransformObjectToWorld(foot).y-.012+blade.y;
 #endif
+                BrushGrass(float3(root.x+baseOffset.x,o.world.y-blade.y,root.z+baseOffset.y),rise,seed,o.world);
                 o.pos = TransformWorldToHClip(o.world);
                 float patchHue=MeadowPatchHue(root.xz);
                 float tuftHue=lerp(patchHue,frac(v.tuft.w*17.37),.10);

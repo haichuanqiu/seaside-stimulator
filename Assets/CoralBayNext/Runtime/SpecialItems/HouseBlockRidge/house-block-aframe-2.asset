@@ -30,15 +30,15 @@ MonoBehaviour:
   depth: 7.8
   wallHeight: 4.95
   frameSections:
-  - height: 1
+  - height: 0.8695652
     bottomWidth: 1
-    topWidth: 0.5
-  - height: 1
-    bottomWidth: 0.5
+    topWidth: 0.5652174
+  - height: 1.1304348
+    bottomWidth: 0.5652174
     topWidth: 0
   frameRoofs:
   - section: 1
-    extension: 1
+    extension: 0.8695652
   editableEaves: 1
   defaultEave: 0
   finishes: {fileID: 11400000, guid: 488f328585fe4aa688c597b085c2d446, type: 2}

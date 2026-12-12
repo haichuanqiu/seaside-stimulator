@@ -23,9 +23,13 @@ MonoBehaviour:
   shortcutTags:
   - room
   tags:
+  - curtain
   - doors-windows-and-stairs
   - glass-door
   - show-walls-while-placing
   - wall-mounted
   prefab: {fileID: 4014803538786722216, guid: a7f38f0ed9cd4f529eb89838bda2839d, type: 3}
   supportsStructuralPlacement: 0
+  curtainRailCenter: {x: 0, y: 1.78, z: -0.21}
+  curtainRailWidth: 5.64
+  curtainDrop: 3.49

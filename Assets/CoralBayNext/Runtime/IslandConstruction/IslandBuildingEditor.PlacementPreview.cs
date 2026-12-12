@@ -12,6 +12,7 @@ namespace CoralBayNext.Presentation
         struct PreviewPart
         {
             public Mesh mesh;
+            public MeshFilter filter;
             public Matrix4x4 localMatrix;
             public bool fitPost, fitFromFoot;
             public Material[] materials;
@@ -23,6 +24,8 @@ namespace CoralBayNext.Presentation
         BuildingDefinition previewDefinition;
         BuildingLayoutCommands.PlacementCopy previewCopy;
         readonly List<PreviewPart> previewParts = new List<PreviewPart>();
+        FixedBuildingProfiles[] previewProfiles;
+        BezierWindow[] previewWindows;
 
         LineRenderer railingEdge;
         Material railingEdgeMaterial;
@@ -214,10 +217,15 @@ namespace CoralBayNext.Presentation
                     if (previewCopy != null)
                         BuildDocumentPreview(previewCopy.Instantiate("",Vector3.zero,0,previewCopy.Size,null,out _));
                     else if (definition is BuildingItemDefinition item)
+                    {
                         Instantiate(item.prefab, previewSource.transform, false);
+                        FixedBuildingProfiles.Attach(previewSource.transform,item);
+                    }
                     else
                         BuildSpecialPreview(definition);
 
+                    previewProfiles=previewSource.GetComponentsInChildren<FixedBuildingProfiles>(true);
+                    previewWindows=previewSource.GetComponentsInChildren<BezierWindow>(true);
                     var support = previewSource.GetComponentInChildren<GroundSupportPattern>();
                     foreach (var filter in previewSource.GetComponentsInChildren<MeshFilter>())
                     {
@@ -236,7 +244,7 @@ namespace CoralBayNext.Presentation
                                 if (!block.isEmpty) paint[i] = block;
                             }
                         }
-                        previewParts.Add(new PreviewPart { mesh = filter.sharedMesh, materials = materials, paint = paint,
+                        previewParts.Add(new PreviewPart { mesh = filter.sharedMesh, filter=filter, materials = materials, paint = paint,
                             fitPost = support && support.Matches(filter.transform), fitFromFoot = support && support.FromFoot, localMatrix = filter.transform.localToWorldMatrix });
                     }
                 }
@@ -249,19 +257,27 @@ namespace CoralBayNext.Presentation
             // Copied geometry already includes the original size. Apply only destination fitting here.
             if (previewCopy != null)
                 dimensions = new Vector3(dimensions.x/previewCopy.Size.x,dimensions.y/previewCopy.Size.y,dimensions.z/previewCopy.Size.z);
-            var pose = Matrix4x4.TRS(point, Quaternion.Euler(0, angle, 0), dimensions);
+            bool fixedProfiles=previewProfiles.Length>0 || previewWindows.Length>0;
+            if(fixedProfiles && previewSource.transform.localScale!=dimensions)
+            {
+                previewSource.transform.localScale=dimensions;
+                foreach(var profile in previewProfiles)profile.Refresh();
+                foreach(var window in previewWindows)window.RefreshFrame();
+            }
+            var pose = Matrix4x4.TRS(point, Quaternion.Euler(0, angle, 0), fixedProfiles?Vector3.one:dimensions);
             foreach (var part in previewParts)
             {
-                var matrix = pose * part.localMatrix;
+                var mesh=fixedProfiles?part.filter.sharedMesh:part.mesh;
+                var matrix = pose * (fixedProfiles?part.filter.transform.localToWorldMatrix:part.localMatrix);
                 if (part.fitPost)
                 {
-                    float ratio = GroundedPosts.Fit(matrix, part.mesh.bounds, part.fitFromFoot, null);
-                    matrix *= Matrix4x4.TRS(Vector3.up * (part.mesh.bounds.max.y * (1f-ratio)),
+                    float ratio = GroundedPosts.Fit(matrix, mesh.bounds, part.fitFromFoot, null);
+                    matrix *= Matrix4x4.TRS(Vector3.up * (mesh.bounds.max.y * (1f-ratio)),
                         Quaternion.identity, new Vector3(1, ratio, 1));
                 }
-                for (int i = 0; part.mesh && i < Mathf.Min(part.materials.Length, part.mesh.subMeshCount); i++)
+                for (int i = 0; mesh && i < Mathf.Min(part.materials.Length, mesh.subMeshCount); i++)
                     if (part.materials[i])
-                        Graphics.RenderMesh(new RenderParams(part.materials[i]) { camera = sceneCamera, receiveShadows = true, matProps = valid ? part.paint?[i] : invalidTint }, part.mesh, i, matrix);
+                        Graphics.RenderMesh(new RenderParams(part.materials[i]) { camera = sceneCamera, receiveShadows = true, matProps = valid ? part.paint?[i] : invalidTint }, mesh, i, matrix);
             }
         }
 
@@ -312,6 +328,8 @@ namespace CoralBayNext.Presentation
             previewParts.Clear();
             previewDefinition = null;
             previewCopy = null;
+            previewProfiles=null;
+            previewWindows=null;
             if (previewSource) Destroy(previewSource);
             previewSource = null;
         }

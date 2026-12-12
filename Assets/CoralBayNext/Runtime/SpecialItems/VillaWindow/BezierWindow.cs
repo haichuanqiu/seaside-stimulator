@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using Clipper2Lib;
 using CoralBayNext.Model.Buildings;
+using CoralBayNext.Presentation.BuildingGeometry;
 using UnityEngine;
 
 namespace CoralBayNext.Presentation
@@ -14,15 +16,25 @@ namespace CoralBayNext.Presentation
         Vector2[][] bands;
         Mesh pane;
         MeshCollider paneCollider;
-        readonly List<Transform> rails=new();
+        internal const float FrameWidth=.095f;
+        const float FrameDepth=.22f;
+        Mesh frameMesh;
+        MeshCollider frameCollider;
+        Vector3 frameScale;
         internal Vector2[] Outline=>outline ?? new[]{new Vector2(-1.6f,-1),new Vector2(1.6f,-1),new Vector2(0,1)};
-        internal Vector2[][] Bands=>bands;
+        internal Vector2[][] Bands=>bands ??= HorizontalBands(Outline.ToList());
         void Awake()
         {
             pane=new Mesh{name="Bezier window glass"};
             gameObject.AddComponent<MeshFilter>().sharedMesh=pane;
             gameObject.AddComponent<MeshRenderer>().sharedMaterial=glass;
             paneCollider=gameObject.AddComponent<MeshCollider>();
+            var rim=new GameObject("Window frame");
+            rim.transform.SetParent(transform,false);
+            frameMesh=new Mesh{name="Constant-width window frame"};
+            rim.AddComponent<MeshFilter>().sharedMesh=frameMesh;
+            rim.AddComponent<MeshRenderer>().sharedMaterial=frame;
+            frameCollider=rim.AddComponent<MeshCollider>();
             Apply(null);
         }
         public void ApplyItem(ItemNode item)=>Apply(item.platformOutline);
@@ -32,6 +44,7 @@ namespace CoralBayNext.Presentation
             if(!pane)return;
             if(PlatformOutline.SameShape(current,shape))
             {
+                RefreshFrame();
                 if(!preview && !PlatformOutline.SameShape(committed,shape))CommitGeometry(shape);
                 return;
             }
@@ -54,28 +67,65 @@ namespace CoralBayNext.Presentation
             paneCollider.sharedMesh=null;
             pane.Clear();pane.SetVertices(vertices);pane.SetTriangles(triangles,0);pane.RecalculateNormals();
             paneCollider.sharedMesh=pane;
-            for(int i=0;i<outline.Length;i++)
-            {
-                if(i==rails.Count)
-                {
-                    var rail=GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    rail.name="Window frame";rail.transform.SetParent(transform,false);
-                    rail.GetComponent<MeshRenderer>().sharedMaterial=frame;
-                    rails.Add(rail.transform);
-                }
-                Vector3 a=outline[i],b=outline[(i+1)%outline.Length];
-                var bar=rails[i];bar.gameObject.SetActive(true);
-                bar.localPosition=(a+b)*.5f;
-                bar.localRotation=Quaternion.FromToRotation(Vector3.right,b-a);
-                bar.localScale=new Vector3((b-a).magnitude+.055f,.095f,.22f);
-            }
-            for(int i=outline.Length;i<rails.Count;i++)rails[i].gameObject.SetActive(false);
             visualOutline=outline;
             visualBands=bands;
+            RefreshFrame(true);
             if(!preview && !PlatformOutline.SameShape(committed,shape))CommitGeometry(shape);
         }
         Vector2[] visualOutline;
         Vector2[][] visualBands;
+
+        void LateUpdate()=>RefreshFrame();
+        internal void RefreshFrame(bool force=false)
+        {
+            if(!frameMesh || visualOutline==null)return;
+            var scale=transform.lossyScale;
+            scale=new Vector3(Mathf.Max(.001f,Mathf.Abs(scale.x)),Mathf.Max(.001f,Mathf.Abs(scale.y)),
+                Mathf.Max(.001f,Mathf.Abs(scale.z)));
+            if(!force && scale==frameScale)return;
+            frameScale=scale;
+            var path=new Path64(visualOutline.Select(p=>GeometryMath.Point(new Vector2(p.x*scale.x,p.y*scale.y))));
+            if(!Clipper.IsPositive(path))path.Reverse();
+            var center=new Paths64{path};
+            double halfWidth=FrameWidth*.5*GeometryMath.Scale;
+            var outer=Clipper.InflatePaths(center,halfWidth,JoinType.Round,EndType.Polygon,arcTolerance:GeometryMath.Scale*.002);
+            var inner=Clipper.InflatePaths(center,-halfWidth,JoinType.Round,EndType.Polygon,arcTolerance:GeometryMath.Scale*.002);
+            var ring=Clipper.Difference(outer,inner,FillRule.NonZero);
+            var vertices=new List<Vector3>();
+            var uv=new List<Vector2>();
+            var indices=new List<int>();
+            float halfDepth=FrameDepth*.5f/scale.z;
+            int Add(Point64 p,float depth)
+            {
+                var v=GeometryMath.Vector(p);
+                uv.Add(v);
+                vertices.Add(new Vector3(v.x/scale.x,v.y/scale.y,depth));
+                return vertices.Count-1;
+            }
+            foreach(var triangle in GeometryMath.Triangulate(new PolygonSet2D(ring)))
+            {
+                if(!Clipper.IsPositive(triangle))triangle.Reverse();
+                indices.Add(Add(triangle[0],halfDepth));
+                indices.Add(Add(triangle[1],halfDepth));
+                indices.Add(Add(triangle[2],halfDepth));
+                indices.Add(Add(triangle[2],-halfDepth));
+                indices.Add(Add(triangle[1],-halfDepth));
+                indices.Add(Add(triangle[0],-halfDepth));
+            }
+            foreach(var loop in ring)
+                for(int i=0;i<loop.Count;i++)
+                {
+                    var a=loop[i];var b=loop[(i+1)%loop.Count];
+                    int first=Add(a,-halfDepth);
+                    Add(b,-halfDepth);Add(b,halfDepth);Add(a,halfDepth);
+                    indices.AddRange(new[]{first,first+1,first+2,first,first+2,first+3});
+                }
+            frameCollider.sharedMesh=null;
+            frameMesh.Clear();
+            frameMesh.SetVertices(vertices);frameMesh.SetUVs(0,uv);frameMesh.SetTriangles(indices,0);
+            frameMesh.RecalculateNormals();
+            if(indices.Count>0)frameCollider.sharedMesh=frameMesh;
+        }
         void CommitGeometry(PlatformOutline shape)
         {
             committed=shape.Copy();
@@ -115,6 +165,10 @@ namespace CoralBayNext.Presentation
             }
             return result.ToArray();
         }
-        void OnDestroy(){if(pane)Destroy(pane);}
+        void OnDestroy()
+        {
+            if(pane)BuildingGeometry.MeshBuilder.Release(pane);
+            if(frameMesh)BuildingGeometry.MeshBuilder.Release(frameMesh);
+        }
     }
 }

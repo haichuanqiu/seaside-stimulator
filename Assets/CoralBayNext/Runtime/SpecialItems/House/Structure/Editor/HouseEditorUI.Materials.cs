@@ -275,7 +275,7 @@ namespace CoralBayNext.Presentation
             {
                 if(ScopeOpen)
                 {
-                    ApplyScope(new Dictionary<string,string>{{slot.id,choice.id},{"color."+slot.id,""}});return;
+                    ApplyScope(new Dictionary<string,string>{{slot.id,choice.id}});return;
                 }
                 if(selected || activeTab!=ActionTab.Materials || selectedStructureId!=blockId || slotId!=slot.id)return;
                 owner.Session.Execute("更换"+SlotName(slot)+"材质",doc=>((HouseBlockNode)doc.Require(blockId)).SetMaterial(slot.id,choice.id));

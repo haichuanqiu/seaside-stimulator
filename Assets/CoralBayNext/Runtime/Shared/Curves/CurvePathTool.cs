@@ -252,7 +252,13 @@ namespace CoralBayNext.Presentation
                 else if (!CloseExtraTool()) handler.PausePointEditing();
                 return true;
             }
-            if (!dragging && !adjustingWidth && owner.HandleHistoryShortcut(keyboard)) return true;
+            if (owner.IsHistoryShortcut(keyboard))
+            {
+                if (dragging || adjustingWidth) CancelInput();
+                else owner.HandleHistoryShortcut(keyboard, editingControls:true);
+                if (IsEditing) Refresh();
+                return true;
+            }
             if (!CanUsePathActions || !CurveScreenHandles.DeletePressed) return false;
             if (index < 0 || selectingPath || displayedKnotCount == 2) DeletePath();
             else if (view.remove.gameObject.activeSelf) RemovePoint();

@@ -91,7 +91,8 @@ namespace CoralBayNext.Presentation
             var moved=new HashSet<string>();
             foreach(var item in preview.nodes.OfType<SpatialNode>())
                 if((previousPreview ?? Session.Document).Find(item.id) is SpatialNode original &&
-                    (original.transform.position!=item.transform.position || original.transform.yaw!=item.transform.yaw || original.transform.scale!=item.transform.scale))
+                    (original.transform.position!=item.transform.position || original.transform.yaw!=item.transform.yaw || original.transform.scale!=item.transform.scale ||
+                    item is ItemNode current && original is ItemNode prior && (current.dimensions != prior.dimensions || current.curtainWindowId != null && current.id == dragId)))
                     moved.Add(item.id);
             foreach(var id in moved.OrderBy(id=>Depth(preview,preview.Require(id))))
                 if(objects.TryGetValue(id,out var root))
@@ -153,6 +154,7 @@ namespace CoralBayNext.Presentation
 
         void ResolveBuildingConnections(BuildingDocument candidate)
         {
+            Layout.ResolveCurtains(candidate);
             PassageConnections.Resolve(Session.Document,candidate,DefinitionForNode);
             var hosts=new HashSet<string>();
             foreach(var curve in candidate.nodes.OfType<SpatialNode>())

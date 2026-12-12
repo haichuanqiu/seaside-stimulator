@@ -50,10 +50,23 @@ namespace CoralBayNext.Presentation
             Vector3 swimVelocity;
             if (IsDiving)
             {
-                // Ctrl toggles camera-relative swimming. Looking down and pressing W dives.
                 var localInput = Quaternion.Inverse(body.transform.rotation) * input;
                 var direction = Quaternion.Euler(pitch, yaw, 0) * localInput;
-                if (k.spaceKey.isPressed) direction += Vector3.up;
+                if (k.spaceKey.isPressed)
+                {
+                    direction += Vector3.up;
+                    // Preserve the original rise rate when the inputs partly cancel.
+                    // Restore speed horizontally and ease into level travel near straight down.
+                    if (direction.sqrMagnitude < 1f)
+                    {
+                        // W + Space leaves 1 - sin(pitch) of upward input at 80° and 70°.
+                        float rise = direction.y * Mathf.SmoothStep(0f, 1f,
+                            Mathf.InverseLerp(.0152f, .06f, direction.y));
+                        direction.y = 0f;
+                        direction = direction.normalized * Mathf.Sqrt(1f - rise * rise);
+                        direction.y = rise;
+                    }
+                }
                 swimVelocity = Vector3.ClampMagnitude(direction, 1f) * swimSpeed;
             }
             else

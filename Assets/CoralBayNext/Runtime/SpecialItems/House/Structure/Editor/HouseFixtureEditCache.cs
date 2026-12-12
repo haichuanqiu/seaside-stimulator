@@ -119,6 +119,7 @@ namespace CoralBayNext.Presentation
                 if(current==null&&!entry.displaced)continue;
                 if(owner.Session.Document.Find(entry.item.parentId)==null)continue;
                 var itemDefinition=owner.catalog.Find(entry.item.itemId);if(!itemDefinition||!itemDefinition.prefab)continue;
+                bool partialWindow=itemDefinition.HasTag("window");
                 var local=entry.center;
                 if(!preservePosition){if(entry.wallX)local.x+=Mathf.Sign(local.x)*(size.x-entry.oldSize.x)*.5f;else local.z+=Mathf.Sign(local.z)*(size.z-entry.oldSize.z)*.5f;}
                 var position=block.GroundPosition+rotation*(local+entry.itemOffset);
@@ -152,8 +153,41 @@ namespace CoralBayNext.Presentation
                         for(int i=0;i<3;i++)if(min[i]<low[i]-.01f||max[i]>high[i]+.01f||min[i]>max[i])return false;
                         return !wall.IntersectsRoomCutBounds(min,max);
                     }
-                    bool fits=walls.Any(Fits);
-                    if(!fits&&sources.Length>0&&!walls.Any(w=>sources.All(s=>w.SupportsOpening(s,true))))
+                    bool fits=partialWindow
+                        ? blockRoot.GetComponentInParent<HouseView>().GetComponentsInChildren<RuntimeCutSurface>(true)
+                            .Any(w=>w.GetComponent<HouseVisualPart>() is HouseVisualPart part && part.kind==HouseVisualPartKind.Wall &&
+                                part.floorIndex==entry.floor && sources.Any(w.FitsWindowOpening))
+                        : walls.Any(Fits);
+                    // A small wall resize can put an otherwise valid opening just outside
+                    // the wall. Seat it back inside before removing it from the document.
+                    if(partialWindow && !fits && sources.Length==1)
+                    {
+                        var volume=sources[0].volume;
+                        var preferred=position;
+                        foreach(var wall in walls)
+                        {
+                            if(wall.axis==CutAxis.Y || !wall.TryGetComponent<BoxCollider>(out var box))continue;
+                            var matrix=wall.transform.worldToLocalMatrix*volume.transform.localToWorldMatrix;
+                            var center=matrix.MultiplyPoint3x4(volume.center);
+                            int t=wall.axis==CutAxis.X?2:0;
+                            var half=matrix.MultiplyVector(volume.size*.5f);
+                            var limit=box.size*.5f;
+                            limit[t]-=Mathf.Abs(half[t]);
+                            limit.y-=Mathf.Abs(half.y);
+                            if(limit[t]<0 || limit.y<0)continue;
+                            var relative=center-box.center;
+                            var shift=Vector3.zero;
+                            shift[t]=Mathf.Clamp(relative[t],-limit[t],limit[t])-relative[t];
+                            shift.y=Mathf.Clamp(relative.y,-limit.y,limit.y)-relative.y;
+                            var correction=wall.transform.TransformVector(shift);
+                            if(correction.sqrMagnitude>.05f*.05f)continue;
+                            preview.transform.position=preferred+correction;
+                            if(wall.FitsWindowOpening(sources[0]))
+                            {position=preview.transform.position;fits=true;break;}
+                            preview.transform.position=preferred;
+                        }
+                    }
+                    if(!partialWindow&&!fits&&sources.Length>0&&!walls.Any(w=>sources.All(s=>w.SupportsOpening(s,true))))
                     {
                         var tangent=rotation*(entry.wallX?Vector3.forward:Vector3.right);
                         var preferred=position;

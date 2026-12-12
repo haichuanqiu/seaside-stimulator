@@ -85,7 +85,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             OwnerId=separator<0 ? id : id.Substring(0,separator);
             FloorIndex=p.FloorIndex; Kind=p.Kind; Ceiling=p.Ceiling; ConeRadiusScale=p.ConeRadiusScale; Center=matrix.MultiplyPoint3x4(p.Center);
             var x=matrix.MultiplyVector(Vector3.right);var y=matrix.MultiplyVector(Vector3.up);var z=matrix.MultiplyVector(Vector3.forward);
-            if(p.Footprint!=null)
+            if(p.Footprint is { Length: >=3 })
             {
                 WallOutline=new Vector2[p.Footprint.Length];
                 for(int i=0;i<WallOutline.Length;i++)
@@ -168,6 +168,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         public Paths64 RoofSection(PlaneData plane,BuildingPart part)
         {
             var paths=Query.GetOuterPlaneSection(plane,part?.FloorIndex ?? int.MinValue).CopyPaths();
+            if(part!=null)paths.AddRange(Interiors.LowerRoomSection(plane,part.FloorIndex));
             if(part!=null && (Roofs.Count>1 || Roofs.Count==1 && Roofs[0].Id!=part.Id))
                 paths.AddRange(Interiors.RoofSection(plane,part.Id,floor:part.FloorIndex));
             return paths;

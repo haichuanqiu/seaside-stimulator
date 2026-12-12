@@ -15,7 +15,9 @@ namespace CoralBayNext.Presentation
         public void Sync(SlideNode node,WaterSlideDefinition definition)=>Present(node.path.GetControlPoints(),node.width);
         internal void Present(Vector3[] controls,float width)
         {
+            float scale=Mathf.Max(.001f,Mathf.Abs(transform.lossyScale.x));
             var signature=new StringBuilder(width.ToString("R",CultureInfo.InvariantCulture));
+            signature.Append('|').Append(scale.ToString("R",CultureInfo.InvariantCulture));
             foreach(var point in controls)signature.Append('|').Append(point.ToString("R"));
             string key=signature.ToString();if(key==last)return;last=key;
             var samples=new List<Vector3>();
@@ -29,7 +31,8 @@ namespace CoralBayNext.Presentation
             var vertices=new List<Vector3>();var uv=new List<Vector2>();var triangles=new[]{new List<int>(),new List<int>(),new List<int>()};
             // Walk around the shell from the left inner lip, across the bed, and back underneath.
             const int bowlSegments = 24, lipSegments = 6;
-            const float depthOfBowl = .5f, wall = .075f;
+            const float depthOfBowl = .5f;
+            float wall=.075f/scale;
             float halfWidth = width * .5f;
             var profile = new List<Vector2>();
             var materialSlots = new List<int>();

@@ -9,7 +9,7 @@ using UnityEngine.Rendering;
 
 namespace CoralBayNext.Editor
 {
-    [ScriptedImporter(3, "reeffish")]
+    [ScriptedImporter(4, "reeffish")]
     public sealed class ReefFishImporter : ScriptedImporter
     {
         [Serializable] public class Habitat
@@ -40,14 +40,10 @@ namespace CoralBayNext.Editor
             var shapes = new Mesh[Primary.Length][];
             for (int species = 0; species < shapes.Length; species++)
             {
-                shapes[species] = new Mesh[4];
-                for (int beat = 0; beat < shapes[species].Length; beat++)
-                {
-                    var mesh = FishShape(species,beat*(2f/3f)-1f);
-                    mesh.name = $"Fish {species+1} tail {beat+1}";
-                    shapes[species][beat] = mesh;
-                    context.AddObjectToAsset(mesh.name,mesh);
-                }
+                var mesh = FishShape(species);
+                mesh.name = $"Fish {species+1} tail 1";
+                shapes[species] = new[] { mesh };
+                context.AddObjectToAsset(mesh.name,mesh);
             }
             var layout = JsonUtility.FromJson<Layout>(File.ReadAllText(context.assetPath));
             var root = new GameObject("Background reef fish");
@@ -76,7 +72,8 @@ namespace CoralBayNext.Editor
                 display.shadowCastingMode = ShadowCastingMode.Off;
                 display.SetActiveVertexStreams(new List<ParticleSystemVertexStream> {
                     ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Normal,
-                    ParticleSystemVertexStream.Color, ParticleSystemVertexStream.UV
+                    ParticleSystemVertexStream.Tangent, ParticleSystemVertexStream.Color,
+                    ParticleSystemVertexStream.UV, ParticleSystemVertexStream.UV2, ParticleSystemVertexStream.SizeX
                 });
                 var fish = go.AddComponent<ReefFishParticles>();
                 fish.swim=h.swim; fish.seed=h.seed; fish.count=h.count; fish.radius=h.radius;
@@ -89,7 +86,7 @@ namespace CoralBayNext.Editor
         }
 
         // +Z is the nose. The longitudinal rings stay fixed at the head and bend at the tail.
-        static Mesh FishShape(int species, float beat)
+        static Mesh FishShape(int species)
         {
             float[] heights = {.11f,.19f,.22f,.16f,.12f,.17f};
             float height = heights[species], width = .07f+height*.24f;
@@ -97,11 +94,14 @@ namespace CoralBayNext.Editor
             float[] profile = {.13f,.56f,.97f,1,.79f,.45f,.07f};
             var vertices = new List<Vector3>();
             var uv = new List<Vector2>();
+            var weights = new List<Vector2>();
+            var tangents = new List<Vector4>();
             var faces = new List<int>();
             int Vertex(Vector3 p,Vector2 tex)
             {
                 float bend=Mathf.Clamp01((.10f-p.z)/.65f);
-                p.x+=beat*.16f*bend*bend;
+                weights.Add(new Vector2(.16f*bend*bend,0));
+                tangents.Add(new Vector4(1,0,0,1));
                 vertices.Add(p); uv.Add(tex); return vertices.Count-1;
             }
             const int sides=8;
@@ -137,7 +137,7 @@ namespace CoralBayNext.Editor
                 Fin(new Vector3(sign*width,-.02f,.15f),new Vector3(sign*width*1.8f,-.08f,-.08f),new Vector3(sign*width,-.055f,.035f));
             var mesh=new Mesh();
             mesh.SetVertices(vertices); mesh.SetUVs(0,uv); mesh.SetTriangles(faces,0);
-            mesh.RecalculateNormals();mesh.RecalculateBounds();
+            mesh.RecalculateNormals();mesh.SetTangents(tangents);mesh.SetUVs(1,weights);mesh.RecalculateBounds();
             return mesh;
         }
     }

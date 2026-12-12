@@ -34,7 +34,13 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             float scale=Mathf.Max(1f,extent/(profiled ? 24f : 42f));
             bool shingledRidge=finish==Finish.SplitWood && (part.Kind==BuildingPartKind.AdjustableRidgeRoof || part.Kind==BuildingPartKind.GableCover);
             float back=-part.Length*.5f,front=part.Length*.5f;
-            if(shingledRidge && (part.WallOutline!=null || part.FrontExtension!=0 || part.BackExtension!=0 || part.LeftExtension!=0 || part.RightExtension!=0))
+            if(shingledRidge && part.Kind==BuildingPartKind.GableCover)
+            {
+                back+=Mathf.Min(0,part.RidgeBackInset);
+                front-=Mathf.Min(0,part.RidgeFrontInset);
+            }
+            else if(shingledRidge && (part.RidgeFrontInset<0 || part.RidgeBackInset<0 || part.WallOutline!=null ||
+                part.FrontExtension!=0 || part.BackExtension!=0 || part.LeftExtension!=0 || part.RightExtension!=0))
             {
                 var rim=HousePlanGeometry.RidgeEaves(HousePlanGeometry.Walls(part),(part.Width-part.WallWidth)*.5f,
                     (part.Length-part.WallLength)*.5f,part.RidgeBackInset,part.RidgeFrontInset,part.LeftExtension,part.RightExtension,part.FrontExtension,part.BackExtension);

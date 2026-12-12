@@ -12,6 +12,7 @@ namespace CoralBayNext.Presentation
     {
         readonly IslandBuildingEditor owner;
         readonly string id;
+        readonly Action<HouseBlockNode> outlineCommitted;
         HouseBlockView room;
         HouseBlockNode Node => owner.Session.Document.Find(id) as HouseBlockNode;
         Vector2[] working;
@@ -22,7 +23,10 @@ namespace CoralBayNext.Presentation
         internal bool Dragging => working!=null;
         internal bool CanDelete => !Dragging && selected>=0 && selectedState==owner.Session.StateId &&
             Node!=null && (Node.footprint ?? HouseFootprint.Rectangle).Length>3;
-        internal HouseOutlineTool(IslandBuildingEditor owner,string id){this.owner=owner;this.id=id;}
+        internal HouseOutlineTool(IslandBuildingEditor owner,string id,Action<HouseBlockNode> outlineCommitted)
+        {
+            this.owner=owner;this.id=id;this.outlineCommitted=outlineCommitted;
+        }
 
         bool Bind()
         {
@@ -124,6 +128,7 @@ namespace CoralBayNext.Presentation
         void Commit(Vector2[] points)
         {
             owner.Session.Execute("编辑房屋轮廓",doc=>((HouseBlockNode)doc.Require(id)).footprint=points);
+            outlineCommitted(Node);
             selectedState=owner.Session.StateId;
             hovered=-1;
         }

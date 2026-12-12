@@ -345,20 +345,37 @@ namespace CoralBayNext.Presentation
             string Number(float value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        internal bool HandleHistoryShortcut(Keyboard keyboard)
+        internal bool HandleHistoryShortcut(Keyboard keyboard, bool editingControls = false)
         {
             if (keyboard.ctrlKey.isPressed || keyboard.leftCommandKey.isPressed || keyboard.rightCommandKey.isPressed)
             {
                 bool z = keyboard.zKey.wasPressedThisFrame;
-                if ((keyboard.yKey.wasPressedThisFrame || (z && keyboard.shiftKey.isPressed)) && redo.IsInteractable())
-                    redo.onClick.Invoke();
-                else if (z && !keyboard.shiftKey.isPressed && undo.IsInteractable())
-                    undo.onClick.Invoke();
+                if (keyboard.yKey.wasPressedThisFrame || (z && keyboard.shiftKey.isPressed))
+                {
+                    if (Session.CanRedo) Run(Session.Redo);
+                }
+                else if (z && !editingControls && !placing && SelectedId != null &&
+                    (!Session.CanUndo || selectionState==Session.StateId) &&
+                    !ordinaryProperties.OutlineEditorOpen &&
+                    GetComponent<HouseBuildingHandler>()?.UI is not HouseEditorUI { ScopeOpen: true })
+                {
+                    SelectedId = null;
+                    Refresh();
+                }
+                else if (z)
+                {
+                    if (Session.CanUndo) Run(Session.Undo);
+                }
                 else return false;
                 return true;
             }
             return false;
         }
+
+        internal bool IsHistoryShortcut(Keyboard keyboard) =>
+            keyboard != null && (keyboard.ctrlKey.isPressed || keyboard.leftCommandKey.isPressed ||
+                keyboard.rightCommandKey.isPressed) &&
+            (keyboard.zKey.wasPressedThisFrame || keyboard.yKey.wasPressedThisFrame);
 
         bool HandleObjectShortcut(Keyboard keyboard)
         {

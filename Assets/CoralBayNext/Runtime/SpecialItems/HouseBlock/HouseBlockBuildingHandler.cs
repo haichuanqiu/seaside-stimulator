@@ -60,6 +60,7 @@ namespace CoralBayNext.Presentation
                 public override void SyncView(BuildingNode node,GameObject root,BuildingDocument document,PathAnchorResolver anchors)
         {
             var data=(HouseBlockNode)node;var view=root.GetComponentInChildren<HouseBlockView>();view.transform.localScale=data.dimensions;view.floorIndex=data.floorIndex;view.SyncFrameLevels(document,data);view.Sync(data);
+            view.SyncFrameFinishes(document,data);
             if (!view.TryGetComponent<WalkRoom>(out var room)) room = view.gameObject.AddComponent<WalkRoom>();
             room.block=view;
             room.enabled = !view.terrace && !view.openPavilion;

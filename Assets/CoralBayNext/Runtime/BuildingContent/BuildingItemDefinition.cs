@@ -23,6 +23,11 @@ namespace CoralBayNext.Presentation
         }
         public GameObject prefab;
         public BuildingItemDefinition pairedWindow,pairedCurtain;
+        [Tooltip("Local rail center for a fitted curtain, measured from this prefab's origin.")]
+        public Vector3 curtainRailCenter;
+        [Min(0)] public float curtainRailWidth;
+        [Tooltip("Vertical distance from the rail center to the curtain hem."), Min(0)]
+        public float curtainDrop;
         [NonSerialized] GameObject inspectedPrefab;
         IBuildingPlacementTool placementTool;
         public override IBuildingPlacementTool PlacementTool

@@ -226,6 +226,25 @@ namespace CoralBayNext.Presentation
                return editor && editor.TryGetOrbitPivot(out var pivot) ? pivot : (Vector3?)null;
           }
 
+          internal void FrameFloor(Bounds bounds)
+          {
+               var camera = GetComponent<Camera>();
+               pitch = Mathf.Clamp(pitch, 35f, 65f);
+               var inverse = Quaternion.Inverse(Quaternion.Euler(pitch, yaw, 0f));
+               float vertical = Mathf.Tan(camera.fieldOfView * .5f * Mathf.Deg2Rad);
+               float horizontal = vertical * camera.aspect;
+               float required = minDistance;
+               for (int i = 0; i < 8; i++)
+               {
+                    var signs = new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1);
+                    var corner = inverse * Vector3.Scale(bounds.extents, signs);
+                    float fit = Mathf.Max(Mathf.Abs(corner.x) / horizontal, Mathf.Abs(corner.y) / vertical);
+                    required = Mathf.Max(required, 1.25f * fit - corner.z, camera.nearClipPlane - corner.z);
+               }
+               target = bounds.center;
+               distance = Mathf.Clamp(required, minDistance, maxDistance);
+          }
+
           private void Zoom(float scroll, Vector3? pivot)
           {
                float factor = Mathf.Exp(-scroll / 120f * zoomSensitivity);

@@ -41083,6 +41083,8 @@ GameObject:
   - component: {fileID: 249458494}
   - component: {fileID: 249458493}
   - component: {fileID: 249458492}
+  - component: {fileID: 8119028484413695211}
+  - component: {fileID: 8119028484413695212}
   m_Layer: 0
   m_Name: FireflyCove
   m_TagString: Untagged
@@ -228246,3 +228248,110 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2143842729}
   m_Mesh: {fileID: -3777440296102811696, guid: 09a354c0ae6bdbe4cad5c4221f87db80, type: 2}
+--- !u!114 &8119028484413695211
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 249458490}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63e47f612d334e1c9fbdd947e7b13bc7, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.IslandReefGardens
+  water: {fileID: 628660484}
+  seabed:
+  - {fileID: 650876911}
+  formationMaterial: {fileID: 2100000, guid: e59458b13b4e99f45b82387753673112, type: 2}
+  reefRocks:
+  - {fileID: 5802980240618413380, guid: 0c8eb6004b715e34abb1e3a42e0a900c, type: 3}
+  - {fileID: -379817653917705008, guid: 0c8eb6004b715e34abb1e3a42e0a900c, type: 3}
+  - {fileID: 4733428684848785694, guid: 0c8eb6004b715e34abb1e3a42e0a900c, type: 3}
+  - {fileID: -2182418441591966558, guid: 0c8eb6004b715e34abb1e3a42e0a900c, type: 3}
+  - {fileID: 6391583577599087140, guid: 0c8eb6004b715e34abb1e3a42e0a900c, type: 3}
+  - {fileID: 2845719410137721202, guid: 0c8eb6004b715e34abb1e3a42e0a900c, type: 3}
+  reefHeads:
+  - {fileID: -2200568226960859849, guid: 0c8eb6004b715e34abb1e3a42e0a900c, type: 3}
+  - {fileID: -8309759840578215440, guid: 0c8eb6004b715e34abb1e3a42e0a900c, type: 3}
+  - {fileID: -1462873799505597016, guid: 0c8eb6004b715e34abb1e3a42e0a900c, type: 3}
+  reefFans:
+  - {fileID: -7877689621711402378, guid: 0c8eb6004b715e34abb1e3a42e0a900c, type: 3}
+  - {fileID: 1655784401001632584, guid: 0c8eb6004b715e34abb1e3a42e0a900c, type: 3}
+  - {fileID: -6643486160354843184, guid: 0c8eb6004b715e34abb1e3a42e0a900c, type: 3}
+  reefFronds:
+  - {fileID: -2810405842046560940, guid: 0c8eb6004b715e34abb1e3a42e0a900c, type: 3}
+  - {fileID: -6075216872847627489, guid: 0c8eb6004b715e34abb1e3a42e0a900c, type: 3}
+  - {fileID: 365211143638364877, guid: 0c8eb6004b715e34abb1e3a42e0a900c, type: 3}
+  fishSchools:
+  - {fileID: -2449346266340622834, guid: 216d66a451cd8df4d91d25433fba68b8, type: 3}
+  - {fileID: 1947697456471059235, guid: 216d66a451cd8df4d91d25433fba68b8, type: 3}
+  - {fileID: 402238224267474861, guid: 216d66a451cd8df4d91d25433fba68b8, type: 3}
+  - {fileID: -7495225626788399217, guid: 216d66a451cd8df4d91d25433fba68b8, type: 3}
+  - {fileID: -6093211824857670956, guid: 216d66a451cd8df4d91d25433fba68b8, type: 3}
+  - {fileID: -1157424125384338455, guid: 216d66a451cd8df4d91d25433fba68b8, type: 3}
+  coralGardens: {fileID: 7473764482722051047, guid: 0f3dd8381c7d3df4d8c0a674cafdf436, type: 3}
+  coral: {fileID: 2100000, guid: 519204984708cc04ea27043e2c2b116a, type: 2}
+  seed: 18829
+  patches: 26
+  patchRadius: 5.2
+  separation: 11.5
+  maximumDepth: 5.7
+  meadowDepth: 2.25
+  shortGrass: {fileID: 2100000, guid: 3ee4b59940024c242bbcf636ca73afc9, type: 2}
+  shortPink: {fileID: 2100000, guid: b813fbc6f8dcbcd4d9f4971c45df3ea9, type: 2}
+  shelfCenter: {x: -7, y: -6}
+  shelfSize: {x: 280, y: 185}
+  meadowGround: {fileID: 2100000, guid: bd2af0e9f3d436542b739c4d7e15a2a1, type: 2}
+  greenGlow: {fileID: 2100000, guid: 23ca890e4c726574487c1cefe2b0a50d, type: 2}
+  pinkGlow: {fileID: 2100000, guid: 07e8f85726982dd46a4be5046b0f6caf, type: 2}
+  anemoneMaterial: {fileID: 2100000, guid: f4663a916143a7846a8f7e1867a32482, type: 2}
+  useShelfPreset: 1
+  paint:
+  - center: {x: -0.46, y: 70.08}
+    radii: {x: 9, y: 3.87}
+    angle: -22
+    strength: 0.95
+    feather: 0.69
+    brush: 0
+  - center: {x: 48.1, y: 12}
+    radii: {x: 12, y: 5.16}
+    angle: -14
+    strength: 0.95
+    feather: 0.69
+    brush: 0
+  - center: {x: 36.92, y: 22.8}
+    radii: {x: 8, y: 3.44}
+    angle: 74
+    strength: 0.95
+    feather: 0.69
+    brush: 2
+  - center: {x: -14.33, y: 76.24}
+    radii: {x: 7, y: 3.01}
+    angle: 70
+    strength: 0.95
+    feather: 0.69
+    brush: 1
+  - center: {x: -19.05, y: -111.52}
+    radii: {x: 6, y: 2.58}
+    angle: -10
+    strength: 0.95
+    feather: 0.69
+    brush: 2
+--- !u!114 &8119028484413695212
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 249458490}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 0
+  blendDistance: 0
+  weight: 1
+  sharedProfile: {fileID: 11400000, guid: da781a81d744447b8fd067d9a71f08bf, type: 2}

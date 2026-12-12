@@ -55,7 +55,13 @@ namespace CoralBayNext.Presentation
                         Group(id).sources.Add(source);
                         if(source.isActiveAndEnabled && source.GetComponent<CurvedPool>())Group(id).decks.Add(source);
                     }
-                    else if (source.cutSupportingDeck && source.isActiveAndEnabled) Group(id).decks.Add(source);
+                    else if (source.isActiveAndEnabled)
+                    {
+                        // Stairs notify their house as a group. Standalone floor inserts
+                        // must invalidate the room slab as well as the supporting deck.
+                        if (!source.GetComponentInParent<BezierStairView>(true)) source.Remember();
+                        if (source.cutSupportingDeck) Group(id).decks.Add(source);
+                    }
                 }
                 foreach (var surface in obj.GetComponentsInChildren<RuntimeCutSurface>(true))
                 {
@@ -140,7 +146,7 @@ namespace CoralBayNext.Presentation
                     if(!source.Changed && sources.Contains(source) && source.target &&
                         (currentSurfaces.Contains(source.target) || (append && surfaces.Contains(source.target))))continue;
                     var previousTarget=source.target;
-                    bool windowSource=source.TryGetComponent<BezierWindow>(out var window);
+                    bool windowSource=RuntimeCutSurface.IsWindow(source);
                     bool bestSupported=false;
                     if(source.target){source.target.cuts.Remove(source);dirty.Add(source.target);}source.target=null;
                     var box=source.volume;var scale=box.transform.lossyScale;var size=Vector3.Scale(box.size,new Vector3(Mathf.Abs(scale.x),Mathf.Abs(scale.y),Mathf.Abs(scale.z)))*.5f;
@@ -152,7 +158,7 @@ namespace CoralBayNext.Presentation
                         if(target.acceptsFloorInsets && source.GetComponent<CurvedPool>())continue;
                         var path=target.ProjectSource(source);if(path==null)continue;
                         float distance=(hit.ClosestPoint(center)-center).sqrMagnitude;
-                        bool supported=windowSource && target.axis!=CutAxis.Y && target.FitsWindowOutline(window.transform,window.Outline);
+                        bool supported=windowSource && target.FitsWindowOpening(source);
                         if(bestSupported && !supported)continue;
                         if(supported==bestSupported && (distance>best || distance==best && target!=previousTarget))continue;
                         bestSupported=supported;best=distance;source.target=target;

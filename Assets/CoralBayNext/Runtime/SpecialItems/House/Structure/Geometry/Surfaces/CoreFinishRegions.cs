@@ -8,6 +8,9 @@ namespace CoralBayNext.Presentation.BuildingGeometry
     // Assign the already cut shell to its source blocks. Openings and the floor union stay intact.
     internal static class CoreFinishRegions
     {
+        internal static List<PlanarSurface> AssignInteriorReturns(IReadOnlyList<PlanarSurface> returns,CoreOccupancyData core) =>
+            Split(returns,core,"interiorWall");
+
         public static FloorCeilingResult Assign(FloorCeilingResult slabs, CoreOccupancyData core) =>
             new FloorCeilingResult(Split(slabs.Floors,core,"floor"), Split(slabs.Ceilings,core,"ceiling"));
 

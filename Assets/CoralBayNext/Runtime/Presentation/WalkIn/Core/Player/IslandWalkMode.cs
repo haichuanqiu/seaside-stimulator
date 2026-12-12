@@ -33,14 +33,17 @@ namespace CoralBayNext.Presentation
         static readonly string[] QualityNames = { "低", "中", "高", "极高" };
         const string QualityPreference = "CoralBayNext.Display.QualitySelection";
         public static bool UltraQuality { get; private set; }
+        public static bool DenseGrass { get; private set; }
         float originalRenderScale, originalLodBias;
         bool appliedUltra;
         void OnEnable()
         {
-            SetUltra(PlayerPrefs.GetInt(QualityPreference,2)==3);
+            SetQualityTier(PlayerPrefs.GetInt(QualityPreference,2));
         }
-        static void SetUltra(bool enabled)
+        static void SetQualityTier(int tier)
         {
+            DenseGrass = tier >= 2;
+            bool enabled = tier == 3;
             UltraQuality = enabled;
             Shader.SetGlobalFloat("_CoralBayUltraQuality",enabled ? 1f : 0f);
         }
@@ -94,7 +97,7 @@ namespace CoralBayNext.Presentation
                 qualityButtons[i].onClick.AddListener(delegate
                 {
                     PlayerPrefs.SetInt("CoralBayNext.Display.QualitySelection", index);
-                    SetUltra(index == 3);
+                    SetQualityTier(index);
                     PlayerPrefs.Save();
                     HighlightQuality(index);
                 });
@@ -246,7 +249,7 @@ namespace CoralBayNext.Presentation
             shadowPipeline.renderScale=UltraQuality?Mathf.Max(originalRenderScale,1.5f):originalRenderScale;
             QualitySettings.lodBias=UltraQuality?Mathf.Max(originalLodBias,3f):originalLodBias;
             shadowPipeline.shadowDistance=UltraQuality?(walk?110f:320f):(walk?50f:240f);
-            shadowPipeline.mainLightShadowmapResolution=UltraQuality?Mathf.Min(SystemInfo.maxTextureSize,8192):originalShadowResolution;
+            shadowPipeline.mainLightShadowmapResolution=UltraQuality?Mathf.Min(SystemInfo.maxTextureSize,8192):(walk?2048:4096);
             shadowPipeline.shadowCascadeCount=4;
             shadowProfileWalk=walk;
             shadowProfileApplied=true;
@@ -278,7 +281,7 @@ namespace CoralBayNext.Presentation
             InputSystem.settings.updateMode=savedInputMode;
             if(pausePanel)pausePanel.SetActive(false);if(navigation&&navigation.isActiveAndEnabled)navigation.Show(IslandUINavigation.Section.Browse);
         }
-        void OnDisable(){Exit();RestoreShadowProfile();SetUltra(false);}
+        void OnDisable(){Exit();RestoreShadowProfile();SetQualityTier(0);}
         void OnDestroy(){if(islands)islands.IslandClosed-=Exit;}
     }
 }

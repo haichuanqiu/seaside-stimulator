@@ -136,6 +136,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             if(core!=null)
             {
                 var cuts=core.Interiors.Section(soffit,part.OwnerId,part.FloorIndex,side:-1);
+                cuts.AddRange(core.Interiors.LowerRoomSection(soffit,part.FloorIndex));
                 cuts.AddRange(core.Query.GetOuterPlaneSection(soffit,part.FloorIndex+1).CopyPaths());
                 // The lining bounds room air. An overlapping weather skin alone cannot open it.
                 inner=Clipper.Difference(inner,cuts,FillRule.NonZero);

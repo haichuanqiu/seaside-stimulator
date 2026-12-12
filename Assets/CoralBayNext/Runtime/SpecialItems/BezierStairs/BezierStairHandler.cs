@@ -77,9 +77,9 @@ namespace CoralBayNext.Presentation
             var origin = inside ? point : start;
             var points = inside ? IndoorPoints(Owner.Session.Document, (HouseFloorNode)Owner.Session.Document.Find(parent), point)
                 : OutdoorPoints(point - start, startAnchor, hoverAnchor);
-            points=definition.InitialControls(points);
+            points=definition.InitialControls(points, inside);
             var orientation = inside ? Quaternion.Euler(0,Owner.CatalogYaw(parent),0) : Quaternion.identity;
-            BezierStairView.ForEachTread(points, 1f, inside, (a, b, run, last) =>
+            BezierStairView.ForEachTread(points, 1f, (a, b, run, last) =>
                 Draw(origin + orientation * BezierStairView.Center(a, b), orientation * Quaternion.LookRotation(run),
                     new Vector3(1.5f, .2f, run.magnitude + .06f)));
         }
@@ -116,15 +116,24 @@ namespace CoralBayNext.Presentation
         Vector3[] IndoorPoints(BuildingDocument document, HouseFloorNode floor, Vector3 position)
         {
             var points = BezierStairNode.DefaultControls();
-            var upper = document.Children(floor.parentId).OfType<HouseBlockNode>()
-                .FirstOrDefault(block => block.floorIndex == floor.index + 1);
-            if (upper != null && Owner.FindDefinition(upper.definitionId) is HouseBlockDefinition definition)
+            if (document.Find(floor.parentId) is not HouseNode house) return points;
+            float? landing = HouseBlockDefinition.LevelGround(document, house, floor.index + 1) +
+                BuildingGeometry.FloorCeilingSolver.FloorTopOffset * house.transform.scale;
+            if (!landing.HasValue)
             {
-                float landing = upper.transform.position.y + definition.wallBase * upper.dimensions.y * upper.transform.scale + .1f;
-                float rise = landing - position.y;
-                if (rise > 0f)
-                    for (int i = 1; i < points.Length; i++) points[i].y *= rise / 3f;
+                foreach (var block in document.Children(house.id).OfType<HouseBlockNode>())
+                {
+                    if (block.floorIndex != floor.index || !Owner.TryGetNodeObject(block.id, out var root)) continue;
+                    var room = root.GetComponentInChildren<HouseBlockView>(true);
+                    if (!room) continue;
+                    var local = room.transform.InverseTransformPoint(position);
+                    if (Mathf.Abs(local.x) > room.width * .5f || Mathf.Abs(local.z) > room.depth * .5f) continue;
+                    float top = room.transform.TransformPoint(Vector3.up * (room.wallBase + room.InteriorHeight)).y;
+                    if (!landing.HasValue || top < landing.Value) landing = top;
+                }
             }
+            if (landing is float height && height > position.y)
+                for (int i = 1; i < points.Length; i++) points[i].y *= (height - position.y) / 3f;
             return points;
         }
 
@@ -215,7 +224,9 @@ namespace CoralBayNext.Presentation
             stair.transform.position = position;
             session.Execute("添加曲线楼梯", document =>
             {
-                if (stair is not SlideNode && document.Find(parentId) is HouseFloorNode {index: >=0} floor)
+                var floor = stair is SlideNode ? null : document.Find(parentId) as HouseFloorNode;
+                bool indoors = floor is { index: >= 0 } && !committing;
+                if (indoors)
                     stair.path.SetControlPoints(IndoorPoints(document, floor, position));
                 if (committing)
                 {
@@ -225,7 +236,7 @@ namespace CoralBayNext.Presentation
                 }
                 if(Owner.FindDefinition(definitionId) is BezierStairDefinition preset && preset.initialShape!=BezierStairDefinition.StairShape.Curve)
                 {
-                    stair.path.SetControlPoints(preset.InitialControls(stair.path.GetControlPoints()));
+                    stair.path.SetControlPoints(preset.InitialControls(stair.path.GetControlPoints(), indoors));
                     if(preset.initialShape==BezierStairDefinition.StairShape.Corner)
                         stair.path.Points[1].rightAngleTurn=1;
                 }

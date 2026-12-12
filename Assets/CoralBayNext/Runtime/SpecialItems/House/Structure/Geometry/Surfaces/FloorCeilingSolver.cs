@@ -117,7 +117,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             ceilings.Add(new PlanarSurface(plane,new PolygonSet2D(inside),"wall:"+(level-1),"Ceiling "+(level-1),level,SurfaceKind.Ceiling));
         }
 
-        internal static void Slab(PolygonSet2D footprint,float bottom,float top,string material,string group,int level,SurfaceKind kind,List<PlanarSurface> result,IReadOnlyList<Opening> openings,bool sidesOnly=false,List<PlanarSurface> stairReveals=null,bool emitTop=true,bool emitBottom=true)
+        internal static void Slab(PolygonSet2D footprint,float bottom,float top,string material,string group,int level,SurfaceKind kind,List<PlanarSurface> result,IReadOnlyList<Opening> openings,bool sidesOnly=false,List<PlanarSurface> stairReveals=null,bool emitTop=true,bool emitBottom=true,string ceilingUnderside=null)
         {
             var upperPlane=new PlaneData(Vector3.up*top,Vector3.right,Vector3.forward,Vector3.up);
             var cuts=new Paths64();
@@ -137,7 +137,10 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             if(!sidesOnly)
             {
                 if(emitTop)result.Add(new PlanarSurface(upperPlane,region,material,group,level,kind));
-                if(emitBottom)result.Add(new PlanarSurface(new PlaneData(Vector3.up*bottom,Vector3.right,Vector3.forward,Vector3.down),region,material,group,level,kind));
+                if(emitBottom)
+                    result.Add(new PlanarSurface(new PlaneData(Vector3.up*bottom,Vector3.right,Vector3.forward,Vector3.down),
+                        region,ceilingUnderside ?? material,ceilingUnderside==null ? group : group+" underside",level,
+                        ceilingUnderside==null ? kind : SurfaceKind.Ceiling));
             }
             foreach(var path in paths)
             {

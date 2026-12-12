@@ -35,7 +35,7 @@ Material:
     m_Floats:
     - _BroadWaveScale: 0.009
     - _BroadWaveStrength: 0.014
-    - _Caustics: 1.25
+    - _Caustics: 0.38
     - _ClarityDistanceScale: 3.5
     - _DetailFadeEnd: 220
     - _DetailFadeStart: 35

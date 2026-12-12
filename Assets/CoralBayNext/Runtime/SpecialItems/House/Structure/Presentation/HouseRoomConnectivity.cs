@@ -299,10 +299,13 @@ namespace CoralBayNext.Presentation
             {
                 if(part.Kind==BuildingPartKind.TaperedRoom)
                 {
-                    partMaterials["interiorWall:"+id+"/"+part.Id]=partMaterials["interiorWall:"+id];
+                    int section=part.FloorIndex-room.floorIndex;
+                    partMaterials["interiorWall:"+id+"/"+part.Id]=room.Finish(HouseBlockNode.InteriorWallSlot,room.wallMaterial,section);
                     partMaterials["wall:"+id+"/"+part.Id]=partMaterials["wall:"+id];
-                    partMaterials["ceiling:"+id+"/"+part.Id]=partMaterials["ceiling:"+id];
-                    partMaterials["floor:"+id+"/"+part.Id]=partMaterials["floor:"+id];
+                    partMaterials["ceiling:"+id+"/"+part.Id]=room.Finish(HouseBlockNode.CeilingSlot,room.wallMaterial,section);
+                    partMaterials["floor:"+id+"/"+part.Id]=room.Finish(HouseBlockNode.FloorSlot,room.timberMaterial,section);
+                    if(section>0)partMaterials["ceilingBelow:"+id+"/"+part.Id]=
+                        room.Finish(HouseBlockNode.CeilingSlot,room.wallMaterial,section-1);
                     if(!floorMaterials.ContainsKey(part.FloorIndex))floorMaterials.Add(part.FloorIndex,room);
                 }
                 if(part.Kind==BuildingPartKind.GableCover && part.Id!="roof")
@@ -604,6 +607,7 @@ namespace CoralBayNext.Presentation
                     var p=Matrix.MultiplyPoint3x4(origin+offset)-Origin;
                     path.Add(GeometryMath.Point(new Vector2(Vector3.Dot(p,tangent),p.y)));
                 }
+                if(!Clipper.IsPositive(path))path.Reverse();
                 var shape=new Paths64{path};
                 if(Frame || Shaped)
                 {

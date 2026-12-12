@@ -74,7 +74,11 @@ namespace CoralBayNext.Presentation
                     if(!room)return;
                     measurementsOpen=treeOpen=false;
                     outlineHost=block.id;
-                    roomOutlineTool=new HouseOutlineTool(owner,outlineHost);
+                    roomOutlineTool=new HouseOutlineTool(owner,outlineHost,edited=>
+                    {
+                        fixtureCache.Restore(owner,edited.id,true);
+                        houseHandler.RefreshFloorCuts(houseId,edited.floorIndex);
+                    });
                     owner.status.text="菱形是屋顶中心，拖动 ＋ 加角。";
                     RefreshBuildingMode();
                     return;

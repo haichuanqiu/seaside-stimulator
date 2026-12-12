@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Clipper2Lib;
 using UnityEngine;
 
@@ -49,8 +50,39 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 }
                 if(shared.Count>0)floorRegion=new PolygonSet2D(Clipper.Difference(floorRegion.CopyPaths(),shared,FillRule.NonZero));
             }
-            FloorCeilingSolver.Slab(floorRegion,top-.12f,top,"floor:"+part.Id,"Frame floor "+part.Id,
-                part.FloorIndex,SurfaceKind.Floor,surfaces,floorCuts??System.Array.Empty<Opening>());
+            var stairCuts=floorCuts??System.Array.Empty<Opening>();
+            float soffit=top-.12f;
+            string floorGroup="Frame floor "+part.Id, floorMaterial="floor:"+part.Id;
+            var soffitPlane=new PlaneData(Vector3.up*soffit,Vector3.right,Vector3.forward,Vector3.up);
+            var lowerAir=core?.Interiors.StoreySection(soffitPlane,part.FloorIndex-1,side:-1);
+            if(lowerAir!=null && lowerAir.Count>0)
+            {
+                // The walking face stops at the inner wall. Its underside must reach the
+                // surrounding shell, where the wall planes meet it at a different height.
+                var floorPlan=floorRegion.CopyPaths();
+                var reach=Clipper.InflatePaths(floorPlan,(thickness+.005f)*GeometryMath.Scale,
+                    JoinType.Miter,EndType.Polygon);
+                var contact=Clipper.InflatePaths(Clipper.Union(lowerAir,FillRule.NonZero),
+                    .002f*GeometryMath.Scale,JoinType.Miter,EndType.Polygon);
+                var shoulder=Clipper.Intersect(reach,contact,FillRule.NonZero);
+                shoulder.AddRange(floorPlan);
+                var underside=new PolygonSet2D(Clipper.Union(shoulder,FillRule.NonZero));
+                FloorCeilingSolver.Slab(floorRegion,part.Center.y,top,floorMaterial,floorGroup,part.FloorIndex,
+                    SurfaceKind.Floor,surfaces,stairCuts,emitBottom:false);
+                FloorCeilingSolver.Slab(underside,soffit,part.Center.y,floorMaterial,floorGroup,part.FloorIndex,
+                    SurfaceKind.Floor,surfaces,stairCuts,emitTop:false,ceilingUnderside:"ceilingBelow:"+part.Id);
+                var lip=Clipper.Difference(underside.CopyPaths(),floorPlan,FillRule.NonZero);
+                if(lip.Count>0)
+                {
+                    var cap=new List<PlanarSurface>();
+                    FloorCeilingSolver.Slab(new PolygonSet2D(lip),soffit,part.Center.y,floorMaterial,floorGroup,
+                        part.FloorIndex,SurfaceKind.Floor,cap,stairCuts,emitBottom:false);
+                    surfaces.AddRange(cap.Where(face=>face.Plane.Normal.y>.99f));
+                }
+            }
+            else
+                FloorCeilingSolver.Slab(floorRegion,soffit,top,floorMaterial,floorGroup,
+                    part.FloorIndex,SurfaceKind.Floor,surfaces,stairCuts);
 
             if(part.Ceiling==CeilingSurface.FlatFrame)
             {
@@ -88,6 +120,21 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                         var cut=GeometryMath.Section(patch.Plane,opening.Corners(size),true);
                         if(cut.Count>=3)region=Clipper.Difference(region,new Paths64{cut},FillRule.NonZero);
                     }
+                if(core!=null && part.FloorIndex>0 && kind==SurfaceKind.ExteriorWall && region.Count>0)
+                {
+                    int level=part.FloorIndex-1;
+                    var adjacentAir=core.Interiors.StoreySection(patch.Plane,level,side:1);
+                    var inside=Clipper.Intersect(region,adjacentAir,FillRule.NonZero);
+                    if(inside.Count>0)
+                    {
+                        region=Clipper.Difference(region,inside,FillRule.NonZero);
+                        var lowerFrame=core.Frames.FirstOrDefault(frame=>frame.OwnerId==part.OwnerId && frame.FloorIndex==level);
+                        string material="interiorWall:"+(lowerFrame?.Id ?? part.OwnerId);
+                        var lining=new PlanarSurface(patch.Plane,new PolygonSet2D(inside),material,
+                            "Frame storey return "+part.Id,level,SurfaceKind.InteriorWall);
+                        surfaces.AddRange(CoreFinishRegions.AssignInteriorReturns(new[]{lining},core));
+                    }
+                }
                 if(region.Count>0)surfaces.Add(new PlanarSurface(patch.Plane,new PolygonSet2D(region),patch.MaterialId,patch.GroupId,part.FloorIndex,kind));
             }
             void Panel(int first,int second,int third,int fourth,Vector3 outward)
@@ -97,7 +144,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 var normal=Vector3.Cross(points[1]-points[0],points[2]-points[0]).normalized;
                 if(Vector3.Dot(normal,outward)<0)normal=-normal;
                 bool gable=Mathf.Abs(Vector3.Dot(normal,part.AxisZ))>.999f;
-                Face(points,-normal,gable?"Frame interior":"Frame lining",SurfaceKind.InteriorWall,gable?"interiorWall":"ceiling");
+                Face(points,-normal,"Frame interior",SurfaceKind.InteriorWall,"interiorWall");
                 var outer=new Vector3[points.Length];
                 for(int i=0;i<points.Length;i++)outer[i]=points[i]+normal*thickness;
                 Face(outer,normal,"Frame exterior",SurfaceKind.ExteriorWall);

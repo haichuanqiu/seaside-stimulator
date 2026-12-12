@@ -332,15 +332,20 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             return Slice(cells,plane,owner,floor,framesOnly,null,null,side:side);
         }
 
-        public Paths64 StoreySection(PlaneData plane,int floor) =>
-            Slice(cells,plane,null,floor,false,null,null,floor);
+        public Paths64 StoreySection(PlaneData plane,int floor,int side=0) =>
+            Slice(cells,plane,null,floor,false,null,null,floor,side);
+
+        // A roof can dip into a room assigned to any lower storey. Contact with
+        // the room's ceiling alone must leave its covering face intact.
+        public Paths64 LowerRoomSection(PlaneData plane,int roofFloor) =>
+            Slice(cells,plane,null,int.MinValue,false,null,null,roofFloor-1,requireCrossing:true);
 
         public Paths64 VaultSection(PlaneData plane,int floor,int side=0) => Slice(vaultedAir,plane,null,floor,false,null,null,side:side);
 
         public Paths64 RoofSection(PlaneData plane,string exceptId,string exceptOwner=null,int floor=int.MinValue) =>
             Slice(roofSolids,plane,null,floor,false,exceptId,exceptOwner);
 
-        static Paths64 Slice(List<Cell> source,PlaneData plane,string owner,int floor,bool framesOnly,string exceptId,string exceptOwner,int maxFloor=int.MaxValue,int side=0)
+        static Paths64 Slice(List<Cell> source,PlaneData plane,string owner,int floor,bool framesOnly,string exceptId,string exceptOwner,int maxFloor=int.MaxValue,int side=0,bool requireCrossing=false)
         {
             var paths=new Paths64();
             var n=plane.Normal;
@@ -352,6 +357,8 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 if((framesOnly && !cell.Frame) || (owner!=null && cell.Owner==owner && cell.Floor==floor))continue;
                 float distance=Vector3.Dot(n,cell.Bounds.center-plane.Origin);
                 if(Mathf.Abs(distance)>Vector3.Dot(absolute,cell.Bounds.extents)+GeometryMath.Epsilon)continue;
+                if(requireCrossing && (!Array.Exists(cell.Corners,p=>Vector3.Dot(n,p-plane.Origin)>GeometryMath.Epsilon) ||
+                    !Array.Exists(cell.Corners,p=>Vector3.Dot(n,p-plane.Origin)<-GeometryMath.Epsilon)))continue;
                 // At a shared coplanar roof face retain one stable owner.
                 int occupiedSide=exceptId!=null && string.CompareOrdinal(exceptId,cell.PartId)<0 ? 1 : side;
                 // Test which side contains solid, but intersect both finishes on their actual plane.

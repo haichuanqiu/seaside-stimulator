@@ -23,6 +23,7 @@ namespace CoralBayNext.Presentation
             var root = holder.GetComponent<NodeView>();
             var definition = (BuildingItemDefinition)root.Definition;
             var model = Object.Instantiate(definition.prefab,root.transform,false);
+            root.FixedProfiles=FixedBuildingProfiles.Attach(root.transform,definition);
             foreach (var setup in model.GetComponentsInChildren<IBuildingItemSetup>(true))
                 setup.InitializeView(root);
             root.SetParts(model.GetComponentsInChildren<IBuildingItemViewPart>(true));

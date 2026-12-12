@@ -39,7 +39,7 @@ namespace CoralBayNext.Presentation
                 float u = Mathf.Clamp01(Vector2.Dot(pointer - (Vector2)a, shaft) /
                     Mathf.Max(.0001f, shaft.sqrMagnitude));
                 float pixels = Vector2.Distance(pointer, (Vector2)a + shaft * u);
-                var edge = camera.WorldToScreenPoint(foot + camera.transform.right * (PostHalfWidth * transform.lossyScale.x));
+                var edge = camera.WorldToScreenPoint(foot + camera.transform.right * PostHalfWidth);
                 if (pixels >= distance || pixels > Mathf.Abs(edge.x - a.x) + 4f) continue;
                 distance = pixels;
                 parameter = post.parameter;
@@ -348,7 +348,8 @@ namespace CoralBayNext.Presentation
                 float t=(segment+target.t)/(node.points.Count-1);float center=arc.Distance(t);float half=child.width*child.transform.scale/node.transform.scale*.5f;var childPoints=resolver.LocalPoints(child);int endpoint=child.points.IndexOf(point);if(childPoints.Count>1&&(endpoint==0||endpoint==childPoints.Count-1)){var direction=endpoint==0?childPoints[1]-childPoints[0]:childPoints[childPoints.Count-2]-childPoints[childPoints.Count-1];direction.y=0;var worldDirection=Quaternion.Euler(0,child.transform.yaw,0)*direction.normalized;var normal=resolver.At(node,segment,target.t,target.side).direction;float crossing=Mathf.Abs(Vector3.Dot(worldDirection,normal));half=Mathf.Min(10/node.transform.scale,half/Mathf.Max(.1f,crossing));}
                 openings.Add(new BoardwalkRailingLayout.Opening{start=center-half,end=center+half,side=target.side});
             }
-            float spacing=postSpacing/Mathf.Max(.001f,node.transform.scale),minDistance=junctionMinDistance/Mathf.Max(.001f,node.transform.scale);
+            float inverseScale=1f/Mathf.Max(.001f,node.transform.scale);
+            float spacing=postSpacing*inverseScale,minDistance=junctionMinDistance*inverseScale;
             Vector3 Edge(float distance,int side)
             {
                 float t=arc.Parameter(distance);var center=resolver.SurfacePoint(node,points,t);
@@ -358,14 +359,14 @@ namespace CoralBayNext.Presentation
             void Rope(Vector3 a, Vector3 b)
             {
                 const int sides = 12, segments = RopeSegments;
-                const float radius = .025f;
+                float radius = .025f*inverseScale;
                 var span = b - a;
                 var side = Vector3.Cross(Vector3.up, span).normalized;
                 if (side.sqrMagnitude < .001f) return;
                 if(definition && definition.rigidRail)
                 {
-                    var lateral=side*.038f;
-                    var vertical=Vector3.up*.038f;
+                    var lateral=side*(.038f*inverseScale);
+                    var vertical=Vector3.Cross(span,side).normalized*(.038f*inverseScale);
                     foreach(float height in new[]{RopeHeight,RopeHeight*.52f})
                     {
                         var p=a+Vector3.up*height;var q=b+Vector3.up*height;
@@ -409,7 +410,8 @@ namespace CoralBayNext.Presentation
                         foot += Vector3.up * RopeHeight * (sharedPostOwner.transform.scale / node.transform.scale - 1f);
                     }
                     else if(!(t==0 && sharedStart || t==1 && sharedEnd))
-                        Box(foot + Vector3.up * (PostHeight * .5f), new Vector3(PostHalfWidth, PostHeight * .5f, PostHalfWidth), 0);
+                        Box(foot + Vector3.up * (PostHeight * .5f),
+                            new Vector3(PostHalfWidth*inverseScale, PostHeight * .5f, PostHalfWidth*inverseScale), 0);
                     if (railingPosts.Count > 0)
                     {
                         var previous=railingPosts[railingPosts.Count-1];
@@ -421,7 +423,7 @@ namespace CoralBayNext.Presentation
                             {
                                 float u=Mathf.Lerp(previous.parameter,t,(float)i/count);
                                 var b=i==count?foot:resolver.SurfacePoint(node,points,u);
-                                var edge=Vector3.Cross(b-a,Vector3.up).normalized*.045f;
+                                var edge=Vector3.Cross(b-a,Vector3.up).normalized*(.045f*inverseScale);
                                 var top=Vector3.up*node.panelHeight;
                                 int shade=(i*13+railingPosts.Count)%woodCount;
                                 Quad(a-edge,a-edge+top,b-edge+top,b-edge,shade);
@@ -472,7 +474,7 @@ namespace CoralBayNext.Presentation
                         }
                         float recess = Mathf.Min(.06f,pileLength * .5f);
                         float half = (pileLength-recess) * .5f;
-                        Box(p - Vector3.up * (half+recess), new Vector3(.1f, half, .1f), 0);
+                        Box(p - Vector3.up * (half+recess), new Vector3(.1f*inverseScale, half, .1f*inverseScale), 0);
                     }
                 }
             }

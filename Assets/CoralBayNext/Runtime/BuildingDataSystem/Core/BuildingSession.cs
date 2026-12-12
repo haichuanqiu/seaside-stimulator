@@ -244,6 +244,11 @@ namespace CoralBayNext.Model.Buildings
             copy.id = ids[source.id];
             if (ids.TryGetValue(source.parentId ?? "",out var parent)) copy.parentId = parent;
             SpecialNodeCodecs.Find(copy.Type)?.RemapCopiedReferences(copy,ids);
+            if (copy is ItemNode { curtainWindowId: {} windowId } curtain)
+            {
+                if (ids.TryGetValue(windowId,out var replacement)) curtain.curtainWindowId = replacement;
+                else curtain.ReleaseCurtain();
+            }
             if (copy is ItemNode item && item.landing is {} link)
                 item.landing = ids.TryGetValue(link.hostId,out var host) ? new PassageLandingLink(host,link.key) : null;
             if (copy is ItemNode { hammockEnds: {} ends })

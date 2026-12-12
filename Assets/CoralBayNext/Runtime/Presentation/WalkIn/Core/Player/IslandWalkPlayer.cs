@@ -165,8 +165,43 @@ namespace CoralBayNext.Presentation
             }
             if(transform.position.y<home.y-100){body.enabled=false;transform.position=home;body.enabled=true;vertical=0;}
         }
+        static readonly int GrassTrailId=Shader.PropertyToID("_IslandGrassTrail");
+        static readonly int GrassReachId=Shader.PropertyToID("_IslandGrassReach");
+        readonly Vector4[] grassTrail=new Vector4[6];
+        bool grassInitialized;
+
+        void UpdateGrassTrail()
+        {
+            if(Active!=this)return;
+            var foot=transform.position;
+            if(body && body.enabled)foot.y=body.bounds.min.y;
+            float contact=IsSwimming || seat || slide || !body || !body.enabled ? 0f : 1f;
+            var sample=new Vector4(foot.x,foot.y,foot.z,contact);
+            if(!grassInitialized || (foot-(Vector3)grassTrail[0]).sqrMagnitude>9f)
+            {
+                for(int i=0;i<grassTrail.Length;i++)grassTrail[i]=new Vector4(foot.x,foot.y,foot.z,0);
+                grassInitialized=true;
+            }
+            // A chain of delayed positions keeps the wake continuous even at low frame rates.
+            float dt=Time.deltaTime;
+            int steps=Mathf.Clamp(Mathf.CeilToInt(dt*90f),1,12);
+            float follow=1f-Mathf.Exp(-dt*12f/steps);
+            float attack=1f-Mathf.Exp(-dt*34f/steps);
+            for(int k=0;k<steps;k++)
+            {
+                grassTrail[0]=Vector4.Lerp(grassTrail[0],sample,attack);
+                for(int i=1;i<grassTrail.Length;i++)
+                    grassTrail[i]=Vector4.Lerp(grassTrail[i],grassTrail[i-1],follow);
+            }
+            float reach=0;
+            foreach(var p in grassTrail)reach=Mathf.Max(reach,(foot-(Vector3)p).sqrMagnitude);
+            float radius=Mathf.Sqrt(reach)+1f;
+            Shader.SetGlobalVectorArray(GrassTrailId,grassTrail);
+            Shader.SetGlobalFloat(GrassReachId,radius*radius);
+        }
         void LateUpdate()
         {
+            UpdateGrassTrail();
             if (!view) return;
             Follow();
             UpdateFacilityPrompt();
@@ -175,6 +210,8 @@ namespace CoralBayNext.Presentation
         internal void EndInteractions()
         {
             if (Active != this) return;
+            grassInitialized=false;
+            Shader.SetGlobalFloat(GrassReachId,0f);
             if(!ReferenceEquals(seat,null)) LeaveSeat();
             EndClimb();
             ReleaseSlide();
