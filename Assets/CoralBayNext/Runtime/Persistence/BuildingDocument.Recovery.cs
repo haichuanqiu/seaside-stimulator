@@ -18,6 +18,8 @@ namespace CoralBayNext.Model.Buildings
             try
             {
                 var root=JObject.Parse(json);
+                if (root["version"]?.Type != JTokenType.Integer || (int)root["version"] != CurrentVersion)
+                    throw new System.IO.InvalidDataException("不支持该布局版本。");
                 if(root["documentId"]?.Type==JTokenType.String && !string.IsNullOrWhiteSpace((string)root["documentId"]))
                     doc.documentId=(string)root["documentId"];
                 if(root["nodes"] is JArray records)entries=records;
@@ -25,6 +27,8 @@ namespace CoralBayNext.Model.Buildings
             }
             catch(JsonException)
             {
+                if (!Regex.IsMatch(json,@"^\s*\{\s*\x22version\x22\s*:\s*" + CurrentVersion + @"\s*,"))
+                    throw new System.IO.InvalidDataException("无法确定布局版本。");
                 // Recover complete top-level entries either side of a malformed value,
                 // including all complete records preceding a truncated final object.
                 var key=Regex.Match(json,@"\x22documentId\x22\s*:\s*\x22([\w-]+)\x22");
@@ -80,27 +84,6 @@ namespace CoralBayNext.Model.Buildings
             }
         }
 
-        void FindConflictingHouseParts(HashSet<string> bad)
-        {
-            foreach(var house in nodes.OfType<HouseNode>())
-            {
-                var floors=Children(house.id).OfType<HouseFloorNode>().ToArray();
-                if(floors.Length==0){bad.Add(house.id);continue;}
-                foreach(var duplicates in floors.GroupBy(f=>f.index))
-                    foreach(var floor in duplicates.OrderByDescending(f=>Children(f.id).Count()).ThenBy(f=>slots[f.id]).Skip(1))
-                        bad.Add(floor.id);
-                foreach(var level in Children(house.id).OfType<HouseBlockNode>().GroupBy(b=>b.floorIndex))
-                {
-                    bool Compatible(HouseBlockNode a,HouseBlockNode b)=>Math.Abs(a.GroundY-b.GroundY)<=.001f;
-                    var blocks=level.ToArray();
-                    if(blocks.Max(b=>b.GroundY)-blocks.Min(b=>b.GroundY)<=.001f)continue;
-                    var kept=new List<HouseBlockNode>();
-                    foreach(var b in blocks.OrderByDescending(a=>blocks.Count(other=>Compatible(a,other))).ThenBy(a=>slots[a.id]))
-                        if(kept.All(other=>Compatible(b,other)))kept.Add(b);else bad.Add(b.id);
-                }
-            }
-        }
-
         internal int RecoverSavedNodes(Func<string,bool> exists,int skipped,Func<BuildingDocument,BuildingNode,bool> canRestore)
         {
             int original=nodes.Count;
@@ -116,7 +99,6 @@ namespace CoralBayNext.Model.Buildings
                     for(var p=n;p!=null;p=Find(p.parentId))
                         if(!seen.Add(p.id)||seen.Count>64){bad.Add(n.id);break;}
                     if(References(n).Any(id=>!string.IsNullOrEmpty(id)&&Find(id)==null))bad.Add(n.id);
-                    if(n is BoardwalkNode {curve:OffsetBezierPath fit} && !string.IsNullOrEmpty(fit.edgeHostId) && Find(fit.edgeHostId)==null)bad.Add(n.id);
                     if(canRestore!=null)
                     {
                         try{if(!canRestore(this,n))bad.Add(n.id);}
@@ -130,11 +112,12 @@ namespace CoralBayNext.Model.Buildings
                         {
                             ValidateNode(n,exists,checkSiblings:false);
                             if(n is SpatialNode spatial && spatial.transform.position.sqrMagnitude>100000000)bad.Add(n.id);
-                            if(n is HouseBlockNode && Find(n.parentId) is not HouseNode)bad.Add(n.id);
                         }
                         catch(Exception ex) when(IsBadRecord(ex)){bad.Add(n.id);}
                     }
-                if(bad.Count==0)FindConflictingHouseParts(bad);
+                if (bad.Count == 0)
+                    foreach (var node in nodes)
+                        SpecialNodeCodecs.Find(node.Type)?.FindConflicts(this,node,slots,bad);
                 if(bad.Count==0)bad.UnionWith(AnchorReferenceValidation.InvalidPaths(this));
                 if(bad.Count==0 && nodes.Count>2000)bad.UnionWith(nodes.Skip(2000).Select(n=>n.id));
                 if(bad.Count==0)break;

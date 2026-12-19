@@ -24,6 +24,13 @@ namespace CoralBayNext.Model.Buildings
         public virtual bool AllowsReparenting(BuildingNode node)=>true;
         public virtual bool AcceptsReparentedChild(BuildingNode parent,BuildingNode child)=>false;
         public virtual bool MoveDescendantsWhenDuplicated(BuildingNode node)=>false;
+        public virtual IEnumerable<string> References(BuildingNode node) => Array.Empty<string>();
+        public virtual void DetachRemoved(BuildingNode node, ISet<string> removed) { }
+        public virtual void ValidateIndividual(BuildingNode node, BuildingDocument document, Func<string,bool> exists) =>
+            Validate(node,document,exists);
+        public virtual void FindConflicts(BuildingDocument document, BuildingNode node,
+            IReadOnlyDictionary<string,int> order, ISet<string> bad) { }
+        public virtual bool MovesChildren(BuildingNode node) => false;
         public virtual void RemapCopiedReferences(BuildingNode node,IReadOnlyDictionary<string,string> ids) { }
         public virtual void AfterDocumentEdited(BuildingNode node,BuildingDocument document) { }
         public static void WriteVector(JsonWriter writer,Vector3 value)
@@ -46,7 +53,7 @@ namespace CoralBayNext.Model.Buildings
             foreach(var type in typeof(SpecialNodeCodec).Assembly.GetTypes().Where(t=>!t.IsAbstract&&typeof(SpecialNodeCodec).IsAssignableFrom(t)))
             {
                 var codec=(SpecialNodeCodec)Activator.CreateInstance(type);
-                if(string.IsNullOrWhiteSpace(codec.Type)||result.ContainsKey(codec.Type)||codec.Type=="item"||codec.Type=="group")throw new InvalidOperationException("特殊节点类型为空或重复："+codec.Type);
+                if(string.IsNullOrWhiteSpace(codec.Type)||result.ContainsKey(codec.Type)||codec.Type=="group")throw new InvalidOperationException("特殊节点类型为空或重复："+codec.Type);
                 result.Add(codec.Type,codec);
             }
             return result;

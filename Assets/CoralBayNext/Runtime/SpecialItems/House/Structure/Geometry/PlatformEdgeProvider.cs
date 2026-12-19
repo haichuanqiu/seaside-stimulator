@@ -11,29 +11,29 @@ namespace CoralBayNext.Presentation
 
         public override IEnumerable<SnapCurveEdge> Edges(BuildingDocument document,BuildingNode host,BuildingDefinition hostType,PathAnchorResolver resolver)
         {
-            if (host is not ItemNode { HasEditableOutline:true } platform) yield break;
+            if (host is not ItemNode platform || !platform.Has<DeckPart>()) yield break;
             var deck=deckTemplate.transform;
-            var deckToItem=platform.IsSeaPlatform ? deck.root.worldToLocalMatrix*deck.localToWorldMatrix :
+            var deckToItem=platform.Has<PlatformPart>() ? deck.root.worldToLocalMatrix*deck.localToWorldMatrix :
                 Matrix4x4.TRS(CurvedPool.OutlineOrigin,Quaternion.identity,CurvedPool.OutlineSize);
             Matrix4x4 Local(ItemNode p)=>Matrix4x4.Scale(p.dimensions)*deckToItem;
             Matrix4x4 World(ItemNode p)=>Matrix4x4.TRS(p.transform.position,Quaternion.Euler(0,p.transform.yaw,0),
                 Vector3.one*p.transform.scale)*Local(p);
             var local=Local(platform);
             var world=World(platform);
-            var shape=platform.platformOutline ?? PlatformOutline.Rectangle();
+            var shape=platform.Get<OutlinePart>()?.shape ?? PlatformOutline.Rectangle();
             var cuts=new List<List<Vector2>>();
             var children = document.PlatformDescendants(platform.id).ToList();
             foreach(var child in children)
             {
                 var toParent=world.inverse*World(child);
-                var outline=child.platformOutline;
+                var outline=child.Get<OutlinePart>()?.shape;
                 var polygon=outline==null ? PlatformOutline.Rectangle().sides.Select(s=>s[0].point) : outline.Sample();
                 cuts.Add(polygon.Select(p=>{
                     var v=toParent.MultiplyPoint3x4(new Vector3(p.x,.5f,p.y));
                     return new Vector2(v.x,v.z);
                 }).ToList());
             }
-            if(platform.IsSeaPlatform)
+            if(platform.Has<PlatformPart>())
             {
                 string House(string id)
                 {
@@ -42,7 +42,7 @@ namespace CoralBayNext.Presentation
                     return null;
                 }
                 var scope=House(platform.parentId);
-                foreach(var pool in document.nodes.OfType<ItemNode>().Where(n=>n.IsPool && House(n.parentId)==scope))
+                foreach(var pool in document.nodes.OfType<ItemNode>().Where(n=>n.Has<PoolPart>() && House(n.parentId)==scope))
                 {
                     var prefab=(resolver.Definition(pool.itemId) as BuildingItemDefinition)?.prefab;
                     var volume=prefab ? prefab.GetComponent<RuntimeNegativeSpace>()?.volume : null;
@@ -52,7 +52,7 @@ namespace CoralBayNext.Presentation
                     float center=box.MultiplyPoint3x4(volume.center).y;
                     float half=Mathf.Abs(box.MultiplyVector(Vector3.forward).y)*volume.size.z*.5f;
                     if(center+half<-.5f || center-half>.5f)continue;
-                    cuts.Add(CurvedPool.DeckOpening(pool.platformOutline,pool.dimensions*pool.transform.scale).Select(p=>{
+                    cuts.Add(CurvedPool.DeckOpening(pool.Get<OutlinePart>()?.shape,pool.dimensions*pool.transform.scale).Select(p=>{
                         var v=toDeck.MultiplyPoint3x4(new Vector3(p.x,0,p.y));
                         return new Vector2(v.x,v.z);
                     }).ToList());
@@ -66,7 +66,7 @@ namespace CoralBayNext.Presentation
                 var child = children[i];
                 var toParent = world.inverse * World(child);
                 if (Mathf.Abs(toParent.MultiplyPoint3x4(Vector3.up * .5f).y - .5f) < .0001f) continue;
-                var childShape = child.platformOutline ?? PlatformOutline.Rectangle();
+                var childShape = child.Get<OutlinePart>()?.shape ?? PlatformOutline.Rectangle();
                 var otherCuts = cuts.Where((_, index) => index != i).ToList();
                 for (int side = 0; side < childShape.sides.Length; side++)
                     if(childShape.sides[side].Count>0) yield return new Edge(platform, childShape, side, local, world, otherCuts,

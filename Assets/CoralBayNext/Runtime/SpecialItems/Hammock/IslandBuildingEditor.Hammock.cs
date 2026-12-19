@@ -7,7 +7,7 @@ namespace CoralBayNext.Presentation
 {
     public sealed partial class IslandBuildingEditor
     {
-        HammockEnd[] pendingHammockEnds;
+        SuspensionAnchor[] pendingHammockEnds;
         Transform firstSupport;
         Vector3 firstLocal;
         WalkHammock hammockPreview;
@@ -101,9 +101,9 @@ namespace CoralBayNext.Presentation
             {
                 var node = (ItemNode)doc.Require(id);
                 node.transform.position = center;
-                node.hammockEnds[index] = replacement;
-                node.hammockEnds[1-index].worldPoint = other;
-                node.hammockEnds[1-index].fallback = other-center;
+                node.RequirePart<SuspensionPart>().ends[index] = replacement;
+                node.RequirePart<SuspensionPart>().ends[1-index].worldPoint = other;
+                node.RequirePart<SuspensionPart>().ends[1-index].fallback = other-center;
             }));
         }
 

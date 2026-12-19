@@ -25,5 +25,7 @@ MonoBehaviour:
   tags:
   - pools-and-facilities
   - hammock
+  initialParts:
+  - footprint
   prefab: {fileID: 4836846679427700554, guid: ab6d19668a9b2da47a596422ef487ee7, type: 3}
   supportsStructuralPlacement: 0

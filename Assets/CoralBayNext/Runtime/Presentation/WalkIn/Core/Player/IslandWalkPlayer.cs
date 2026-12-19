@@ -52,6 +52,7 @@ namespace CoralBayNext.Presentation
         CharacterController body;Camera view;Vector3 home;float yaw,pitch=10,vertical,ignoreUntil;
         public static IslandWalkPlayer Active {get;private set;}
         public bool IsSwimming {get;private set;}
+        internal Animator VisibleRig => ThirdPerson && avatarVisible ? avatar?.Rig : null;
         public bool TryGetWaterContactLimb(bool left, out Vector3 position)
         {
             position = default;

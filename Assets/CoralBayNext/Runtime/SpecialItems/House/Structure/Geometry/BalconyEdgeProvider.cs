@@ -12,7 +12,7 @@ namespace CoralBayNext.Presentation
         {
             var scale=block.dimensions*block.transform.scale;
             var walls=HousePlanGeometry.Scale(block.footprint ?? HouseFootprint.Rectangle,type.width*scale.x,type.depth*scale.z);
-            var deck=HousePlanGeometry.Expand(walls,BuildingPartSolver.DefaultWallThickness,block.frontEave*scale.z,block.backEave*scale.z,left:block.leftExtension*scale.x,right:block.rightExtension*scale.x);
+            var deck=HousePlanGeometry.BalconyOutline(walls,BuildingPartSolver.DefaultWallThickness,block.frontEave*scale.z,block.backEave*scale.z,block.leftExtension*scale.x,block.rightExtension*scale.x);
             var rotation=Quaternion.Euler(0,block.transform.yaw,0);
             var center=block.transform.position+Vector3.up*((type.wallBase+type.wallHeight)*scale.y+.1f);
             // Rail station zero starts at the back-left corner and travels clockwise.

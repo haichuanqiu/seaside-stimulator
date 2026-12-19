@@ -34,32 +34,24 @@ float LagoonLeafOccupancy(float2 worldXZ, float density)
 {
     return density > 0 && MeadowHash(worldXZ * 43.7) <= density ? 1 : 0;
 }
-float MeadowGradient(float2 cell, float2 offset)
+#include "Assets/CoralBayNext/Shaders/MeadowColor.hlsl"
+
+// The same pink paint drives the bed, its short cards and the taller colony.
+// Apply the thresholds after bilinear filtering so a dense neighbour cannot
+// seed an isolated polyp beyond the band of established algae.
+float PinkSubstrate(float paint)
 {
-    uint direction = (uint)(MeadowHash(cell) * 8.0);
-    float2 axis = direction < 4u ? float2(1,0) : float2(.707107,.707107);
-    if ((direction & 1u) != 0u) axis = float2(-axis.y,axis.x);
-    if ((direction & 2u) != 0u) axis = -axis;
-    return dot(axis,offset);
+    return smoothstep(.12, .36, paint);
 }
 
-float MeadowPerlin(float2 p)
+float PinkAlgae(float paint)
 {
-    float2 cell = floor(p), f = frac(p);
-    float2 w = f*f*f*(f*(f*6-15)+10);
-    return lerp(lerp(MeadowGradient(cell,f), MeadowGradient(cell+float2(1,0), f-float2(1,0)),w.x),
-                lerp(MeadowGradient(cell+float2(0,1),f-float2(0,1)),MeadowGradient(cell+1,f-1),w.x),w.y);
+    return smoothstep(.30, .51, paint);
 }
 
-TEXTURE2D(_CoralClearance);
-SAMPLER(sampler_CoralClearance);
-TEXTURE2D(_PaintedContour);
-SAMPLER(sampler_PaintedContour);
-
-// Only the sub-cell clearance around individual corals needs finer resolution.
-float AnemoneGrowth(float2 uv, float painted)
+float AnemoneGrowth(float paint)
 {
-    return painted * SAMPLE_TEXTURE2D_LOD(_CoralClearance,sampler_CoralClearance,uv,0).r;
+    return smoothstep(.52, .80, paint);
 }
 
 // Local variation in posture only. The mask determines where stems grow.

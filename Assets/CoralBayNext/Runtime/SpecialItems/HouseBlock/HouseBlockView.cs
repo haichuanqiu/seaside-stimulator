@@ -6,8 +6,22 @@ using CoralBayNext.Presentation.BuildingGeometry;
 namespace CoralBayNext.Presentation
 {
     // Parameter source and overlapping edit previews. Final geometry belongs to the building pipeline.
-    public sealed partial class HouseBlockView : MonoBehaviour
+    public sealed partial class HouseBlockView : MonoBehaviour, IAlignmentFootprint
     {
+        Bounds IAlignmentFootprint.AlignmentBounds
+        {
+            get
+            {
+                var center = Vector3.up * (wallBase + wallHeight * .5f);
+                var bounds = new Bounds(transform.TransformPoint(center),Vector3.zero);
+                for (int x = -1; x <= 1; x += 2)
+                    for (int z = -1; z <= 1; z += 2)
+                        bounds.Encapsulate(transform.TransformPoint(center +
+                            new Vector3(x * width * .5f, 0, z * depth * .5f)));
+                return bounds;
+            }
+        }
+
         public bool fixedGeometry, terrace, flatRoof, openPavilion, openTop;
         public bool SupportsUpperFloor=>terrace||flatRoof&&!openTop;
         public float UpperSurfaceOffset=>terrace?.23f:0f;
@@ -229,7 +243,8 @@ namespace CoralBayNext.Presentation
             ConeRadiusScale=MaterialState?.coneRadiusScale ?? 1f, WallLength=depth, WallWidth=width,
             FrontExtension=(MaterialState?.frontExtension ?? 0)/RoofStretch.z, BackExtension=(MaterialState?.backExtension ?? 0)/RoofStretch.z,
             LeftExtension=(MaterialState?.leftExtension ?? 0)/(RoofShape==BuildingPartKind.AdjustableRidgeRoof ? RoofStretch.x : 1), RightExtension=(MaterialState?.rightExtension ?? 0)/(RoofShape==BuildingPartKind.AdjustableRidgeRoof ? RoofStretch.x : 1),
-            RidgeFrontInset=RidgeFrontInset/RoofStretch.z, RidgeBackInset=RidgeBackInset/RoofStretch.z
+            RidgeFrontInset=RidgeFrontInset/RoofStretch.z,
+            RidgeBackInset=RoofShape==BuildingPartKind.Balcony ? RidgeBackInset : RidgeBackInset/RoofStretch.z
         };
 
         // Anchor the radius handle to an actual eave vertex, including on asymmetric footprints.
@@ -263,7 +278,7 @@ namespace CoralBayNext.Presentation
             var walls=HousePlanGeometry.Scale(RoofFootprint ?? HouseFootprint.Rectangle,width,depth);
             bool ridge=RoofShape==BuildingPartKind.AdjustableRidgeRoof;
             var ring=ridge ? HousePlanGeometry.Expand(walls,sideEave/RoofStretch.z,node.frontExtension/RoofStretch.z,node.backExtension/RoofStretch.z,sideEave/RoofStretch.x,node.leftExtension/RoofStretch.x,node.rightExtension/RoofStretch.x)
-                : HousePlanGeometry.Expand(walls,BuildingPartSolver.DefaultWallThickness,node.frontEave,node.backEave,left:node.leftExtension,right:node.rightExtension);
+                : HousePlanGeometry.BalconyOutline(walls,BuildingPartSolver.DefaultWallThickness,node.frontEave,node.backEave,node.leftExtension,node.rightExtension);
             var direction=side==LeftEdgeHandle ? Vector2.left : side==RightEdgeHandle ? Vector2.right : side<0 || side==BackEdgeHandle ? Vector2.down : Vector2.up;
             int best=0;
             float score=float.NegativeInfinity;

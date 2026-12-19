@@ -27,7 +27,7 @@ namespace CoralBayNext.Presentation
             }
             var node = Session.Document.Find(SelectedId);
             if (node is GroupNode) return Session.Document.ItemsIn(node.id).Any();
-            return node is SpatialNode && !IsWallMounted(node) && !IsHammock(node);
+            return node is SpatialNode && !IsWallMounted(node) && !AnchorsOnly(node);
         }
 
         internal bool TrySnapRotation()
@@ -88,7 +88,7 @@ namespace CoralBayNext.Presentation
             heldTurnId = SelectedId;
             heldDegrees = 0f;
             var doc = Session.Document;
-            if (doc.Find(SelectedId) is ItemNode { landing:null } && doc.IsIndependentLeaf(SelectedId))
+            if (doc.Find(SelectedId) is ItemNode item && !item.Has<PassageLandingLink>() && doc.IsIndependentLeaf(SelectedId))
             {
                 heldLeaf = SelectedObject;
                 if (heldLeaf) leafStartRotation = heldLeaf.rotation;

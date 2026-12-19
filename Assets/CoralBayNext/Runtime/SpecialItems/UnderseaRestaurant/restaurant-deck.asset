@@ -29,6 +29,8 @@ MonoBehaviour:
   - entrance
   shortcutTags:
   - architecture
+  initialParts:
+  - passage
   prefab: {fileID: 3284049129648535486, guid: c1e822b34e40bcb489486e83269e6844, type: 3}
   walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0

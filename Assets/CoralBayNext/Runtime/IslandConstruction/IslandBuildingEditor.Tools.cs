@@ -37,11 +37,12 @@ namespace CoralBayNext.Presentation
         enum PlacementDrag { None, CatalogCard, RailingStroke }
         PlacementDrag placementDrag;
         [SerializeField] Toggle repeatPlacement;
+        [SerializeField] GameObject budgetTitle;
+        [SerializeField] RectTransform islandClock;
         [SerializeField] Sprite windowIcon, outdoorFurnitureIcon;
         [SerializeField] Color optionOn = new Color32(243,195,105,255), optionOff = new Color32(44,69,68,255);
         readonly Dictionary<string,bool> repeatByItem = new();
         Sprite buildingsIcon, furnitureIcon;
-        static Image ToolIcon(Button button) => button.transform.Find("Icon").GetComponent<Image>();
         void PaintOption(Toggle toggle, string label)
         {
             toggle.targetGraphic.color = toggle.isOn ? optionOn : optionOff;
@@ -103,8 +104,8 @@ namespace CoralBayNext.Presentation
         void BindBuildTools()
         {
             if (selectTool) toolBar = selectTool.GetComponentInParent<BuildToolBarView>(true);
-            buildingsIcon=ToolIcon(buildingTool).sprite;
-            furnitureIcon=ToolIcon(furnitureTool).sprite;
+            buildingsIcon=toolBar.BuildingIcon.sprite;
+            furnitureIcon=toolBar.FurnitureIcon.sprite;
             autoAlignment.onValueChanged.AddListener(_=>PaintOption(autoAlignment,"自动对齐"));
             PaintOption(autoAlignment,"自动对齐");
             if (repeatPlacement) repeatPlacement.onValueChanged.AddListener(on=>{
@@ -340,7 +341,7 @@ namespace CoralBayNext.Presentation
             float factor = node is ItemNode item
                 ? selection.lossyScale.x / Mathf.Max(.001f, item.dimensions.x)
                 : selection.lossyScale.x;
-            scale.SetTextWithoutNotify(Number(IsWallMounted(node) || node is ItemNode { HasFootprintHandles:true } ? node.transform.scale : factor));
+            scale.SetTextWithoutNotify(Number(IsWallMounted(node) || node?.HasPart<IFootprintHandles>() == true ? node.transform.scale : factor));
 
             string Number(float value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
         }
@@ -414,10 +415,10 @@ namespace CoralBayNext.Presentation
                     ? $"{HeldItemDefinition?.displayName}   ·   松开放置   ·   Esc 取消"
                     : $"{HeldItemDefinition?.displayName}   ·   左键放置   ·   Esc 收起工具");
             else if (ordinaryProperties.OutlineEditorOpen)
-                toolBar.Present(null, selected is ItemNode {IsPool:true} ? "拖节点 · Shift + 单击边切换溢水 · Esc 退出" : "拖节点 · 点边插点 · Esc 完成");
+                toolBar.Present(null, selected?.HasPart<PoolPart>() == true ? "拖节点 · Shift + 单击边切换溢水 · Esc 退出" : "拖节点 · 点边插点 · Esc 完成");
             else if (Editors.IsEditing)
                 toolBar.Present(null, string.Empty);
-            else if (selected is SpatialNode && !IsWallMounted(selected) && !IsHammock(selected))
+            else if (selected is SpatialNode && !IsWallMounted(selected) && !AnchorsOnly(selected))
                 toolBar.Present(selectTool, selected is ItemNode && DefinitionForNode(selected)?.canCreateDirectly == true
                     ? "右键 / R 对齐 · 按住 T 旋转 · E 同款 · Esc 取消"
                     : "右键 / R 对齐 · 按住 T 旋转 · Esc 取消", optional: true);
@@ -430,8 +431,8 @@ namespace CoralBayNext.Presentation
         private void RefreshToolControls(BuildingNode selected)
         {
             bool indoorTools = IndoorTools;
-            ToolIcon(buildingTool).sprite = ((indoorTools && (bool)windowIcon) ? windowIcon : buildingsIcon);
-            ToolIcon(furnitureTool).sprite = ((!indoorTools && (bool)outdoorFurnitureIcon) ? outdoorFurnitureIcon : furnitureIcon);
+            toolBar.BuildingIcon.sprite = ((indoorTools && (bool)windowIcon) ? windowIcon : buildingsIcon);
+            toolBar.FurnitureIcon.sprite = ((!indoorTools && (bool)outdoorFurnitureIcon) ? outdoorFurnitureIcon : furnitureIcon);
             buildingTool.GetComponent<BuildToolCaption>().SetCaption(indoorTools ? "1 · 门窗与楼梯" : "1 · 建筑与平台");
             furnitureTool.GetComponent<BuildToolCaption>().SetCaption(indoorTools ? "3 · 室内家具" : "3 · 户外家具");
             boardwalkTool.GetComponent<BuildToolCaption>().SetCaption("2 · 码头与道路");

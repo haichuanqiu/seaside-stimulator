@@ -13,6 +13,7 @@ namespace CoralBayNext.Presentation
         {
             public string tag;
             public Button button;
+            public Image icon;
         }
 
         [Serializable]
@@ -39,7 +40,7 @@ namespace CoralBayNext.Presentation
         {
             foreach (var category in categories)
             {
-                icons[category.tag] = category.button.transform.Find("Category icon").GetComponent<Image>().sprite;
+                icons[category.tag] = category.icon.sprite;
                 defaultColors.Add(category.button, category.button.colors);
                 category.button.onClick.AddListener(() => select(category.tag));
             }

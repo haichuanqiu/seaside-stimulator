@@ -30,6 +30,8 @@ MonoBehaviour:
   - poolside
   - edging
   - terrace
+  initialParts:
+  - pool
   prefab: {fileID: 3781915772678422725, guid: 1098f1e3ef3680949b0eec4ef0d6bf76, type: 3}
   walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0

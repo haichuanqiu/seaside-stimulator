@@ -25,5 +25,7 @@ MonoBehaviour:
   tags:
   - doors-windows-and-stairs
   - floor-space
+  initialParts:
+  - footprint
   prefab: {fileID: 1880821006408888532, guid: 41f8766710b0d084fb535a9425f08d17, type: 3}
   supportsStructuralPlacement: 0

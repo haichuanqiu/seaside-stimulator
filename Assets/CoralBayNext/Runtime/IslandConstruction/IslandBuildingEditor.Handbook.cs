@@ -112,20 +112,8 @@ namespace CoralBayNext.Presentation
             OpenPage(tag);
         }
 
-        internal HouseFloorNode StructureBookFloor(BuildingNode structure)
-        {
-            var doc = Session.Document;
-            for (var parent = structure; parent != null; parent = doc.Find(parent.parentId))
-            {
-                if (parent is HouseFloorNode floor) return floor;
-                if (parent is HouseNode)
-                {
-                    int level = structure is HouseBlockNode block ? block.floorIndex : HouseFloorNode.OutdoorIndex;
-                    return doc.Children(parent.id).OfType<HouseFloorNode>().FirstOrDefault(f => f.index == level);
-                }
-            }
-            return null;
-        }
+        internal HouseFloorNode StructureBookFloor(BuildingNode structure) =>
+            HousePlacement.StructureBookFloor(Session.Document,structure);
 
         BookPage CurrentPage() => new BookPage { category=inventoryCategory, query=inventorySearch.text,
             index=indexOpen, recent=recentCatalog, item=bookmarkedItem, scroll=inventoryScroll.verticalNormalizedPosition };
@@ -409,11 +397,11 @@ namespace CoralBayNext.Presentation
             save.gameObject.SetActive(open);
             reload.gameObject.SetActive(open);
             autoAlignment.gameObject.SetActive(open);
-            panel.transform.Find("Island Clock")?.gameObject.SetActive(open);
+            islandClock.gameObject.SetActive(open);
             RectTransform rectTransform = (RectTransform)constructionBudget.transform.parent;
             rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, open ? 310 : 180);
             rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, open ? 92 : 44);
-            rectTransform.Find("Budget title")?.gameObject.SetActive(open);
+            budgetTitle.SetActive(open);
             TopLeft(constructionBudget, open ? 16 : 42, open ? 30 : 6, open ? 284 : 132, open ? 60 : 32);
             budgetSessionRevision = -1;
             if (editing)

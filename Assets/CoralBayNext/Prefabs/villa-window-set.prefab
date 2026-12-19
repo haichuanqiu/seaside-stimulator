@@ -631,6 +631,7 @@ GameObject:
   - component: {fileID: 7134985000000010003}
   - component: {fileID: 4397165783840483264}
   - component: {fileID: 1910763388566480530}
+  - component: {fileID: 8256510432247802213}
   m_Layer: 0
   m_Name: villa-window
   m_TagString: Untagged
@@ -1414,3 +1415,42 @@ MonoBehaviour:
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
   tags:
   - opaque
+--- !u!114 &8256510432247802213
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4127389887084308612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d64ba611d20566448e42a2914e45f4f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  trim:
+  - target: {fileID: 5834402157945363229}
+    preserve: 5
+    pivot: 0
+  - target: {fileID: 2251541084601533335}
+    preserve: 5
+    pivot: 0
+  - target: {fileID: 3105226083660585747}
+    preserve: 4
+    pivot: 0
+  - target: {fileID: 8922997478593315134}
+    preserve: 6
+    pivot: 0
+  - target: {fileID: 6387791076718846526}
+    preserve: 5
+    pivot: 0
+  - target: {fileID: 7839893781512873995}
+    preserve: 6
+    pivot: 0
+  - target: {fileID: 7433356730121066612}
+    preserve: 5
+    pivot: 0
+  - target: {fileID: 2365495787891282967}
+    preserve: 5
+    pivot: 0
+  mouldings:
+  - {fileID: 9212191467838567086}

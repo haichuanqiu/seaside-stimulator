@@ -12,7 +12,8 @@ Shader "GoodWater/Meadow Ground"
         _GrowthMaskScale("Meadow concentration", Range(0,1)) = 1
         [HideInInspector] _BrushFill("Additional meadow",Float)=0
         [NoScaleOffset] _PaintGroups("Painted colour and detail groups",2D)="gray"{}
-        [NoScaleOffset] _DensityMap("Meadow paint (alpha)",2D)="white"{}
+        [NoScaleOffset] _MeadowPerlin("Meadow colour noise (R8)", 2D) = "gray" {}
+        [NoScaleOffset] _DensityMap("Meadow density (R8)",2D)="white"{}
         [HideInInspector][NoScaleOffset] _MeadowSurfaceY("Meadow surface height",2D)="black"{}
         [HideInInspector] _FitGroundToHeight("Fit turf to the island surface",Float)=0
         [HideInInspector] _DryGroundFade("Dry ground start and end",Vector)=(0,0,0,0)
@@ -64,8 +65,7 @@ Shader "GoodWater/Meadow Ground"
             half4 Frag(V i):SV_Target
             {
                 float3 paint=SAMPLE_TEXTURE2D(_PaintGroups,sampler_PaintGroups,i.uv).rgb;
-                float4 meadowSample=SAMPLE_TEXTURE2D(_DensityMap,sampler_DensityMap,MeadowMaskUV(i.uv,paint));
-                float mask=meadowSample.a;
+                float mask=SAMPLE_TEXTURE2D(_DensityMap,sampler_DensityMap,MeadowMaskUV(i.uv,paint)).r;
                 float pigmentMask=MeadowBrushMask(mask,i.uv,_BrushFill,i.world.xz);
                 mask=pigmentMask*_GrowthMaskScale;
                 float2 p=i.world.xz;
@@ -93,11 +93,12 @@ Shader "GoodWater/Meadow Ground"
 #if !defined(_MEADOW_AERIAL)
                 pigmentMask=mask;
 #endif
-                float patchHue=MeadowPatchHue(p);
-                half3 tint=MeadowPigment(_RootColor.rgb,_TipColor.rgb,paint,.21+.62*i.level,brushMark,pigmentMask,i.world,patchHue,meadowSample.rgb);
+                float2 palette=MeadowPalette(p);
+                float patchHue=palette.x;
+                half3 tint=MeadowPigment(_RootColor.rgb,_TipColor.rgb,.21+.62*i.level,brushMark,pigmentMask,i.world,patchHue,palette);
                 // Use the local mean blade height and visible crown, including shoreline pigment.
                 float lengthScale=lerp(.22,2.04,smoothstep(.08,1,pigmentMask))*lerp(.73,1.29,MeadowLushness(p))*1.04;
-                half3 tip=MeadowCrownPigment(_RootColor.rgb,_TipColor.rgb,paint,.88,pigmentMask,i.world,patchHue,meadowSample.rgb,lengthScale);
+                half3 tip=MeadowCrownPigment(_RootColor.rgb,_TipColor.rgb,.88,pigmentMask,i.world,patchHue,palette,lengthScale);
                 tint=lerp(tint,tip,.98*smoothstep(.12,.24,pigmentMask));
                 return half4(MixFog(tint*MeadowLight(i.world),i.fog),alpha);
             }

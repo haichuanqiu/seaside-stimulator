@@ -185,8 +185,7 @@ namespace CoralBayNext.Testing
             originalRandom = UnityEngine.Random.state;
             originalSpeed = Time.timeScale;
             originalInput = InputSystem.settings;
-            string key = IslandSaveSlot.PreferenceKey("lab");
-            originalSlot = key.Length == 3 ? "" : key.Substring(4);
+            originalSlot = IslandSaveSlot.CurrentName;
             scoped = true;
             labInput = UnityEngine.Object.Instantiate(originalInput);
             InputSystem.settings = labInput;

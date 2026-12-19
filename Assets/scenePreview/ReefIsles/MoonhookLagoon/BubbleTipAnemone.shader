@@ -2,7 +2,7 @@ Shader "CoralBayNext/Lagoon Bubble Tip Anemone"
 {
     Properties
     {
-        [NoScaleOffset] _DensityMap("Underwater meadow density (alpha)", 2D) = "white" {}
+        [NoScaleOffset] _DensityMap("Underwater meadow density (R8)", 2D) = "white" {}
         [HideInInspector] _FieldMapping("Field center XZ and inverse size", Vector) = (0,0,0,0)
         [HideInInspector] _PaintedMeadow("Use painted seabed field",Float)=0
     }
@@ -59,6 +59,43 @@ Shader "CoralBayNext/Lagoon Bubble Tip Anemone"
 
             float4 _ReefWake[4];
 
+            int _ContactCount;
+            float4 _ContactRegion;
+            float4 _ContactRange; // lowest endpoint, largest capsule radius
+            float4 _ContactStarts[2], _ContactAxes[2];
+
+            // Keep the canopy under the torso without snapping between sides.
+            float ContactScale(float3 p, float bed, float radius)
+            {
+                const float softness = .16;
+                const float padding = .02;
+                // Reject even inside a nearby tile if the lowest, widest possible
+                // capsule cannot reach this ring. Includes the soft approach.
+                float2 gap = max(0, abs(p.xz - _ContactRegion.xy) - _ContactRegion.zw);
+                float reach = _ContactRange.y + radius + padding;
+                [branch] if (dot(gap,gap) > 2*reach*(p.y - _ContactRange.x + reach + softness))
+                    return 1;
+
+                float limit = p.y + 1;
+                [loop] for (int i = 0; i < _ContactCount; ++i)
+                {
+                    float4 a = _ContactStarts[i], d = _ContactAxes[i];
+                    float r = a.w + radius + padding;
+                    float2 q = p.xz - a.xz;
+                    // Lower bound of a sphere: -sqrt(r²-x²) >= -r+x²/(2r).
+                    // Minimise that quadratic along the capsule, including tilted limbs.
+                    float t = saturate((dot(q,d.xz) - r*d.y)*d.w);
+                    q -= t*d.xz;
+                    // Limit compression to the local bed on slopes.
+                    float centre = max(bed, a.y + t*d.y);
+                    limit = min(limit, centre - r + dot(q,q)*(.5/r));
+                }
+                // Smooth minimum. Only the tightest contact matters at a joint.
+                float blend = saturate(1 - abs(limit-p.y)/softness);
+                float height = min(p.y,limit) - (.25*softness)*blend*blend;
+                return saturate((height-bed)/max(.00001,p.y-bed));
+            }
+
             float2 SwimmerPressure(float3 delta, float2 flow)
             {
                 // Open sideways around a moving swimmer instead of reversing the
@@ -89,8 +126,14 @@ Shader "CoralBayNext/Lagoon Bubble Tip Anemone"
                     float2 front = SwimmerPressure(p-body+travel*(.10+.16*variation),flow);
                     float2 delayed = SwimmerPressure(p-tail,lerp(flow,oldFlow,.55));
                     float2 release = SwimmerPressure(p-wake,oldFlow);
-                    middle += lerp(front,delayed,.24+.16*variation) + .07*(delayed-release);
-                    tip += lerp(front,delayed,.67+.17*variation) + .16*(delayed-release);
+                    float2 midPush = lerp(front,delayed,.24+.16*variation) + .07*(delayed-release);
+                    float2 tipPush = lerp(front,delayed,.67+.17*variation) + .16*(delayed-release);
+                    // The wake can trail the swimmer without pulling stems back
+                    // towards the body. Soften the projection over the centreline.
+                    float2 away = p.xz - body.xz;
+                    away *= rsqrt(.025+dot(away,away));
+                    middle += midPush - away*min(0,dot(away,midPush));
+                    tip += tipPush - away*min(0,dot(away,tipPush));
                 }
                 return float4(LimitPressure(middle),LimitPressure(tip));
             }
@@ -110,7 +153,15 @@ Shader "CoralBayNext/Lagoon Bubble Tip Anemone"
                 float4 heights = _AlgaeCells[cell+1];
                 uint stem = instance%_StemsPerCell;
                 float2 key = origin.xy + float(stem)*float2(4.719,8.351);
-                float2 f = float2(MeadowHash(key+13.1),MeadowHash(key+71.7));
+                // A staggered lattice continues across cells. A cyclic shift changes
+                // the LOD order per cell without changing the full set of sites.
+                float n = max(1.0,_FullStemCount);
+                float pitch = round(sqrt(n));
+                float slot = fmod(float(stem) + floor(MeadowHash(origin.xy)*n),n);
+                float phase = fmod(n,pitch)==0 ? .5*pitch : .5;
+                float2 site = frac((slot*float2(1,pitch)+float2(.5,phase))/n);
+                float2 jitter = float2(MeadowHash(key+13.1),MeadowHash(key+71.7))-.5;
+                float2 f = clamp(site + jitter*(.23*rsqrt(n)),.01,.99);
                 float2 xz = origin.xy + f*origin.z;
                 float bed = f.x+f.y <= 1
                     ? heights.x + dot(f,heights.yz-heights.xx)
@@ -125,14 +176,15 @@ Shader "CoralBayNext/Lagoon Bubble Tip Anemone"
                 // Collapsed triangles still need a valid homogeneous divisor.
                 o.position.w = 1;
                 if (emergence <= 0) return o;
-                float2 maskUV = (xz-_FieldMapping.xy)*_FieldMapping.zw+.5;
-                float growth = AnemoneGrowth(maskUV,SampleReefField(xz).b);
+                float growth = AnemoneGrowth(ReefDensity(xz));
                 if (growth <= MeadowHash(key+17.35)) return o;
                 float2 slope;
                 float bank = PolypBank(xz,slope);
                 float maturity = MeadowHash(key+4.35);
                 float crown = smoothstep(.07,.98,bank);
-                float length = lerp(.34,1.18,crown)*lerp(.74,1.14,maturity)*lerp(.14,1.0,growth);
+                // Establish a low fringe before the canopy rises. Width is independent of paint.
+                float canopy = smoothstep(.44,1.0,growth);
+                float length = lerp(lerp(.235,.34,crown),lerp(.34,1.18,crown),canopy)*lerp(.74,1.14,maturity);
                 float width = lerp(.053,.09,MeadowHash(key+8.6))*lerp(.72,1.1,maturity);
                 uint ring = vertex/6u;
                 uint side = vertex%6u;
@@ -142,28 +194,40 @@ Shader "CoralBayNext/Lagoon Bubble Tip Anemone"
                 float3 outward = float3(cos(angle),0,sin(angle));
                 float3 axis = normalize(float3(0,1,0)+outward*(.12+.25*(1-crown)));
                 float variation = MeadowHash(key+.37);
-                float4 pressure = StemPressure(root+float3(0,.62*length,0),variation);
+                // Neighbours share most of their response time. The small flutter
+                // and the unforced current still vary independently per stem.
+                float4 pressure = StemPressure(root+float3(0,.62*length,0),lerp(bank,variation,.25));
                 float contact = saturate(dot(pressure,pressure)*.78);
-                pressure *= lerp(2.65,3.45,maturity);
+                pressure *= lerp(2.95,3.15,maturity);
                 float flutter = sin(_Time.y*(1.08+.44*variation)+angle);
                 drift = drift*(.84+.32*maturity) - .64*slope;
                 float2 lag = .72*eddy + .42*float2(-drift.y,drift.x) + outward.xz*(.71*flutter+.66);
                 drift *= 1-.50*contact;
-                float3 joint = root;
+                float3 joint = root, middle = root, tip = root;
                 length *= emergence;
                 width *= emergence;
 
-                // Integrate fixed-length spans. The root remains fixed and the
-                // tip continues to flex as the stronger, slower current turns.
+                // Bend the tangent before integrating each fixed-length span.
                 [unroll]
                 for (uint k=0; k<7; k++)
                 {
-                    if (k<ring)
-                        joint += StemTangent(axis,drift,lag,pressure,(k+.5)/7.0)*(length/7.0);
+                    float3 span = StemTangent(axis,drift,lag,pressure,(k+.5)/7.0)*(length/7.0);
+                    tip += span;
+                    if (k<ring) joint = tip;
+                    if (k==3) middle = tip;
                 }
 
                 float h = saturate(ring/7.0);
                 float3 tangent = StemTangent(axis,drift,lag,pressure,h);
+                [branch] if (_ContactCount > 0)
+                {
+                    // Constrain both the belly and tip, but compress the whole
+                    // curve together. Independent ring clamps can fold it inside out.
+                    float scale = min(ContactScale(middle, root.y, width*1.09),
+                                      ContactScale(tip, root.y, width*1.15));
+                    joint.y = root.y + (joint.y-root.y)*scale;
+                    tangent = normalize(float3(tangent.x,tangent.y*max(.12,scale),tangent.z));
+                }
                 // Stagger adjacent cap rings by half a side. The end-on outline
                 // is rounder without adding vertices to the shared topology.
                 float capRing = max(0.0,float(ring)-7.0);

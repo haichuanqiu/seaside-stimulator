@@ -25,34 +25,51 @@ namespace CoralBayNext.Presentation
         [SerializeField] List<MeadowStamp> paint = new();
         readonly List<Mesh> meadowMeshes = new();
         readonly List<Material> meadowMaterials = new();
-        Texture2D meadowField, meadowContour, coralClearance;
+        Texture2D greenDensity, pinkDensity;
+        static readonly int DensityId = Shader.PropertyToID("_DensityMap");
+        static readonly int PinkDensityId = Shader.PropertyToID("_PinkDensityMap");
 
-        // Keep the sub-cell gaps between corals consistent across all three layers.
-        void BakeClearance(Vector2 min,float step,int width,int height)
+        static Texture2D DensityTexture(string label, int width, int height, byte[] pixels)
         {
-            const int scale=4;
-            int w=width*scale, h=height*scale;
-            float pitch=step/scale;
-            var first=min-Vector2.one*((step-pitch)*.5f);
-            var data=new byte[w*h];
-            Array.Fill(data,(byte)255);
-            foreach (var b in plantedCorals)
+            var texture = new Texture2D(width, height, TextureFormat.R8, false, true)
             {
-                float cx=(b.center.x-first.x)/pitch, cz=(b.center.z-first.y)/pitch;
-                float rx=(b.extents.x*.78f+.24f)/pitch, rz=(b.extents.z*.78f+.24f)/pitch;
-                for(int z=Mathf.Max(0,Mathf.FloorToInt(cz-1.25f*rz));z<h && z<=cz+1.25f*rz;z++)
-                    for(int x=Mathf.Max(0,Mathf.FloorToInt(cx-1.25f*rx));x<w && x<=cx+1.25f*rx;x++)
-                    {
-                        float dx=(x-cx)/rx,dz=(z-cz)/rz;
-                        float fade=Mathf.SmoothStep(0,1,Mathf.InverseLerp(1,1.48f,dx*dx+dz*dz));
-                        data[z*w+x]=(byte)Mathf.RoundToInt(data[z*w+x]*fade);
-                    }
-            }
-            coralClearance=new Texture2D(w,h,TextureFormat.R8,false,true)
-                { name="Anemone clearance",wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.DontSave };
-            coralClearance.SetPixelData(data,0);
-            coralClearance.Apply(false,true);
+                name = label, wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave
+            };
+            texture.SetPixelData(pixels, 0);
+            texture.Apply(false, true);
+            return texture;
         }
+
+        // A lowering brush, never an eraser. Retain the short pink carpet below the
+        // first polyp threshold. Overlapping strokes take the lowest cap only once.
+        static void StampCoral(Bounds coral, Vector2 min, float step, int width, int height,
+            byte[] green, byte[] pink)
+        {
+            const float pinkCap = .48f, greenCap = .28f;
+            var center = new Vector2(coral.center.x, coral.center.z) - min;
+            var half = new Vector2(coral.extents.x, coral.extents.z);
+            // Include the interpolation footprint of roots that fall between samples.
+            float margin = .24f + step * .84f;
+            float feather = Mathf.Max(.48f, step);
+            var reach = half + Vector2.one * (margin + feather);
+            var lo = (center - reach) / step;
+            var hi = (center + reach) / step;
+            for (int z = Mathf.Max(0, Mathf.CeilToInt(lo.y)); z < height && z <= hi.y; z++)
+                for (int x = Mathf.Max(0, Mathf.CeilToInt(lo.x)); x < width && x <= hi.x; x++)
+                {
+                    int index = z * width + x;
+                    if (pink[index] == 0 && green[index] == 0) continue;
+                    float dx = Mathf.Max(0, Mathf.Abs(x * step - center.x) - half.x);
+                    float dz = Mathf.Max(0, Mathf.Abs(z * step - center.y) - half.y);
+                    float t = (Mathf.Sqrt(dx * dx + dz * dz) - margin) / feather;
+                    byte Lower(byte original, float cap) =>
+                        (byte)Mathf.Min(original, Mathf.RoundToInt(255 * Mathf.SmoothStep(cap, 1f, t)));
+                    pink[index] = Lower(pink[index], pinkCap);
+                    green[index] = Lower(green[index], greenCap);
+                }
+        }
+
         const byte SubstrateThreshold = 64;
         GameObject meadow;
 
@@ -155,19 +172,18 @@ namespace CoralBayNext.Presentation
             }
         }
 
-        public void RebuildMeadow()
+        // The visual meadow and the offline collision bake must resolve the same
+        // painted strokes, habitat seed, water depth and coral footprints.
+        bool SampleMeadow(out (Vector2 min, float step, int width, int height, byte[] green,
+            byte[] pink, Vector3[] floor, bool[] wet, MeadowStamp[] stamps) grid)
         {
-            ClearDiveTiles();
-            paintedReef.Clear();
-            foreach (var coralBounds in plantedCorals) paintedReef.Mark(coralBounds);
-            tallExclusion.Clear();
-            ReleaseMeadow();
-            if(!water || seabed==null || !meadowGround)return;
+            grid = default;
+            if(!water || seabed==null || !meadowGround)return false;
             CacheSeabed();
-            if(beds.Length==0)return;
+            if(beds.Length==0)return false;
             var stamps=(useShelfPreset?ShelfStamps():Enumerable.Empty<MeadowStamp>()).Concat(paint)
                 .Select(ToWorld).ToArray();
-            if(stamps.All(s=>s.brush==MeadowBrush.Erase))return;
+            if(stamps.All(s=>s.brush==MeadowBrush.Erase))return false;
             var positive=stamps.Where(s=>s.brush!=MeadowBrush.Erase).ToArray();
             Vector2 min=positive[0].center-positive[0].radii*2, max=positive[0].center+positive[0].radii*2;
             foreach(var stamp in positive)
@@ -181,7 +197,8 @@ namespace CoralBayNext.Presentation
             // Pink and Anemone stamps paint the same bed. Only green and pink are authored.
             var field=new Vector2[width*height];
             foreach(var stamp in stamps)Rasterize(stamp,min,step,width,height,field);
-            var pixels=new Color32[field.Length];
+            var green = new byte[field.Length];
+            var pink = new byte[field.Length];
             var positions=new Vector3[field.Length];
             var wet=new bool[field.Length];
             var needed=new bool[field.Length];
@@ -201,55 +218,62 @@ namespace CoralBayNext.Presentation
                     wet[index]=true;
                     positions[index]=hit.point;
                     var cover=field[index]*Mathf.SmoothStep(0,1,Mathf.InverseLerp(meadowDepth-.5f,meadowDepth+.15f,depth));
-                    float reach = step + (cover.y > .1f ? 1.45f : .3f);
-                    var footprint = new Bounds(hit.point,Vector3.one*(2*reach));
-                    float substrate=Mathf.Max(cover.x,cover.y);
-                    if (substrate<=.01f) continue;
-                    // Preserve substrate and short billboards. Only tall polyps need swept clearance.
-                    float polyps = cover.y > 0 ? cover.y * fixedReef.Edge(hit.point,step*.55f+.75f) : 0;
+                    // Resolve competing strokes before the coral brush. A cleared
+                    // patch must not reveal the other species underneath it.
+                    bool isPink = cover.y >= cover.x;
+                    float strength = Mathf.Max(cover.x, cover.y);
+                    if (strength <= .01f) continue;
+                    var layer = isPink ? pink : green;
+                    layer[index] = (byte)Mathf.RoundToInt(255 * strength);
+                    float reach = step + (isPink ? 1.45f : .3f);
+                    var footprint = new Bounds(hit.point, Vector3.one * (2 * reach));
                     paintedReef.Mark(footprint);
-                    if (cover.y > .1f) tallExclusion.Mark(footprint);
-                    pixels[index]=(Color32)new Color(cover.x,cover.y,polyps,substrate);
-                    any|=pixels[index].a>0;
+                    if (isPink && strength > .1f) tallExclusion.Mark(footprint);
+                    any = true;
                 }
-            if(!any)return;
-            meadow=new GameObject("Painted seabed meadows"){hideFlags=HideFlags.DontSave};
-            meadow.transform.SetParent(transform,false);
-            meadowField=new Texture2D(width,height,TextureFormat.RGBA32,false,true)
-                {name="Seabed meadow mask",wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.DontSave};
-            // Resolve growth once per painted texel. Preserve the original substrate
-            // in the contour texture even where taller plants have been excluded.
-            var cores = new Color32[pixels.Length];
-            for (int i=0;i<pixels.Length;i++)
-                if (pixels[i].g >= SubstrateThreshold && pixels[i].g >= pixels[i].r)
-                    cores[i].r = SubstrateThreshold * 2;
-            var clearance = MeasureContour(cores,width,height,step,false);
-            var greenDistance = MeasureContour(pixels, width, height, step, false);
-            var pinkDistance = MeasureContour(pixels, width, height, step, true);
-            var contours = new Color32[pixels.Length];
-            for (int i = 0; i < contours.Length; i++)
+            if (!any) return false;
+            foreach (var bounds in coralFootprints)
+                StampCoral(bounds, min, step, width, height, green, pink);
+
+            grid = (min,step,width,height,green,pink,positions,wet,stamps);
+            return true;
+        }
+
+#if UNITY_EDITOR
+        // Called on a fresh, disabled copy in an isolated editor scene.
+        public (int width, int height, byte[] density, Vector3[] floor, bool[] wet) SampleAnemoneFloor(string islandId)
+        {
+            if (Application.isPlaying || enabled || !anemoneMaterial || !shortPink || !meadowGround)
+                throw new InvalidOperationException("海葵碰撞烘焙需要独立的海床画布和海葵材质。");
+            SetIslandSeed(islandId);
+            if (!PrepareReef(true)) throw new InvalidOperationException("找不到可采样的海床。");
+            if (!SampleMeadow(out var g)) return default;
+            return (g.width,g.height,g.pink,g.floor,g.wet);
+        }
+#endif
+
+        public void RebuildMeadow()
+        {
+            ClearDiveTiles();
+            paintedReef.Clear();
+            tallExclusion.Clear();
+            foreach (var bounds in coralFootprints)
             {
-                var paint = pixels[i];
-                contours[i] = new Color32(EncodeDistance(greenDistance[i]), EncodeDistance(pinkDistance[i]), paint.r, paint.g);
-                float edge = clearance[i]; // negative inside pink beds
-                float green = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.35f,1.35f,edge));
-                float growth = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.25f,.85f,paint.b/255f));
-                pixels[i].r = (byte)Mathf.RoundToInt(paint.r*green);
-                pixels[i].g = paint.g >= paint.r ? paint.g : (byte)0;
-                pixels[i].b = (byte)Mathf.RoundToInt(255*growth*Mathf.SmoothStep(0,1,-edge/1.55f));
+                paintedReef.Mark(bounds);
+                tallExclusion.Mark(bounds);
             }
-            meadowField.SetPixels32(pixels);
-            meadowField.Apply(false,true);
-            meadowContour = new Texture2D(width, height, TextureFormat.RGBA32, false, true)
-                {name="Seabed meadow contours", wrapMode=TextureWrapMode.Clamp, hideFlags=HideFlags.DontSave};
-            meadowContour.SetPixels32(contours);
-            meadowContour.Apply(false, true);
-            BakeClearance(min,step,width,height);
+            ReleaseMeadow();
+            if (!SampleMeadow(out var grid)) return;
+            var (min,step,width,height,green,pink,positions,wet,stamps) = grid;
+            meadow = new GameObject("Painted seabed meadows") { hideFlags = HideFlags.DontSave };
+            meadow.transform.SetParent(transform, false);
+            greenDensity = DensityTexture("Green algae", width, height, green);
+            pinkDensity = DensityTexture("Pink algae and anemones", width, height, pink);
             var size=new Vector2(width,height)*step;
             var center=min+size*.5f-Vector2.one*step*.5f;
             var mapping=new Vector4(center.x,center.y,1f/size.x,1f/size.y);
             var ground=new MeadowGeometry();
-            var used=new int[field.Length];
+            var used=new int[positions.Length];
             Array.Fill(used,-1);
             int GroundVertex(int index)
             {
@@ -260,7 +284,8 @@ namespace CoralBayNext.Presentation
             }
             void Triangle(int a,int b,int c)
             {
-                if(!wet[a] || !wet[b] || !wet[c] || pixels[a].a+pixels[b].a+pixels[c].a==0)return;
+                if (!wet[a] || !wet[b] || !wet[c]) return;
+                if ((green[a] | green[b] | green[c] | pink[a] | pink[b] | pink[c]) == 0) return;
                 ground.Indices.Add(GroundVertex(a));ground.Indices.Add(GroundVertex(b));ground.Indices.Add(GroundVertex(c));
             }
             for(int z=0;z<height-1;z++)
@@ -271,53 +296,8 @@ namespace CoralBayNext.Presentation
                     Triangle(i+1,i+width,i+width+1);
                 }
             AddMeadowMesh("Continuous algae substrate",ground,meadowGround,mapping);
-            PrepareAlgae(width, height, step, pixels, positions, wet, mapping);
-            PlantMeadow(min,step,width,height,pixels,stamps,mapping);
-        }
-
-        static byte EncodeDistance(float distance) =>
-            (byte)Mathf.RoundToInt(Mathf.Clamp01(.5f + distance * .25f) * 255f);
-
-        static float[] MeasureContour(Color32[] pixels, int width, int height, float step, bool pink)
-        {
-            var distance = new float[pixels.Length];
-            int Coverage(int i) => pink ? pixels[i].g : pixels[i].r;
-            for (int y = 0; y < height; y++)
-                for (int x = 0; x < width; x++)
-                {
-                    int i = y * width + x;
-                    int cover = Coverage(i);
-                    distance[i] = 2f;
-                    void SeedFrom(int j)
-                    {
-                        int neighbor = Coverage(j);
-                        if ((cover >= SubstrateThreshold) == (neighbor >= SubstrateThreshold)) return;
-                        float fraction = (SubstrateThreshold - cover) / (float)(neighbor - cover);
-                        distance[i] = Mathf.Min(distance[i], fraction * step);
-                    }
-                    if (x > 0) SeedFrom(i - 1);
-                    if (x < width - 1) SeedFrom(i + 1);
-                    if (y > 0) SeedFrom(i - width);
-                    if (y < height - 1) SeedFrom(i + width);
-                }
-            float diagonal = step * 1.414214f;
-            for (int direction = 1; direction >= -1; direction -= 2)
-                for (int row = 0; row < height; row++)
-                    for (int column = 0; column < width; column++)
-                    {
-                        int x = direction > 0 ? column : width - 1 - column;
-                        int y = direction > 0 ? row : height - 1 - row;
-                        int i = y * width + x;
-                        if (column > 0) distance[i] = Mathf.Min(distance[i], distance[i - direction] + step);
-                        if (row == 0) continue;
-                        int neighbor = i - direction * width;
-                        distance[i] = Mathf.Min(distance[i], distance[neighbor] + step);
-                        if (x > 0) distance[i] = Mathf.Min(distance[i], distance[neighbor - 1] + diagonal);
-                        if (x < width - 1) distance[i] = Mathf.Min(distance[i], distance[neighbor + 1] + diagonal);
-                    }
-            for (int i = 0; i < distance.Length; i++)
-                if (Coverage(i) >= SubstrateThreshold) distance[i] = -distance[i];
-            return distance;
+            PrepareAlgae(width, height, step, green, pink, positions, wet, mapping);
+            PlantMeadow(min,step,width,height,green,stamps,mapping);
         }
 
         MeadowStamp ToWorld(MeadowStamp stamp)
@@ -385,11 +365,11 @@ namespace CoralBayNext.Presentation
         }
         readonly Plane[] algaePlanes = new Plane[6];
 
-        void PrepareAlgae(int width, int height, float step, Color32[] pixels, Vector3[] floor,
+        void PrepareAlgae(int width, int height, float step, byte[] greenMask, byte[] pinkMask, Vector3[] floor,
             bool[] wet, Vector4 mapping)
         {
             var cells = new List<Vector4>();
-            void AddLayer(Material source, bool pink)
+            void AddLayer(Material source, bool pink, byte[] pixels, Texture2D density)
             {
                 if (!source) return;
                 Material polyps = null;
@@ -419,7 +399,7 @@ namespace CoralBayNext.Presentation
                             {
                                 int a=row*width+col, b=a+1, c=a+width, d=c+1;
                                 if (!wet[a] || !wet[b] || !wet[c] || !wet[d]) continue;
-                                bool Covered(int i) => (pink ? pixels[i].g : pixels[i].r) >= SubstrateThreshold;
+                                bool Covered(int i) => pixels[i] >= SubstrateThreshold;
                                 if (!Covered(a) && !Covered(b) && !Covered(c) && !Covered(d)) continue;
                                 if (cells.Count == first*2) bounds = new Bounds(floor[a],Vector3.zero);
                                 bounds.Encapsulate(floor[a]);
@@ -433,9 +413,8 @@ namespace CoralBayNext.Presentation
                         if (count == 0) continue;
                         bounds.Expand(pink ? 3f : 1f);
                         var properties = new MaterialPropertyBlock();
-                        properties.SetTexture("_DensityMap",meadowField);
+                        properties.SetTexture(DensityId, density);
                         properties.SetVector("_FieldMapping",mapping);
-                        properties.SetTexture("_CoralClearance",coralClearance);
                         properties.SetInteger("_FirstCell",first);
                         properties.SetFloat("_LeafCount",candidates);
                         algaeBatches.Add((material,properties,bounds,count,candidates,false));
@@ -448,8 +427,8 @@ namespace CoralBayNext.Presentation
                         }
                     }
             }
-            AddLayer(shortGrass,false);
-            AddLayer(shortPink,true);
+            AddLayer(shortGrass, false, greenMask, greenDensity);
+            AddLayer(shortPink, true, pinkMask, pinkDensity);
             if (cells.Count == 0) return;
             algaeCells = new GraphicsBuffer(GraphicsBuffer.Target.Structured,cells.Count,16);
             algaeCells.SetData(cells);
@@ -457,11 +436,17 @@ namespace CoralBayNext.Presentation
             RenderPipelineManager.beginCameraRendering += DrawAlgae;
         }
 
+        readonly AnemoneContact anemoneContact = new();
+
         void DrawAlgae(ScriptableRenderContext context, Camera camera)
         {
             if (!camera || camera.cameraType == CameraType.Reflection ||
                 (camera.scene.IsValid() && camera.scene != gameObject.scene)) return;
             GeometryUtility.CalculateFrustumPlanes(camera,algaePlanes);
+            // The swim stroke is posed manually in LateUpdate. Sample after it, once per view.
+            var player = IslandWalkPlayer.Active;
+            anemoneContact.Sample(player && player.isActiveAndEnabled && player.IsSwimming &&
+                player.gameObject.scene == gameObject.scene ? player.VisibleRig : null);
             foreach (var batch in algaeBatches)
             {
                 if (!GeometryUtility.TestPlanesAABB(algaePlanes,batch.bounds)) continue;
@@ -482,6 +467,7 @@ namespace CoralBayNext.Presentation
                 if (batch.anemone)
                 {
                     batch.properties.SetInteger("_StemsPerCell",blades);
+                    anemoneContact.Bind(batch.properties, batch.bounds);
                     Graphics.RenderPrimitivesIndexed(parameters,MeshTopology.Triangles,anemoneIndices,
                         anemoneIndices.count,0,batch.count*blades);
                 }
@@ -489,11 +475,11 @@ namespace CoralBayNext.Presentation
             }
         }
 
-        void PlantMeadow(Vector2 min,float step,int width,int height,Color32[] field,
+        void PlantMeadow(Vector2 min,float step,int width,int height,byte[] field,
             MeadowStamp[] stamps,Vector4 mapping)
         {
             var goldMotes=new MeadowGeometry();
-            Color32 Cover(Vector2 p)
+            byte Cover(Vector2 p)
             {
                 var cell=(p-min)/step;
                 int x=Mathf.RoundToInt(cell.x),z=Mathf.RoundToInt(cell.y);
@@ -514,7 +500,7 @@ namespace CoralBayNext.Presentation
                 for(int x=1;x<width-1;x++)
                 {
                     var cover=field[z*width+x];
-                    if(cover.r<95)continue;
+                    if(cover<95)continue;
                     for(int i=0;i<attempts;i++)
                     {
                         var p=min+new Vector2(x+R(-.45f,.45f),z+R(-.45f,.45f))*step;
@@ -546,7 +532,7 @@ namespace CoralBayNext.Presentation
                         float angle = direction * Mathf.PI / 4f + stamp.angle * Mathf.Deg2Rad;
                         var point = stamp.center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * stamp.radii.y * .52f;
                         var cover = Cover(point);
-                        if (cover.r < 100 ||
+                        if (cover < 100 ||
                             planted.Any(other => (other - point).sqrMagnitude < spacing*spacing) ||
                             !Floor(point, out var hit)) continue;
                         float candidateDepth = SeaLevel - hit.point.y;
@@ -560,9 +546,9 @@ namespace CoralBayNext.Presentation
                         var point = new Vector2(candidate.x, candidate.z);
                         root = default;
                         var cover = Cover(point);
-                        if (cover.r < SubstrateThreshold + 12 || !RootAt(point, out var local)) return false;
+                        if (cover < SubstrateThreshold + 12 || !RootAt(point, out var local)) return false;
                         var area = new Bounds(candidate,Vector3.one*5f);
-                        if (fixedReef.Hits(area) || tallExclusion.Hits(area) || plantedCorals.Any(b=>b.Intersects(area))) return false;
+                        if (tallExclusion.Hits(area)) return false;
                         paintedReef.Mark(area);
                         root = meadow.transform.TransformPoint(local);
                         return true;
@@ -588,13 +574,9 @@ namespace CoralBayNext.Presentation
             var renderer = AddMeadowRenderer(label, mesh, material);
             renderer.shadowCastingMode=ShadowCastingMode.Off;
             var properties=new MaterialPropertyBlock();
-            properties.SetTexture("_DensityMap",meadowField);
+            properties.SetTexture(DensityId, greenDensity);
             properties.SetVector("_FieldMapping",mapping);
-            if (material == meadowGround)
-            {
-                properties.SetTexture("_PaintedContour", meadowContour);
-                properties.SetTexture("_CoralClearance", coralClearance);
-            }
+            if (material == meadowGround) properties.SetTexture(PinkDensityId, pinkDensity);
             properties.SetFloat("_PaintedMeadow",1);
             renderer.SetPropertyBlock(properties);
             if (material == greenGlow || material == pinkGlow) lights.Add((renderer,properties));
@@ -715,12 +697,9 @@ namespace CoralBayNext.Presentation
             meadowMeshes.Clear();
             foreach(var material in meadowMaterials)Release(material);
             meadowMaterials.Clear();
-            if(meadowField)Release(meadowField);
-            meadowField=null;
-            if (meadowContour) Release(meadowContour);
-            meadowContour = null;
-            if (coralClearance) Release(coralClearance);
-            coralClearance=null;
+            if (greenDensity) Release(greenDensity);
+            if (pinkDensity) Release(pinkDensity);
+            greenDensity = pinkDensity = null;
         }
     }
 }

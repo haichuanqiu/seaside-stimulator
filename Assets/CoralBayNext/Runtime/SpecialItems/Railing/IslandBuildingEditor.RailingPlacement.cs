@@ -141,14 +141,15 @@ namespace CoralBayNext.Presentation
                         BuildingDefinition buildingDefinition = DefinitionForNode(buildingNode);
                         PathAnchorResolver resolver = CreateAnchorResolver(doc);
                         SnapCurveEdge snapCurveEdge = buildingDefinition.edgeProvider.Edges(doc, buildingNode, buildingDefinition, resolver).First((SnapCurveEdge e) => e.Key == edge.Key);
-                        bool flag3 = ((buildingNode is HouseBlockNode || buildingNode is ItemNode { HasEditableOutline: not false }) ? true : false);
                         if(Session.Document.Find(parent) is HouseNode house)
                             parent=FloorForSupport(house,buildingNode)?.id ?? Session.Document.Children(house.id).OfType<HouseFloorNode>().FirstOrDefault(f=>f.index==HouseFloorNode.OutdoorIndex)?.id;
-                        string parent2 = (flag3 ? buildingNode.id : ((continuous || string.IsNullOrEmpty(parent)) ? buildingNode.parentId : parent));
-                        BoardwalkNode boardwalkNode2 = snapCurveEdge.Fit(style, buildingNode.id, parent2, range);
-                        doc.nodes.Add(boardwalkNode2);
+                        var fallbackParent = continuous || string.IsNullOrEmpty(parent) ? buildingNode.parentId : parent;
+                        var railing = snapCurveEdge.Fit(style, buildingNode.id, fallbackParent, range);
+                        if (SpecialNodeCodecs.Find(buildingNode.Type)?.AcceptsChild(buildingNode, railing) == true)
+                            railing.parentId = buildingNode.id;
+                        doc.nodes.Add(railing);
                         buildingDefinition.edgeProvider.AfterPlacement(doc, resolver);
-                        placedId = boardwalkNode2.id;
+                        placedId = railing.id;
                     }
                 });
             }

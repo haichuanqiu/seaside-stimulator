@@ -11735,7 +11735,7 @@ MonoBehaviour:
   collect: {fileID: 1212591724508596080}
   bookDot: {fileID: 7938502603926363482}
   buildDot: {fileID: 5492524684865460586}
-  print: {fileID: 6894196527445052667}
+  reportPhoto: {fileID: 6894196527445052667}
   fileButton: {fileID: 3357759490202252112}
   presets: {fileID: 1653256517488332608}
   titlePage: {fileID: 4360326270164296984}

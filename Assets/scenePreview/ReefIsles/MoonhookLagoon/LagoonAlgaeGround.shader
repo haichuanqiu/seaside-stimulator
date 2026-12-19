@@ -2,11 +2,12 @@ Shader "CoralBayNext/Lagoon Algae Ground"
 {
     Properties
     {
-        [NoScaleOffset] _DensityMap("Underwater meadow density (alpha)", 2D) = "white" {}
+        [NoScaleOffset] _MeadowPerlin("Meadow colour noise (R8)", 2D) = "gray" {}
+        [NoScaleOffset] _DensityMap("Underwater meadow density (R8)", 2D) = "white" {}
         [HideInInspector] _FieldMapping("Field center XZ and inverse size", Vector) = (0,0,0,0)
         [Toggle(_PINK_SUBSTRATE)] _PinkSubstrate ("Pink substrate", Float) = 0
         [NoScaleOffset] _RootDistance ("Local green algae edge distance", 2D) = "white" {}
-        [HideInInspector] _PaintedContour("Painted substrate edge distance", 2D) = "white" {}
+        [HideInInspector] _PinkDensityMap("Pink algae and anemones (R8)", 2D) = "black" {}
         [HideInInspector] _PaintedMeadow("Use painted seabed field",Float)=0
     }
     SubShader
@@ -29,14 +30,16 @@ Shader "CoralBayNext/Lagoon Algae Ground"
             #include "LagoonMeadow.hlsl"
             #include "Assets/CoralBayNext/Shaders/ReefDensity.hlsl"
             TEXTURE2D(_RootDistance); SAMPLER(sampler_RootDistance);
+            TEXTURE2D(_PinkDensityMap);
+            SAMPLER(sampler_PinkDensityMap);
             float _PaintedMeadow;
 
-            float SubstrateCoverage(float distance, float2 worldXZ)
+            float SubstrateCoverage(float signedEdge, float2 worldXZ)
             {
                 float footprint = max(fwidth(worldXZ.x),fwidth(worldXZ.y));
-                float margin = .305 + .17*(MeadowNoise(worldXZ*7)-.5)*(1-smoothstep(.045,.16,footprint))
-                    + .08*(MeadowNoise(worldXZ*19)-.5)*(1-smoothstep(.016,.064,footprint));
-                float edge = distance - margin;
+                float breakup = .17*(MeadowNoise(worldXZ*7)-.5)*(1-smoothstep(.045,.16,footprint))
+                              + .08*(MeadowNoise(worldXZ*19)-.5)*(1-smoothstep(.016,.064,footprint));
+                float edge = signedEdge - breakup;
                 float feather = max(.055, fwidth(edge));
                 return 1 - smoothstep(-feather, feather, edge);
             }
@@ -59,31 +62,26 @@ Shader "CoralBayNext/Lagoon Algae Ground"
                 if (_PaintedMeadow>.5)
                 {
                     float2 uv = (worldXZ - _FieldMapping.xy) * _FieldMapping.zw + .5;
-                    float4 contour = SAMPLE_TEXTURE2D(_PaintedContour, sampler_PaintedContour, uv);
-                    float2 distance = contour.rg * 4 - 2;
-                    float green = SubstrateCoverage(distance.r, worldXZ);
-                    float2 paint = contour.ba;
-                    // Taper into the sand at the same paint values as the short
-                    // pink cards. Keep low cover under coral clearings.
-                    float pink = SubstrateCoverage(distance.g, worldXZ)
-                        * smoothstep(.22,.60,paint.g);
+                    float greenPaint = SAMPLE_TEXTURE2D(_DensityMap, sampler_DensityMap, uv).r;
+                    float pinkPaint = SAMPLE_TEXTURE2D(_PinkDensityMap, sampler_PinkDensityMap, uv).r;
+                    float green = SubstrateCoverage(.20-greenPaint, worldXZ);
+                    float pink = PinkSubstrate(pinkPaint);
                     float coverage = max(green, pink);
                     float mixPink = pink / max(.001, green + pink);
-                    mixPink = saturate(mixPink + min(green, pink) * (paint.g - paint.r));
                     float detail = 1-smoothstep(14,68,length(i.world-_WorldSpaceCameraPos));
-                    float growth = AnemoneGrowth(uv,SampleReefField(worldXZ).b);
+                    float growth = AnemoneGrowth(pinkPaint);
                     half3 tint = ShelfTint(worldXZ,detail,mixPink,growth);
                     coverage *= 1 - .22 * mixPink * (1-growth);
                     return half4(MixFog(tint * PaintedMeadowLight(i.world), i.fog), coverage);
                 }
                 #if defined(_PINK_SUBSTRATE)
-                float coverage = SampleReefField(worldXZ).g;
+                float coverage = ReefDensity(worldXZ);
                 return half4(MixFog(CompanionAlgaeLit(worldXZ,i.tint.r),i.fog),smoothstep(0,.58,i.tint.a) * coverage);
                 #else
                 // Preserve the local contour at close range and filter it in screen space.
                 float2 uv = i.localXZ / float2(16,12) + .5;
                 float distance = SAMPLE_TEXTURE2D(_RootDistance,sampler_RootDistance,uv).r;
-                float coverage = SubstrateCoverage(distance, worldXZ);
+                float coverage = SubstrateCoverage(distance-.305, worldXZ);
                 return half4(MixFog(MeadowBase(worldXZ),i.fog),coverage);
                 #endif
             }

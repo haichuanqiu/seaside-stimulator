@@ -249,6 +249,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2019406126189545634}
   - component: {fileID: 7076103805739814121}
+  - component: {fileID: 8256510432247802213}
   m_Layer: 0
   m_Name: GlassFloor
   m_TagString: Untagged
@@ -699,3 +700,32 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &8256510432247802213
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1880821006408888532}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d64ba611d20566448e42a2914e45f4f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  trim:
+  - target: {fileID: 8722378509761374977}
+    preserve: 3
+    pivot: 4
+  - target: {fileID: 7825921772619416861}
+    preserve: 2
+    pivot: 0
+  - target: {fileID: 3662927560514561587}
+    preserve: 3
+    pivot: 4
+  - target: {fileID: 7761447425347110704}
+    preserve: 6
+    pivot: 3
+  - target: {fileID: 3061207967726531401}
+    preserve: 6
+    pivot: 3
+  handleSurface: {fileID: 3528226321083188399}

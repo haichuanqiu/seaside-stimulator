@@ -10,6 +10,20 @@ namespace CoralBayNext.Presentation
 {
     public sealed class HouseBuildingHandler : SpecialBuildingHandler
     {
+        internal override System.Func<Awaitable> PrepareInitialView(GameObject root)
+        {
+            var house = root.GetComponentInChildren<HouseRoomConnectivity>(true);
+            house.enabled = false;
+            return async () =>
+            {
+                try
+                {
+                    if (house.gameObject.activeInHierarchy) await house.BuildInitialViewAsync();
+                }
+                finally { if (house) house.enabled = true; }
+            };
+        }
+
         public override string NodeKind => HouseNode.Kind;
         public override string ContainerKind => HouseFloorNode.Kind;
         public HouseDefinition houseDefinition;
@@ -79,7 +93,7 @@ namespace CoralBayNext.Presentation
         public override bool ShowTransformHandles(BuildingNode node)=>!(node is HouseNode);
         public override string RedirectSelection(BuildingNode node,BuildingDocument document)
         {
-            if (node is ItemNode { IsSeaPlatform:true })
+            if (node?.HasPart<PlatformPart>() == true)
             {
                 for(var parent=document.Find(node.parentId);parent!=null;parent=document.Find(parent.parentId))
                     if(parent is HouseNode villa) return villa.id;
@@ -139,22 +153,23 @@ namespace CoralBayNext.Presentation
             return !definition||!definition.HasTag("wall-mounted")||HouseWallPlacement.ClampExisting(Owner,item,target);
         }
         public override void CloseEditor(){if(UI is HouseEditorUI ui)ui.EndBuildingMode();if(houseNavigation)houseNavigation.ResetContext();}
-        public override void ValidateConfiguration(){if(!houseDefinition)throw new InvalidOperationException("房屋定义缺失。");CoreDefinition();}
+        public override void ValidateConfiguration(){if(!houseDefinition)throw new InvalidOperationException("房屋定义缺失。");CoreDefinition(houseDefinition);}
         public override bool ApplyPose(BuildingDocument document,BuildingNode node,WorldPose pose){HouseDocumentOperations.Transform(document,node.id,pose);return true;}
         public override bool Supports(BuildingNode node)=>node is HouseNode;
         public override void CreateView(BuildingNode node, GameObject root)
         {
-            var view = new GameObject("Building Instance");
-            view.transform.SetParent(root.transform, false);
-            view.AddComponent<HouseView>();
+            var definition = (HouseDefinition)root.GetComponent<NodeView>().Definition;
+            if (!definition.contentPrefab || !definition.contentPrefab.TryGetComponent<HouseView>(out _))
+                throw new InvalidOperationException("房屋容器缺失 " + definition.id);
+            Instantiate(definition.contentPrefab, root.transform, false);
         }
         public override Transform ChildParent(BuildingNode node,GameObject root)=>node is HouseNode?root.GetComponentInChildren<HouseView>(true).transform:root.transform;
 
-        HouseBlockDefinition CoreDefinition(HouseDefinition house=null)
+        HouseBlockDefinition CoreDefinition(HouseDefinition house)
         {
             var handler = GetComponent<HouseBlockBuildingHandler>();
-            string blockId=house && house.defaultBlock ? house.defaultBlock.id : "house-block-plain";
-            var definition=handler ? handler.Definition(blockId) : null;
+            var definition = house && house.defaultBlock && handler
+                ? handler.Definition(house.defaultBlock.id) : null;
             if (!definition)
                 throw new InvalidOperationException("缺少核心体块的尺寸和墙材质配置。");
             return definition;
@@ -179,13 +194,13 @@ namespace CoralBayNext.Presentation
                 id = floorId, parentId = id,
                 index = 0, elevation = core.wallBase
             });
-            var platform = Owner.catalog.Find("sea-platform");
+            var platform = definition.foundation;
             if (!platform || !platform.prefab) throw new InvalidOperationException("海上平台定义缺失。");
-            document.nodes.Add(new ItemNode
+            document.nodes.Add(platform.Initialize(new ItemNode
             {
                 id = Guid.NewGuid().ToString("N"), parentId = id, itemId = platform.id,
                 transform = new NodeTransform { position = position, yaw = yaw }
-            });
+            }));
             core.AddBlock(document,new HouseBlockNode
             {
                 id = coreId, parentId = id, definitionId = core.id, roofMaterialId=core.RoofMaterial(null)?.id, coreOnly = true,
@@ -200,16 +215,13 @@ namespace CoralBayNext.Presentation
                     var item=Owner.catalog.Find(part.itemId);
                     if(!item||!item.prefab)throw new InvalidOperationException("别墅预设物品缺失："+part.itemId);
                     if(part.floorIndex!=0&&part.floorIndex!=HouseFloorNode.OutdoorIndex)throw new InvalidOperationException("别墅预设楼层无效："+part.floorIndex);
-                    var openings=item.prefab.GetComponentsInChildren<RuntimeNegativeSpace>(true)
-                        .Where(c=>c.volume&&item.HasTag("wall-mounted"))
-                        .Select(c=>new Opening{center=c.volume.center,size=c.volume.size}).ToArray();
                     string itemId=Guid.NewGuid().ToString("N");
                     var placed=new ItemNode
                     {
-                        id=itemId,parentId=part.floorIndex==0?floorId:outdoorId,itemId=item.id,openings=openings,
+                        id=itemId,parentId=part.floorIndex==0?floorId:outdoorId,itemId=item.id,
                         transform=new NodeTransform{position=position+rotation*part.position,yaw=Mathf.Repeat(yaw+part.yaw,360),scale=part.scale}
                     };
-                    document.nodes.Add(placed);
+                    document.nodes.Add(item.Initialize(placed));
                     if(placed.itemId==PoolAssembly.Set)PoolAssembly.Split(document,placed,Guid.NewGuid().ToString("N"));
                     if (part == registeredEntrance) entranceId = itemId;
                 }

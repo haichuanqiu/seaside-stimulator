@@ -12,7 +12,8 @@ Shader "GoodWater/Island Meadow"
         _GrowthMaskScale("Meadow concentration", Range(0,1)) = 1
         [HideInInspector] _BrushFill("Additional meadow",Float)=0
         [NoScaleOffset] _PaintGroups("Painted colour and detail groups",2D)="gray"{}
-        [NoScaleOffset] _DensityMap("Meadow paint (alpha)", 2D) = "white" {}
+        [NoScaleOffset] _MeadowPerlin("Meadow colour noise (R8)", 2D) = "gray" {}
+        [NoScaleOffset] _DensityMap("Meadow density (R8)", 2D) = "white" {}
         _Density("Clump density", Range(0, 2)) = 1
         _MinGrowthMask("Minimum grass mask", Range(0,.49)) = .42
         _MinTuftHeight("Minimum tuft crown height (world units)", Range(0,.5)) = .18
@@ -168,8 +169,7 @@ Shader "GoodWater/Island Meadow"
                 v.tuft.xy+=TransformWorldToObjectDir(float3(offset.x,0,offset.y),false).xz;
 #endif
                 float3 paint=SAMPLE_TEXTURE2D_LOD(_PaintGroups,sampler_PaintGroups,v.tuft.xy,0).rgb;
-                float4 meadowSample=SAMPLE_TEXTURE2D_LOD(_DensityMap,sampler_DensityMap,MeadowMaskUV(v.tuft.xy,paint),0);
-                float mask=meadowSample.a;
+                float mask=SAMPLE_TEXTURE2D_LOD(_DensityMap,sampler_DensityMap,MeadowMaskUV(v.tuft.xy,paint),0).r;
                 float pigmentMask=MeadowBrushMask(mask,v.tuft.xy,_BrushFill,root.xz);
                 mask=pigmentMask*_GrowthMaskScale;
                 uint ribbonKey=LeafHash(leaf ^ asuint(v.tuft.w) ^ asuint(root.x));
@@ -188,8 +188,8 @@ Shader "GoodWater/Island Meadow"
                     v.tuft.xy+=TransformWorldToObjectDir(float3(spread.x,0,spread.y),false).xz;
 #endif
                     paint=SAMPLE_TEXTURE2D_LOD(_PaintGroups,sampler_PaintGroups,v.tuft.xy,0).rgb;
-                    meadowSample=SAMPLE_TEXTURE2D_LOD(_DensityMap,sampler_DensityMap,MeadowMaskUV(v.tuft.xy,paint),0);
-                    pigmentMask=MeadowBrushMask(meadowSample.a,v.tuft.xy,_BrushFill,root.xz);
+                    mask=SAMPLE_TEXTURE2D_LOD(_DensityMap,sampler_DensityMap,MeadowMaskUV(v.tuft.xy,paint),0).r;
+                    pigmentMask=MeadowBrushMask(mask,v.tuft.xy,_BrushFill,root.xz);
                     mask=pigmentMask*_GrowthMaskScale;
                     interior=smoothstep(.36,fullDensityMask,mask);
                 }
@@ -279,13 +279,14 @@ Shader "GoodWater/Island Meadow"
 #endif
                 BrushGrass(float3(root.x+baseOffset.x,o.world.y-blade.y,root.z+baseOffset.y),rise,seed,o.world);
                 o.pos = TransformWorldToHClip(o.world);
-                float patchHue=MeadowPatchHue(root.xz);
+                float2 palette=MeadowPalette(root.xz);
+                float patchHue=palette.x;
                 float tuftHue=lerp(patchHue,frac(v.tuft.w*17.37),.10);
 #if !defined(_MEADOW_AERIAL)
                 pigmentMask=mask;
 #endif
-                o.tint=MeadowCrownPigment(_RootColor.rgb,_TipColor.rgb,paint,t,pigmentMask,root,tuftHue,meadowSample.rgb,lengthScale);
-                half3 turf=MeadowCrownPigment(_RootColor.rgb,_TipColor.rgb,paint,.88,pigmentMask,root,patchHue,meadowSample.rgb,lengthScale);
+                o.tint=MeadowCrownPigment(_RootColor.rgb,_TipColor.rgb,t,pigmentMask,root,tuftHue,palette,lengthScale);
+                half3 turf=MeadowCrownPigment(_RootColor.rgb,_TipColor.rgb,.88,pigmentMask,root,patchHue,palette,lengthScale);
                 o.groundTint=lerp(_BeachColor.rgb,turf,turfCover);
                 o.fog = ComputeFogFactor(o.pos.z);
                 return o;

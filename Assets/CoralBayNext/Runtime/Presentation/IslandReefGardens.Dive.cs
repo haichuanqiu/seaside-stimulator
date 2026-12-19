@@ -21,31 +21,13 @@ namespace CoralBayNext.Presentation
         float nextSchoolCheck;
 
         // Conservative horizontal footprints also protect bent tips on a sloping floor.
-        readonly Footprint fixedReef = new(), paintedReef = new(), tallExclusion = new();
+        readonly Footprint paintedReef = new(), tallExclusion = new();
         sealed class Footprint
         {
             readonly HashSet<Vector2Int> cells = new();
             public void Clear() => cells.Clear();
             public void Mark(Bounds area) => Visit(area,true);
             public bool Hits(Bounds area) => Visit(area,false);
-            public float Edge(Vector3 p,float radius)
-            {
-                float best = radius+1.5f;
-                int limit = Mathf.CeilToInt(best);
-                int cx = Mathf.FloorToInt(p.x), cz = Mathf.FloorToInt(p.z);
-                for (int z=cz-limit;z<=cz+limit;z++)
-                    for (int x=cx-limit;x<=cx+limit;x++)
-                    {
-                        if (!cells.Contains(new Vector2Int(x,z))) continue;
-                        float dx=Mathf.Max(0,Mathf.Abs(x+.5f-p.x)-.5f);
-                        float dz=Mathf.Max(0,Mathf.Abs(z+.5f-p.z)-.5f);
-                        best=Mathf.Min(best,Mathf.Sqrt(dx*dx+dz*dz));
-                        if (best<=radius) return 0;
-                    }
-                float noise=Mathf.PerlinNoise(p.x*.45f,p.z*.45f);
-                return Mathf.SmoothStep(0,1,Mathf.Clamp01((best-radius-noise*.5f)));
-            }
-
             bool Visit(Bounds area, bool write)
             {
                 var min = area.min;
@@ -114,6 +96,10 @@ namespace CoralBayNext.Presentation
             reefSeed = seed;
             foreach (char c in islandId ?? string.Empty)
                 reefSeed = unchecked(reefSeed*31+c);
+
+            // Several islands share a prefab, but each seed produces a different meadow.
+            foreach (var floor in anemoneFloors)
+                if (floor.surface) floor.surface.enabled = floor.islandId == islandId;
         }
 
         // Small resident schools stay just above planted reefs, even on otherwise empty tiles.
@@ -251,7 +237,7 @@ namespace CoralBayNext.Presentation
                 if (world.max.y > SeaLevel-.55f) return;
                 bool frond = palette == reefFronds;
                 if (frond) world.Expand(.6f);
-                if (paintedReef.Hits(world) || (frond && fixedReef.Hits(world))) return;
+                if (paintedReef.Hits(world)) return;
                 if (tile.formations.Count==0) tile.bounds = world;
                 else tile.bounds.Encapsulate(world);
                 tile.formations.Add((mesh,matrix,world,frond));

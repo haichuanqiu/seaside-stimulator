@@ -561,6 +561,7 @@ GameObject:
   - component: {fileID: 7009418611010690253}
   - component: {fileID: 4320912172542047736}
   - component: {fileID: 6508567589700857814}
+  - component: {fileID: 8256510432247802213}
   m_Layer: 0
   m_Name: villa-glazed-leaf
   m_TagString: Untagged
@@ -870,3 +871,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.105, y: 2.48, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &8256510432247802213
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5209279868646915262}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d64ba611d20566448e42a2914e45f4f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  mouldings:
+  - {fileID: 6291556544055034397}
+  - {fileID: 1147724754995539684}
+  - {fileID: 3886485037722863159}
+  glazing:
+  - {fileID: 5387074440276730635}

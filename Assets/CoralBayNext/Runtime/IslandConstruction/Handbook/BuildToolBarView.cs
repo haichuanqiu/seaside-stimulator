@@ -6,6 +6,9 @@ namespace CoralBayNext.Presentation
     public sealed class BuildToolBarView : MonoBehaviour
     {
         [SerializeField] Text hint;
+        [SerializeField] Image buildingIcon, furnitureIcon;
+        internal Image BuildingIcon => buildingIcon;
+        internal Image FurnitureIcon => furnitureIcon;
         [SerializeField] Color activeColor = new Color32(27, 114, 108, 255);
         Button active;
         Color original;

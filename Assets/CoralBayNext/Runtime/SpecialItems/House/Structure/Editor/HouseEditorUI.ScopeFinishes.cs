@@ -133,7 +133,6 @@ namespace CoralBayNext.Presentation
                 var node=doc.Require(scopeId);var floor=node as HouseFloorNode;
                 var defaults=floor!=null?floor.finishDefaults:((HouseNode)node).finishDefaults;
                 foreach(var pair in changes)defaults[pair.Key]=pair.Value;
-                if(changes.ContainsKey("roof"))defaults.Remove("roof.flat");
                 foreach(var block in doc.Children(floor?.parentId??scopeId).OfType<HouseBlockNode>())
                     if((floor==null||block.floorIndex==floor.index) && owner.FindDefinition(block.definitionId) is HouseBlockDefinition def)
                         def.ApplyFinishDefaults(block,changes);

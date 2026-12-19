@@ -4027,6 +4027,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4676103296685595325}
+  - component: {fileID: 8256510432247802213}
   m_Layer: 0
   m_Name: "\u73CA\u745A\u53F7\u53CC\u4F53\u5E06\u8239"
   m_TagString: Untagged
@@ -8264,3 +8265,17 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &8256510432247802213
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4123720810611909813}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0b330705740831478aeb2bea9ea2d73, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  helm: {fileID: 323157773663240245}
+  sign: {fileID: 7327557850232001370}

@@ -12,7 +12,7 @@ namespace CoralBayNext.Presentation
         Vector3 airStart;
         float originalAirHeight;
         PlatformAir SelectedAir()=>editing && !placing && SelectedObject &&
-            Session.Document.Find(SelectedId) is ItemNode {HasDryVolume:true}
+            Session.Document.Find(SelectedId)?.HasPart<DryVolumePart>() == true
             ? SelectedObject.GetComponentInChildren<PlatformAir>() : null;
 
         bool CancelPlatformAir()
@@ -43,7 +43,7 @@ namespace CoralBayNext.Presentation
                 airDrag=null;
                 string id=SelectedId;
                 if(!Mathf.Approximately(originalAirHeight,height))
-                    Session.Execute("调整平台排水高度",doc=>((ItemNode)doc.Require(id)).dryHeight=height);
+                    Session.Execute("调整平台排水高度",doc=>((ItemNode)doc.Require(id)).RequirePart<DryVolumePart>().height=height);
             }
             return true;
         }

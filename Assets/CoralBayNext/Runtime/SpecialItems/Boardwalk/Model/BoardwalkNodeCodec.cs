@@ -8,6 +8,26 @@ namespace CoralBayNext.Model.Buildings
 {
     [Preserve] public sealed class BoardwalkNodeCodec:SpecialNodeCodec
     {
+        public override System.Collections.Generic.IEnumerable<string> References(BuildingNode node)
+        {
+            if (node is BoardwalkNode path)
+            {
+                if (path.curve is OffsetBezierPath fit && !string.IsNullOrEmpty(fit.edgeHostId)) yield return fit.edgeHostId;
+                foreach (var point in path.points) if (point.target != null) yield return point.target.targetId;
+            }
+        }
+        public override void RemapCopiedReferences(BuildingNode node,System.Collections.Generic.IReadOnlyDictionary<string,string> ids)
+        {
+            var path=(BoardwalkNode)node;
+                if (path.curve is OffsetBezierPath fitted && fitted.edgeHostId != null)
+                {
+                    fitted.fittedToEdge = ids.TryGetValue(fitted.edgeHostId,out var deck);
+                    fitted.edgeHostId = deck;
+                }
+                foreach (var point in path.points)
+                    if (point.target != null && ids.TryGetValue(point.target.targetId,out var target))
+                        point.target.targetId = target;
+        }
         public override string Type => BoardwalkNode.Kind;
         public override string[] Fields=>new[]{"definitionId","panelHeight","curveKind","width","lateralOffset","keepElevation","fittedToEdge","edgeHostId","edgeKey","edgeFrom","edgeTo","points","anchorsFromEnd","anchorPhase"};
         public override string[] OptionalFields=>new[]{"panelHeight","lateralOffset","keepElevation","fittedToEdge","edgeHostId","edgeKey","edgeFrom","edgeTo","anchorsFromEnd","anchorPhase"};

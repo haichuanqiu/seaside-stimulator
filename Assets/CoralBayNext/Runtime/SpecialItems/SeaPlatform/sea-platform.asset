@@ -32,6 +32,8 @@ MonoBehaviour:
   - house
   - outdoor
   - structure
+  initialParts:
+  - platform
   prefab: {fileID: 8453154682257561742, guid: f441a6bbad075c84aa1202d6df920bcf, type: 3}
   walkPlacementYawOffset: 0
   supportsStructuralPlacement: 1

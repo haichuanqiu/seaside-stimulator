@@ -1312,6 +1312,7 @@ GameObject:
   - component: {fileID: 3111866713501075668}
   - component: {fileID: 3842627225901075799}
   - component: {fileID: 9165362925192378631}
+  - component: {fileID: 8256510432247802213}
   m_Layer: 0
   m_Name: villa-glass-door
   m_TagString: Untagged
@@ -3061,3 +3062,82 @@ Transform:
   - {fileID: 9035008310839211344}
   m_Father: {fileID: 6617891059993350731}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8256510432247802213
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4014803538786722216}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d64ba611d20566448e42a2914e45f4f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  trim:
+  - target: {fileID: 6640385237545425949}
+    preserve: 5
+    pivot: 1
+  - target: {fileID: 750230436379815448}
+    preserve: 4
+    pivot: 0
+  - target: {fileID: 8855090246919075285}
+    preserve: 5
+    pivot: 1
+  - target: {fileID: 7776447207187749926}
+    preserve: 4
+    pivot: 0
+  - target: {fileID: 5665065894292415817}
+    preserve: 5
+    pivot: 1
+  - target: {fileID: 8047421162779615172}
+    preserve: 6
+    pivot: 0
+  - target: {fileID: 7648233387297947943}
+    preserve: 5
+    pivot: 0
+  - target: {fileID: 4983048923057891070}
+    preserve: 5
+    pivot: 0
+  - target: {fileID: 1295233407001392348}
+    preserve: 5
+    pivot: 1
+  - target: {fileID: 7428899061120571210}
+    preserve: 5
+    pivot: 1
+  - target: {fileID: 6239656102417489096}
+    preserve: 5
+    pivot: 1
+  - target: {fileID: 3181790239593855224}
+    preserve: 4
+    pivot: 0
+  - target: {fileID: 4539863137982086984}
+    preserve: 4
+    pivot: 0
+  - target: {fileID: 7099768993636026094}
+    preserve: 4
+    pivot: 0
+  - target: {fileID: 5205869912231195181}
+    preserve: 5
+    pivot: 1
+  - target: {fileID: 544160059759317410}
+    preserve: 6
+    pivot: 2
+  - target: {fileID: 2533783816747484710}
+    preserve: 5
+    pivot: 1
+  - target: {fileID: 6666973103246034506}
+    preserve: 5
+    pivot: 1
+  - target: {fileID: 8502171004439798772}
+    preserve: 4
+    pivot: 0
+  - target: {fileID: 2258145683993950901}
+    preserve: 5
+    pivot: 1
+  - target: {fileID: 2026081867876130618}
+    preserve: 5
+    pivot: 1
+  - target: {fileID: 9035008310839211344}
+    preserve: 5
+    pivot: 1

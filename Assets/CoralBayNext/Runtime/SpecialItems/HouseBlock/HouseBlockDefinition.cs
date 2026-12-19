@@ -77,9 +77,7 @@ namespace CoralBayNext.Presentation
             foreach(var slot in MaterialSlots())
             {
                 string key=FinishDefaultKey(slot.id);
-                string legacy=key=="terrace"?"roof.balcony":flatRoof && key=="roof"?"roof.flat":null;
                 string choice=defaults.GetValueOrDefault(key);
-                if(legacy!=null && (choice==null || legacy=="roof.flat") && defaults.TryGetValue(legacy,out var old))choice=old;
                 if(choice!=null && slot.Choices.Any(o=>o.id==choice))block.SetMaterial(slot.id,choice);
                 if(defaults.TryGetValue("color."+key,out var color))
                 {

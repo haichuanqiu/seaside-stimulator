@@ -20,6 +20,32 @@ namespace CoralBayNext.Model.Buildings
     }
     [Preserve] public sealed class HouseNodeCodec:SpecialNodeCodec
     {
+        public override void FindConflicts(BuildingDocument document, BuildingNode house,
+            IReadOnlyDictionary<string,int> order, ISet<string> bad)
+        {
+            var floors=document.Children(house.id).OfType<HouseFloorNode>().ToArray();
+            if(floors.Length==0){bad.Add(house.id);return;}
+            foreach(var duplicates in floors.GroupBy(f=>f.index))
+                foreach(var floor in duplicates.OrderByDescending(f=>document.Children(f.id).Count()).ThenBy(f=>order[f.id]).Skip(1))
+                    bad.Add(floor.id);
+            foreach(var level in document.Children(house.id).OfType<HouseBlockNode>().GroupBy(b=>b.floorIndex))
+            {
+                bool Compatible(HouseBlockNode a,HouseBlockNode b)=>Math.Abs(a.GroundY-b.GroundY)<=.001f;
+                var blocks=level.ToArray();
+                if(blocks.Max(b=>b.GroundY)-blocks.Min(b=>b.GroundY)<=.001f)continue;
+                var kept=new List<HouseBlockNode>();
+                foreach(var b in blocks.OrderByDescending(a=>blocks.Count(other=>Compatible(a,other))).ThenBy(a=>order[a.id]))
+                    if(kept.All(other=>Compatible(b,other)))kept.Add(b);else bad.Add(b.id);
+            }
+        }
+
+        public override bool MovesChildren(BuildingNode node) => true;
+        public override void ValidateIndividual(BuildingNode node,BuildingDocument document,Func<string,bool> exists)
+        {
+            var house = (HouseNode)node;
+            if (string.IsNullOrEmpty(house.definitionId) || !exists(house.definitionId))
+                throw new InvalidOperationException("房屋定义不存在。");
+        }
         public override string Type => HouseNode.Kind;
         public override string[] Fields=>new[]{"definitionId","finishDefaults"};
         public override string[] OptionalFields=>new[]{"finishDefaults"};

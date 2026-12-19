@@ -8,8 +8,10 @@ namespace CoralBayNext.Presentation
     public static class IslandSaveSlot
     {
         static string slot = "";
-        public static string Root => Path.Combine(Application.persistentDataPath, "CoralBayNext", slot);
-        public static string PreferenceKey(string key) => slot.Length == 0 ? key : key + "." + slot;
+        public static string CurrentName => slot;
+        const string SaveSet = "world-v2";
+        public static string Root => Path.Combine(Application.persistentDataPath, "CoralBayNext", SaveSet, slot);
+        public static string PreferenceKey(string key) => SaveSet + "." + slot + "." + key;
 
         public static void Select(string name)
         {

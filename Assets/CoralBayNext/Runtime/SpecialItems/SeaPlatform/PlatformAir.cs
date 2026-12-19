@@ -6,25 +6,22 @@ namespace CoralBayNext.Presentation
 {
     public sealed class PlatformAir : MonoBehaviour, IBuildingItemViewPart
     {
-        Transform air;
+        Transform air => volume.transform;
         PlatformOutline builtShape;
         List<Vector2> outline;
-        WalkDryVolume volume;
+        [SerializeField] WalkDryVolume volume;
         public float Height { get; private set; }
         public Vector3 Base => transform.TransformPoint(Vector3.up*.5f);
         public Vector3 Top => Base+Vector3.up*Height;
 
-        public void ApplyItem(ItemNode item)=>Apply(item.platformOutline,item.dryHeight);
+        public void ApplyItem(ItemNode item)
+        {
+            if (item.Get<DryVolumePart>() is { } dry) Apply(item.Get<OutlinePart>()?.shape,dry.height);
+            else if (volume.gameObject.activeSelf) volume.gameObject.SetActive(false);
+        }
 
         public void Apply(PlatformOutline shape,float height)
         {
-            if (!air)
-            {
-                air=new GameObject("Platform dry volume").transform;
-                air.SetParent(transform,false);
-                air.localPosition=Vector3.up*.5f;
-                volume=air.gameObject.AddComponent<WalkDryVolume>();
-            }
             if (volume.Footprint==null || !PlatformOutline.SameShape(builtShape,shape))
             {
                 builtShape=shape?.Copy();
@@ -32,6 +29,7 @@ namespace CoralBayNext.Presentation
                 volume.Footprint=new DryFootprint(outline??corners);
             }
             SetHeight(height);
+            if (!volume.gameObject.activeSelf) volume.gameObject.SetActive(true);
         }
 
         public void SetHeight(float height)

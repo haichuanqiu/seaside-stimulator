@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using CoralBayNext.Model.Buildings;
 namespace CoralBayNext.Presentation
 {
-    [DefaultExecutionOrder(100)]
+    [RequireComponent(typeof(HouseRoomConnectivity)), DefaultExecutionOrder(100)]
     public sealed class HouseView:MonoBehaviour
     {
         readonly List<HouseVisualPart> parts=new List<HouseVisualPart>();
@@ -22,7 +22,7 @@ namespace CoralBayNext.Presentation
         readonly Dictionary<Renderer,bool> fixtureRenderers=new Dictionary<Renderer,bool>();
         readonly Dictionary<Collider,bool> fixtureColliders=new Dictionary<Collider,bool>();
         readonly Dictionary<HouseVisualPart,bool> initialVisibility=new Dictionary<HouseVisualPart,bool>();
-        void Awake() => gameObject.AddComponent<HouseRoomConnectivity>();
+
 
         void CollectParts()
         {

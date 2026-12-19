@@ -10,6 +10,7 @@ namespace CoralBayNext.Presentation
         public string id,displayName;
         public abstract string NodeKind { get; }
         public virtual IBuildingPlacementTool PlacementTool => null;
+        public virtual bool SubmergedPlacement => false;
         public virtual bool AllowsWaterPlacement => HasTag("water-surface");
         public virtual Vector3 PlacementOriginOffset => Vector3.zero;
         public virtual bool IsAvailable => true;

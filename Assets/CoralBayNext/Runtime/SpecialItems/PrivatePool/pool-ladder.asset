@@ -33,6 +33,8 @@ MonoBehaviour:
   - connections
   - poolside
   - terrace
+  initialParts:
+  - pool-ladder
   prefab: {fileID: 3875548919645784188, guid: 319221cb53bee86459f1fb99fcc137f3, type: 3}
   walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0

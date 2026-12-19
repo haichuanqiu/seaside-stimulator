@@ -27,5 +27,7 @@ MonoBehaviour:
   - window
   - show-walls-while-placing
   - wall-mounted
+  initialParts:
+  - window-outline
   prefab: {fileID: 4127389887084308612, guid: b092aa54fa944b35ad74e2bbd61ef1d8, type: 3}
   supportsStructuralPlacement: 0

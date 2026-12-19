@@ -32,6 +32,8 @@ MonoBehaviour:
   - pools-and-facilities
   - outdoor-furniture
   - water-surface
+  initialParts:
+  - ladder
   prefab: {fileID: 7280140139584141841, guid: 8e34e6a1cda3d4341b5ae4adbf80ce6b, type: 3}
   walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0

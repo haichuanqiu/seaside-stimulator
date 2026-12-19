@@ -12770,6 +12770,8 @@ MonoBehaviour:
   status: {fileID: 45363440}
   selection: {fileID: 751238434}
   constructionBudget: {fileID: 2058932240}
+  budgetTitle: {fileID: 2126723739}
+  islandClock: {fileID: 3752550257607793205}
   selectionIcon: {fileID: 2020164805}
   transformHandles: {fileID: 1170018387}
 --- !u!114 &1170018381
@@ -15163,6 +15165,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 89c05d335d04fcc44b210315c0ee4c39, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.IslandGameSession
+  walk: {fileID: 1387921088}
+  localMap: {fileID: 1930428357}
   flow: {fileID: 1468919025}
   interfacePrefab: {fileID: 8899841437029373541, guid: 68c22fa23a1081749b23014f9f3f7f7e, type: 3}
   guidance: {fileID: 2101253632}

@@ -34,11 +34,11 @@ namespace CoralBayNext.Director
                 ? session.NotebookView.SelectedId : null;
             bool followupPage = GuidedPage(page);
             string active = page != null ? (followupPage ? page : null) :
-                chapter?.guidedPostcard ?? (chapter?.guidingWindow == true ? "sea-window" : null);
+                chapter?.guidedPostcard;
             bool followup = followups && active != null && !session.PublishedAtHome(active);
             if (!session || !thoughtPrefab || chapter == null || (followups && !followup) ||
                 (!readingFirstPage && !(followup && followupPage) && (chapter.step != Step.Building || !session.GameplayVisible)) ||
-                session.BuildingEditor.CurrentIslandId != "postmark")
+                session.BuildingEditor.CurrentIslandId != session.HomeIsland)
             {
                 if(thought) thought.gameObject.SetActive(false);
                 return;
@@ -74,7 +74,7 @@ namespace CoralBayNext.Director
         public override bool BuildingAvailable => chapter.step >= Step.Building;
         public override bool NewPreset(BuildingDefinition item) => expanded &&
             (item.id is "water-slide" or "blue-swim-ring" or "coral-swim-ring");
-        public override bool AllowIsland(ArrivalIslandDefinition island) => expanded || island.islandId=="postmark";
+        public override bool AllowIsland(ArrivalIslandDefinition island) => expanded || island.islandId==session.HomeIsland;
         public override bool AllowPage(InspirationDefinition entry) => expanded || entry.id=="first-cottage" ||
             followups && (entry.id=="parasol-sunset" || entry.id=="sea-window");
         public override bool ExpansionAvailable => expanded;
@@ -91,7 +91,7 @@ namespace CoralBayNext.Director
         }
         void TrialFinished(WalkSlide slide,float distance)
         {
-            if(session.BuildingEditor.CurrentIslandId!="postmark" || chapter.guidedPostcard!="long-slide" ||
+            if(session.BuildingEditor.CurrentIslandId!=session.HomeIsland || chapter.guidedPostcard!="long-slide" ||
                 session.PublishedAtHome("long-slide"))return;
             var entry=session.CurrentPage("long-slide") as SlideRecordingDefinition;
             var view=slide.GetComponentInParent<NodeView>();
@@ -103,7 +103,7 @@ namespace CoralBayNext.Director
         }
         void LayoutSaved(string island, BuildingDocument layout)
         {
-            if(island=="postmark" && !string.IsNullOrEmpty(chapter.shortSlideId) &&
+            if(island==session.HomeIsland && !string.IsNullOrEmpty(chapter.shortSlideId) &&
                 (!(layout.Find(chapter.shortSlideId) is SlideNode) || (session.CurrentPage("long-slide") is SlideRecordingDefinition page &&
                  ArrivalThought.SlideReaches(session.BuildingEditor,chapter.shortSlideId,page.requiredSlideDistance))))
             {
@@ -114,14 +114,14 @@ namespace CoralBayNext.Director
         }
         void RecordBuiltHouse(string island, BuildingDocument layout)
         {
-            if(island!="postmark" || chapter.firstCottageBuilt || !ArrivalThought.HasConnectedHouse(layout)) return;
+            if(island!=session.HomeIsland || chapter.firstCottageBuilt || !ArrivalThought.HasConnectedHouse(layout)) return;
             chapter.firstCottageBuilt=true;
             chapter.Save();
         }
         public override bool AllowPhotography(InspirationDefinition entry)
         {
             var editor=session.BuildingEditor;
-            if (editor.CurrentIslandId=="postmark" && !expanded)
+            if (editor.CurrentIslandId==session.HomeIsland && !expanded)
             {
                 if (entry.id=="sea-window")
                     return session.PublishedAtHome(entry.id) || ArrivalThought.HasWindow(editor.SavedLayout);
@@ -179,11 +179,11 @@ namespace CoralBayNext.Director
                 chapter.step=Step.Building;chapter.Save();session.Notify("新的工具","可以搭建第一间水屋了");
                 return;
             }
-            if(session.BuildingEditor.CurrentIslandId!="postmark")return;
+            if(session.BuildingEditor.CurrentIslandId!=session.HomeIsland)return;
             var page=session.NotebookView.SelectedId;
             string next=GuidedPage(page) && !session.PublishedAtHome(page) ? page : null;
-            if(next==chapter.guidedPostcard && !chapter.guidingWindow)return;
-            chapter.guidedPostcard=next;chapter.guidingWindow=false;chapter.Save();
+            if(next==chapter.guidedPostcard)return;
+            chapter.guidedPostcard=next;chapter.Save();
         }
         public override void BuildOpened(){chapter.openedTools=true;chapter.Save();}
         public override void OfferExpansion()

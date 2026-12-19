@@ -5,6 +5,11 @@ using UnityEngine.UI;
 
 namespace CoralBayNext.Presentation
 {
+    public interface IAlignmentFootprint
+    {
+        Bounds AlignmentBounds { get; }
+    }
+
     public sealed partial class IslandBuildingEditor
     {
         [SerializeField] Toggle autoAlignment;
@@ -88,10 +93,7 @@ namespace CoralBayNext.Presentation
                 {
                     if (!(node is SpatialNode spatial) || node.id == movingId ||
                         document.IsInside(node.id, movingId) || document.IsInside(movingId, node.id)) continue;
-                    if (moving is HouseBlockNode block && (!(node is HouseBlockNode other) ||
-                        other.parentId != block.parentId || other.floorIndex != block.floorIndex)) continue;
-                    if (moving is HouseNode && !(node is HouseNode)) continue;
-                    if (!(moving is HouseBlockNode) && !(moving is HouseNode) && node.parentId != moving?.parentId) continue;
+                    if (moving != null ? !moving.CanAlignWith(node) : node.parentId != null) continue;
                     var delta = spatial.transform.position - position;
                     if (!cache && (Mathf.Abs(delta.x) > reach + 25f || Mathf.Abs(delta.z) > reach + 25f)) continue;
                     if (objects.TryGetValue(node.id, out var root) && TryFootprint(root, out var bounds))
@@ -138,16 +140,10 @@ namespace CoralBayNext.Presentation
         {
             bounds = default;
             if (!root || !root.activeInHierarchy) return false;
-            var block = root.GetComponentInChildren<HouseBlockView>();
-            if (block && root.GetComponent<NodeView>() == block.GetComponentInParent<NodeView>())
+            var footprint = root.GetComponentInChildren<IAlignmentFootprint>();
+            if (footprint is Component source && root.GetComponent<NodeView>() == source.GetComponentInParent<NodeView>())
             {
-                var transform = block.transform;
-                var center = Vector3.up * (block.wallBase + block.wallHeight * .5f);
-                bounds = new Bounds(transform.TransformPoint(center), Vector3.zero);
-                for (int x = -1; x <= 1; x += 2)
-                    for (int z = -1; z <= 1; z += 2)
-                        bounds.Encapsulate(transform.TransformPoint(center +
-                            new Vector3(x * block.width * .5f, 0, z * block.depth * .5f)));
+                bounds = footprint.AlignmentBounds;
                 return true;
             }
             bool found = false;

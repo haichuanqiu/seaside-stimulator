@@ -12,43 +12,57 @@ namespace CoralBayNext.Presentation
         WalkDoor slidingDoor;
         float openingWidth;
 
+        [System.Flags]
+        enum Axes { X = 1, Y = 2, Z = 4 }
+        enum Pivot { Center, DoorEdge, DoorTrack, FloorRail, FloorStile }
+
+        [System.Serializable]
+        struct Trim
+        {
+            public Transform target;
+            public Axes preserve;
+            public Pivot pivot;
+        }
+
+        [SerializeField] Trim[] trim = System.Array.Empty<Trim>();
+        [SerializeField] MeshFilter[] mouldings = System.Array.Empty<MeshFilter>();
+        [SerializeField] MeshFilter[] glazing = System.Array.Empty<MeshFilter>();
+        [SerializeField] Renderer handleSurface;
+        internal Renderer HandleSurface => handleSurface;
+
         internal static FixedBuildingProfiles Attach(Transform item,BuildingItemDefinition definition)
         {
-            bool glassFloor=definition.prefab.name=="GlassFloor";
-            bool fixture=definition.HasTag("wall-mounted") &&
-                (definition.HasTag("window") || definition.HasTag("door") || definition.id.StartsWith("villa-"));
-            if(!glassFloor && !fixture)return null;
-            var profiles=item.gameObject.AddComponent<FixedBuildingProfiles>();
-            if(item.GetComponentInChildren<WalkDoor>(true) is WalkDoor door && door.motion==WalkDoor.Motion.Sliding &&
-                item.GetComponentInChildren<RuntimeNegativeSpace>(true) is RuntimeNegativeSpace cut && cut.volume)
-            {
-                profiles.slidingDoor=door;
-                profiles.openingWidth=cut.volume.size.x;
-            }
-            if(glassFloor && item.GetComponentInChildren<RuntimeNegativeSpace>(true) is RuntimeNegativeSpace opening)
-                profiles.floorCut=opening.volume;
-            foreach(var part in item.GetComponentsInChildren<MeshFilter>(true))
-            {
-                int axes=part.name switch
-                {
-                    "Left jamb" or "Right jamb" or "Window mullion" or "Sliding door stile" => 5,
-                    "Lintel" or "Sill" or "Sliding door track" => 6,
-                    "Window glass" or "Sliding door glass" or "Glass pane" or "Door leaf" or "Door panel" => 4,
-                    "Door handle" => 7,
-                    "Frame rail" when glassFloor => 6,
-                    "Frame stile" when glassFloor => 3,
-                    "Laminated glass" when glassFloor => 2,
-                    _=>0
-                };
-                if(axes!=0)profiles.members.Add(new Member(item,part.transform,axes));
-                else if(part.sharedMesh && part.sharedMesh.isReadable &&
-                    (part.name.EndsWith(" Rebated teak") || part.name.EndsWith(" Sunlit teak") ||
-                    part.name.EndsWith(" Oiled teak") || part.name.EndsWith(" Lantern Bronze") ||
-                    part.name.EndsWith(" Window Glass") || part.name=="Bronze curtain rail"))
-                    profiles.baked.Add(new BakedMembers(item,part,part.name.EndsWith(" Window Glass")));
-            }
-            profiles.Refresh();
+            if (!definition.prefab.TryGetComponent<FixedBuildingProfiles>(out _)) return null;
+            var profiles = item.GetComponentInChildren<FixedBuildingProfiles>(true);
+            if (profiles) profiles.Bind(item);
             return profiles;
+        }
+
+        void Bind(Transform item)
+        {
+            var opening = GetComponentInChildren<RuntimeNegativeSpace>(true);
+            if (opening && opening.volume)
+            {
+                var door = GetComponentInChildren<WalkDoor>(true);
+                if (door && door.motion == WalkDoor.Motion.Sliding)
+                {
+                    slidingDoor = door;
+                    openingWidth = opening.volume.size.x;
+                }
+                if (handleSurface) floorCut = opening.volume;
+            }
+            foreach (var entry in trim)
+                members.Add(new Member(item, entry.target, (int)entry.preserve, entry.pivot));
+            BindMeshes(mouldings, false);
+            BindMeshes(glazing, true);
+            Refresh();
+
+            void BindMeshes(MeshFilter[] filters, bool glass)
+            {
+                foreach (var filter in filters)
+                    if (filter && filter.sharedMesh && filter.sharedMesh.isReadable)
+                        baked.Add(new BakedMembers(item,filter,glass));
+            }
         }
 
         void LateUpdate()=>Refresh();
@@ -82,14 +96,14 @@ namespace CoralBayNext.Presentation
             readonly Vector3 authored,position,reference;
             readonly int fixedAxes;
             readonly int outsideAxis;
-            readonly string profile;
-            public Member(Transform item,Transform part,int fixedAxes)
+            readonly Pivot pivot;
+            public Member(Transform item,Transform part,int fixedAxes,Pivot pivot)
             {
                 this.part=part;this.fixedAxes=fixedAxes;
-                profile=part.name;
+                this.pivot=pivot;
                 authored=part.localScale;
                 position=part.localPosition;
-                outsideAxis=part.name=="Frame rail" ? 2 : part.name=="Frame stile" ? 0 : -1;
+                outsideAxis=pivot==Pivot.FloorRail ? 2 : pivot==Pivot.FloorStile ? 0 : -1;
                 reference=AxisLengths(item.worldToLocalMatrix*part.parent.localToWorldMatrix*
                     Matrix4x4.Rotate(part.localRotation));
             }
@@ -100,16 +114,14 @@ namespace CoralBayNext.Presentation
                 var target=authored;
                 for(int axis=0;axis<3;axis++)
                     if((fixedAxes & (1<<axis))!=0)target[axis]*=reference[axis]/Mathf.Max(.001f,scale[axis]);
-                if(profile=="Sliding door stile")
+                if(pivot==Pivot.DoorEdge)
                 {
                     var edge=position;
                     edge.x+=Mathf.Sign(position.x)*(authored.x-target.x)*.5f;
                     part.localPosition=edge;
                 }
-                else if(profile=="Sliding door track")
+                else if(pivot==Pivot.DoorTrack)
                     part.localPosition=position+Vector3.up*((target.y-authored.y)*.5f);
-                else if(profile=="Left jamb" || profile=="Right jamb")
-                    target.y+=authored.x*(reference.y/Mathf.Max(.001f,scale.y)-1f);
                 else if(outsideAxis>=0)
                 {
                     var offset=position;

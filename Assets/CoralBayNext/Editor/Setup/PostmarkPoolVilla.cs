@@ -30,7 +30,7 @@ namespace CoralBayNext.Editor
                 var eligible = doc.nodes.OfType<BoardwalkNode>()
                     .Where(p => !p.IsRailing && editor.FindDefinition(p.definitionId) is BoardwalkDefinition road && !road.flagstoneMaterial).ToArray();
                 var path = eligible.FirstOrDefault(p => p.id == editor.SelectedId);
-                var platforms = doc.nodes.OfType<ItemNode>().Where(n => n.itemId == ItemNode.SeaPlatformId && string.IsNullOrEmpty(n.parentId)).ToArray();
+                var platforms = doc.nodes.OfType<ItemNode>().Where(n => n.itemId == "sea-platform" && string.IsNullOrEmpty(n.parentId)).ToArray();
                 var platform = platforms.FirstOrDefault(n => n.id == editor.SelectedId);
                 if (path == null && platform == null && eligible.Length + platforms.Length == 1)
                 {
@@ -90,7 +90,7 @@ namespace CoralBayNext.Editor
             if (villa.nodes.Any(n=>doc.Find(n.id)!=null)) throw new InvalidOperationException("这栋池畔水屋已经在岛上了。");
             var platform=(ItemNode)doc.Require(platformId);
             var stair=(BezierStairNode)villa.Require("postmark-lagoon-sea-steps");
-            var type=find(ItemNode.SeaPlatformId);
+            var type=find("sea-platform");
             var source=type.edgeProvider.Edges(doc,platform,type,new PathAnchorResolver(doc,null,find))
                 .SelectMany(e=>e.Ranges.Select(range=>(edge:e,t:(range.x+range.y)*.5f)))
                 .OrderByDescending(s=>Vector3.ProjectOnPlane(s.edge.WorldPoint(s.t)-arrival,Vector3.up).sqrMagnitude)
@@ -121,13 +121,13 @@ namespace CoralBayNext.Editor
                     spatial.transform.position = Align(spatial.transform.position);
                     spatial.transform.yaw = Mathf.Repeat(spatial.transform.yaw+angle,360);
                 }
-                if (node is ItemNode item && item.hammockEnds != null)
-                    for (int i=0;i<item.hammockEnds.Length;i++)
+                if (node is ItemNode item && item.Get<SuspensionPart>()?.ends != null)
+                    for (int i=0;i<item.Get<SuspensionPart>()?.ends.Length;i++)
                     {
-                        var mount = item.hammockEnds[i];
+                        var mount = item.RequirePart<SuspensionPart>().ends[i];
                         if (mount.worldPoint.HasValue) mount.worldPoint = Align(mount.worldPoint.Value);
                         mount.fallback = Align(mount.fallback);
-                        item.hammockEnds[i] = mount;
+                        item.RequirePart<SuspensionPart>().ends[i] = mount;
                     }
                 doc.nodes.Add(node);
             }

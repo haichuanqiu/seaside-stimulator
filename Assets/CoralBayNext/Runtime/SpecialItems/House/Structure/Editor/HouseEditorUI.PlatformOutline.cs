@@ -90,7 +90,7 @@ namespace CoralBayNext.Presentation
                 outlineTool=new OutlineEditTool(owner,outlineHost,outlineDeck.transform,PreviewOutline,(item,result)=>
                     owner.Session.Execute("调整平台轮廓",doc=>{
                         var platform=(ItemNode)doc.Require(item.id);
-                        platform.platformOutline=result;
+                        platform.RequirePart<OutlinePart>().shape =result;
                     }));
                 owner.status.text=OutlineEditTool.Hint;
             }

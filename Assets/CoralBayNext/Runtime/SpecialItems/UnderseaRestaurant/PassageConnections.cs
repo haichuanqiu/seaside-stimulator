@@ -46,13 +46,13 @@ namespace CoralBayNext.Presentation
             }
             foreach(var room in doc.nodes.OfType<ItemNode>())
             {
-                if(room.landing==null || before.Find(room.id) is not ItemNode old || !PoseChanged(room,old) ||
-                    doc.Find(room.landing.hostId) is not ItemNode host || before.Find(host.id) is not ItemNode prior ||
+                if(room.Get<PassageLandingLink>()==null || before.Find(room.id) is not ItemNode old || !PoseChanged(room,old) ||
+                    doc.Find(room.Get<PassageLandingLink>().hostId) is not ItemNode host || before.Find(host.id) is not ItemNode prior ||
                     PoseChanged(host,prior) || definition(host)?.edgeProvider is not PassageLandings landings ||
                     !LandingInlet(room,definition,out var entranceLocal) || !driven.Add(host.id))continue;
                 float yaw=prior.transform.yaw+Mathf.DeltaAngle(old.transform.yaw,room.transform.yaw);
                 var inlet=room.transform.position+Quaternion.Euler(0,room.transform.yaw,0)*(Vector3.Scale(room.dimensions,entranceLocal)*room.transform.scale);
-                var offset=Vector3.Scale(host.dimensions,room.landing.key=="upper"?landings.upper:landings.lower)*host.transform.scale;
+                var offset=Vector3.Scale(host.dimensions,room.Get<PassageLandingLink>().key=="upper"?landings.upper:landings.lower)*host.transform.scale;
                 doc.SetWorld(host.id,new WorldPose(inlet-Quaternion.Euler(0,yaw,0)*offset,yaw,host.transform.scale));
             }
         }
@@ -61,17 +61,17 @@ namespace CoralBayNext.Presentation
         {
             foreach (var room in doc.nodes.OfType<ItemNode>())
             {
-                if (room.landing == null || doc.Find(room.landing.hostId) is not ItemNode host ||
+                if (room.Get<PassageLandingLink>() == null || doc.Find(room.Get<PassageLandingLink>().hostId) is not ItemNode host ||
                     definition(host)?.edgeProvider is not PassageLandings landings ||
                     !LandingInlet(room,definition,out var entranceLocal)) continue;
-                var yaw = Mathf.Repeat(host.transform.yaw+(room.landing.key=="upper" ? 180f : 0f),360f);
-                if(before.Find(room.id) is ItemNode old && old.landing?.hostId==host.id && old.landing.key==room.landing.key &&
+                var yaw = Mathf.Repeat(host.transform.yaw+(room.Get<PassageLandingLink>().key=="upper" ? 180f : 0f),360f);
+                if(before.Find(room.id) is ItemNode old && old.Get<PassageLandingLink>()?.hostId==host.id && old.Get<PassageLandingLink>().key==room.Get<PassageLandingLink>().key &&
                     before.Find(host.id) is ItemNode oldHost)
                     yaw=PoseChanged(room,old) ? room.transform.yaw :
                         Mathf.Repeat(old.transform.yaw+Mathf.DeltaAngle(oldHost.transform.yaw,host.transform.yaw),360f);
                 var rotation = Quaternion.Euler(0,yaw,0);
                 var offset = Vector3.Scale(room.dimensions,entranceLocal)*room.transform.scale;
-                var position = landings.Position(host,room.landing.key) - rotation*offset;
+                var position = landings.Position(host,room.Get<PassageLandingLink>().key) - rotation*offset;
                 if (room.transform.position != position || !Mathf.Approximately(room.transform.yaw,yaw))
                 {
                     if(doc.Find(room.parentId) is AreaLayerNode layer)

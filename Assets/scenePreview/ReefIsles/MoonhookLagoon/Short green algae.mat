@@ -23,8 +23,12 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _MeadowPerlin:
+        m_Texture: {fileID: 2800000, guid: 16b213b53c3c0cb41a54c3286f119b5e, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _DensityMap:
-        m_Texture: {fileID: 2800000, guid: 1a742378d91763e4d8465366660dd297, type: 3}
+        m_Texture: {fileID: 2800000, guid: 84a4900d47330c94b8935a4cb87d712d, type: 2}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Mask:
@@ -36,6 +40,6 @@ Material:
     - _AnemoneMeadow: 0
     - _Cutoff: 0.48
     m_Colors:
-    - _FieldMapping: {r: -8, g: -5, b: 0.0025, a: 0.00390625}
+    - _FieldMapping: {r: -180.0703125, g: -53.8125, b: 0.07757575757575758, a: 0.12698412698412698}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -12,6 +12,7 @@ namespace CoralBayNext.Presentation
         HouseColorPicker finishWheel;
         ItemFinishView finishView;
         readonly List<Button> finishTabs=new(), finishCards=new();
+        readonly List<Image> finishSamples = new();
         bool finishesOpen;
         int finishSlotIndex, finishHeight;
 
@@ -69,8 +70,9 @@ namespace CoralBayNext.Presentation
                 var option=i==0 ? null : options[i-1];
                 var card=GetFinishButton(finishCards,i);
                 StyleFinishButton(card,option?.displayName ?? "原装",option?.id==selected);
-                var sample=card.transform.Find("样片") as RectTransform;
-                var image=sample ? sample.GetComponent<Image>() : BuildActionIcon.Stamp(card.transform,"样片",new Vector2(0,.5f),new Vector2(13,0),17);
+                if (i == finishSamples.Count)
+                    finishSamples.Add(BuildActionIcon.Stamp(card.transform,"样片",new Vector2(0,.5f),new Vector2(13,0),17));
+                var image = finishSamples[i];
                 image.sprite=Resources.Load<Sprite>("HouseFinishSamples/"+(option?.id ?? "pigment"));
                 image.color=image.sprite ? Color.white : option?.DefaultColor ?? Color.white;
                 card.GetComponentInChildren<Text>(true).rectTransform.offsetMin=new Vector2(24,0);

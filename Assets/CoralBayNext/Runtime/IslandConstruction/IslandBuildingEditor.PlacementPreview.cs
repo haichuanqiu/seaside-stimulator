@@ -71,7 +71,8 @@ namespace CoralBayNext.Presentation
             if (fromBook && TryPlacementHit(sceneCamera.ScreenPointToRay(pointer),out var hit) &&
                 hit.collider.GetComponentInParent<NodeView>() is NodeView view &&
                 view.Definition && view.Definition.edgeProvider &&
-                Session.Document.Find(view.Id) is (BoardwalkNode { IsRailing:false } or BezierStairNode or ItemNode { IsSeaPlatform:true }))
+                Session.Document.Find(view.Id) is BuildingNode hitNode &&
+                (hitNode is BoardwalkNode { IsRailing:false } or BezierStairNode || hitNode.HasPart<PlatformPart>()))
             {
                 hitDeck = view.Id;
                 nearestSquared = float.PositiveInfinity;
@@ -295,21 +296,8 @@ namespace CoralBayNext.Presentation
             var anchors = new PathAnchorResolver(doc, (id, socket) => null, FindDefinition);
             foreach (var node in doc.nodes.OrderBy(n => Depth(doc, n)))
             {
-                var parent = doc.Find(node.parentId);
-                var holder = parent == null ? previewSource.transform :
-                    HandlerFor(parent)?.ChildParent(parent, roots[parent.id]) ?? roots[parent.id].transform;
-                var root = new GameObject(DisplayName(node));
-                roots.Add(node.id, root);
-                root.transform.SetParent(holder, false);
-                var key = NodeDefinitionId(node);
-                root.AddComponent<NodeView>().Bind(node.id, key, FindDefinition(key));
-                Editors.CreateView(node,root);
-                if (node is SpatialNode spatial)
-                {
-                    root.transform.SetPositionAndRotation(spatial.transform.position, Quaternion.Euler(0, spatial.transform.yaw, 0));
-                    root.transform.localScale = (node is ItemNode child ? child.dimensions : Vector3.one) *
-                        (spatial.transform.scale / Mathf.Max(.001f, holder.lossyScale.x));
-                }
+                CreateNodeView(node,roots,previewSource.transform);
+                PositionView(doc,node,roots,previewSource.transform);
             }
             foreach (var node in doc.nodes)
             {

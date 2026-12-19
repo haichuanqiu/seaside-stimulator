@@ -38,18 +38,7 @@ namespace CoralBayNext.Presentation
             if (node == null) return null;
             string id = node is GroupNode group ? group.presetId : node.AssetId;
             if (!string.IsNullOrEmpty(id)) return Find(id)?.displayName ?? id;
-            return node switch
-            {
-                HouseFloorNode { index: HouseFloorNode.OutdoorIndex } => "室外",
-                HouseFloorNode { index: HouseFloorNode.RoofIndex } => "屋顶",
-                HouseFloorNode floor => $"{floor.index + 1}层",
-                AreaLayerNode { kind: AreaLayerKind.Structure } => "硬装",
-                AreaLayerNode { kind: AreaLayerKind.Interior } => "室内软装",
-                AreaLayerNode { kind: AreaLayerKind.Exterior } => "室外软装",
-                AreaNode => "区域",
-                GroupNode => "普通层级",
-                _ => node.Type
-            };
+            return node.DefaultLabel;
         }
 
         bool CanRestore(BuildingDocument document, BuildingNode node)
@@ -68,15 +57,13 @@ namespace CoralBayNext.Presentation
 
         public double FacilityIncomePerMinute(BuildingDocument document, Func<string,bool> isPending = null)
         {
+            var completed = new CompletedLayout(document,isPending);
             double total = 0;
             foreach (var node in document.nodes)
             {
                 var definition = DefinitionForNode(node);
                 if (!definition || definition.IncomePerMinute <= 0) continue;
-                var parent = node;
-                while (parent != null && !(isPending?.Invoke(parent.id) ?? false))
-                    parent = document.Find(parent.parentId);
-                if (parent == null) total += definition.IncomePerMinute;
+                if (completed.Includes(node)) total += definition.IncomePerMinute;
             }
             return total;
         }

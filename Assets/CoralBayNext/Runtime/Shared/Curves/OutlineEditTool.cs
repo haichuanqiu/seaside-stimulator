@@ -35,7 +35,7 @@ namespace CoralBayNext.Presentation
             if(Dragging)return true;
             if(owner.Session.Document.Find(outlineHost) is not ItemNode item || selectionState!=owner.Session.StateId)
             {selectedSide=-1;return true;}
-            var shape=item.platformOutline?.Copy() ?? DefaultShape();
+            var shape=item.Get<OutlinePart>()?.shape?.Copy() ?? DefaultShape();
             if(shape.KnotCount<=3){owner.status.text="闭合轮廓至少需要三个点。";return true;}
             var scale=frame.lossyScale;
             if(!shape.TryRemove(selectedSide,selectedIndex,new Vector2(Mathf.Abs(scale.x),Mathf.Abs(vertical?scale.y:scale.z))))
@@ -53,7 +53,7 @@ namespace CoralBayNext.Presentation
         }
 
         internal bool CanDeleteSelection => HasSelection && !Dragging && selectionState == owner.Session.StateId &&
-            owner.Session.Document.Find(outlineHost) is ItemNode item && (item.platformOutline?.KnotCount ?? (vertical?3:4))>3;
+            owner.Session.Document.Find(outlineHost) is ItemNode item && (item.Get<OutlinePart>()?.shape?.KnotCount ?? (vertical?3:4))>3;
         Vector2 dragOffset;
         Vector2? lastDragCursor;
         bool hoverKnot,changedOutline;
@@ -65,7 +65,7 @@ namespace CoralBayNext.Presentation
         }
         internal void Cancel()
         {
-            if(workingOutline!=null && frame && owner.Session?.Document.Find(outlineHost) is ItemNode item) preview(item,item.platformOutline);
+            if(workingOutline!=null && frame && owner.Session?.Document.Find(outlineHost) is ItemNode item) preview(item,item.Get<OutlinePart>()?.shape);
             workingOutline=null;
         }
         Vector3 OutlineWorld(Vector2 point) => frame.TransformPoint(vertical?(Vector3)point:new Vector3(point.x,.5f,point.y));
@@ -147,9 +147,9 @@ namespace CoralBayNext.Presentation
             if(workingOutline==null)
             {
                 if(EventSystem.current && EventSystem.current.IsPointerOverGameObject()) {rightSide=hoverSide=-1;return modal;}
-                var shape=item.platformOutline ?? DefaultShape();
+                var shape=item.Get<OutlinePart>()?.shape ?? DefaultShape();
                 PickOutline(shape,pointer);
-                if(item.IsPool && !hoverKnot && hoverSide>=0 && keyboard?.shiftKey.isPressed==true && mouse.leftButton.wasPressedThisFrame)
+                if(item.Has<PoolPart>() && !hoverKnot && hoverSide>=0 && keyboard?.shiftKey.isPressed==true && mouse.leftButton.wasPressedThisFrame)
                 {
                     var updated=shape.Copy();
                     var range=shape.SnapSpans(hoverSide,hoverSpan);
@@ -224,7 +224,7 @@ namespace CoralBayNext.Presentation
                 workingOutline=null;
                 if(changedOutline && result.Valid() && (fitsHost==null || fitsHost(result)))
                     commit(item,result);
-                else preview(item,item.platformOutline);
+                else preview(item,item.Get<OutlinePart>()?.shape);
                 selectionState=owner.Session.StateId;
             }
             return true;
@@ -271,7 +271,7 @@ namespace CoralBayNext.Presentation
         {
             if(outlineHost==null || !frame ||
                 owner.Session.Document.Find(outlineHost) is not ItemNode item) return false;
-            var shape=workingOutline ?? item.platformOutline ?? DefaultShape();
+            var shape=workingOutline ?? item.Get<OutlinePart>()?.shape ?? DefaultShape();
             var camera=owner.sceneCamera;
             var originalMatrix=GUI.matrix; var originalColor=GUI.color;
             Color edge = new Color(1f,.94f,.76f);

@@ -1,9 +1,17 @@
+using CoralBayNext.Model.Buildings;
 using UnityEngine;
 
 namespace CoralBayNext.Presentation
 {
-    public sealed class HangingChair : SuspendedSeat, IBuildingPlacementTool
+    public sealed class HangingChair : SuspendedSeat, IBuildingPlacementTool, ISuspensionView, IVerticalSlide
     {
+        Vector3 IVerticalSlide.HandlePosition => Seat;
+
+        void ISuspensionView.BindSupports(BuildingMounts mounts, SuspensionAnchor[] ends)
+        {
+            if (ends.Length == 1) Bind(mounts.WalkPoint(ends[0],mounts.BuildSpace,false));
+        }
+
         string IBuildingPlacementTool.Hint => "点击树干、木棍等可挂载表面，挂上秋千。";
         int IBuildingPlacementTool.RequiredSupports => 1;
         void IBuildingPlacementTool.Preview(IslandBuildingEditor editor,Vector2 pointer) => editor.PreviewChair(pointer);

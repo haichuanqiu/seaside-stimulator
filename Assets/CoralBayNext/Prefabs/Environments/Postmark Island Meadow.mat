@@ -25,6 +25,10 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _MeadowPerlin:
+        m_Texture: {fileID: 2800000, guid: 16b213b53c3c0cb41a54c3286f119b5e, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _DensityMap:
         m_Texture: {fileID: 2800000, guid: 8f667e9c1814bcb4b9ffd5e2b4b535cb, type: 3}
         m_Scale: {x: 1, y: 1}

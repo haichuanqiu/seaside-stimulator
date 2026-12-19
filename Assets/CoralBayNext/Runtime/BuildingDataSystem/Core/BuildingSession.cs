@@ -232,8 +232,17 @@ namespace CoralBayNext.Model.Buildings
         public void Load(BuildingDocument doc){doc.Validate(exists);Document=doc.Copy();Document.IndexCommitted();ClearHistory();Revision++;StateId=Revision;NotifyChanged();}
         public void Undo(){if(cursor>0){var entry=history[--cursor];if(entry.parts!=null){ApplyAssembly(entry,!entry.inserted,entry.beforeState);return;}if(entry.item!=null){ApplyLeaf(entry,!entry.inserted,entry.beforeState);return;}Document=entry.before.Copy();Document.IndexCommitted();StateId=history[cursor].beforeState;Revision++;LastEditFrame=-1;NotifyChanged();}}
         public void Redo(){if(cursor<history.Count){var entry=history[cursor];if(entry.parts!=null){cursor++;ApplyAssembly(entry,entry.inserted,entry.afterState);return;}if(entry.item!=null){cursor++;ApplyLeaf(entry,entry.inserted,entry.afterState);return;}Document=entry.after.Copy();Document.IndexCommitted();StateId=history[cursor++].afterState;Revision++;LastEditFrame=-1;NotifyChanged();}}
-        public string Add(string itemId,string parent,Vector3 position)
-        {string id=Guid.NewGuid().ToString("N");Execute("添加物品",d=>{d.nodes.Add(new ItemNode{id=id,parentId=parent??"",itemId=itemId});d.SetWorld(id,new WorldPose(position,0,1));});return id;}
+        public string Add(ItemNode item, string parent, Vector3 position)
+        {
+            item.id = Guid.NewGuid().ToString("N");
+            item.parentId = parent ?? "";
+            Execute("添加物品",document =>
+            {
+                document.nodes.Add(item);
+                document.SetWorld(item.id,new WorldPose(position,0,1));
+            });
+            return item.id;
+        }
         public string Group(string id)
         {string group=Guid.NewGuid().ToString("N");Execute("创建层级",d=>{var node=d.Require(id);d.nodes.Add(new GroupNode{id=group,parentId=node.parentId});d.Reparent(id,group);});return group;}
         public void Ungroup(string id)=>Execute("解散层级",d=>{var group=d.Require(id);if(group.GetType()!=typeof(GroupNode))throw new InvalidOperationException("只能解散普通层级。");foreach(var n in d.Children(id).ToArray())d.Reparent(n.id,group.parentId);d.nodes.Remove(group);});
@@ -244,27 +253,6 @@ namespace CoralBayNext.Model.Buildings
             copy.id = ids[source.id];
             if (ids.TryGetValue(source.parentId ?? "",out var parent)) copy.parentId = parent;
             SpecialNodeCodecs.Find(copy.Type)?.RemapCopiedReferences(copy,ids);
-            if (copy is ItemNode { curtainWindowId: {} windowId } curtain)
-            {
-                if (ids.TryGetValue(windowId,out var replacement)) curtain.curtainWindowId = replacement;
-                else curtain.ReleaseCurtain();
-            }
-            if (copy is ItemNode item && item.landing is {} link)
-                item.landing = ids.TryGetValue(link.hostId,out var host) ? new PassageLandingLink(host,link.key) : null;
-            if (copy is ItemNode { hammockEnds: {} ends })
-                for (int i=0;i<ends.Length;i++)
-                    if (ids.TryGetValue(ends[i].nodeId ?? "",out var support)) ends[i].nodeId = support;
-            if (copy is BoardwalkNode path)
-            {
-                if (path.curve is OffsetBezierPath fitted && fitted.edgeHostId != null)
-                {
-                    fitted.fittedToEdge = ids.TryGetValue(fitted.edgeHostId,out var deck);
-                    fitted.edgeHostId = deck;
-                }
-                foreach (var point in path.points)
-                    if (point.target != null && ids.TryGetValue(point.target.targetId,out var target))
-                        point.target.targetId = target;
-            }
             return copy;
         }
 

@@ -37,7 +37,7 @@ namespace CoralBayNext.Presentation
             frameCollider=rim.AddComponent<MeshCollider>();
             Apply(null);
         }
-        public void ApplyItem(ItemNode item)=>Apply(item.platformOutline);
+        public void ApplyItem(ItemNode item)=>Apply(item.Get<OutlinePart>()?.shape);
         internal void Apply(PlatformOutline shape,bool preview=false)
         {
             shape??=DefaultShape;

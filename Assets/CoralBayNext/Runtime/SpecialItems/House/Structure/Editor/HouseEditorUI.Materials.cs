@@ -74,16 +74,15 @@ namespace CoralBayNext.Presentation
             button.transition=Selectable.Transition.ColorTint;
             button.image.sprite=Sample(pigment ? "pigment" : "card");
             button.image.type=pigment ? Image.Type.Simple : Image.Type.Sliced;
-            var face=button.transform.Find("色样").GetComponent<Image>();
+            var card=button.GetComponent<HouseMaterialCard>();
+            var face=card.face;
             face.sprite=button.image.sprite;
             face.type=button.image.type;
             face.raycastTarget=false;
             var r=face.rectTransform;
             r.anchorMin=Vector2.zero;r.anchorMax=Vector2.one;r.pivot=Vector2.one*.5f;
             r.offsetMin=Vector2.one*2;r.offsetMax=-Vector2.one*2;
-            var icon=BuildActionIcon.Stamp(button.transform,"样片",Vector2.one*.5f,Vector2.zero,pigment ? 26 : 68);
-            icon.sprite=Sample("pigment");
-            button.gameObject.AddComponent<IconButtonCaption>().Bind(icon,button.GetComponentInChildren<Text>(true));
+            card.SetSample(Sample("pigment"), Vector2.one * (pigment ? 26 : 68));
             return button;
         }
 
@@ -263,13 +262,9 @@ namespace CoralBayNext.Presentation
             IslandBuildingEditor.TopLeft(button,i%3*113,i/3*62,108,57);
             bool selected=choice.id==current.id;
             button.image.color=selected ? SeaInk : Rim;
-            var face=button.transform.Find("色样").GetComponent<Image>();
-            face.color=selected ? SelectedFace : PaperFace;
-            var hint=button.GetComponent<IconButtonCaption>();
-            var icon=(Image)hint.icon;
-            icon.sprite=Sample(choice.id);
-            icon.rectTransform.sizeDelta=new Vector2(84,57);
-            hint.Bind(icon,button.GetComponentInChildren<Text>(true));
+            var card=button.GetComponent<HouseMaterialCard>();
+            card.face.color=selected ? SelectedFace : PaperFace;
+            card.SetSample(Sample(choice.id),new Vector2(84,57));
             button.onClick.RemoveAllListeners();
             button.onClick.AddListener(()=>
             {
@@ -293,12 +288,11 @@ namespace CoralBayNext.Presentation
                 Color pigment=wheel ? Color.white : original ? finish.DefaultColor : (Color)Pigments[i-1].color;
                 bool selected=wheel ? wheelOpen : original ? natural : !natural && ((Color32)current).Equals((Color32)pigment);
                 button.image.color=selected ? SeaInk : Rim;
-                var face=button.transform.Find("色样").GetComponent<Image>();
-                face.color=wheel ? PaperFace : pigment;
-                var icon=(Image)button.GetComponent<IconButtonCaption>().icon;
-                icon.sprite=wheel ? Sample("wheel") : original ? BuildActionIcon.SpriteFor(BuildActionIcon.Action.Undo) : Sample("pigment");
-                icon.color=wheel || original ? Color.white : pigment;
-                icon.rectTransform.sizeDelta=Vector2.one*(wheel ? 42 : original ? 18 : 21);
+                var card=button.GetComponent<HouseMaterialCard>();
+                card.face.color=wheel ? PaperFace : pigment;
+                card.sample.color=wheel || original ? Color.white : pigment;
+                card.SetSample(wheel ? Sample("wheel") : original ? BuildActionIcon.SpriteFor(BuildActionIcon.Action.Undo) : Sample("pigment"),
+                    Vector2.one*(wheel ? 42 : original ? 18 : 21));
                 IslandBuildingEditor.TopLeft(button,2+i*38,top,32,32);
             }
         }

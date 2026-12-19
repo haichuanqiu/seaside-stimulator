@@ -3,7 +3,7 @@ Shader "CoralBayNext/Reef Coral"
     Properties
     {
         [Toggle(_REEF_DENSITY_MAP)] _UseReefDensityMap("Use underwater meadow density", Float) = 0
-        [NoScaleOffset] _DensityMap("Underwater meadow density (alpha)", 2D) = "white" {}
+        [NoScaleOffset] _DensityMap("Underwater meadow density (R8)", 2D) = "white" {}
         [HideInInspector] _FieldMapping("Field center XZ and inverse size", Vector) = (0,0,0,0)
     }
     SubShader

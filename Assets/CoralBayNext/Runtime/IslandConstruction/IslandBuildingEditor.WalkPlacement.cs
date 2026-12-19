@@ -24,7 +24,7 @@ namespace CoralBayNext.Presentation
             float yaw = 0;
             Vector3 point;
             Vector3 dimensions=Vector3.one;
-            HammockEnd[] ends = null;
+            SuspensionAnchor[] ends = null;
             const float reach = 12f;
             if (definition.PlacementTool is { RequiredSupports: > 0 } tool)
             {

@@ -23,7 +23,7 @@ namespace CoralBayNext.Presentation
         Vector3 initialWaterPoint;
 
         CurvedPool SelectedPool() => editing && !placing && SelectedObject &&
-            Session.Document.Find(SelectedId) is ItemNode {IsPool:true}
+            Session.Document.Find(SelectedId)?.HasPart<PoolPart>() == true
             ? SelectedObject.GetComponentInChildren<CurvedPool>() : null;
 
         bool CancelWaterLevel()
@@ -55,7 +55,7 @@ namespace CoralBayNext.Presentation
                 var id=SelectedId;
                 waterDrag=null;
                 if(!Mathf.Approximately(level,initialWaterLevel))
-                    Session.Execute("调整泳池水位",doc=>((ItemNode)doc.Require(id)).poolWaterLevel=level);
+                    Session.Execute("调整泳池水位",doc=>((ItemNode)doc.Require(id)).RequirePart<PoolPart>().waterLevel=level);
             }
             return true;
         }
@@ -79,7 +79,7 @@ namespace CoralBayNext.Presentation
             if(itemOutlineTool?.Dragging==true){itemOutlineTool.Cancel();return true;}
             if(ladderHandle==0)return false;
             ladderHandle=0;
-            if(ladderEdit && Session?.Document.Find(shapeItemId) is ItemNode item)ladderEdit.Apply(item.ladderStart,item.ladderLanding);
+            if(ladderEdit && Session?.Document.Find(shapeItemId) is ItemNode item)ladderEdit.Apply(item.RequirePart<LadderPart>().start,item.RequirePart<LadderPart>().landing);
             return true;
         }
         internal void RefreshOutlineEditMode()
@@ -97,7 +97,7 @@ namespace CoralBayNext.Presentation
                 shapeItemId=SelectedId;
                 if(Session.Document.Find(SelectedId) is ItemNode item && SelectedObject)
                 {
-                    if(item.IsBezierWindow && ordinaryProperties.OutlineEditorOpen)
+                    if(item.Has<WindowOutlinePart>() && ordinaryProperties.OutlineEditorOpen)
                     {
                         var window=SelectedObject.GetComponentInChildren<BezierWindow>();
                         if(window)
@@ -113,11 +113,11 @@ namespace CoralBayNext.Presentation
                             }
                             itemOutlineTool=new OutlineEditTool(this,item.id,window.transform,
                             (n,shape)=>window.Apply(shape,true),
-                            (n,shape)=>Session.Execute("编辑窗户轮廓",doc=>((ItemNode)doc.Require(n.id)).platformOutline=shape),true,Fits,directions=>(cutter.Target ? cutter.Target : wall)?.WindowSlideDirections(window.transform,directions));
+                            (n,shape)=>Session.Execute("编辑窗户轮廓",doc=>((ItemNode)doc.Require(n.id)).RequirePart<OutlinePart>().shape =shape),true,Fits,directions=>(cutter.Target ? cutter.Target : wall)?.WindowSlideDirections(window.transform,directions));
                         }
                         status.text=OutlineEditTool.Hint;
                     }
-                    if(item.IsPool && ordinaryProperties.OutlineEditorOpen)
+                    if(item.Has<PoolPart>() && ordinaryProperties.OutlineEditorOpen)
                     {
                         status.text=OutlineEditTool.Hint+"  Shift + 单击两角之间的边切换溢水。";
                         var pool=SelectedObject.GetComponentInChildren<CurvedPool>();
@@ -125,10 +125,10 @@ namespace CoralBayNext.Presentation
                             (n,shape)=>{pool.Apply(shape);RefreshNegativeSpaces();},
                             (n,shape)=>Session.Execute("调整泳池轮廓",doc=>{
                                 var basin=(ItemNode)doc.Require(n.id);
-                                PoolAssembly.EditBasin(doc,basin,()=>basin.platformOutline=shape);
+                                basin.EditShape(doc,()=>basin.RequirePart<OutlinePart>().shape =shape);
                             }));
                     }
-                    if(item.IsSeaPlatform && ordinaryProperties.OutlineEditorOpen)
+                    if(item.Has<PlatformPart>() && ordinaryProperties.OutlineEditorOpen)
                     {
                         status.text=OutlineEditTool.Hint;
                         var deck=SelectedObject.GetComponentInChildren<RuntimeCutSurface>();
@@ -137,14 +137,14 @@ namespace CoralBayNext.Presentation
                             {
                                 deck.SetOutline(shape);
                                 SyncPlatformChain(Session.Document,n.id);
-                                deck.GetComponent<PlatformAir>()?.Apply(shape,n.dryHeight);
+                                if (n.Get<DryVolumePart>() is { } dry) deck.GetComponent<PlatformAir>().Apply(shape,dry.height);
                             },
                             (n,shape)=>Session.Execute("编辑平台轮廓",doc=>
                             {
-                                ((ItemNode)doc.Require(n.id)).platformOutline=shape;
+                                ((ItemNode)doc.Require(n.id)).RequirePart<OutlinePart>().shape =shape;
                             }));
                     }
-                    if(item.IsLadder)
+                    if(item.Has<LadderPart>())
                     {
                         ladderEdit=SelectedObject.GetComponentInChildren<WalkLadder>();
                         status.text="拖动端点移动，拖动箭头升降";
@@ -164,7 +164,7 @@ namespace CoralBayNext.Presentation
                 if(!arrow && Mathf.Min(da,db)>14)return false;
                 ladderHandle=arrow?selectedLadderHandle:(da<db?1:2);
                 selectedLadderHandle=ladderHandle;
-                ladderA=ladder.ladderStart;ladderB=ladder.ladderLanding;
+                ladderA=ladder.RequirePart<LadderPart>().start;ladderB=ladder.RequirePart<LadderPart>().landing;
                 grabWorld=ladderHandle==1?ladderEdit.StartPoint:ladderEdit.Landing;
                 ladderHeight.Begin(sceneCamera,grabWorld,pointer,arrow || Keyboard.current?.shiftKey.isPressed==true);
                 ladderPlane=new Plane(Vector3.up,grabWorld);
@@ -187,8 +187,8 @@ namespace CoralBayNext.Presentation
             if(mouse.leftButton.wasReleasedThisFrame)
             {
                 ladderHandle=0;
-                if(ladderA!=ladder.ladderStart || ladderB!=ladder.ladderLanding)
-                    Session.Execute("调整梯子端点",doc=>{var n=(ItemNode)doc.Require(ladder.id);n.ladderStart=ladderA;n.ladderLanding=ladderB;});
+                if(ladderA!=ladder.RequirePart<LadderPart>().start || ladderB!=ladder.RequirePart<LadderPart>().landing)
+                    Session.Execute("调整梯子端点",doc=>{var n=(ItemNode)doc.Require(ladder.id);n.RequirePart<LadderPart>().start=ladderA;n.RequirePart<LadderPart>().landing=ladderB;});
             }
             return true;
         }

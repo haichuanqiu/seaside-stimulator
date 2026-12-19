@@ -144,14 +144,14 @@ namespace CoralBayNext.Presentation
         IEnumerable<BuildingNode> PlatformFamily(BuildingNode node)
         {
             yield return node;
-            if (node is not ItemNode { IsSeaPlatform:true }) yield break;
-            foreach (var child in owner.Session.Document.Children(node.id).OfType<ItemNode>().Where(p=>p.IsSeaPlatform))
+            if (node?.HasPart<PlatformPart>() != true) yield break;
+            foreach (var child in owner.Session.Document.Children(node.id).OfType<ItemNode>().Where(p=>p.Has<PlatformPart>()))
                 foreach (var entry in PlatformFamily(child)) yield return entry;
         }
 
         bool IsHousePlatform(BuildingNode node)
         {
-            while (node is ItemNode { IsSeaPlatform:true })
+            while (node?.HasPart<PlatformPart>() == true)
             {
                 if (node.parentId == houseId) return true;
                 node = owner.Session.Document.Find(node.parentId);
@@ -401,7 +401,7 @@ namespace CoralBayNext.Presentation
                 var id=node.id;
                 var label=node is HouseBlockNode item?$"{item.floorIndex+1}层 · {owner.DisplayName(item)}":owner.DisplayName(node);
                 int depth = 1;
-                for (var p = owner.Session.Document.Find(node.parentId); p is ItemNode { IsSeaPlatform:true }; p = owner.Session.Document.Find(p.parentId)) depth++;
+                for (var p = owner.Session.Document.Find(node.parentId); p?.HasPart<PlatformPart>() == true; p = owner.Session.Document.Find(p.parentId)) depth++;
                 Row(new string(' ',4*depth)+label,()=>SelectNewStructure(id),selectedStructureId==id);
             }
             bool coreOnly = nodes.OfType<HouseBlockNode>().Any(block => block.coreOnly);
@@ -604,7 +604,7 @@ namespace CoralBayNext.Presentation
                     dimensions = new Vector3(Mathf.Max(.1f,parent.dimensions.x*.5f),parent.dimensions.y,Mathf.Max(.1f,parent.dimensions.z*.5f))
                 };
                 child.transform.position = new Vector3(edge.x,parent.transform.position.y-.5f,edge.z);
-                doc.nodes.Add(child);
+                doc.nodes.Add(owner.catalog.Find(parent.itemId).Initialize(child));
             });
             SelectAfterEdit(before,id);
         }
@@ -681,7 +681,7 @@ namespace CoralBayNext.Presentation
             if (!owner.TryGetNodeObject(platform.id,out var root) ||
                 root.GetComponentInChildren<RuntimeCutSurface>() is not RuntimeCutSurface surface) return new Vector2(platform.dimensions.x,platform.dimensions.z);
             var deck = surface.transform;
-            var points = (platform.platformOutline ?? PlatformOutline.Rectangle()).Sample();
+            var points = (platform.Get<OutlinePart>()?.shape ?? PlatformOutline.Rectangle()).Sample();
             return new Vector2((points.Max(p=>p.x)-points.Min(p=>p.x))*Mathf.Abs(deck.lossyScale.x),
                 (points.Max(p=>p.y)-points.Min(p=>p.y))*Mathf.Abs(deck.lossyScale.z));
         }
@@ -761,7 +761,7 @@ namespace CoralBayNext.Presentation
                 if(typing){UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);return;}
                 if(treeOpen){treeOpen=false;RefreshBuildingMode();return;}
                 if(activeTab==ActionTab.Materials){BackFromMaterials();return;}
-                if(handleDragging){owner.transformHandles.Cancel();if(owner.Session.Document.Find(selectedStructureId) is ItemNode { IsSeaPlatform:true } platform && owner.TryGetNodeObject(platform.id,out var platformRoot)) PreviewPlatformFamily(platform,platformRoot.transform);handleDragging=false;handleChanged=false;owner.RestorePreview();owner.status.text="已取消调整。";RefreshBuildingMode();}
+                if(handleDragging){owner.transformHandles.Cancel();if(owner.Session.Document.Find(selectedStructureId) is ItemNode platform && platform.Has<PlatformPart>() && owner.TryGetNodeObject(platform.id,out var platformRoot)) PreviewPlatformFamily(platform,platformRoot.transform);handleDragging=false;handleChanged=false;owner.RestorePreview();owner.status.text="已取消调整。";RefreshBuildingMode();}
                 else if(eaveDragging){eaveDragging=false;if(owner.Session.Document.Find(selectedStructureId) is HouseBlockNode block&&owner.TryGetNodeObject(block.id,out var root)){var view=root.GetComponentInChildren<HouseBlockView>();if(view){var connectivity=view.GetComponentInParent<HouseRoomConnectivity>();if(connectivity)connectivity.SetInteractiveCone(block.id,false);view.Sync(block);}}owner.status.text="已取消控制点调整。";}
                 else if(pendingDefinition!=null){pendingDefinition=null;activeTab=ActionTab.Edit;owner.status.text="已取消新增，回到原构件。";RefreshBuildingMode();}
                 else if(eaveMode){eaveMode=false;owner.status.text="已返回体块调整。";RefreshBuildingMode();}
@@ -818,7 +818,7 @@ namespace CoralBayNext.Presentation
                         (HouseBlockDefinition)owner.FindDefinition(current.definitionId),current.footprint,pos,Vector3.Scale(current.dimensions,factor),current.transform.scale,current.transform.yaw,dirs,matched=>handles.SnapMatched=matched)-pos))
                     {
                         handleChanged = true;
-                        if (selectedNode is ItemNode { IsSeaPlatform:true } platform) PreviewPlatformFamily(platform,selectedRoot.transform);
+                        if (selectedNode is ItemNode platform && platform.Has<PlatformPart>()) PreviewPlatformFamily(platform,selectedRoot.transform);
                     }
                     if (mouse.leftButton.wasReleasedThisFrame)
                     {

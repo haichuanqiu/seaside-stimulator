@@ -1,3 +1,4 @@
+using CoralBayNext.Model.Buildings;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -5,8 +6,14 @@ using UnityEngine;
 namespace CoralBayNext.Presentation
 {
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer), typeof(BoxCollider))]
-    public sealed class WalkHammock : SuspendedSeat, IBuildingPlacementTool
+    public sealed class WalkHammock : SuspendedSeat, IBuildingPlacementTool, ISuspensionView
     {
+        void ISuspensionView.BindSupports(BuildingMounts mounts, SuspensionAnchor[] ends)
+        {
+            if (ends.Length == 2) Bind(mounts.WalkPoint(ends[0],transform.parent,true),
+                mounts.WalkPoint(ends[1],transform.parent,true));
+        }
+
         string IBuildingPlacementTool.Hint => "点击树干、木棍等可挂载表面，选择第一个挂点。";
         int IBuildingPlacementTool.RequiredSupports => 2;
         void IBuildingPlacementTool.Preview(IslandBuildingEditor editor,Vector2 pointer) => editor.DrawHammockPlacement(pointer);

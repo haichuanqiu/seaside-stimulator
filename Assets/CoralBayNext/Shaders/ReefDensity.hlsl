@@ -7,18 +7,13 @@ SAMPLER(sampler_DensityMap);
 // Same convention as the island meadow: world XZ center and inverse field size.
 float4 _FieldMapping;
 
-// Painted beds: RGB = green blades, pink understory, anemones. A = substrate coverage.
-float4 SampleReefField(float2 worldXZ)
+// Every draw binds the R8 mask for its own layer.
+float ReefDensity(float2 worldXZ)
 {
     float2 uv = (worldXZ - _FieldMapping.xy) * _FieldMapping.zw + .5;
     if (any(uv < 0) || any(uv > 1))
         return 0;
-    return SAMPLE_TEXTURE2D_LOD(_DensityMap, sampler_DensityMap, uv, 0);
-}
-
-float ReefDensity(float2 worldXZ)
-{
-    return SampleReefField(worldXZ).a;
+    return SAMPLE_TEXTURE2D_LOD(_DensityMap, sampler_DensityMap, uv, 0).r;
 }
 
 #endif

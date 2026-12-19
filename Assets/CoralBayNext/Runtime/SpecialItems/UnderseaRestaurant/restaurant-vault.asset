@@ -30,6 +30,8 @@ MonoBehaviour:
   - water-surface
   shortcutTags:
   - architecture
+  initialParts:
+  - child-surface
   prefab: {fileID: 3792321853561324612, guid: 57c08a1c6aadaeb4ead73a4ac90d7c6a, type: 3}
   walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0

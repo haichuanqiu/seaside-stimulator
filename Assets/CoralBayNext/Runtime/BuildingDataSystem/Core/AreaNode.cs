@@ -10,8 +10,11 @@ namespace CoralBayNext.Model.Buildings
 
     public sealed class AreaNode : GroupNode
     {
+        public override float? ChildPlacementHeading => heading;
         public override string Type => "area";
         public float heading;
+        public override string DefaultLabel => "区域";
+        public override void RotateHeading(float delta) => heading = UnityEngine.Mathf.Repeat(heading + delta,360f);
         public override BuildingNode Copy() => new AreaNode { id=id,parentId=parentId,presetId=presetId,heading=heading,shortcutTags=(string[])shortcutTags.Clone() };
 
         public AreaLayerNode AddLayer(BuildingDocument document,AreaLayerKind kind)
@@ -35,6 +38,13 @@ namespace CoralBayNext.Model.Buildings
     public sealed class AreaLayerNode : GroupNode
     {
         public AreaLayerKind kind;
+        public override string DefaultLabel => kind switch
+        {
+            AreaLayerKind.Structure => "硬装",
+            AreaLayerKind.Interior => "室内软装",
+            AreaLayerKind.Exterior => "室外软装",
+            _ => base.DefaultLabel
+        };
         public override string Type => "area-layer";
         public override BuildingNode Copy() => new AreaLayerNode { id=id,parentId=parentId,kind=kind };
     }
@@ -44,7 +54,7 @@ namespace CoralBayNext.Model.Buildings
     {
         public override string Type => "area";
         public override string[] Fields => new[] { "heading" };
-        public override string[] OptionalFields => Fields;
+        public override bool AcceptsChild(BuildingNode parent, BuildingNode child) => child is AreaLayerNode;
         public override BuildingNode Create() => new AreaNode();
         public override void Validate(BuildingNode node,BuildingDocument document,Func<string,bool> definitionExists)
         {
@@ -58,7 +68,7 @@ namespace CoralBayNext.Model.Buildings
             writer.WritePropertyName("heading");
             writer.WriteValue(((AreaNode)node).heading);
         }
-        public override void Read(JObject data,BuildingNode node) => ((AreaNode)node).heading=(float?)data["heading"] ?? 0f;
+        public override void Read(JObject data,BuildingNode node) => ((AreaNode)node).heading=(float)data["heading"];
     }
 
     [Preserve]
@@ -71,6 +81,8 @@ namespace CoralBayNext.Model.Buildings
         {
             if (document.Find(node.parentId) is not AreaNode) throw new InvalidOperationException("区域层必须属于区域。");
         }
+        public override bool AcceptsChild(BuildingNode parent, BuildingNode child) => true;
+        public override bool AcceptsReparentedChild(BuildingNode parent, BuildingNode child) => true;
         public override bool AllowsReparenting(BuildingNode node) => false;
         public override void Write(JsonWriter writer,BuildingNode node)
         {

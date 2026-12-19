@@ -10,6 +10,7 @@
   <Project Path="Seaside.ReefIsles.csproj" />
   <Project Path="Assembly-CSharp.csproj" />
   <Project Path="CoralBayNext.Director.csproj" />
+  <Project Path="Postmark.Surf.csproj" />
   <Project Path="sc.skyboxes.demo.runtime.csproj" />
   <Project Path="CoralBayNext.BuildingEditor.csproj" />
   <Project Path="CoralBay.IslandNavigation.csproj" />

@@ -43,7 +43,7 @@ namespace CoralBayNext.Presentation
                 status.text="选择连接廊道上下端的曲线物品（替换现有通行面）";
                 return true;
             }
-            var occupied = Session.Document.LandingOccupant(host.id,key);
+            var occupied = PassagePart.Occupant(Session.Document,host.id,key);
             if (occupied != null) { SelectNode(occupied.id); return true; }
             CloseInventoryPanels();
             inventoryPanel.SetActive(true);
@@ -113,13 +113,13 @@ namespace CoralBayNext.Presentation
             Session.Execute("连接水下建筑",doc=>
             {
                 var host=(ItemNode)doc.Require(hostId);
-                if (doc.LandingOccupant(hostId,key)!=null)
+                if (PassagePart.Occupant(doc,hostId,key)!=null)
                     throw new System.InvalidOperationException("这个端点已有水下建筑。");
                 var anchors=(PassageLandings)DefinitionForNode(host).edgeProvider;
                 var yaw=host.transform.yaw+(key=="upper"?180f:0f);
                 var position=anchors.Position(host,key)-Quaternion.Euler(0,yaw,0)*definition.entranceLocal;
                 id=Layout.AddAttachedItem(doc,definition,host.parentId,position,yaw,out var entrance);
-                ((ItemNode)doc.Require(entrance)).landing=new PassageLandingLink(hostId,key);
+                ((ItemNode)doc.Require(entrance)).AddPart(new PassageLandingLink(hostId,key));
             });
             CloseInventoryPanels();
             SelectNode(id);

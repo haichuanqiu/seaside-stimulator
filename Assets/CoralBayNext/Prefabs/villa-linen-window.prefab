@@ -323,6 +323,7 @@ GameObject:
   - component: {fileID: 8003741565771435855}
   - component: {fileID: 2697081672607190127}
   - component: {fileID: 2362993783673816256}
+  - component: {fileID: 8256510432247802213}
   m_Layer: 0
   m_Name: villa-linen-window
   m_TagString: Untagged
@@ -557,3 +558,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
   tags:
   - transparent
+--- !u!114 &8256510432247802213
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5743157020001631387}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d64ba611d20566448e42a2914e45f4f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  mouldings:
+  - {fileID: 3910542395755865560}
+  glazing:
+  - {fileID: 5568958658777701187}

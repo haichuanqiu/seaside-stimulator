@@ -1,3 +1,4 @@
+using CoralBayNext.Model.Buildings;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -29,7 +30,7 @@ namespace CoralBayNext.Presentation
         }
         public void ApplyItem(CoralBayNext.Model.Buildings.ItemNode item)
         {
-            if(item.IsLadder)Apply(item.ladderStart,item.ladderLanding);
+            if(item.Has<LadderPart>())Apply(item.RequirePart<LadderPart>().start,item.RequirePart<LadderPart>().landing);
         }
         public void Apply(Vector3 a,Vector3 b)
         {

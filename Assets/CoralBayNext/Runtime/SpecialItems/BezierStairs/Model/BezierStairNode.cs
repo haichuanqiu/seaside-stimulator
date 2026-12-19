@@ -128,6 +128,14 @@ namespace CoralBayNext.Model.Buildings
         public override string[] Fields => new[] { "points", "width", "startAnchor", "endAnchor", "cornerTurns" };
         public override string[] OptionalFields => new[] { "startAnchor", "endAnchor", "cornerTurns" };
 
+        public override System.Collections.Generic.IEnumerable<string> References(BuildingNode node)
+        {
+            if (node is BezierStairNode stair)
+            {
+                if (stair.startAnchor != null) yield return stair.startAnchor.hostId;
+                if (stair.endAnchor != null) yield return stair.endAnchor.hostId;
+            }
+        }
         public override void RemapCopiedReferences(BuildingNode node, System.Collections.Generic.IReadOnlyDictionary<string, string> ids)
         {
             var stair = (BezierStairNode)node;

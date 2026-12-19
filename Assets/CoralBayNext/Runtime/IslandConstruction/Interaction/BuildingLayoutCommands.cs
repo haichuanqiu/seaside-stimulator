@@ -16,91 +16,7 @@ namespace CoralBayNext.Presentation
         readonly Func<BuildingDocument,PathAnchorResolver> resolveAnchors;
         readonly Transform content;
         readonly Func<string,BuildingDefinition> definitionFor;
-        internal static bool IsCurtainHost(BuildingDefinition d) =>
-            d is BuildingItemDefinition { curtainRailWidth: > 0, curtainDrop: > 0 } && !d.HasTag("curtain");
-
-        internal static bool TryCurtainFit(BuildingDefinition fabric, BuildingDefinition host, ItemNode window,
-            out Vector3 position, out Vector3 size)
-        {
-            position = window.transform.position;
-            size = window.dimensions * window.transform.scale;
-            if (!IsCurtainHost(host) || fabric is not BuildingItemDefinition { curtainRailWidth: > 0, curtainDrop: > 0 } source)
-                return false;
-            var target = (BuildingItemDefinition)host;
-            var rail = Vector3.Scale(size,target.curtainRailCenter);
-            size.x *= target.curtainRailWidth / source.curtainRailWidth;
-            size.y *= target.curtainDrop / source.curtainDrop;
-            position += Quaternion.Euler(0,window.transform.yaw,0) * (rail - Vector3.Scale(size,source.curtainRailCenter));
-            return true;
-        }
-
-        internal static void RestoreCurtainFits(BuildingDocument doc, Func<string,BuildingDefinition> definitionFor)
-        {
-            foreach (var curtain in doc.nodes.OfType<ItemNode>())
-            {
-                if (curtain.curtainWindowId == null) continue;
-                if (doc.Find(curtain.curtainWindowId) is ItemNode window &&
-                    TryCurtainFit(definitionFor(curtain.itemId),definitionFor(window.itemId),window,out var position,out var size))
-                    ApplyCurtainFit(curtain,window,position,size);
-                else curtain.ReleaseCurtain();
-            }
-        }
-
-        void FitCurtain(ItemNode curtain, ItemNode window)
-        {
-            if (TryCurtainFit(definitionFor(curtain.itemId),definitionFor(window.itemId),window,out var position,out var size))
-                ApplyCurtainFit(curtain,window,position,size);
-        }
-
-        static void ApplyCurtainFit(ItemNode curtain, ItemNode window, Vector3 position, Vector3 size)
-        {
-            curtain.curtainWindowId = window.id;
-            curtain.parentId = window.parentId;
-            curtain.transform.position = position;
-            curtain.transform.yaw = window.transform.yaw;
-            curtain.dimensions = size / curtain.transform.scale;
-        }
-
-        void SnapCurtain(BuildingDocument doc, ItemNode curtain, Vector3 freeSize, string exclude = null)
-        {
-            ItemNode best = null;
-            float distance = .35f * .35f;
-            foreach (var node in doc.nodes)
-            {
-                if (node is not ItemNode window || window.id == exclude || window.parentId != curtain.parentId) continue;
-                if (!TryCurtainFit(definitionFor(curtain.itemId),definitionFor(window.itemId),window,out var position,out _)) continue;
-                float d = (position - curtain.transform.position).sqrMagnitude;
-                if (d > distance) continue;
-                best = window;
-                distance = d;
-            }
-            if (best == null) return;
-            curtain.freeCurtainDimensions = freeSize;
-            FitCurtain(curtain,best);
-        }
-
-        internal void ResolveCurtains(BuildingDocument doc)
-        {
-            foreach (var curtain in doc.nodes.OfType<ItemNode>())
-            {
-                if (!curtain.HasCurtains && curtain.curtainWindowId == null) continue;
-                var old = session.Document.Find(curtain.id) as ItemNode;
-                bool moved = old != null && (old.transform.position != curtain.transform.position || old.parentId != curtain.parentId);
-                if (curtain.curtainWindowId is {} host)
-                {
-                    if (doc.Find(host) is ItemNode window && TryCurtainFit(definitionFor(curtain.itemId),definitionFor(window.itemId),window,out var anchor,out _) &&
-                        (!moved || (curtain.parentId == window.parentId &&
-                        (curtain.transform.position - anchor).sqrMagnitude <= .5f * .5f)))
-                    {
-                        FitCurtain(curtain,window);
-                        continue;
-                    }
-                    curtain.ReleaseCurtain();
-                    if (moved) SnapCurtain(doc,curtain,curtain.dimensions,host);
-                }
-                else if (moved) SnapCurtain(doc,curtain,curtain.dimensions);
-            }
-        }
+        internal readonly CurtainPlacement Curtains;
 
         internal BuildingLayoutCommands(BuildingSession session, BuildingEditorFactory<SpecialBuildingHandler> editors,
             Func<BuildingDefinition,bool> available, Func<BuildingDocument,PathAnchorResolver> resolveAnchors, Transform content, Func<string,BuildingDefinition> definitionFor)
@@ -111,6 +27,7 @@ namespace CoralBayNext.Presentation
             this.resolveAnchors = resolveAnchors;
             this.content = content;
             this.definitionFor = definitionFor;
+            Curtains = new CurtainPlacement(session,definitionFor);
         }
 
         // The snapshot is in placement-local space. Each click creates new node IDs, including
@@ -127,7 +44,7 @@ namespace CoralBayNext.Presentation
                 rootId = root.id;
                 var origin = document.World(rootId);
                 Heading = root is AreaNode area ? area.heading : origin.Yaw;
-                Size = root is ItemNode item ? (item.curtainWindowId == null ? item.dimensions : item.freeCurtainDimensions) * item.transform.scale : Vector3.one;
+                Size = root is ItemNode item ? (item.Get<CurtainPart>()?.windowId == null ? item.dimensions : item.RequirePart<CurtainPart>().freeDimensions) * item.transform.scale : Vector3.one;
                 var ids = document.SubtreeIds(rootId);
                 foreach (var id in ids)
                 {
@@ -146,7 +63,7 @@ namespace CoralBayNext.Presentation
                             knot.target = null;
                         }
                     }
-                    if (node is ItemNode { hammockEnds: {} ends })
+                    if (node is ItemNode suspended && suspended.Get<SuspensionPart>()?.ends is {} ends)
                         for (int i=0;i<ends.Length;i++)
                             if (!ids.Contains(ends[i].nodeId))
                             {
@@ -167,12 +84,12 @@ namespace CoralBayNext.Presentation
                     spatial.transform.yaw = Mathf.Repeat(spatial.transform.yaw+yaw,360f);
                 }
                 if (node is AreaNode area) area.heading = Mathf.Repeat(area.heading+yaw,360f);
-                if (node is ItemNode { hammockEnds: {} ends })
+                if (node is ItemNode suspended && suspended.Get<SuspensionPart>()?.ends is {} ends)
                     for (int i=0;i<ends.Length;i++)
                         if (ends[i].worldPoint is Vector3 point) ends[i].worldPoint = to + rotation * (point-from);
             }
 
-            internal BuildingDocument Instantiate(string parent,Vector3 position,float yaw,Vector3 size,HammockEnd[] ends,out BuildingNode root)
+            internal BuildingDocument Instantiate(string parent,Vector3 position,float yaw,Vector3 size,SuspensionAnchor[] ends,out BuildingNode root)
             {
                 var result = new BuildingDocument();
                 var ids = sample.nodes.ToDictionary(n=>n.id,n=>Guid.NewGuid().ToString("N"));
@@ -187,42 +104,37 @@ namespace CoralBayNext.Presentation
                 if (root is ItemNode item)
                 {
                     if (!size.Equals(Size)) item.dimensions = size / item.transform.scale;
-                    item.openings = Array.Empty<Opening>();
-                    if (ends != null) item.hammockEnds = (HammockEnd[])ends.Clone();
+                    if (ends != null) item.Ensure<SuspensionPart>().ends = (SuspensionAnchor[])ends.Clone();
                 }
                 return result;
             }
         }
 
-        internal string Place(BuildingDefinition definition, string parent, Vector3 position, float placementYaw, HammockEnd[] ends,Vector3? dimensions=null,PlacementCopy template=null)
+        internal string Place(BuildingDefinition definition, string parent, Vector3 position, float placementYaw, SuspensionAnchor[] ends,Vector3? dimensions=null,PlacementCopy template=null)
         {
             PreparePlacement(definition,parent, ref position, ends);
-            if(definition is BuildingItemDefinition pair && pair.pairedWindow && pair.pairedCurtain)
+            if(definition is CurtainFixtureDefinition pair && pair.pairedWindow && pair.pairedCurtain)
             {
                 var window=CreateItem(pair.pairedWindow,parent,position,placementYaw,null);
                 var curtain=CreateItem(pair.pairedCurtain,parent,position,placementYaw,null);
                 window.dimensions=curtain.dimensions=dimensions ?? Vector3.one;
-                curtain.freeCurtainDimensions=curtain.dimensions;
-                FitCurtain(curtain,window);
+                curtain.RequirePart<CurtainPart>().freeDimensions=curtain.dimensions;
+                Curtains.FitCurtain(curtain,window);
                 session.Execute(pair.displayName,doc=>{
                     doc.nodes.Add(window);doc.nodes.Add(curtain);
-                    ConfigureItem(doc,window,pair.pairedWindow);
-                    ConfigureItem(doc,curtain,pair.pairedCurtain);
                 });
                 return window.id;
             }
-            if (template != null && definition is BuildingItemDefinition repeated)
+            if (template != null && definition is BuildingItemDefinition)
             {
                 var parts = template.Instantiate(parent,position,placementYaw,dimensions ?? template.Size,ends,out var root);
-                if (root is ItemNode copiedCurtain && repeated.HasTag("curtain")) SnapCurtain(session.Document,copiedCurtain,template.Size / copiedCurtain.transform.scale);
-                if (parts.nodes.Count == 1 && root is ItemNode leaf && !leaf.IsPool && session.CanEditLeaf)
+                if (root is ItemNode copiedCurtain && copiedCurtain.Has<CurtainPart>()) Curtains.SnapCurtain(session.Document,copiedCurtain,template.Size / copiedCurtain.transform.scale);
+                if (parts.nodes.Count == 1 && root is ItemNode leaf && !leaf.Has<PoolPart>() && session.CanEditLeaf)
                 {
-                    ConfigureItem(session.Document,leaf,repeated);
                     session.EditLeaf(leaf,true);
                 }
                 else session.Execute(definition.displayName,doc=>{
                     doc.nodes.AddRange(parts.nodes);
-                    if (root is ItemNode itemRoot) ConfigureItem(doc,itemRoot,repeated);
                 });
                 return root.id;
             }
@@ -236,16 +148,14 @@ namespace CoralBayNext.Presentation
                 }
                 var node = CreateItem(item,parent,position,placementYaw,ends);
                 node.dimensions=dimensions ?? Vector3.one;
-                if (item.HasTag("curtain")) SnapCurtain(session.Document,node,Vector3.one);
-                if (session.CanEditLeaf && !node.IsPool)
+                if (item.Includes<CurtainPart>()) Curtains.SnapCurtain(session.Document,node,Vector3.one);
+                if (session.CanEditLeaf && !node.Has<PoolPart>())
                 {
-                    ConfigureItem(session.Document,node,item);
                     session.EditLeaf(node,true);
                 }
                 else session.Execute("放置物品", doc =>
                 {
                     doc.nodes.Add(node);
-                    ConfigureItem(doc,node,item);
                 });
                 createdId = node.id;
             }
@@ -278,9 +188,9 @@ namespace CoralBayNext.Presentation
             }
             return createdId;
         }
-        internal void PlaceWalkIn(BuildingDefinition definition,string parent,Vector3 position,float yaw,HammockEnd[] ends,Vector3? dimensions=null)
+        internal void PlaceWalkIn(BuildingDefinition definition,string parent,Vector3 position,float yaw,SuspensionAnchor[] ends,Vector3? dimensions=null)
         {
-            if (!(definition is BuildingItemDefinition item) || item.pairedWindow || item.prefab.TryGetComponent<FurnishedBuildingPreset>(out _))
+            if (!(definition is BuildingItemDefinition item) || (item is CurtainFixtureDefinition pair && pair.pairedWindow) || item.prefab.TryGetComponent<FurnishedBuildingPreset>(out _))
             {
                 Place(definition,parent,position,yaw,ends,dimensions);
                 return;
@@ -288,20 +198,19 @@ namespace CoralBayNext.Presentation
             PreparePlacement(definition,parent,ref position,ends);
             var node = CreateItem(item,parent,position,yaw,ends);
             node.dimensions=dimensions ?? Vector3.one;
-            if (item.HasTag("curtain")) SnapCurtain(session.Document,node,Vector3.one);
-            ConfigureItem(session.Document,node,item);
+            if (item.Includes<CurtainPart>()) Curtains.SnapCurtain(session.Document,node,Vector3.one);
             session.AppendForSave(node);
         }
 
         internal bool IsWallFixture(BuildingDefinition definition,string parent) => definition && definition.HasTag("wall-mounted") && session.Document.Find(parent) is HouseFloorNode {index:>=0};
 
-        void PreparePlacement(BuildingDefinition definition,string parent, ref Vector3 position, HammockEnd[] ends)
+        void PreparePlacement(BuildingDefinition definition,string parent, ref Vector3 position, SuspensionAnchor[] ends)
         {
             if(!available(definition)||!definition.canCreateDirectly)throw new InvalidOperationException("Item cannot be created: "+definition?.id);
             var tool = definition.PlacementTool;
             if (tool == null)
             {
-                if(definition.id!=ItemNode.UnderseaPlatformId && !IsWallFixture(definition,parent)) position.y=PlacementHeight(position,0f);
+                if(!definition.SubmergedPlacement && !IsWallFixture(definition,parent)) position.y=PlacementHeight(position,0f);
             }
             else if ((ends?.Length ?? 0) != tool.RequiredSupports) throw new InvalidOperationException(tool.Hint);
         }
@@ -314,14 +223,13 @@ namespace CoralBayNext.Presentation
                 ? point.y : minimum;
         }
 
-        static ItemNode CreateItem(BuildingItemDefinition definition,string parent,Vector3 position,float yaw,HammockEnd[] ends)
+        static ItemNode CreateItem(BuildingItemDefinition definition,string parent,Vector3 position,float yaw,SuspensionAnchor[] ends)
         {
             var node=new ItemNode { id = Guid.NewGuid().ToString("N"), itemId = definition.id,
                 parentId = parent ?? "",
-                transform = new NodeTransform { position = position, yaw = Mathf.Repeat(yaw,360f) },
-                hammockEnds = ends == null ? null : (HammockEnd[])ends.Clone() };
-            if(definition.id==PoolAssembly.Ladder){node.ladderStart=PoolAssembly.LadderFoot;node.ladderLanding=Vector3.zero;}
-            return node;
+                transform = new NodeTransform { position = position, yaw = Mathf.Repeat(yaw,360f) } };
+            if (ends != null) node.AddPart(new SuspensionPart { ends = (SuspensionAnchor[])ends.Clone() });
+            return definition.Initialize(node);
         }
 
         internal string AddAttachedItem(BuildingDocument doc, BuildingItemDefinition definition, string parent,
@@ -331,17 +239,12 @@ namespace CoralBayNext.Presentation
                 return preset.Place(doc,definition,parent,position,yaw,out entranceId);
             var node = CreateItem(definition,parent,position,yaw,null);
             doc.nodes.Add(node);
-            ConfigureItem(doc,node,definition);
             return entranceId = node.id;
-        }
-        void ConfigureItem(BuildingDocument doc,ItemNode item,BuildingItemDefinition definition)
-        {
-            SetOpenings(doc,item,definition);
         }
 
         internal void Remove(string id)
         {
-            if (session.CanEditLeaf && session.Document.Find(id) is ItemNode leaf && !leaf.IsPool && session.Document.IsIndependentLeaf(id))
+            if (session.CanEditLeaf && session.Document.Find(id) is ItemNode leaf && !leaf.Has<PoolPart>() && session.Document.IsIndependentLeaf(id))
             {
                 session.EditLeaf(leaf,false);
                 return;
@@ -395,42 +298,14 @@ namespace CoralBayNext.Presentation
             document.RemoveNodes(removed);
 
         }
-        internal void RecordOpenings(string itemId, BuildingItemDefinition definition)
-        {
-            if (!definition.HasTag("wall-mounted") || !definition.prefab) return;
-            session.Execute("记录开口",doc => SetOpenings(doc,(ItemNode)doc.Require(itemId),definition));
-        }
-
-        static void SetOpenings(BuildingDocument doc,ItemNode item,BuildingItemDefinition definition)
-        {
-            if (!definition.HasTag("wall-mounted") || !definition.prefab) return;
-            for (var parent = doc.Find(item.parentId); parent != null; parent = doc.Find(parent.parentId))
-                if (parent is HouseNode)
-                {
-                    item.openings = definition.prefab.GetComponentsInChildren<RuntimeNegativeSpace>(true)
-                        .Where(c => c.volume).Select(c => new Opening { center = c.volume.center, size = c.volume.size }).ToArray();
-                    return;
-                }
-        }
-
         internal string ParentForSurface(Transform surface, RaycastHit hit)
         {
             var view = surface ? surface.GetComponentInParent<NodeView>() : null;
             if (!view || !content || !view.transform.IsChildOf(content)) return "";
             var doc = session.Document;
             var node = doc.Find(view.Id);
-            var part = surface.GetComponentInParent<HouseVisualPart>();
-            if (part && (node is HouseBlockNode || node is HouseNode))
-            {
-                string house = node is HouseNode ? node.id : node.parentId;
-                var floor = doc.Children(house).OfType<HouseFloorNode>().FirstOrDefault(f => f.index == part.OwningFloorIndex);
-                if (floor != null) return floor.id;
-            }
-            if (hit.collider)
-            {
-                var wallFloor = HouseWallPlacement.FloorAtWall(doc, hit);
-                if (!string.IsNullOrEmpty(wallFloor)) return wallFloor;
-            }
+            var floor = HousePlacement.SurfaceFloor(doc,node,surface,hit);
+            if (!string.IsNullOrEmpty(floor)) return floor;
             for (; node != null; node = doc.Find(node.parentId))
                 if (node is GroupNode || editors.For(node.Type)?.CanAddChildren(node) == true) return node.id;
             return "";

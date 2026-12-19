@@ -20,6 +20,7 @@ namespace CoralBayNext.Presentation
         public ArrivalIslandWorld islandWorld;
         public IslandController islandController;
         public GlobalEconomyManager globalEconomy;
+        [SerializeField] string saveSlot = "IslandCareer";
         [Min(0)] public int wallet=500000;
         public Island[] islands { get; private set; }
         public EconomyManager Economy => globalEconomy.Economy;
@@ -28,7 +29,7 @@ namespace CoralBayNext.Presentation
 
         void Awake()
         {
-            IslandSaveSlot.Select("IslandCareer");
+            IslandSaveSlot.Select(saveSlot);
             islands=catalog.islands.Select(definition=>new Island{definition=definition}).ToArray();
             if(islands.Length==0 || islands.Select(i=>i.definition.islandId).Distinct().Count()!=islands.Length)
                 throw new InvalidOperationException("Island catalog must contain unique islands.");

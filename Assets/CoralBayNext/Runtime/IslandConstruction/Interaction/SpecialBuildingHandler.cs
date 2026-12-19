@@ -10,6 +10,10 @@ namespace CoralBayNext.Presentation
         protected IslandBuildingEditor Owner => GetComponentInParent<IslandBuildingEditor>(true);
         public SpecialEditorUIView UI {get;private set;}
         SpecialEditorUIView uiPrefab;
+        // Only containers with expensive geometry need a deferred pass once children exist.
+        internal virtual bool SyncBeforeChildren => false;
+        internal virtual System.Func<Awaitable> PrepareInitialView(GameObject root) => null;
+
         public abstract string NodeKind { get; }
         public virtual string ContainerKind => null;
 

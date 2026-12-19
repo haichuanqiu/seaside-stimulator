@@ -10,7 +10,13 @@ namespace CoralBayNext.Presentation
         public override string DefinitionId=>definition?definition.id:null;
         public override Sprite Icon=>definition?definition.icon:null;
         public override bool Supports(BuildingNode node)=>node is YachtNode;
-        public override void ValidateConfiguration(){if(!definition||!definition.marinaPrefab||!definition.vesselPrefab||!definition.editorUIPrefab)throw new InvalidOperationException("帆船配置缺失。");}
+        public override void ValidateConfiguration()
+        {
+            if (!definition || !definition.marinaPrefab || !definition.vesselPrefab || !definition.editorUIPrefab ||
+                !definition.marinaPrefab.TryGetComponent<YachtMarina>(out var marina) || !marina.Berth ||
+                !definition.vesselPrefab.TryGetComponent<YachtView>(out var view) || !view.HasControls)
+                throw new InvalidOperationException("帆船、泊位或驾驶位配置缺失。");
+        }
         public override string Create(BuildingSession session,string definitionId,string parentId,Vector3 position)
         {
             var id=Guid.NewGuid().ToString("N");
@@ -20,9 +26,9 @@ namespace CoralBayNext.Presentation
         {
             var marina=Instantiate(definition.marinaPrefab,root.transform,false);marina.name="Marina";
             var vessel=Instantiate(definition.vesselPrefab,root.transform,false);vessel.name="Yacht";
-            var view=root.AddComponent<YachtView>();view.marina=marina.transform;view.vessel=vessel.transform;view.editor=Owner;
+            vessel.GetComponent<YachtView>().Bind(marina.GetComponent<YachtMarina>(),Owner);
         }
-        public override void SyncView(BuildingNode node,GameObject root,BuildingDocument document,PathAnchorResolver anchors)=>root.GetComponent<YachtView>().Configure((YachtNode)node);
+        public override void SyncView(BuildingNode node,GameObject root,BuildingDocument document,PathAnchorResolver anchors)=>root.GetComponentInChildren<YachtView>(true).Configure((YachtNode)node);
         public override bool IsEditing=>GetComponent<YachtRouteEditor>()&&GetComponent<YachtRouteEditor>().IsEditing;
         public override void CloseEditor(){var editor=GetComponent<YachtRouteEditor>();if(editor)editor.End();}
         public override void RefreshSelection(BuildingNode node){var editor=GetComponent<YachtRouteEditor>();if(editor)editor.SelectionChanged();}

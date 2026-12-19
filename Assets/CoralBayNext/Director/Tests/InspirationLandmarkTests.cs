@@ -15,7 +15,7 @@ namespace CoralBayNext.Director.Tests
         [Test]
         public void RetakeMovesOneItemAndOnlyTheLayoutRestoresItsMarker()
         {
-            string oldSlot = IslandSaveSlot.PreferenceKey("").TrimStart('.');
+            string oldSlot = IslandSaveSlot.CurrentName;
             string testSlot = "LandmarkTest-" + Guid.NewGuid().ToString("N");
             IslandSaveSlot.Select(testSlot);
             string folder = IslandSaveSlot.Root;
@@ -37,7 +37,7 @@ namespace CoralBayNext.Director.Tests
                 editor.inventoryPanel = editor.replacePanel = panel;
                 island.islandId = "test-island";
                 island.initiallyOwned = true;
-                island.layoutSave = new TextAsset("{\"version\":1,\"documentId\":\"test\",\"nodes\":[]}");
+                island.layoutSave = new TextAsset("{\"version\":2,\"documentId\":\"test\",\"nodes\":[]}");
                 catalog.islands.Add(island);
                 editor.globalEconomy = fixture.AddComponent<GlobalEconomyManager>();
                 editor.globalEconomy.Initialize(catalog, editor.WorldData, 500);

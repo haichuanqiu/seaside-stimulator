@@ -73,7 +73,8 @@ namespace GoodWater
                 if (!map) return;
                 strokes = new byte[Size*Size];
             }
-            if (!map) map = new Texture2D(Size, Size, TextureFormat.RGBA32, false, true)
+            if (!map) map = new Texture2D(Size, Size, UnityEngine.Experimental.Rendering.GraphicsFormat.R8_SNorm,
+                UnityEngine.Experimental.Rendering.TextureCreationFlags.None)
                 {name="Meadow brush preview", hideFlags=HideFlags.HideAndDontSave, wrapMode=TextureWrapMode.Clamp};
             Upload(new RectInt(0,0,Size,Size));
             Bind(turf,false); Bind(blades,false);
@@ -135,16 +136,16 @@ namespace GoodWater
         void Upload(RectInt rect)
         {
             if(rect.width<=0 || rect.height<=0) return;
-            var pixels=new Color32[rect.width*rect.height];
+            // Zero is neutral, positive strokes add turf, negative strokes thin the base.
+            var pixels = map.GetPixelData<sbyte>(0);
             var needed=new HashSet<int>();
             for(int y=rect.yMin;y<rect.yMax;y++) for(int x=rect.xMin;x<rect.xMax;x++)
             {
                 int v=strokes[y*Size+x];
-                byte a=(byte)((v&127)*255/127);
-                pixels[(y-rect.yMin)*rect.width+x-rect.xMin]=v>=128 ? new Color32(0,a,0,255) : new Color32(a,0,0,255);
+                pixels[y*Size+x] = (sbyte)(v < 128 ? v : -(v & 127));
                 if(v>0 && v<128) needed.Add((y/Tile)*(Size/Tile)+x/Tile);
             }
-            map.SetPixels32(rect.x,rect.y,rect.width,rect.height,pixels); map.Apply(false);
+            map.Apply(false);
             foreach(int key in needed) if(!tiles.ContainsKey(key)) BuildTile(key);
             for(int ty=rect.yMin/Tile;ty<=(rect.yMax-1)/Tile;ty++)
             for(int tx=rect.xMin/Tile;tx<=(rect.xMax-1)/Tile;tx++)

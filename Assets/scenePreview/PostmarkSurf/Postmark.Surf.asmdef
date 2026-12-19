@@ -1,0 +1,5 @@
+{
+    "name": "Postmark.Surf",
+    "rootNamespace": "Postmark.Surf",
+    "references": ["CoralBayNext.Runtime", "GoodWater.Runtime", "Unity.InputSystem", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"]
+}

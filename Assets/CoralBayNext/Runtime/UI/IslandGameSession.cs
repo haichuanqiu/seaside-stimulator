@@ -9,7 +9,7 @@ namespace CoralBayNext.Presentation
     [DefaultExecutionOrder(250)]
     public sealed class IslandGameSession : MonoBehaviour
     {
-        const string HomeIsland="postmark";
+        public string HomeIsland => flow.catalog.startingIsland.islandId;
         [SerializeField] ArrivalFlow flow;
         [SerializeField] ArrivalStationery interfacePrefab;
         [SerializeField] ArrivalGuidance guidance;
@@ -19,8 +19,8 @@ namespace CoralBayNext.Presentation
         bool Expanded => Guide?.ExpansionAvailable ?? true;
 
         IslandBuildingEditor build;
-        IslandWalkMode walk;
-        IslandMapPanel localMap;
+        [SerializeField] IslandWalkMode walk;
+        [SerializeField] IslandMapPanel localMap;
         InspirationPanel photos;
         ArrivalStationery view;
         InspirationBookView book;
@@ -34,13 +34,9 @@ namespace CoralBayNext.Presentation
         bool ready, showingAtlas, showInvite, launching;
         bool walkPaused;
         float bannerUntil, inviteUntil;
-        // Opening publications predate island-scoped receipts and were earned on Postmark.
-        string PublicationReceipt(string islandId,string taskId)
-        {
-            if(islandId==HomeIsland && flow.Economy.HasReceipt("postcard/"+taskId))
-                return "postcard/"+taskId;
-            return "island-postcard/"+Uri.EscapeDataString(islandId)+"/"+Uri.EscapeDataString(taskId);
-        }
+        static string PublicationReceipt(string islandId,string taskId) =>
+            "island-postcard/"+Uri.EscapeDataString(islandId)+"/"+Uri.EscapeDataString(taskId);
+
         bool Published(string islandId,InspirationDefinition entry) =>
             flow.Economy.HasReceipt(PublicationReceipt(islandId,entry.id));
         public bool PublishedAtHome(string id) => flow.Economy.HasReceipt(PublicationReceipt(HomeIsland,id));
@@ -61,8 +57,6 @@ namespace CoralBayNext.Presentation
             build=flow.islandWorld.buildingEditor;
             var scope=flow.islandController.islandScope;
             photos=scope.inspirations.panel;
-            walk=FindFirstObjectByType<IslandWalkMode>(FindObjectsInactive.Include);
-            localMap=flow.islandPage.GetComponentInChildren<IslandMapPanel>(true);
             view=Instantiate(interfacePrefab,transform,false);
             try
             {

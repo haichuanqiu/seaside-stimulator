@@ -9,9 +9,15 @@ float MeadowLushness(float2 p)
     return smoothstep(-.62,.62,field);
 }
 
-float MeadowPatchHue(float2 worldXZ)
+#include "Assets/CoralBayNext/Shaders/MeadowColor.hlsl"
+
+// Both passes sample the same two scales at the root, never at the wind-displaced tip.
+float2 MeadowPalette(float2 p)
 {
-    return MeadowLushness(worldXZ*.85+float2(-3.1,9.4));
+    float2 rotated = float2(.8*p.x+.6*p.y, -.6*p.x+.8*p.y);
+    float broad = MeadowPerlin(rotated*.106 + 2.4);
+    float fine = MeadowPerlin(p*.391 + float2(broad,-broad)*.65);
+    return saturate(.5 + float2(broad,fine));
 }
 
 // Scale the colour contrast around the midpoint without moving the patches.
@@ -51,36 +57,15 @@ float MeadowCorner(float2 p)
     h+=dot(h,h.yzx+33.33);
     return frac((h.x+h.y)*h.z);
 }
-float MeadowWash(float2 worldXZ)
+half3 MeadowPigment(half3 cool,half3 warm,float tip,float mark,float mask,float3 world,float tuftHue,float2 palette)
 {
-    float2 p=worldXZ*.049;
-    p+=float2(sin(p.y*.71),cos(p.x*.63))*.76;
-    float2 cell=floor(p), f=frac(p);
-    f=f*f*(3-2*f);
-    return lerp(lerp(MeadowCorner(cell),MeadowCorner(cell+float2(1,0)),f.x),
-                lerp(MeadowCorner(cell+float2(0,1)),MeadowCorner(cell+1),f.x),f.y);
-}
-
-// The red field sets the large value shapes. The green field reserves
-// broken paint for their margins and the bases of rocks.
-half3 MeadowPigment(half3 cool,half3 warm,float3 paint,float tip,float mark,float mask,float3 world,float tuftHue,half3 pigmentMap)
-{
-    float2 worldXZ=world.xz;
 #if defined(_MEADOW_AERIAL)
-    // Longtail's continuous turf reads as one pigment under the palms.
-    // Density supplies the sand-to-meadow transition.
-    float inner=smoothstep(.10,.88,mask);
-    float wash=MeadowWash(worldXZ);
-    half3 field=lerp(warm,cool,.06+.86*inner);
-    field*=lerp(.97,1.03,wash);
-    // Longtail stores sun exposure and smaller brush marks alongside planting
-    // density. Blue is zero on painted maps and one on legacy white masks.
-    half exposure=pigmentMap.r;
+    half exposure=palette.x;
     half densityShade=smoothstep(.09,.72,mask);
     half3 leaf=lerp(warm,cool,.27+.26*densityShade+.14*(1-exposure));
     half3 temperature=lerp(half3(.84,.97,1.12),half3(1.16,1.04,.84),exposure);
-    half value=.93+.14*pigmentMap.g;
-    field=lerp(leaf*temperature*value,field,pigmentMap.b);
+    half value=.93+.14*palette.y;
+    half3 field=leaf*temperature*value;
     float nearWeight=1-smoothstep(12,65,MeadowViewSpan(world));
     float accent=(MeadowColourWeight(tuftHue)-.5)*nearWeight;
     return field*(1+accent*half3(.25,.06,-.19))*lerp(.99,1.065,tip*nearWeight);
@@ -90,30 +75,26 @@ half3 MeadowPigment(half3 cool,half3 warm,float3 paint,float tip,float mark,floa
     half3 core=lerp(cool,warm,.18+.10*tip);
     half3 base=lerp(rim,core,density);
     // Stable warm and cool green variations keep the painted value hierarchy.
-    float patch=MeadowLushness(worldXZ*1.65+float2(8.7,-4.1));
-    float hue=smoothstep(.22,.78,.55*patch+.20*paint.r+.25*tuftHue+.05*(mark-.5));
+    float hue=smoothstep(.22,.78,.55*palette.x+.20*palette.y+.25*tuftHue+.05*(mark-.5));
     half3 closeTint=base*lerp(half3(.77,.97,1.27),half3(1.32,1.07,.73),MeadowColourWeight(hue))*lerp(.96,1.05,tip);
     return closeTint;
 #endif
 }
 
-half3 MeadowLeafVariation(float3 world,float tuftHue,float t)
+half3 MeadowLeafVariation(float3 world,float tuftHue,float t,float2 palette)
 {
-    float broad=MeadowWash(world.xz*3.7+float2(31,-17));
-    float2 turned=float2(.8*world.x+.6*world.z,-.6*world.x+.8*world.z);
-    float pockets=MeadowWash(turned*12.3+float2(-49,83));
-    float value=smoothstep(.24,.76,.48*broad+.34*pockets+.18*tuftHue);
+    float value=smoothstep(.24,.76,.48*palette.x+.34*palette.y+.18*tuftHue);
     float detail=1-smoothstep(45,105,MeadowViewSpan(world));
     half3 variation=lerp(half3(.79,.97,1.22),half3(1.30,1.04,.78),MeadowColourWeight(value));
     return lerp(half3(1,1,1),variation*lerp(.92,1.10,t),detail);
 }
 
-half3 MeadowCrownPigment(half3 cool,half3 warm,float3 paint,float t,float mask,
-    float3 world,float hue,half3 map,float lengthScale)
+half3 MeadowCrownPigment(half3 cool,half3 warm,float t,float mask,
+    float3 world,float hue,float2 palette,float lengthScale)
 {
-    half3 tint=MeadowPigment(cool,warm,paint,t,hue*t,mask,world,hue,map);
+    half3 tint=MeadowPigment(cool,warm,t,hue*t,mask,world,hue,palette);
 #if defined(_MEADOW_AERIAL) || defined(MEADOW_FIELD_TILE)
-    tint*=MeadowLeafVariation(world,hue,t);
+    tint*=MeadowLeafVariation(world,hue,t,palette);
 #endif
 #if defined(_MEADOW_AERIAL)
     float shortTuft=1-smoothstep(.36,1.05,lengthScale);
@@ -147,9 +128,9 @@ float4 _FlagstoneMaskMapping;
 float MeadowBrushMask(float original,float2 gardenUV,float fill,float2 worldXZ)
 {
     float2 uv=(gardenUV-.5)*.5+.5;
-    float2 edit=SAMPLE_TEXTURE2D_LOD(_BrushMap,sampler_BrushMap,uv,0).rg;
+    float edit=SAMPLE_TEXTURE2D_LOD(_BrushMap,sampler_BrushMap,uv,0).r;
     float2 roadUV=(worldXZ-_FlagstoneMaskMapping.xy)*_FlagstoneMaskMapping.zw;
     float exclusion=SAMPLE_TEXTURE2D_LOD(_FlagstoneMask,sampler_FlagstoneMask,roadUV,0).r;
     if (any(roadUV<0) || any(roadUV>1)) exclusion=0;
-    return (fill>.5 ? edit.r : original*(1-edit.g))*(1-exclusion);
+    return (fill>.5 ? max(0,edit) : original*(1+min(0,edit)))*(1-exclusion);
 }

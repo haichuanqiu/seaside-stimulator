@@ -15,7 +15,7 @@ namespace CoralBayNext.Presentation
         [SerializeField] Text reportTitle, reportLine;
         [SerializeField] Button book, build, walk, map, invite, collect;
         [SerializeField] GameObject bookDot, buildDot;
-        [SerializeField] RawImage print;
+        [SerializeField] RawImage reportPhoto;
         [SerializeField] Button fileButton;
         float publicationStart;
         string publicationResult;
@@ -119,12 +119,12 @@ namespace CoralBayNext.Presentation
             publicationStart=Time.unscaledTime;
             fileButton.interactable=false;
             reportLine.text="正在发表…   0%";
-            print.texture=photo;if(photo)print.GetComponent<AspectRatioFitter>().aspectRatio=photo.width/(float)photo.height;
+            reportPhoto.texture=photo;if(photo)reportPhoto.GetComponent<AspectRatioFitter>().aspectRatio=photo.width/(float)photo.height;
             report.SetActive(true);
         }
         public void PaymentFailed(InspirationDefinition entry,Texture photo)
         {
-            reportTitle.text=entry.title;print.texture=photo;
+            reportTitle.text=entry.title;reportPhoto.texture=photo;
             reportLine.text="作品已保存。经营结算还未写入，请重试。";
             fileButton.interactable=true;fileButton.GetComponentInChildren<Text>().text="重试结算";
             report.SetActive(true);
@@ -136,6 +136,6 @@ namespace CoralBayNext.Presentation
             if(fraction<1){reportLine.text="正在发表…   "+Mathf.FloorToInt(fraction*100)+"%";return;}
             reportLine.text=publicationResult;fileButton.interactable=true;
         }
-        public void CloseReport(){print.texture=null;report.SetActive(false);}
+        public void CloseReport(){reportPhoto.texture=null;report.SetActive(false);}
     }
 }

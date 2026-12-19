@@ -85,7 +85,7 @@ namespace CoralBayNext.Presentation
             {
                 var node = (ItemNode)doc.Require(id);
                 var pose = doc.World(id);
-                node.hammockEnds = new[] { end };
+                node.Ensure<SuspensionPart>().ends = new[] { end };
                 ApplyPose(doc, node, new WorldPose(seat, pose.Yaw, pose.Scale));
             }));
         }

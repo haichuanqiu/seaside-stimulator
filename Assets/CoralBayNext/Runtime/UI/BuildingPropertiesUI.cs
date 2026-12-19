@@ -34,9 +34,9 @@ namespace CoralBayNext.Presentation
             shape.gameObject.SetActive(hasOutline);
             deleteOutlineNode.gameObject.SetActive(hasOutline && shaping);
             var window = owner.Session?.Document.Find(owner.SelectedId) as ItemNode;
-            bool hasCurtains = window?.HasCurtains == true;
+            bool hasCurtains = window?.Has<CurtainPart>() == true;
             curtainState.gameObject.SetActive(hasCurtains);
-            if (hasCurtains) IslandBuildingEditor.Caption(curtainState, window.curtainsOpen ? "窗帘默认开" : "窗帘默认关");
+            if (hasCurtains) IslandBuildingEditor.Caption(curtainState, window.RequirePart<CurtainPart>().open ? "窗帘默认开" : "窗帘默认关");
             IslandBuildingEditor.Caption(shape, shaping ? "完成轮廓" : "改轮廓");
             IslandBuildingEditor.Caption(more, expandedActions ? "收起" : "更多");
             int brushX = hasCurtains ? 168 : hasOutline ? (shaping ? 160 : 112) : 64;
@@ -116,11 +116,11 @@ namespace CoralBayNext.Presentation
                 curtainState = IslandBuildingEditor.PaperButton(detailsToggle, transform, "窗帘默认关", () =>
                 {
                     var id = editor.SelectedId;
-                    if (editor.Session.Document.Find(id) is not ItemNode { HasCurtains: true }) return;
+                    if (editor.Session.Document.Find(id)?.HasPart<CurtainPart>() != true) return;
                     editor.Session.Execute("切换窗帘默认开合", document =>
                     {
                         var window = (ItemNode)document.Require(id);
-                        window.curtainsOpen = !window.curtainsOpen;
+                        window.RequirePart<CurtainPart>().open = !window.RequirePart<CurtainPart>().open;
                     });
                     PresentActions();
                 });
@@ -177,7 +177,7 @@ namespace CoralBayNext.Presentation
 
         public void Present(IslandBuildingEditor editor)
         {
-            bool pool = editor.Session?.Document.Find(editor.SelectedId) is CoralBayNext.Model.Buildings.ItemNode { HasEditableOutline: true } or CoralBayNext.Model.Buildings.ItemNode { IsBezierWindow:true };
+            bool pool = editor.Session?.Document.Find(editor.SelectedId)?.HasPart<OutlinePart>() == true;
             if (details && (showingId != editor.SelectedId || hasOutline != pool))
             {
                 expandedActions = shaping = finishesOpen = false;

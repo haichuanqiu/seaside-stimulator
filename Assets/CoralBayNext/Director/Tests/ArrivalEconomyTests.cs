@@ -31,7 +31,7 @@ namespace CoralBayNext.Director.Tests
             var island=ScriptableObject.CreateInstance<ArrivalIslandDefinition>();
             island.islandId=Guid.NewGuid().ToString("N");
             island.purchasePrice=price;
-            island.layoutSave=new TextAsset("{\"version\":1,\"documentId\":\"test\",\"nodes\":[]}");
+            island.layoutSave=new TextAsset("{\"version\":2,\"documentId\":\"test\",\"nodes\":[]}");
             return island;
         }
         void Open()=>economy=new EconomyManager(Path.Combine(folder,"Economy.json"),500000,new[]{starter,next},buildings,now,false);

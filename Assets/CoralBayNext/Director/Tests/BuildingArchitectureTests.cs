@@ -96,9 +96,9 @@ namespace CoralBayNext.Director.Tests
             doc = store.Decode(store.Encode(doc));
             var area = (AreaNode)doc.Require(id);
             var room = doc.ItemsIn(id).OfType<ItemNode>().Single(n=>n.itemId=="restaurant-vault");
-            var passage=(ItemNode)doc.Require(room.landing.hostId);
+            var passage=(ItemNode)doc.Require(room.Get<PassageLandingLink>().hostId);
             Assert.AreEqual(passage.parentId,area.parentId);
-            Assert.AreEqual("lower",room.landing.key);
+            Assert.AreEqual("lower",room.Get<PassageLandingLink>().key);
             Assert.AreEqual("restaurant-deck",passage.itemId);
             Assert.IsFalse(doc.IsInside(passage.id,id));
             Assert.AreEqual(1,doc.Children(passage.id).OfType<BezierStairNode>().Count());
@@ -120,22 +120,22 @@ namespace CoralBayNext.Director.Tests
         public void PassageAndAreaCanBeCopiedAndRemovedIndependently()
         {
             var doc=new BuildingDocument();
-            var passage=new ItemNode {id="passage",itemId="restaurant-deck"};
+            var passage=new ItemNode {id="passage",itemId="restaurant-deck"}.AddPart(new PassagePart());
             var area=new AreaNode {id="restaurant"};
             doc.nodes.Add(passage);
             doc.nodes.Add(area);
             var structure=area.AddLayer(doc,AreaLayerKind.Structure);
             area.AddLayer(doc,AreaLayerKind.Interior);
             area.AddLayer(doc,AreaLayerKind.Exterior);
-            doc.nodes.Add(new ItemNode {id="room",parentId=structure.id,itemId="restaurant-vault",
-                landing=new PassageLandingLink(passage.id,"lower")});
+            doc.nodes.Add(new ItemNode {id="room",parentId=structure.id,itemId="restaurant-vault"}.AddPart(
+                new PassageLandingLink(passage.id,"lower")));
             var session=new BuildingSession(doc,_=>true);
             var copy=session.Duplicate(area.id);
-            Assert.IsNull(session.Document.ItemsIn(copy).OfType<ItemNode>().Single().landing);
+            Assert.IsNull(session.Document.ItemsIn(copy).OfType<ItemNode>().Single().Get<PassageLandingLink>());
             session.Delete(passage.id);
-            Assert.IsNull(((ItemNode)session.Document.Require("room")).landing);
+            Assert.IsNull(((ItemNode)session.Document.Require("room")).Get<PassageLandingLink>());
             session.Undo();
-            Assert.AreEqual("room",session.Document.LandingOccupant(passage.id,"lower").id);
+            Assert.AreEqual("room",PassagePart.Occupant(session.Document,passage.id,"lower").id);
             session.Delete(area.id);
             Assert.IsNotNull(session.Document.Find(passage.id));
         }
@@ -152,8 +152,8 @@ namespace CoralBayNext.Director.Tests
             var place=typeof(FurnishedBuildingPreset).GetMethod("Place",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             var area=(string)place.Invoke(preset,new object[]{doc,def,"",Vector3.zero,30f,null});
-            var room=doc.ItemsIn(area).OfType<ItemNode>().Single(n=>n.landing!=null);
-            string host=room.landing.hostId;
+            var room=doc.ItemsIn(area).OfType<ItemNode>().Single(n=>n.Get<PassageLandingLink>()!=null);
+            string host=room.Get<PassageLandingLink>().hostId;
             var path=new BoardwalkNode {id="path",definitionId="boardwalk-open"};
             path.points[1].target=new PathAnchorReference {anchor="socket",targetId=host,pointId="passage-upper"};
             doc.nodes.Add(path);
@@ -194,7 +194,8 @@ namespace CoralBayNext.Director.Tests
             shape.Split(0,0,.2f,true);
             shape.Split(0,0,.4f);
             shape.Split(0,2,.6f);
-            var platform=new ItemNode { id="deck", itemId=type.id, platformOutline=shape };
+            var platform=type.Initialize(new ItemNode { id="deck", itemId=type.id });
+            platform.RequirePart<PlatformPart>().shape=shape;
             var doc=new BuildingDocument { nodes={platform} };
             var store=new BuildingStore("unused",_=>true);
             var saved=store.Decode(store.Encode(doc));
@@ -223,12 +224,13 @@ namespace CoralBayNext.Director.Tests
 
             var type=AssetDatabase.LoadAssetAtPath<BuildingItemDefinition>(
                 "Assets/CoralBayNext/Runtime/SpecialItems/SeaPlatform/sea-platform.asset");
-            var deck=new ItemNode{id="deck",itemId=type.id,platformOutline=shape};
+            var deck=type.Initialize(new ItemNode { id="deck", itemId=type.id });
+            deck.RequirePart<PlatformPart>().shape=shape;
             var doc=new BuildingDocument{nodes={deck}};
             var store=new BuildingStore("unused",_=>true);
             var saved=store.Decode(store.Encode(doc));
             var restored=(ItemNode)saved.Require(deck.id);
-            Assert.IsTrue(PlatformOutline.SameShape(shape,restored.platformOutline));
+            Assert.IsTrue(PlatformOutline.SameShape(shape,restored.Get<OutlinePart>()?.shape));
             var edges=type.edgeProvider.Edges(saved,restored,type,null).Select(edge=>edge.Key).ToArray();
             CollectionAssert.AreEquivalent(Enumerable.Range(0,4).Where(i=>i!=removed).Select(i=>"side-"+i),edges);
 
@@ -244,7 +246,7 @@ namespace CoralBayNext.Director.Tests
             var knot=shape.sides[0][0];
             knot.outgoing.y-=.05f;
             shape.sides[0][0]=knot;
-            var platform=new ItemNode {id="platform",itemId=ItemNode.UnderseaPlatformId,platformOutline=shape};
+            var platform=new ItemNode {id="platform",itemId="undersea-platform"}.AddPart(new PlatformPart {shape=shape}).AddPart(new DryVolumePart());
             var area=new AreaNode { id="nook",presetId="lagoon-dining-nook" };
             var doc=new BuildingDocument { nodes={area,platform} };
             area.AddLayer(doc,AreaLayerKind.Structure);
@@ -252,8 +254,8 @@ namespace CoralBayNext.Director.Tests
             platform.parentId=area.AddLayer(doc,AreaLayerKind.Exterior).id;
             var store=new BuildingStore("outline-test",_=>true);
             var restored=(ItemNode)store.DecodeSaved(store.Encode(doc)).Require(platform.id);
-            Assert.AreEqual(4,restored.platformOutline.sides.Sum(side=>side.Count));
-            Assert.AreEqual(knot.outgoing,restored.platformOutline.At(0,0).outgoing);
+            Assert.AreEqual(4,restored.Get<OutlinePart>()?.shape.sides.Sum(side=>side.Count));
+            Assert.AreEqual(knot.outgoing,restored.Get<OutlinePart>()?.shape.At(0,0).outgoing);
         }
 
         [Test]
@@ -390,7 +392,7 @@ namespace CoralBayNext.Director.Tests
         [Test]
         public void UnknownSavedTypeDropsItsChildrenAndKeepsTheOtherBranch()
         {
-            const string json = @"{""version"":1,""documentId"":""partial-layout"",""nodes"":[
+            const string json = @"{""version"":2,""documentId"":""partial-layout"",""nodes"":[
                 {""type"":""group"",""id"":""keep"",""parentId"":""""},
                 {""type"":""unknown-test-kind"",""id"":""unknown"",""parentId"":""""},
                 {""type"":""group"",""id"":""child"",""parentId"":""unknown""}]}";
@@ -648,15 +650,15 @@ namespace CoralBayNext.Director.Tests
                 catalog.Register(variant);
                 var world = new BuildingWorldData(new[] {catalog},() => System.Threading.Tasks.Task.CompletedTask);
                 var store = world.Layouts.Open("suspension-round-trip-test");
-                var item = new ItemNode {id="seat",itemId=variant.id,hammockEnds=new HammockEnd[supports]};
-                item.hammockEnds[0].worldPoint = Vector3.up;
+                var item = new ItemNode {id="seat",itemId=variant.id}.AddPart(new SuspensionPart {ends=new SuspensionAnchor[supports]});
+                item.RequirePart<SuspensionPart>().ends[0].worldPoint = Vector3.up;
                 var doc = new BuildingDocument();
                 doc.nodes.Add(item);
                 var restored = (ItemNode)store.DecodeSaved(store.Encode(doc)).Require(item.id);
-                Assert.AreEqual(supports,restored.hammockEnds.Length);
-                Assert.AreEqual(Vector3.up,restored.hammockEnds[0].worldPoint);
+                Assert.AreEqual(supports,restored.Get<SuspensionPart>()?.ends.Length);
+                Assert.AreEqual(Vector3.up,restored.RequirePart<SuspensionPart>().ends[0].worldPoint);
                 Assert.IsTrue(shipped.Find(originalId).CanReplaceWith(variant));
-                item.hammockEnds = new HammockEnd[3-supports];
+                item.Ensure<SuspensionPart>().ends = new SuspensionAnchor[3-supports];
                 Assert.IsFalse(variant.AcceptsSavedNode(doc,item,world.Find));
             }
             finally

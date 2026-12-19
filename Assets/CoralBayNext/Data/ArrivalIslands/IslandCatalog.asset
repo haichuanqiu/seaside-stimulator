@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e605e98469013fe419b70d8e54fcc381, type: 3}
   m_Name: IslandCatalog
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.ArrivalIslandCatalog
+  startingIsland: {fileID: 11400000, guid: 198ca89d29654b44bd574bbf55543f14, type: 2}
   islands:
   - {fileID: 11400000, guid: bec38446f1b00494b9a2911ff463dbd4, type: 2}
   - {fileID: 11400000, guid: bed1a462e46b31543b3243c357c5b484, type: 2}

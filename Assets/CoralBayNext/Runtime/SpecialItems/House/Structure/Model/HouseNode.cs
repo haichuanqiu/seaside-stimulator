@@ -18,6 +18,8 @@ namespace CoralBayNext.Model.Buildings
         public string definitionId;
         public override string AssetId => definitionId;
         public Dictionary<string,string> finishDefaults=new();
+        public override bool CanAlignWith(BuildingNode other) => other is HouseNode;
+        public override float? ChildPlacementHeading => transform.yaw;
         public override string Type => HouseNode.Kind;
         public override BuildingNode Copy()=>new HouseNode{finishDefaults=new(finishDefaults),id=id,parentId=parentId,definitionId=definitionId,transform=transform.Copy()};
     }
@@ -26,6 +28,12 @@ namespace CoralBayNext.Model.Buildings
         public const string Kind = "houseFloor";
         public const int OutdoorIndex=-1,RoofIndex=-2;
         public int index;
+        public override string DefaultLabel => index switch
+        {
+            OutdoorIndex => "室外",
+            RoofIndex => "屋顶",
+            _ => $"{index + 1}层"
+        };
         public float elevation;
         public Dictionary<string,string> finishDefaults=new();
         public override string Type => HouseFloorNode.Kind;

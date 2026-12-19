@@ -40,7 +40,7 @@ namespace CoralBayNext.Presentation
                     {
                         node = new CoralBayNext.Model.Buildings.ItemNode { id = instanceId, parentId = "",
                             itemId = item.definition.id };
-                        doc.nodes.Add(node);
+                        doc.nodes.Add(item.definition.Initialize(node));
                     }
                     doc.SetWorld(instanceId, new CoralBayNext.Model.WorldPose(item.position, item.yaw, node.transform.scale));
                 }), true, attachment);

@@ -53,15 +53,22 @@ namespace CoralBayNext.Presentation
 
         void Build()
         {
-            if (garden || !water || seabed == null) return;
+            if (!PrepareReef(Application.isPlaying)) return;
+            RebuildMeadow();
+            BeginDiveStream();
+        }
+
+        bool PrepareReef(bool filterSectors)
+        {
+            if (garden || !water || seabed == null) return false;
             CacheSeabed();
-            if (beds.Length == 0) return;
+            if (beds.Length == 0) return false;
             float Depth(RaycastHit hit) => water.position.y-hit.point.y;
             var random = new System.Random(seed);
             float Random(float min,float max) => Mathf.Lerp(min,max,(float)random.NextDouble());
             if (reefSeed==0) reefSeed=seed;
             // Imported scatter groups contain multiple LODs. Keep or hide the whole group.
-            if (Application.isPlaying)
+            if (filterSectors)
             {
                 void FilterSector(Transform sector)
                 {
@@ -79,11 +86,10 @@ namespace CoralBayNext.Presentation
                         foreach (Transform sector in root) FilterSector(sector);
                 }
             }
-            fixedReef.Clear();
-            plantedCorals.Clear();
+            coralFootprints.Clear();
             foreach (var part in GetComponentsInChildren<MeshRenderer>(true))
                 if (part.gameObject.activeInHierarchy && part.sharedMaterial && (part.sharedMaterial == formationMaterial || part.sharedMaterial == coral))
-                    fixedReef.Mark(part.bounds);
+                    coralFootprints.Add(part.bounds);
             gardenClouds.Clear();
             reefIslets.Clear();
             sites.Clear();
@@ -154,18 +160,26 @@ namespace CoralBayNext.Presentation
                         Quaternion.FromToRotation(Vector3.up,root.normal)*rotation*source.localRotation);
                     var bounds=piece.GetComponent<MeshRenderer>().bounds;
                     if (bounds.max.y>SeaLevel-.5f) { piece.gameObject.SetActive(false); Release(piece.gameObject); continue; }
-                    plantedCorals.Add(bounds);
+                    coralFootprints.Add(bounds);
                     top=Mathf.Max(top,bounds.max.y);
                 }
                 if (float.IsNegativeInfinity(top)) continue;
                 if (islet) reefIslets.Add(i);
                 if (top<SeaLevel-2.8f) gardenClouds.Add(new Vector3(center.x,top+.5f,center.y));
             }
-            RebuildMeadow();
-            BeginDiveStream();
+            return true;
         }
 
-        readonly List<Bounds> plantedCorals = new();
+        [System.Serializable]
+        public struct AnemoneFloor
+        {
+            public string islandId;
+            public MeshCollider surface;
+        }
+
+        [SerializeField] AnemoneFloor[] anemoneFloors = System.Array.Empty<AnemoneFloor>();
+
+        readonly List<Bounds> coralFootprints = new();
         readonly HashSet<int> reefIslets = new();
         readonly List<Vector2> sites=new();
         (Collider collider,Bounds bounds)[] beds=System.Array.Empty<(Collider,Bounds)>();

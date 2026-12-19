@@ -12,7 +12,7 @@ namespace CoralBayNext.Director
         const string Filename="ArrivalChapter.json";
         public enum Step { Letter, ChoosingIsland, Landfall, Notebook, Building }
         public Step step;
-        public bool firstCottageBuilt, guidingWindow, presetRevealShown;
+        public bool firstCottageBuilt, presetRevealShown;
         public string guidedPostcard, shortSlideId;
         public bool openedTools, expansionAnnounced;
         public List<string> readPages=new List<string>();

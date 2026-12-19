@@ -9,6 +9,8 @@ namespace CoralBayNext.Model.Buildings
 {
     public sealed class HouseBlockNode : SpatialNode
     {
+        public override bool CanAlignWith(BuildingNode other) =>
+            other is HouseBlockNode block && block.parentId == parentId && block.floorIndex == floorIndex;
         public const string Kind = "house-block";
         public string definitionId;
         public string roofMaterialId;
@@ -43,9 +45,15 @@ namespace CoralBayNext.Model.Buildings
     }
     [Preserve] public sealed class HouseBlockNodeCodec : SpecialNodeCodec
     {
+        public override void ValidateIndividual(BuildingNode node,BuildingDocument document,Func<string,bool> exists)
+        {
+            if (document.Find(node.parentId) is not HouseNode)
+                throw new InvalidOperationException("Missing house for room " + node.id);
+            ValidateGeometry((HouseBlockNode)node,exists);
+        }
         public override string Type => HouseBlockNode.Kind;
         public override string[] Fields => new[]{"definitionId","roofMaterialId","surfaceMaterials","surfaceColors","frontEave","backEave","floorIndex","dimensions","coreOnly","coneHeightMultiplier","coneRadiusScale","footprint","ridgeRise","ridgeOverhang","leftExtension","rightExtension","frontExtension","backExtension","frameEaveOffset","followRoofCeiling"};
-        public override string[] OptionalFields => new[]{"roofMaterialId","surfaceMaterials","surfaceColors","footprint","coneRadiusScale","ridgeRise","ridgeOverhang","leftExtension","rightExtension","frontExtension","backExtension","frameEaveOffset","followRoofCeiling"};
+        public override string[] OptionalFields => new[]{"surfaceMaterials","surfaceColors","footprint","frontExtension","backExtension","frameEaveOffset","followRoofCeiling"};
         public override BuildingNode Create() => new HouseBlockNode();
         public override bool AcceptsChild(BuildingNode parent,BuildingNode child)=>child is BoardwalkNode {IsRailing:true};
         public override void Validate(BuildingNode node, BuildingDocument document, Func<string,bool> definitionExists)
@@ -122,21 +130,15 @@ namespace CoralBayNext.Model.Buildings
             if(data["surfaceMaterials"] is JObject surfaces)
                 foreach(var pair in surfaces.Properties())((HouseBlockNode)node).surfaceMaterials[pair.Name]=(string)pair.Value;
             var n=(HouseBlockNode)node;
-            if(data["surfaceMaterials"]?[HouseBlockNode.InteriorWallSlot]==null)
-            {
-                n.surfaceMaterials[HouseBlockNode.InteriorWallSlot]=n.MaterialId(HouseBlockNode.WallSlot) ?? "plaster";
-                if(!n.surfaceColors.ContainsKey(HouseBlockNode.InteriorWallSlot) && n.surfaceColors.TryGetValue(HouseBlockNode.WallSlot,out var wallColor))
-                    n.surfaceColors[HouseBlockNode.InteriorWallSlot]=wallColor;
-            }
             n.definitionId=(string)data["definitionId"];n.roofMaterialId=(string)data["roofMaterialId"];n.floorIndex=(int)data["floorIndex"];n.coreOnly=(bool)data["coreOnly"];n.dimensions=ReadVector(data["dimensions"]);n.frontEave=(float)data["frontEave"];n.backEave=(float)data["backEave"];n.coneHeightMultiplier=(float)data["coneHeightMultiplier"];
-            n.ridgeRise=(float?)data["ridgeRise"] ?? 1f;
+            n.ridgeRise=(float)data["ridgeRise"];
             n.followRoofCeiling=(bool?)data["followRoofCeiling"];
             n.frameEaveOffset=(float?)data["frameEaveOffset"] ?? 0;
             n.frontExtension=(float?)data["frontExtension"] ?? 0; n.backExtension=(float?)data["backExtension"] ?? 0;
-            n.leftExtension=(float?)data["leftExtension"] ?? 0;
-            n.rightExtension=(float?)data["rightExtension"] ?? 0;
-            n.ridgeOverhang=(float?)data["ridgeOverhang"] ?? .5f;
-            n.coneRadiusScale=(float?)data["coneRadiusScale"] ?? 1f;
+            n.leftExtension=(float)data["leftExtension"];
+            n.rightExtension=(float)data["rightExtension"];
+            n.ridgeOverhang=(float)data["ridgeOverhang"];
+            n.coneRadiusScale=(float)data["coneRadiusScale"];
         }
     }
 }

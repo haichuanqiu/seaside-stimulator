@@ -2,7 +2,8 @@ Shader "CoralBayNext/Lagoon Algae"
 {
     Properties
     {
-        [NoScaleOffset] _DensityMap("Underwater meadow density (alpha)", 2D) = "white" {}
+        [NoScaleOffset] _MeadowPerlin("Meadow colour noise (R8)", 2D) = "gray" {}
+        [NoScaleOffset] _DensityMap("Underwater meadow density (R8)", 2D) = "white" {}
         [HideInInspector] _FieldMapping("Field center XZ and inverse size", Vector) = (0,0,0,0)
         [Toggle(_ANEMONE_MEADOW)] _AnemoneMeadow ("Pink companion algae", Float) = 0
         _Mask ("Rosette mask", 2D) = "white" {}
@@ -50,18 +51,15 @@ Shader "CoralBayNext/Lagoon Algae"
                     : heights.w + dot(1-f,heights.zy-heights.ww);
                 Output o;
                 o.world = float3(worldXZ.x,y+.113,worldXZ.y);
-                float4 field = SampleReefField(worldXZ);
+                float density = ReefDensity(worldXZ);
                 float randomSize = MeadowHash(worldXZ*17.3);
-                #if defined(_ANEMONE_MEADOW)
-                float density = field.g;
-                #else
-                float density = field.r;
-                #endif
                 float size = lerp(.139,.255,randomSize)*LeafScale(vertex/6u,distance(o.world,_WorldSpaceCameraPos));
-                float growth = smoothstep(.26,.62,density);
                 #if defined(_ANEMONE_MEADOW)
-                size *= smoothstep(.40,.71,density);
-                o.world.y -= .052*(1-growth);
+                float growth = PinkAlgae(density);
+                size *= lerp(.62,1.0,growth);
+                o.world.y -= .025*(1-growth);
+                #else
+                float growth = smoothstep(.26,.62,density);
                 #endif
                 float occupied = LagoonLeafOccupancy(worldXZ,min(.92,density*1.18)*growth);
                 uint corner = vertex % 6u;
@@ -93,11 +91,9 @@ Shader "CoralBayNext/Lagoon Algae"
                 #if defined(_ANEMONE_MEADOW)
                 #if defined(_PROCEDURAL_ALGAE)
                 float detail = 1-smoothstep(14,68,distance(o.world,_WorldSpaceCameraPos));
-                float2 maskUV = (worldXZ-_FieldMapping.xy)*_FieldMapping.zw+.5;
-                half3 baseTint = ShelfTint(worldXZ,detail,1,AnemoneGrowth(maskUV,field.b));
-                // Pick up the sandy fringe as the underlay becomes translucent.
-                // Otherwise tiny opaque cards read as dark specks on light sand.
-                baseTint = lerp(half3(.485,.32,.395),baseTint,smoothstep(.40,.68,density));
+                half3 baseTint = ShelfTint(worldXZ,detail,1,AnemoneGrowth(density));
+                // Retain the bed's colour variation through the sparse outer band.
+                baseTint = lerp(baseTint,half3(.485,.32,.395),.44*(1-smoothstep(.31,.58,density)));
                 #else
                 half3 baseTint = CompanionAlgaeBase(worldXZ);
                 #endif

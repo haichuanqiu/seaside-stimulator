@@ -1309,6 +1309,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a6fcccdd85fb0554b82fcda9bd1b889d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildToolBarView
+  buildingIcon: {fileID: 228173660728168386}
+  furnitureIcon: {fileID: 8461318438263580442}
   hint: {fileID: 2976352750150644979}
   activeColor: {r: 0.105882354, g: 0.44705883, b: 0.42352942, a: 1}
   help: {fileID: 6488269843631653303}

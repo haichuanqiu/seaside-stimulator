@@ -44,7 +44,7 @@ namespace CoralBayNext.Presentation
                 int middle=shape.Split(side,0,.5f);
                 shape.Move(side,middle,Point(-90+90*side),size);
             }
-            node.platformOutline=shape;
+            node.RequirePart<OutlinePart>().shape =shape;
             foreach(var edge in part.definition.edgeProvider.Edges(doc,node,part.definition,null))
             {
                 void Add(float from,float to)=>doc.nodes.Add(edge.Fit(perimeterRail,node.id,layer,new Vector2(from,to)));
@@ -92,7 +92,7 @@ namespace CoralBayNext.Presentation
                         yaw = Mathf.Repeat(yaw + instance.eulerAngles.y - transform.eulerAngles.y, 360),
                         scale = instance.lossyScale.x / transform.lossyScale.x } };
                 if (instance==lowerLandingPart) diningRoom = node;
-                doc.nodes.Add(node);
+                doc.nodes.Add(part.definition.Initialize(node));
                 if(instance==perimeterDeck) FitDiningDeck(doc,node,part,node.parentId);
                 if (instance==passagePart)
                 {
@@ -103,7 +103,7 @@ namespace CoralBayNext.Presentation
             }
             if (passageId != null && diningRoom != null)
             {
-                diningRoom.landing = new PassageLandingLink(passageId,"lower");
+                diningRoom.AddPart(new PassageLandingLink(passageId,"lower"));
             }
             if (entrance && entranceId == null) throw new InvalidOperationException("The registered entrance must belong to an assembly part.");
             if (stairDefinition)

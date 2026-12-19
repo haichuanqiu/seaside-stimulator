@@ -1832,24 +1832,34 @@ MonoBehaviour:
   categories:
   - tag: buildings-and-platforms
     button: {fileID: 1085951909061489350}
+    icon: {fileID: 6490547039878262898}
   - tag: underwater-buildings
     button: {fileID: 3076072351042365524}
+    icon: {fileID: 3362318111409855439}
   - tag: doors-windows-and-stairs
     button: {fileID: 2060727045240399897}
+    icon: {fileID: 2346963540260983527}
   - tag: indoor-furniture
     button: {fileID: 7951196855150190200}
+    icon: {fileID: 3150299223482906665}
   - tag: lighting-and-plants
     button: {fileID: 3596458609482748073}
+    icon: {fileID: 641347590836462074}
   - tag: pools-and-facilities
     button: {fileID: 8592278236047597158}
+    icon: {fileID: 5379511549297022915}
   - tag: outdoor-furniture
     button: {fileID: 9220684273884968573}
+    icon: {fileID: 217061858574825357}
   - tag: docks-and-paths
     button: {fileID: 9116297920702570099}
+    icon: {fileID: 7823219760635528687}
   - tag: railings
     button: {fileID: 712430001020030008}
+    icon: {fileID: 712430001020030012}
   - tag: water-toys-and-accessories
     button: {fileID: 1944344729306316909}
+    icon: {fileID: 7919393809615968658}
   shortcutRules:
   - tag: architecture
     openCategories:

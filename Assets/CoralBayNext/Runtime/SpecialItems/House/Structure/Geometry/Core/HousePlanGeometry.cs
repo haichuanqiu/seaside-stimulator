@@ -23,6 +23,10 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         public static Vector3 World(BuildingPart part,Vector2 p,float height=0) =>
             part.Center+part.AxisX*p.x+part.AxisZ*p.y+part.AxisY*height;
 
+        // Balcony eaves and side extensions are measured in the same frame as the wall outline.
+        internal static Vector2[] BalconyOutline(Vector2[] walls, float thickness, float front, float back,
+            float left, float right) => Expand(walls, thickness, front, back, left:left, right:right);
+
         public static Vector2[] Expand(Vector2[] points,float padding,float front=0,float back=0,float? paddingX=null,float left=0,float right=0)
         {
             var shifts=new Vector2[points.Length];

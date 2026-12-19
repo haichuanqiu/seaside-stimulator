@@ -92,7 +92,7 @@ namespace CoralBayNext.Presentation
             foreach(var item in preview.nodes.OfType<SpatialNode>())
                 if((previousPreview ?? Session.Document).Find(item.id) is SpatialNode original &&
                     (original.transform.position!=item.transform.position || original.transform.yaw!=item.transform.yaw || original.transform.scale!=item.transform.scale ||
-                    item is ItemNode current && original is ItemNode prior && (current.dimensions != prior.dimensions || current.curtainWindowId != null && current.id == dragId)))
+                    item is ItemNode current && original is ItemNode prior && (current.dimensions != prior.dimensions || current.Get<CurtainPart>()?.windowId != null && current.id == dragId)))
                     moved.Add(item.id);
             foreach(var id in moved.OrderBy(id=>Depth(preview,preview.Require(id))))
                 if(objects.TryGetValue(id,out var root))
@@ -134,27 +134,10 @@ namespace CoralBayNext.Presentation
             ShowSocketMove(preview,false,editedPath:editedPath);
         }
 
-        void CollectChangedRoomEdges(BuildingDocument candidate,HashSet<string> hosts)
-        {
-            foreach(var block in candidate.nodes.OfType<HouseBlockNode>().ToArray())
-            {
-                if(houseSynchronizationScope!=null && !candidate.IsInside(block.id,houseSynchronizationScope))continue;
-                if(Session.Document.Find(block.id) is not HouseBlockNode old)continue;
-                var from=old.footprint ?? HouseFootprint.Rectangle;
-                var to=block.footprint ?? HouseFootprint.Rectangle;
-                bool shapeChanged=!from.SequenceEqual(to);
-                if(shapeChanged && from.Length!=to.Length && DefinitionForNode(block) is HouseBlockDefinition type &&
-                    type.edgeProvider is BalconyEdgeProvider balcony)
-                    balcony.RemapEdges(candidate,old,block,type);
-                if(shapeChanged || old.dimensions!=block.dimensions || old.leftExtension!=block.leftExtension || old.rightExtension!=block.rightExtension || old.frontEave!=block.frontEave ||
-                    old.backEave!=block.backEave || old.transform.position!=block.transform.position ||
-                    old.transform.yaw!=block.transform.yaw || old.transform.scale!=block.transform.scale)hosts.Add(block.id);
-            }
-        }
 
         void ResolveBuildingConnections(BuildingDocument candidate)
         {
-            Layout.ResolveCurtains(candidate);
+            Layout.Curtains.ResolveCurtains(candidate);
             PassageConnections.Resolve(Session.Document,candidate,DefinitionForNode);
             var hosts=new HashSet<string>();
             foreach(var curve in candidate.nodes.OfType<SpatialNode>())
@@ -168,7 +151,7 @@ namespace CoralBayNext.Presentation
                 if(curve is BoardwalkNode deck && Session.Document.Find(deck.id) is BoardwalkNode oldDeck && oldDeck.width!=deck.width)hosts.Add(deck.id);
             }
             CollectChangedPlatformEdges(Session.Document,candidate,hosts);
-            CollectChangedRoomEdges(candidate,hosts);
+            HousePlacement.CollectChangedRoomEdges(Session.Document,houseSynchronizationScope,DefinitionForNode,candidate,hosts);
             foreach(var rail in candidate.nodes.OfType<BoardwalkNode>())
                 if(rail.curve is OffsetBezierPath {fittedToEdge:true} fit && candidate.Find(fit.edgeHostId) is BezierStairNode)
                     hosts.Add(fit.edgeHostId);
@@ -218,20 +201,20 @@ namespace CoralBayNext.Presentation
 
         static void CollectChangedPlatformEdges(BuildingDocument before,BuildingDocument after,HashSet<string> hosts)
         {
-            foreach (var platform in after.nodes.OfType<ItemNode>().Where(p=>p.HasEditableOutline))
+            foreach (var platform in after.nodes.OfType<ItemNode>().Where(p=>p.Has<DeckPart>()))
             {
                 var old=before.Find(platform.id) as ItemNode;
                 if (old!=null && old.parentId==platform.parentId && old.transform.position==platform.transform.position &&
                     old.transform.yaw==platform.transform.yaw && old.transform.scale==platform.transform.scale &&
-                    old.dimensions==platform.dimensions && PlatformOutline.SameShape(old.platformOutline,platform.platformOutline)) continue;
+                    old.dimensions==platform.dimensions && PlatformOutline.SameShape(old.Get<OutlinePart>()?.shape,platform.Get<OutlinePart>()?.shape)) continue;
                 hosts.Add(platform.id);
-                if(platform.IsPool)hosts.UnionWith(after.nodes.OfType<ItemNode>().Where(i=>i.IsSeaPlatform).Select(i=>i.id));
+                if(platform.Has<PoolPart>())hosts.UnionWith(after.nodes.OfType<ItemNode>().Where(i=>i.Has<PlatformPart>()).Select(i=>i.id));
                 foreach (var ancestor in after.PlatformChain(platform.id)) hosts.Add(ancestor.id);
                 foreach (var child in after.PlatformDescendants(platform.id)) hosts.Add(child.id);
             }
-            if(before.nodes.OfType<ItemNode>().Any(p=>p.IsPool && after.Find(p.id)==null))
-                hosts.UnionWith(after.nodes.OfType<ItemNode>().Where(i=>i.IsSeaPlatform).Select(i=>i.id));
-            foreach (var old in before.nodes.OfType<ItemNode>().Where(p=>p.IsSeaPlatform))
+            if(before.nodes.OfType<ItemNode>().Any(p=>p.Has<PoolPart>() && after.Find(p.id)==null))
+                hosts.UnionWith(after.nodes.OfType<ItemNode>().Where(i=>i.Has<PlatformPart>()).Select(i=>i.id));
+            foreach (var old in before.nodes.OfType<ItemNode>().Where(p=>p.Has<PlatformPart>()))
                 if (after.Find(old.id)?.parentId!=old.parentId)
                     foreach (var ancestor in after.PlatformChain(old.parentId)) hosts.Add(ancestor.id);
         }
@@ -308,7 +291,7 @@ namespace CoralBayNext.Presentation
                 void Remap(StairEdgeAnchor anchor,StairEdgeAnchor old)
                 {
                     if(anchor==null || old==null || anchor.hostId!=old.hostId || anchor.edgeKey!=old.edgeKey || anchor.t!=old.t ||
-                        !hosts.Contains(anchor.hostId) || doc.Find(anchor.hostId) is not ItemNode {HasEditableOutline:true})return;
+                        !hosts.Contains(anchor.hostId) || doc.Find(anchor.hostId)?.HasPart<DeckPart>() != true)return;
                     var edge=resolver.ResolveStairAnchor(anchor);
                     if(edge!=null)anchor.t=edge.RemapStation(oldResolver.ResolveStairAnchor(old),old.t);
                     else if(anchor==stair.startAnchor)stair.startAnchor=null;
@@ -363,7 +346,7 @@ namespace CoralBayNext.Presentation
                 {
                     updated.PathAdjustment += oldRail.lateralOffset - previous.LateralOffset;
                     var originalGuide=previous.Fit(style,host.id,rail.parentId,new Vector2(oldFit.edgeFrom,oldFit.edgeTo));
-                    if(host is ItemNode {HasEditableOutline:true} && previous.SpanCount!=edge.SpanCount &&
+                    if(host?.HasPart<DeckPart>() == true && previous.SpanCount!=edge.SpanCount &&
                         rail.points.Count==originalGuide.points.Count)
                     {
                         beforeTimes=BezierPathSlice.Times(oldFit.edgeFrom,oldFit.edgeTo,previous.SpanCount);
@@ -425,7 +408,7 @@ namespace CoralBayNext.Presentation
                 }
                 rail.curve = updated.curve;
                 rail.transform = updated.transform;
-                if(host is ItemNode { HasEditableOutline:true } || edge.RailingRanges!=edge.Ranges)
+                if(host?.HasPart<DeckPart>() == true || edge.RailingRanges!=edge.Ranges)
                     changed.AddRange(ClipPlatformRail(doc,rail,edge,resolver));
                 else changed.Add(rail);
                 providers.Add(provider);

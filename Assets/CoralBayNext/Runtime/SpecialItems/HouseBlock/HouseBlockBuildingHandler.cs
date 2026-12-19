@@ -57,7 +57,15 @@ namespace CoralBayNext.Presentation
         }
         public override System.Collections.Generic.IEnumerable<string> ReplacementRemovals(BuildingNode previous,BuildingDefinition target)=>
             Array.Empty<string>();
-                public override void SyncView(BuildingNode node,GameObject root,BuildingDocument document,PathAnchorResolver anchors)
+        internal override bool SyncBeforeChildren => true;
+        internal override System.Func<Awaitable> PrepareInitialView(GameObject root)
+        {
+            var view = root.GetComponentInChildren<HouseBlockView>(true);
+            view.GetComponentInParent<HouseRoomConnectivity>().ShowLoadingBlock(view);
+            return null;
+        }
+
+        public override void SyncView(BuildingNode node,GameObject root,BuildingDocument document,PathAnchorResolver anchors)
         {
             var data=(HouseBlockNode)node;var view=root.GetComponentInChildren<HouseBlockView>();view.transform.localScale=data.dimensions;view.floorIndex=data.floorIndex;view.SyncFrameLevels(document,data);view.Sync(data);
             view.SyncFrameFinishes(document,data);

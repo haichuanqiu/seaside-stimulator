@@ -38,8 +38,8 @@ namespace CoralBayNext.Presentation
                     resizedOpen=ResizeCloth(openPanels,width);
                 }
             }
-            if (!resized && defaultOpen == item.curtainsOpen) return;
-            defaultOpen = item.curtainsOpen;
+            if (!resized && defaultOpen == item.RequirePart<CurtainPart>().open) return;
+            defaultOpen = item.RequirePart<CurtainPart>().open;
             ResetInteraction(InteractionReset.LayoutRestored);
         }
 

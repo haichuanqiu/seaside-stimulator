@@ -2,7 +2,7 @@ Shader "CoralBayNext/Lagoon Algae Glow"
 {
     Properties
     {
-        [NoScaleOffset] _DensityMap("Underwater meadow density (alpha)", 2D) = "white" {}
+        [NoScaleOffset] _DensityMap("Underwater meadow density (R8)", 2D) = "white" {}
         [HideInInspector] _FieldMapping("Field center XZ and inverse size", Vector) = (0,0,0,0)
         [Toggle(_ANEMONE_MEADOW)] _AnemoneMeadow ("Pink companion algae", Float) = 0
         [HideInInspector] _PaintedMeadow("Use painted seabed field",Float)=0
@@ -97,8 +97,7 @@ Shader "CoralBayNext/Lagoon Algae Glow"
                 float3 centerWS = TransformObjectToWorld(v.center);
                 float seed = MeadowHash(centerWS.xz);
                 float phase = seed*6.283 + _Time.y*(.52+.23*seed);
-                float4 field = SampleReefField(centerWS.xz);
-                float density = _Plankton>.5 ? .68 : (_PaintedMeadow>.5 ? field.r : field.a);
+                float density = _Plankton>.5 ? .68 : ReefDensity(centerWS.xz);
                 float radius = .045;
                 if (_Plankton>.5)
                 {

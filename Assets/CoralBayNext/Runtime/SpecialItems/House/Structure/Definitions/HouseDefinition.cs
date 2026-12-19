@@ -8,6 +8,7 @@ namespace CoralBayNext.Presentation
         public override string NodeKind => HouseNode.Kind;
         public TextAsset assembly;
         [Tooltip("Runtime container for the house and its child objects.")] public GameObject contentPrefab;
+        [Tooltip("Platform placed with this house.")] public BuildingItemDefinition foundation;
         public float firstFloorElevation=.24f;
         [Tooltip("Default block for placement and stacking.")] public HouseBlockDefinition defaultBlock;
         public float roofElevation=3.54f;

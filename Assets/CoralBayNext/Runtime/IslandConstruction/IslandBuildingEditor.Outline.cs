@@ -27,7 +27,7 @@ namespace CoralBayNext.Presentation
             UpdatePlacementPreview();
             if (!editing || !sceneCamera || (dragging && dragPreviewStarted)) return;
             if (ActiveCurve is CurvePathBuildingHandler path && !path.Tool.HighlightWholePath) return;
-            if (IsChair(Session?.Document.Find(SelectedId)) || IsHammock(Session?.Document.Find(SelectedId))) return;
+            if (UsesAnchors(Session?.Document.Find(SelectedId))) return;
             var selection = SelectedObject;
             var house = GetComponent<HouseBuildingHandler>();
             var houseEditor = house ? house.UI as HouseEditorUI : null;
