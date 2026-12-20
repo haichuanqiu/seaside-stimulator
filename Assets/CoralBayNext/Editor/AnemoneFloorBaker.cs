@@ -101,9 +101,8 @@ namespace CoralBayNext.Editor
             // LagoonMeadow.AnemoneGrowth, then BubbleTipAnemone's canopy ramp.
             // Ignore per-stem noise, LOD and sway so swimmers glide over a stable surface.
             float growth = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.52f, .80f, density/255f));
-            float canopy = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.44f, 1f, growth));
-            float averageHeight = Mathf.Lerp(.29f, .96f, canopy);
-            return Mathf.SmoothStep(-.035f, averageHeight/3f, growth/.44f);
+            float averageHeight = Mathf.Lerp(.12f, .96f, growth);
+            return Mathf.Lerp(-.035f, averageHeight/3f, Mathf.Sqrt(growth));
         }
 
         static void Install(GameObject prefab, Dictionary<string, Mesh> meshes)

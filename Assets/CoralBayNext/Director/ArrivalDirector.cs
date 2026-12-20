@@ -162,7 +162,7 @@ namespace CoralBayNext.Director
             if(!revealed)
             {
                 revealed=true;revealAt=Time.unscaledTime+2.8f;
-                session.Notify("新的灵感","水上屋子");
+                session.Notify(GameText.Get("ArrivalDirector.UpdateArrival"),GameText.Get("task.first-cottage.title"));
                 return;
             }
             chapter.step=Step.Notebook;chapter.Save();session.RefreshHud();
@@ -176,7 +176,7 @@ namespace CoralBayNext.Director
         {
             if(chapter.step==Step.Notebook)
             {
-                chapter.step=Step.Building;chapter.Save();session.Notify("新的工具","可以搭建第一间水屋了");
+                chapter.step=Step.Building;chapter.Save();session.Notify(GameText.Get("ArrivalDirector.BookClosed"),GameText.Get("ArrivalDirector.BookClosed.2"));
                 return;
             }
             if(session.BuildingEditor.CurrentIslandId!=session.HomeIsland)return;
@@ -193,9 +193,9 @@ namespace CoralBayNext.Director
         }
         public override void ReportClosed(IEnumerable<string> ids)
         {
-            if(closingThought){closingThought=false;session.Notify("心里想","嗯，这间水屋看起来真不错。要是再添点什么就好了……");return;}
+            if(closingThought){closingThought=false;session.Notify(GameText.Get("ArrivalDirector.ReportClosed"),GameText.Get("ArrivalDirector.ReportClosed.2"));return;}
             if(expanded && !chapter.expansionAnnounced)OfferExpansion();
-            else if(followups && !expanded && ids.Any(Unread))session.Notify("手记添了新页","伞下的落日   ·   一扇海景窗");
+            else if(followups && !expanded && ids.Any(Unread))session.Notify(GameText.Get("ArrivalDirector.ReportClosed.3"),GameText.Get("ArrivalDirector.ReportClosed.4"));
         }
     }
 }

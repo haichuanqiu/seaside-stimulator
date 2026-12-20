@@ -10,7 +10,7 @@ namespace CoralBayNext.Presentation
         {
             if (!isActiveAndEnabled || !transform.IsChildOf(bag.Walker.WorldRoot)) return HandAction.None;
             var index = bag.FindEmptyQuickSlot();
-            bag.ShowPickupHint(index < 0 ? "快捷栏已满" : "点击拿起");
+            bag.ShowPickupHint(index < 0 ? GameText.Get("WalkBeachBall.TryPickup") : GameText.Get("WalkBeachBall.TryPickup.2"));
             if (index < 0) return HandAction.None;
             if (input.primaryPressed) bag.PackBall(this, index);
             return HandAction.Primary;

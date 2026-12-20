@@ -6,7 +6,10 @@ namespace CoralBayNext.Presentation
     {
         T NewSlotItem<T>(string name) where T : WalkHeldItem
         {
-            var rect = Box(name, transform, 0, 0, 150, 150);
+            var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+            rect.SetParent(transform, false);
+            rect.anchorMin = rect.anchorMax = Vector2.up;
+            rect.sizeDelta = new Vector2(150, 150);
             rect.gameObject.SetActive(false);
             rect.pivot = new Vector2(.5f,.5f);
             rect.anchoredPosition = new Vector2(115,110);

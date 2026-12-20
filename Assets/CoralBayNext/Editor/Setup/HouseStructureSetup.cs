@@ -67,7 +67,7 @@ namespace CoralBayNext.Editor
                     var prefab=PrefabUtility.SaveAsPrefabAsset(platform,"Assets/CoralBayNext/Prefabs/SeaPlatform.prefab");
                     const string path="Assets/CoralBayNext/Runtime/SpecialItems/SeaPlatform/sea-platform.asset";var definition=AssetDatabase.LoadAssetAtPath<BuildingItemDefinition>(path);
                     if(!definition){definition=ScriptableObject.CreateInstance<BuildingItemDefinition>();AssetDatabase.CreateAsset(definition,path);}
-                    definition.id="sea-platform";definition.displayName="海上平台";definition.itemType="sea-platform";definition.tags=new[]{"house","outdoor","structure"};definition.prefab=prefab;definition.supportsStructuralPlacement=true;definition.canCreateDirectly=true;EditorUtility.SetDirty(definition);catalog.Register(definition);
+                    definition.id="sea-platform";definition.displayNameKey="item."+definition.id;definition.itemType="sea-platform";definition.tags=new[]{"house","outdoor","structure"};definition.prefab=prefab;definition.supportsStructuralPlacement=true;definition.canCreateDirectly=true;EditorUtility.SetDirty(definition);catalog.Register(definition);
                 }
                 finally{Object.DestroyImmediate(platform);}
             }
@@ -79,8 +79,6 @@ namespace CoralBayNext.Editor
                 var template=ui.structureRowTemplate;template.alignment=TextAnchor.MiddleLeft;template.fontSize=18;template.raycastTarget=true;
                 var layout=template.GetComponent<LayoutElement>();layout.preferredHeight=42;
                 var button=template.GetComponent<Button>();if(!button)button=template.gameObject.AddComponent<Button>();button.targetGraphic=template;button.transition=Selectable.Transition.None;
-                foreach(var label in ui.structurePanel.GetComponentsInChildren<Text>(true))
-                {if(label.text=="房屋组成 · 仅查看")label.text="当前别墅的结构层级";if(label.text.StartsWith("当前仅展示"))label.text="选中平台或体块，选择同类型物品替换。\nEsc 返回物品编辑";}
                 PrefabUtility.SaveAsPrefabAsset(root,uiPath);
             }
             finally{PrefabUtility.UnloadPrefabContents(root);}

@@ -16,7 +16,7 @@ namespace CoralBayNext.Director
         bool connected;
 
         public void PromptBookClose(InspirationBookView book) =>
-            Show("嗯，我想好了。先合上手记，去岸边搭一间水屋吧。", book.CloseButton);
+            Show(GameText.Get("ArrivalThought.PromptBookClose"), book.CloseButton);
 
         public void PresentWindow(IslandGameSession game, bool reading)
         {
@@ -25,16 +25,16 @@ namespace CoralBayNext.Director
             if (doc == null) { gameObject.SetActive(false); return; }
             if (HasWindow(build.SavedLayout))
             {
-                PromptPhoto(game, reading, "沿栈道走进装好窗的房间。打开「一扇海景窗」，从屋里透过窗户拍到海面。");
+                PromptPhoto(game, reading, GameText.Get("ArrivalThought.PresentWindow"));
                 return;
             }
-            if (reading) { Show("想在屋里看看海。先合上手记，去给水屋装一扇窗吧。",game.NotebookView.CloseButton); return; }
+            if (reading) { Show(GameText.Get("ArrivalThought.PresentWindow.2"),game.NotebookView.CloseButton); return; }
             if (build.IsEditing && HasWindow(doc))
             {
-                Show("窗装好了。完成编辑，保存下来，再走进屋里看看海。",build.close);
+                Show(GameText.Get("ArrivalThought.PresentWindow.3"),build.close);
                 return;
             }
-            if (!build.IsEditing) { Show("打开建造工具，给水屋装窗。",game.Interface.BuildButton); return; }
+            if (!build.IsEditing) { Show(GameText.Get("ArrivalThought.PresentWindow.4"),game.Interface.BuildButton); return; }
             var nav = build.GetComponent<HouseBuildingHandler>().houseNavigation;
             if (nav.HouseId == null)
             {
@@ -45,14 +45,14 @@ namespace CoralBayNext.Director
                     var screen = build.sceneCamera.WorldToScreenPoint(target.transform.position+Vector3.up*2f);
                     if (screen.z>0 && screen.x>0 && screen.x<Screen.width && screen.y>0 && screen.y<Screen.height) position=screen;
                 }
-                Show("先在场景里点一下水屋。",null,worldPoint:position);
+                Show(GameText.Get("ArrivalThought.PresentWindow.5"),null,worldPoint:position);
             }
             else if (!(doc.Find(nav.ActiveFloorId) is HouseFloorNode floor) || floor.index != 0)
-                Show("点楼层按钮，切换到一层。",nav.nextFloor);
+                Show(GameText.Get("ArrivalThought.PresentWindow.6"),nav.nextFloor);
             else if (build.IsPlacing && build.HeldItemDefinition?.id=="villa-window")
-                Show("把窗移到一层的墙上，出现放置预览后点击。",null,true);
+                Show(GameText.Get("ArrivalThought.PresentWindow.7"),null,true);
             else
-                Show("在「门窗与楼梯」里选一扇窗。",Card(build,"villa-window") ?? build.DoorsTool);
+                Show(GameText.Get("ArrivalThought.PresentWindow.8"),Card(build,"villa-window") ?? build.DoorsTool);
         }
 
         internal static bool HasWindow(BuildingDocument doc) => doc != null && doc.nodes.OfType<ItemNode>().Any(item =>
@@ -72,20 +72,20 @@ namespace CoralBayNext.Director
                     return;
                 }
                 PromptPhoto(game, reading, reading
-                    ? "点一下拍照按钮，开始取景吧。"
-                    : "打开灵感手记，选「伞下的落日」。");
+                    ? GameText.Get("ArrivalThought.PresentSunset")
+                    : GameText.Get("ArrivalThought.PresentSunset.2"));
                 return;
             }
-            if (reading) { Show("想在伞下看日落。先合上手记，到沙滩上撑一把伞吧。",game.NotebookView.CloseButton); return; }
-            if (!build.IsEditing) { Show("打开建造工具，找一把沙滩遮阳伞。",game.Interface.BuildButton); return; }
+            if (reading) { Show(GameText.Get("ArrivalThought.PresentSunset.3"),game.NotebookView.CloseButton); return; }
+            if (!build.IsEditing) { Show(GameText.Get("ArrivalThought.PresentSunset.4"),game.Interface.BuildButton); return; }
             if (HasUmbrella(build.Session?.Document))
-                Show("确认伞立在露出水面的沙滩上，然后完成编辑并保存。",build.close);
+                Show(GameText.Get("ArrivalThought.PresentSunset.5"),build.close);
             else if (!build.IsPlacing && build.GetComponent<HouseBuildingHandler>().houseNavigation.HouseId != null)
-                Show("按 Esc 清除房屋选择，切回岛上的户外家具。",null);
+                Show(GameText.Get("ArrivalThought.PresentSunset.6"),null);
             else if (build.IsPlacing && build.HeldItemDefinition?.id=="sun-umbrella")
-                Show("选一片露出水面的沙滩，把遮阳伞放在那里。",null,true);
+                Show(GameText.Get("ArrivalThought.PresentSunset.7"),null,true);
             else
-                Show("在「户外家具」里选一把遮阳伞。",Card(build,"sun-umbrella") ?? build.FurnitureTool);
+                Show(GameText.Get("ArrivalThought.PresentSunset.8"),Card(build,"sun-umbrella") ?? build.FurnitureTool);
         }
 
         BuildingDocument observedLayout;
@@ -140,29 +140,29 @@ namespace CoralBayNext.Director
             if(!build.IsEditing)
             {
                 if(adjusting || firstSlide==null)
-                    Show(adjusting ? "刚才一下就滑到底了。回建造里，把那条滑道往海上延一段吧。" :
-                        "海边还缺点好玩的。去建造里搭个水滑梯吧。",reading ? game.NotebookView.CloseButton : game.Interface.BuildButton);
+                    Show(adjusting ? GameText.Get("ArrivalThought.PresentSlide") :
+                        GameText.Get("ArrivalThought.PresentSlide.2"),reading ? game.NotebookView.CloseButton : game.Interface.BuildButton);
                 else if(build.TryGetNodeObject(firstSlide.id,out var root) && !root.activeInHierarchy)
-                    Show("滑梯还在施工。等它建好，再爬上梯顶试一趟。",reading ? game.NotebookView.CloseButton : null);
-                else PromptPhoto(game,reading,"打开「滑向大海」开始录像，再爬上梯顶，沿滑道滑进海里。");
+                    Show(GameText.Get("ArrivalThought.PresentSlide.3"),reading ? game.NotebookView.CloseButton : null);
+                else PromptPhoto(game,reading,GameText.Get("ArrivalThought.PresentSlide.4"));
                 return;
             }
             if(firstSlide==null)
             {
                 if(build.IsPlacing && build.HeldItemDefinition?.id=="water-slide")
-                    Show("梯脚就在指针这里。把它放在能走到的地方，让出口朝着海。",null,true);
-                else Show("从建造手册的「泳池与设施」里挑一个水滑梯。",Card(build,"water-slide"));
+                    Show(GameText.Get("ArrivalThought.PresentSlide.5"),null,true);
+                else Show(GameText.Get("ArrivalThought.PresentSlide.6"),Card(build,"water-slide"));
                 return;
             }
             if(adjusting)
             {
                 var curve=build.GetComponent<SlideBuildingHandler>();
-                if(build.SelectedId!=shortId)Show("点一下刚才滑过的那座滑梯。",null);
-                else if(!curve.IsEditing)Show("打开「编辑滑道」，看看末端能往哪里延伸。",null);
-                else Show($"拖动末端控制点，把出口往海上延伸。看着面板里的长度，试试留出 {required:0.#} 米滑道。",null);
+                if(build.SelectedId!=shortId)Show(GameText.Get("ArrivalThought.PresentSlide.7"),null);
+                else if(!curve.IsEditing)Show(GameText.Get("ArrivalThought.PresentSlide.8"),null);
+                else Show(GameText.Format("ArrivalThought.PresentSlide.9", required),null);
                 return;
             }
-            Show("保存滑道，回到岛上。去梯顶亲自试一趟吧。",build.close);
+            Show(GameText.Get("ArrivalThought.PresentSlide.10"),build.close);
         }
 
         internal static bool SlideReaches(IslandBuildingEditor build,string id,float required) =>
@@ -177,29 +177,29 @@ namespace CoralBayNext.Director
             bool subjects=shore ? beachToy && waterToy : branches>=2 && houses>=3;
             if(!build.IsEditing)
             {
-                if(subjects)PromptPhoto(game,reading,shore ? "沙滩上一个，海面上一个。找个能同时看见它们的角度，拍张照片。" :
-                    "退远一点，从能看见三间水屋的方向取景。");
-                else Show(shore ? "去岸边布置个玩水的地方吧。" : "去建造里看看，现有的栈道还能通向哪里？",
+                if(subjects)PromptPhoto(game,reading,shore ? GameText.Get("ArrivalThought.PresentScenery") :
+                    GameText.Get("ArrivalThought.PresentScenery.2"));
+                else Show(shore ? GameText.Get("ArrivalThought.PresentScenery.3") : GameText.Get("ArrivalThought.PresentScenery.4"),
                     reading ? game.NotebookView.CloseButton : game.Interface.BuildButton);
                 return;
             }
-            if(subjects){Show("保存这次布置，去看看它们在镜头里是什么样。",build.close);return;}
+            if(subjects){Show(GameText.Get("ArrivalThought.PresentScenery.5"),build.close);return;}
             if(shore)
             {
-                if(!beachToy)Show("挑个泳圈，放在露出水面的沙滩上。",Card(build,"blue-swim-ring"));
-                else Show("再挑个泳圈，放到海面上。",Card(build,"blue-swim-ring"));
+                if(!beachToy)Show(GameText.Get("ArrivalThought.PresentScenery.6"),Card(build,"blue-swim-ring"));
+                else Show(GameText.Get("ArrivalThought.PresentScenery.7"),Card(build,"blue-swim-ring"));
             }
-            else if(paths==0)Show("先从沙滩铺一段通向海面的主栈道。",Card(build,"boardwalk"));
-            else if(branches<2)Show(branches==0 ? "选中主栈道，从边缘拉出第一条支路。" : "再从栈道边缘拉出另一条支路。",null);
-            else Show("选中栈道端点，接上水屋。让这组栈道通到三间屋子。",null);
+            else if(paths==0)Show(GameText.Get("ArrivalThought.PresentScenery.8"),Card(build,"boardwalk"));
+            else if(branches<2)Show(branches==0 ? GameText.Get("ArrivalThought.PresentScenery.9") : GameText.Get("ArrivalThought.PresentScenery.10"),null);
+            else Show(GameText.Get("ArrivalThought.PresentScenery.11"),null);
         }
 
         void PromptPhoto(IslandGameSession game, bool reading, string line)
         {
             var build = game.BuildingEditor;
-            if (build.IsEditing) Show("完成编辑，回到岛上取景。",build.close);
+            if (build.IsEditing) Show(GameText.Get("ArrivalThought.PromptPhoto"),build.close);
             else if (reading) Show(line,game.NotebookView.PhotoButton);
-            else if (!game.Walking) Show("切回漫游，到现场找个好角度。",game.Interface.WalkButton);
+            else if (!game.Walking) Show(GameText.Get("ArrivalThought.PromptPhoto.2"),game.Interface.WalkButton);
             else Show(line,game.Interface.BookButton);
         }
 
@@ -217,28 +217,28 @@ namespace CoralBayNext.Director
             }
             if (!build.IsEditing)
             {
-                Show(connected ? "沿着栈道走过去，就到我的第一间水屋了。拍张照留个纪念吧。" :
-                    "打开建造工具，先挑一段木栈道。", connected ? game.Interface.BookButton : game.Interface.BuildButton);
+                Show(connected ? GameText.Get("ArrivalThought.Present") :
+                    GameText.Format("ArrivalThought.Present.2", GameText.Get("item.boardwalk")), connected ? game.Interface.BookButton : game.Interface.BuildButton);
                 return;
             }
             if (connected)
             {
-                Show("小屋接上了！把这次建造保存下来，再去拍张照片吧。", build.close);
+                Show(GameText.Get("ArrivalThought.Present.3"), build.close);
                 return;
             }
             var pathEditor = build.GetComponent<BoardwalkBuildingHandler>().boardwalkEditor;
             if (pathEditor.IsEditing && pathEditor.PlacingEndpoint)
-                Show("这一头留在岸上，另一头往海里伸一点……就在这里落脚吧。", null,true);
+                Show(GameText.Get("ArrivalThought.Present.4"), null,true);
             else if (pathEditor.IsEditing && build.inventoryPanel.activeSelf)
-                Show("这间小屋正合适，从栈道尽头就能走进去。", Card(build,"starter-cottage"));
+                Show(GameText.Get("ArrivalThought.Present.5"), Card(build,"starter-cottage"));
             else if (pathEditor.IsEditing && pathEditor.EndpointSelected)
-                Show("栈道通到海上了。嗯，就把水屋接在这一头吧。", pathEditor.Controls.AttachHouseButton);
+                Show(GameText.Get("ArrivalThought.Present.6"), pathEditor.Controls.AttachHouseButton);
             else if (pathEditor.IsEditing)
-                Show("先选栈道靠海的那个端点，小屋就有入口了。",pathEditor.Controls.editPointsTool);
+                Show(GameText.Get("ArrivalThought.Present.7"),pathEditor.Controls.editPointsTool);
             else if (build.IsPlacing && build.HeldItemDefinition?.id is "boardwalk" or "boardwalk-open")
-                Show("从沙滩上迈出第一步吧。在岸边点一下，定下栈道的起点。",null,true);
+                Show(GameText.Get("ArrivalThought.Present.8"),null,true);
             else
-                Show("先铺一条木栈道，从沙滩一直走到水屋。", Card(build,"boardwalk") ?? build.PathsTool);
+                Show(GameText.Format("ArrivalThought.Present.9", GameText.Get("item.boardwalk")), Card(build,"boardwalk") ?? build.PathsTool);
         }
 
         internal static bool HasConnectedHouse(BuildingDocument doc) =>

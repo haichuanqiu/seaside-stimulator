@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: branch-houses
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.InspirationDefinition
   id: branch-houses
-  title: "\u6808\u9053\u7684\u4E09\u4E2A\u65B9\u5411"
-  description: "沿栈道散步，到了岔口可以往哪边走？想拍下两条支路连着三间水屋的样子。"
+  titleKey: task.branch-houses.title
+  descriptionKey: task.branch-houses.description
   icon: {fileID: 21300000, guid: 1dacd97df61f4c37ab2e7c09d6b11464, type: 3}
   illustration: {fileID: 21300000, guid: 5f74d885acfcfa74b9b0415888b990a3, type: 3}
   publicationIncome: 30000
@@ -23,7 +23,4 @@ MonoBehaviour:
   detection: 0
   enterWalkForCapture: 0
   photoCheckerPrefab: {fileID: 6931528284385925276, guid: 5aa26cb60bcf1264dac127873c6e1acf, type: 3}
-  slidePanelPrefab: {fileID: 0}
-  requiredSlideDistance: 2
-  landingWindow: 3
-  landingRadius: 5
+  recordingPrefab: {fileID: 0}

@@ -2,7 +2,7 @@ Shader "Firefly Cove/Drifting plankton"
 {
     SubShader
     {
-        Tags {"RenderPipeline"="UniversalPipeline" "Queue"="Transparent+35"}
+        Tags {"RenderPipeline"="UniversalPipeline" "Queue"="Geometry+499"}
         Pass
         {
             Blend SrcAlpha One ZWrite Off Cull Off

@@ -8,7 +8,6 @@ namespace CoralBayNext.Presentation
         public Transform cameraAnchor;
         [SerializeField] GameObject characterPrefab;
         [SerializeField] GameObject[] childModels, youthModels;
-        [UnityEngine.Serialization.FormerlySerializedAs("residentModels")]
         [SerializeField] GameObject[] adultModels;
         [SerializeField] AnimationClip idleClip, walkClip, runClip, jumpClip, fallClip;
         [SerializeField] WalkActionClips actions = new WalkActionClips();
@@ -121,12 +120,22 @@ namespace CoralBayNext.Presentation
             Cursor.lockState=free?CursorLockMode.None:CursorLockMode.Locked;
             Cursor.visible=free;
         }
-        public void Initialize(Camera camera,Vector3 spawn,float heading)
+        public void Initialize(Camera camera,Vector3 spawn,float heading, Transform vessel = null, Quaternion? arrivalLook = null)
         {
             backpack=GetComponentInChildren<WalkBackpack>(true);
             Active=this;body=GetComponent<CharacterController>();swimmingMovement.Initialize(body);body.enabled=false;transform.position=home=spawn;
             yaw=heading;facing=Quaternion.Euler(0,heading,0);ThirdPerson=PlayerPrefs.GetInt(PerspectiveKey,0)!=0;view=camera;view.fieldOfView=fieldOfView;view.nearClipPlane=nearClip;body.enabled=true;
-            ignoreUntil=Time.unscaledTime+.25f;SetPaused(false);Follow();
+            // Move establishes isGrounded before Follow samples the first animation.
+            // The normal movement loop is suspended during the input handoff.
+            if (vessel)
+            {
+                movingVessel = vessel;
+                vesselPosition = vessel.position;
+                vesselRotation = vessel.rotation;
+                if (arrivalLook.HasValue) pitch = Mathf.DeltaAngle(0, arrivalLook.Value.eulerAngles.x);
+                body.Move(Vector3.down * .12f);
+            }
+            ignoreUntil=Time.unscaledTime+(vessel ? 0 : .25f);SetPaused(false);Follow();
         }
         public void SetPaused(bool value){if(value)ClearOpeningAim();Paused=value;RefreshCursor();}
         void OnApplicationFocus(bool focused){if(!focused&&view)SetPaused(true);}

@@ -11,6 +11,67 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         public int FloorIndex;
         public SurfaceKind Kind;
         public Mesh Mesh;
+        public IReadOnlyList<PlanarSurface> Faces;
+        internal PlanarSurfaceMeshBuilder.Buffers Lining;
+        internal Matrix4x4 Local=Matrix4x4.identity;
+        Mesh siding;
+        int sidingPattern=-1;
+
+        CoreOccupancyData sidingCore;
+        internal object FinishOwner;
+        string frameKey;
+        string Key(int pattern)=>Id+"#"+pattern+frameKey;
+        void StoreWall(int pattern,Mesh mesh,bool speculative=false)
+        {
+            if(FinishOwner==null){MeshBuilder.Release(mesh);return;}
+            FinishPreviewCache.Store(FinishOwner,Key(pattern),mesh,FinishPreviewCache.Size(mesh),()=>MeshBuilder.Release(mesh),speculative);
+        }
+        internal void DetachWall()
+        {
+            revision++;
+            if(siding)StoreWall(sidingPattern,siding);
+            siding=null;sidingPattern=-1;
+        }
+        internal async System.Threading.Tasks.Task Warm(int pattern,Func<bool> valid)
+        {
+            if(Kind!=SurfaceKind.ExteriorWall || Faces==null || sidingPattern==pattern || FinishOwner==null ||
+                FinishPreviewCache.Has(FinishOwner,Key(pattern)))return;
+            var owner=FinishOwner;
+            var core=sidingCore;
+            await WallCladding.Generate(()=>valid() && Mesh && FinishOwner==owner && sidingPattern!=pattern,
+                ()=>WallCladding.Build(Faces,pattern,core),Id+" cladding",mesh=>StoreWall(pattern,mesh,true));
+        }
+        int revision;
+        public Mesh DisplayMesh(Material finish,CoreOccupancyData core,MeshFilter filter,CeilingTimber.Layout layout)
+        {
+            int pattern=Faces!=null && (Kind==SurfaceKind.ExteriorWall || Kind==SurfaceKind.InteriorWall)
+                ? WallCladding.Pattern(finish) : -1;
+            if(Faces!=null && Kind==SurfaceKind.Ceiling && finish && finish.HasProperty("_Joinery"))
+                pattern=10+Mathf.RoundToInt(finish.GetFloat("_Joinery"));
+            if(Kind!=SurfaceKind.ExteriorWall)core=null;
+            var key=pattern>=10?layout.Key:null;
+            if(pattern!=sidingPattern || sidingCore!=core || key!=frameKey)
+            {
+                int request=++revision;
+                if(siding && sidingCore==core)StoreWall(sidingPattern,siding);
+                else if(siding)MeshBuilder.Release(siding);
+                sidingCore=core;
+                frameKey=key;
+                siding=pattern>=0 && FinishOwner!=null?FinishPreviewCache.Take<Mesh>(FinishOwner,Key(pattern)):null;
+                sidingPattern=pattern;
+                if(pattern>=0 && !siding)WallCladding.Schedule(()=>request==revision && filter && Mesh,
+                    ()=>pattern>=10?layout.Build(Id,Faces,Lining,Local):WallCladding.Build(Faces,pattern,core),Id+" finish",
+                    ready=>{siding=ready;if(filter.sharedMesh==Mesh)filter.sharedMesh=ready;});
+            }
+            return siding ? siding : Mesh;
+        }
+
+        public void ReleaseMeshes()
+        {
+            revision++;
+            MeshBuilder.Release(siding);
+            MeshBuilder.Release(Mesh);
+        }
     }
     internal sealed class BuildingMeshResult
     {
@@ -196,6 +257,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         readonly Dictionary<BuildingPartResult,List<PlanarSurface>> segmentCache=new Dictionary<BuildingPartResult,List<PlanarSurface>>();
         BuildingGeometryResult previous;
         BuildingMeshResult previousMeshes;
+        internal BuildingMeshResult Current=>previousMeshes;
         Matrix4x4 previousMatrix;
         public BuildingMeshResult Build(BuildingGeometryResult geometry,Matrix4x4 worldToLocal)
         {
@@ -222,14 +284,15 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 {
                     var first=pair.Value[0];
                     var mesh=stitched.TryGetValue(pair.Key,out var data)?data.Upload(pair.Key):PlanarSurfaceMeshBuilder.Build(pair.Value,worldToLocal,pair.Key);
-                    if(cached!=null)Release(cached.Entry.Mesh);
-                    cached=new Cached{Surfaces=pair.Value,Matrix=worldToLocal,Entry=new BuildingMeshEntry{Id=pair.Key,FloorIndex=first.FloorIndex,MaterialId=first.MaterialId,Kind=first.Kind,Mesh=mesh}};
+                    if(cached!=null)cached.Entry.ReleaseMeshes();
+                    cached=new Cached{Surfaces=pair.Value,Matrix=worldToLocal,Entry=new BuildingMeshEntry{Id=pair.Key,FloorIndex=first.FloorIndex,MaterialId=first.MaterialId,Kind=first.Kind,Mesh=mesh,Faces=pair.Value}};
+                    if(first.Kind==SurfaceKind.Ceiling){cached.Entry.Lining=data;cached.Entry.Local=worldToLocal;}
                     cache[pair.Key]=cached;
                 }
                 result.Add(cached.Entry);
             }
             var removed=new List<string>();foreach(var key in cache.Keys)if(!groups.ContainsKey(key))removed.Add(key);
-            foreach(var key in removed){Release(cache[key].Entry.Mesh);cache.Remove(key);}
+            foreach(var key in removed){cache[key].Entry.ReleaseMeshes();cache.Remove(key);}
             var oldParts=new List<BuildingPartResult>();
             foreach(var part in segmentCache.Keys)
             {bool alive=false;foreach(var current in geometry.Parts)if(ReferenceEquals(current,part)){alive=true;break;}if(!alive)oldParts.Add(part);}
@@ -281,7 +344,8 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             {
                 var first=batch.surfaces[0];
                 var entry=new BuildingMeshEntry{Id=batch.id,FloorIndex=first.FloorIndex,MaterialId=first.MaterialId,
-                    Kind=first.Kind,Mesh=batch.buffers.Upload(batch.id)};
+                    Kind=first.Kind,Mesh=batch.buffers.Upload(batch.id),Faces=batch.surfaces};
+                if(first.Kind==SurfaceKind.Ceiling){entry.Lining=batch.buffers;entry.Local=matrix;}
                 cache.Add(batch.id,new Cached{Surfaces=batch.surfaces,Entry=entry,Matrix=matrix});
                 entries.Add(entry);
                 if(Time.realtimeSinceStartupAsDouble<deadline)continue;
@@ -311,11 +375,13 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             }
             return result;
         }
-        public void Dispose(){previous=null;previousMeshes=null;foreach(var value in cache.Values)Release(value.Entry.Mesh);cache.Clear();segmentCache.Clear();}
+        public void Dispose(){previous=null;previousMeshes=null;foreach(var value in cache.Values)value.Entry.ReleaseMeshes();cache.Clear();segmentCache.Clear();}
         internal static void Release(UnityEngine.Object value){if(!value)return;if(Application.isPlaying)UnityEngine.Object.Destroy(value);else UnityEngine.Object.DestroyImmediate(value);}
     }
     internal sealed class MeshAssembler : IDisposable
     {
+        internal CoreOccupancyData CladdingCore;
+        internal object FinishOwner;
         readonly Transform root;
         readonly bool buildColliders;
         readonly Dictionary<string,GameObject> objects=new Dictionary<string,GameObject>();
@@ -345,9 +411,24 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 if (shader && shader.isSupported) wallShadowMaterial = new Material(shader);
             }
             if (wallShadowMaterial && root.TryGetComponent<HouseRoomConnectivity>(out var house))
-                wallShadowMaterial.SetFloat("_WallInset", Mathf.Min(.01f, house.wallThickness * .1f));
+                // Leave room for the soft shadow filter at grazing angles. Keep both
+                // shadow faces on their own side of the wall centre, even on thin walls.
+                wallShadowMaterial.SetFloat("_WallInset", Mathf.Min(.035f, house.wallThickness * .4f));
             double deadline=incremental?Time.realtimeSinceStartupAsDouble+.002:0;
             var alive=new HashSet<string>();
+            // Neighbouring roof batches can share a valley even with different finishes.
+            // Snapshot styles on the main thread. Solve each floor once on the mesh workers.
+            var frames=new Dictionary<int,CeilingTimber.Layout>();
+            foreach(var entry in result.Entries)
+            {
+                if(entry.Kind!=SurfaceKind.Ceiling)continue;
+                var finish=material(entry.MaterialId,entry.FloorIndex);
+                originalMaterials[entry.Id]=finish;
+                if(!finish || !finish.HasProperty("_Joinery"))continue;
+                if(!frames.TryGetValue(entry.FloorIndex,out var layout))
+                    frames.Add(entry.FloorIndex,layout=new CeilingTimber.Layout());
+                layout.Add(entry.Id,entry.Faces,Mathf.RoundToInt(finish.GetFloat("_Joinery")));
+            }
             foreach(var entry in result.Entries)
             {
                 alive.Add(entry.Id);
@@ -361,9 +442,16 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                     go.AddComponent<HouseVisualPart>();objects[entry.Id]=go;
                 }
                 var filter=go.GetComponent<MeshFilter>();var collider=go.GetComponent<MeshCollider>();
-                if(filter.sharedMesh!=entry.Mesh)
-                {go.transform.localPosition=Vector3.zero;go.transform.localRotation=Quaternion.identity;go.transform.localScale=Vector3.one;filter.sharedMesh=entry.Mesh;collider.sharedMesh=null;if(buildColliders&&entry.Kind != SurfaceKind.RoofDecoration&&entry.Mesh.vertexCount>0)collider.sharedMesh=entry.Mesh;}
-                originalMaterials[entry.Id]=material(entry.MaterialId,entry.FloorIndex);
+                if(entry.Kind!=SurfaceKind.Ceiling)originalMaterials[entry.Id]=material(entry.MaterialId,entry.FloorIndex);
+                entry.FinishOwner=FinishOwner;
+                frames.TryGetValue(entry.FloorIndex,out var frame);
+                var display=entry.DisplayMesh(originalMaterials[entry.Id],CladdingCore,filter,frame);
+                if(filter.sharedMesh!=display)
+                {
+                    go.transform.localPosition=Vector3.zero;go.transform.localRotation=Quaternion.identity;go.transform.localScale=Vector3.one;
+                    filter.sharedMesh=display;
+                    collider.sharedMesh=buildColliders && entry.Kind!=SurfaceKind.RoofDecoration && entry.Mesh.vertexCount>0 ? entry.Mesh : null;
+                }
                 if (wallShadowMaterial && (entry.Kind == SurfaceKind.InteriorWall || entry.Kind == SurfaceKind.ExteriorWall))
                 {
                     if (!wallCasters.TryGetValue(entry.Id, out var caster))
@@ -425,6 +513,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             removed.Clear();foreach(var key in attachments.Keys)if(!attached.Contains(key))removed.Add(key);
             foreach(var key in removed){var go=attachments[key].Instance;if(go){go.SetActive(false);MeshBuilder.Release(go);}attachments.Remove(key);}
         }
+        internal int CeilingPreview=-1;
         public void SetVisibility(bool editing,int level,bool hideExterior,bool previewUpperFloor=false)
         {
             foreach(var pair in objects)
@@ -438,8 +527,11 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                     visible = false;
                 bool overhead = level >= 0 && kind == SurfaceKind.Ceiling && partLevel >= level;
                 if (overhead) visible = false;
+                bool lookingUp=!editing && level>=0 && CeilingPreview==level;
+                if(lookingUp && partLevel==level+1 && (kind==SurfaceKind.Ceiling || kind==SurfaceKind.InteriorWall))
+                    visible=true;
                 // Exterior cutaway keeps collision. Hidden upper storeys must not intercept picking.
-                bool ghost=previewUpperFloor&&!editing&&level>=0&&
+                bool ghost=!lookingUp&&previewUpperFloor&&!editing&&level>=0&&
                     (partLevel==level+1 && kind==SurfaceKind.Floor || overhead && partLevel<=level+1);
                 if(ghost&&!upperFloorPreview)
                 {

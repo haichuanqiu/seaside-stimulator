@@ -12,7 +12,7 @@ namespace CoralBayNext.Presentation
             if (ends.Length == 1) Bind(mounts.WalkPoint(ends[0],mounts.BuildSpace,false));
         }
 
-        string IBuildingPlacementTool.Hint => "点击树干、木棍等可挂载表面，挂上秋千。";
+        string IBuildingPlacementTool.Hint => GameText.Get("HangingChair.Hint");
         int IBuildingPlacementTool.RequiredSupports => 1;
         void IBuildingPlacementTool.Preview(IslandBuildingEditor editor,Vector2 pointer) => editor.PreviewChair(pointer);
         void IBuildingPlacementTool.Place(IslandBuildingEditor editor,Vector2 pointer,bool repeat) => editor.PlaceChair(pointer,repeat);
@@ -35,7 +35,7 @@ namespace CoralBayNext.Presentation
         internal bool MovingAnchor { get; set; }
         internal Vector3 Anchor { get; private set; }
         public float MaximumHeight => attachment.Original.y - MinimumDrop;
-        public override string SeatName => "秋千";
+        public override string SeatName => GameText.Get("HangingChair.SeatName");
         public override Quaternion RiderRotation => basket.rotation;
         public override Vector3 RiderHips => basket.TransformPoint(new Vector3(0, .29f, .20f));
         protected override Vector2 ProjectPush(Vector3 movement) => new Vector2(movement.x, movement.z);

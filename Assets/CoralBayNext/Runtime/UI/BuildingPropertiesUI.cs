@@ -36,9 +36,9 @@ namespace CoralBayNext.Presentation
             var window = owner.Session?.Document.Find(owner.SelectedId) as ItemNode;
             bool hasCurtains = window?.Has<CurtainPart>() == true;
             curtainState.gameObject.SetActive(hasCurtains);
-            if (hasCurtains) IslandBuildingEditor.Caption(curtainState, window.RequirePart<CurtainPart>().open ? "窗帘默认开" : "窗帘默认关");
-            IslandBuildingEditor.Caption(shape, shaping ? "完成轮廓" : "改轮廓");
-            IslandBuildingEditor.Caption(more, expandedActions ? "收起" : "更多");
+            if (hasCurtains) IslandBuildingEditor.Caption(curtainState, window.RequirePart<CurtainPart>().open ? GameText.Get("BuildingPropertiesUI.PresentActions") : GameText.Get("BuildingPropertiesUI.PresentActions.2"));
+            IslandBuildingEditor.Caption(shape, shaping ? GameText.Get("HouseEditorUI.BuildBuildingMode.8") : GameText.Get("HouseEditorUI.BuildBuildingMode.9"));
+            IslandBuildingEditor.Caption(more, expandedActions ? GameText.Get("IslandBuildingEditor.Handbook.SetBuildOptions") : GameText.Get("BuildingPropertiesUI.PresentActions.3"));
             int brushX = hasCurtains ? 168 : hasOutline ? (shaping ? 160 : 112) : 64;
             PresentFinishEntry(brushX);
             var width = expandedActions ? 400f : finishesOpen ? 378f : finishView ? brushX+162f : shaping ? 268f : hasCurtains ? 274f : 220f;
@@ -92,7 +92,7 @@ namespace CoralBayNext.Presentation
             if (HasActionDock)
             {
                 BindFinishPanel();
-                more = IslandBuildingEditor.PaperButton(detailsToggle, transform, "更多", delegate
+                more = IslandBuildingEditor.PaperButton(detailsToggle, transform, GameText.Get("BuildingPropertiesUI.PresentActions.3"), delegate
                 {
                     expandedActions = !expandedActions;
                     if (!expandedActions)
@@ -101,23 +101,23 @@ namespace CoralBayNext.Presentation
                     }
                     PresentActions();
                 });
-                shape = IslandBuildingEditor.PaperButton(detailsToggle, transform, "改池形", delegate
+                shape = IslandBuildingEditor.PaperButton(detailsToggle, transform, GameText.Get("BuildingPropertiesUI.Bind"), delegate
                 {
                     shaping = !shaping;
                     editor.RefreshOutlineEditMode();
                     PresentActions();
                 });
                 IslandBuildingEditor.TopLeft(more, 288f, 55f, 96f, 33f);
-                deleteOutlineNode = IslandBuildingEditor.PaperButton(detailsToggle, transform, "删除节点", delegate
+                deleteOutlineNode = IslandBuildingEditor.PaperButton(detailsToggle, transform, GameText.Get("HouseEditorUI.Bind.7"), delegate
                 {
                     editor.ItemOutlineTool?.DeleteSelected();
                 });
                 IslandBuildingEditor.TopLeft(deleteOutlineNode, 112f, 55f, 42f, 34f);
-                curtainState = IslandBuildingEditor.PaperButton(detailsToggle, transform, "窗帘默认关", () =>
+                curtainState = IslandBuildingEditor.PaperButton(detailsToggle, transform, GameText.Get("BuildingPropertiesUI.PresentActions.2"), () =>
                 {
                     var id = editor.SelectedId;
                     if (editor.Session.Document.Find(id)?.HasPart<CurtainPart>() != true) return;
-                    editor.Session.Execute("切换窗帘默认开合", document =>
+                    editor.Session.Execute(GameText.Get("BuildingPropertiesUI.Bind.2"), document =>
                     {
                         var window = (ItemNode)document.Require(id);
                         window.RequirePart<CurtainPart>().open = !window.RequirePart<CurtainPart>().open;
@@ -161,10 +161,10 @@ namespace CoralBayNext.Presentation
         {
             if (!HasActionDock) return;
             catalogAction.interactable = catalog;
-            catalogAction.GetComponentInChildren<Text>().text = add ? "添加" : "替换";
+            catalogAction.GetComponentInChildren<Text>().text = add ? GameText.Get("IslandBuildingEditor.Refresh") : GameText.Get("ui.replace");
             repeatAction.gameObject.SetActive(repeat);
             PresentActions();
-            summary.text = definition ? $"建造价  {definition.constructionPrice:N0}" : group ? "物品组" : "";
+            summary.text = definition ? GameText.Format("BuildingPropertiesUI.ShowActions", definition.constructionPrice) : group ? GameText.Get("BuildingPropertiesUI.ShowActions.2") : "";
         }
 
         void SetDetails(bool expanded)
@@ -172,7 +172,7 @@ namespace CoralBayNext.Presentation
             details.gameObject.SetActive(expanded);
             ((RectTransform)transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
                 collapsedHeight + (expanded ? details.rect.height : 0));
-            IslandBuildingEditor.Caption(detailsToggle, expanded ? "收起数值" : "精确调整");
+            IslandBuildingEditor.Caption(detailsToggle, expanded ? GameText.Get("HouseEditorUI.BuildBuildingMode.2") : GameText.Get("HouseEditorUI.BuildBuildingMode.3"));
         }
 
         public void Present(IslandBuildingEditor editor)

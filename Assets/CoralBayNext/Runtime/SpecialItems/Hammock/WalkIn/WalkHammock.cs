@@ -14,7 +14,7 @@ namespace CoralBayNext.Presentation
                 mounts.WalkPoint(ends[1],transform.parent,true));
         }
 
-        string IBuildingPlacementTool.Hint => "点击树干、木棍等可挂载表面，选择第一个挂点。";
+        string IBuildingPlacementTool.Hint => GameText.Get("WalkHammock.Hint");
         int IBuildingPlacementTool.RequiredSupports => 2;
         void IBuildingPlacementTool.Preview(IslandBuildingEditor editor,Vector2 pointer) => editor.DrawHammockPlacement(pointer);
         void IBuildingPlacementTool.Place(IslandBuildingEditor editor,Vector2 pointer,bool repeat) => editor.PickHammockEnd(pointer,repeat);
@@ -41,7 +41,7 @@ namespace CoralBayNext.Presentation
         internal bool EditingEnd { get; set; }
         internal Vector3 EndPoint(int index) => index == 0 ? previousA : previousB;
         internal Vector3 ResolvePoint(int index) => (index == 0 ? left : right).Position;
-        public override string SeatName => "吊床";
+        public override string SeatName => GameText.Get("item.hammock");
 
         public override WalkMotion Motion => WalkMotion.Lie;
         public override Quaternion RiderRotation => transform.rotation * Quaternion.AngleAxis(angle * Mathf.Rad2Deg, Vector3.forward);

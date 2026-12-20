@@ -35,7 +35,7 @@ namespace CoralBayNext.Presentation
             pausedId = Owner.SelectedId;
             Tool.End();
             Owner.RefreshSelection();
-            Owner.ReportDetailReturn("布置");
+            Owner.ReportDetailReturn(GameText.Get("CurvePathBuildingHandler.PausePointEditing"));
         }
 
         public void ResumePointEditing()

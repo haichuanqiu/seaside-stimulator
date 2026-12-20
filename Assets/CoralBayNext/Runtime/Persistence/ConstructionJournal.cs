@@ -19,7 +19,7 @@ namespace CoralBayNext.Presentation
                 throw new ArgumentException("Invalid island save attachment.");
             var record=new Record{islandId=islandId,layoutJson=layout,economyJson=economy,attachment=attachment};
             IslandSaveSlot.WriteAtomic(journal,JsonUtility.ToJson(record));
-            // CommitLayout has already decoded and validated the snapshot. Only crash recovery
+            // The caller supplied a validated snapshot. Only crash recovery
             // needs to read the journal back and validate data from disk.
             Apply(economyPath,journal,record);
         }

@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: sea-breeze
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.ArrivalIslandDefinition
   islandId: sea-breeze
-  displayName: "\u6D77\u98CE\u5C9B"
+  displayNameKey: island.sea-breeze
   mapIcon: {fileID: 0}
   chartPreview: {fileID: 2800000, guid: 41115aba21ad24e41989a81d69b76d43, type: 3}
   mapPosition: {x: 620, y: -500}
   chartRadius: 35
-  chartNote: "\u6CBF\u6D77\u5CB8\u52D8\u5BDF\uFF0C\u5728\u559C\u6B22\u7684\u5730\u65B9\u642D\u8D77\u4E0B\u4E00\u95F4\u6C34\u5C4B\u3002"
+  chartNoteKey: island.sea-breeze.note
   purchasePrice: 560000
   initialIncome: 0
   initialUncollected: 0
@@ -39,24 +39,24 @@ MonoBehaviour:
   useWalkArrival: 0
   walkArrivalPoint: {x: 0, y: 0, z: 0}
   walkArrivalYaw: 0
-  terrainFeatures:
-  - "\u6D77\u5C9B"
-  - "\u6D45\u6D77"
+  terrainFeatureKeys:
+  - terrain.island
+  - terrain.shallows
   natureSites:
   - id: school-1
-    displayName: FishV4
+    displayNameKey: nature.FishV4
     fishPrefab: {fileID: 1937588542411740048, guid: a05072560c3476b4cb8dddf22f697392, type: 3}
     position: {x: -31.66, y: -2, z: -1.3800011}
     fishScale: 1.5
     discoveryDistance: 11
   - id: school-2
-    displayName: SharkV1
+    displayNameKey: nature.SharkV1
     fishPrefab: {fileID: 5925960515861282153, guid: 2fb93ff3c1250a74ca5f53a6bc162675, type: 3}
     position: {x: -51.66, y: -2, z: 38.62}
     fishScale: 1.2
     discoveryDistance: 11
   - id: school-3
-    displayName: FishV1
+    displayNameKey: nature.FishV1
     fishPrefab: {fileID: 104517609856167801, guid: 94c015d94f6e5364e9b36b960bbe1b77, type: 3}
     position: {x: -41.66, y: -2, z: 56.62}
     fishScale: 1.5

@@ -80,23 +80,44 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                     var outward=Vector3.Cross(Vector3.up,delta).normalized;
                     var normal=inside ? -outward : outward;
                     var plane=new PlaneData(new Vector3(a.x,roof.Center.y,a.y),delta,Vector3.up,normal);
-                    var profile=new Path64();
-                    // Bury the lining's upper edge within the roof shell. Keep its
-                    // base at the storey datum so lifting the edge cannot open a sill gap.
-                    float clearance = inside ? BuildingPartSolver.RoofDepth * .1f : 0f;
-                    foreach(var uv in Profile(roof,slopes,plane,delta.magnitude,clearance))profile.Add(GeometryMath.Point(uv));
-                    if(profile.Count<3 || System.Math.Abs(Clipper.Area(profile))<1)continue;
+                    Paths64 profiles;
+                    if(roof.Kind==BuildingPartKind.ConeRoof)
+                    {
+                        // Each triangle contributes only over its own span. Extending
+                        // all slope planes across a re-entrant plan clips the wall away.
+                        var sections=new Paths64();
+                        var slice=new PlaneData(plane.Origin-outward*.0001f,plane.AxisU,plane.AxisV,normal);
+                        foreach(var prism in prisms)
+                        {
+                            var path=GeometryMath.Section(slice,prism);
+                            if(path.Count>=3)sections.Add(path);
+                        }
+                        if(sections.Count==0)continue;
+                        var span=new Path64{GeometryMath.Point(Vector2.zero),GeometryMath.Point(new Vector2(delta.magnitude,0)),
+                            GeometryMath.Point(new Vector2(delta.magnitude,roof.RidgeHeight)),GeometryMath.Point(new Vector2(0,roof.RidgeHeight))};
+                        profiles=Clipper.Intersect(sections,new Paths64{span},FillRule.NonZero);
+                    }
+                    else
+                    {
+                        var profile=new Path64();
+                        float clearance=inside ? FloorCeilingSolver.CeilingInset : 0f;
+                        foreach(var uv in Profile(roof,slopes,plane,delta.magnitude,clearance))profile.Add(GeometryMath.Point(uv));
+                        if(profile.Count<3 || System.Math.Abs(Clipper.Area(profile))<1)continue;
+                        profiles=new Paths64{profile};
+                    }
                     var sample=new PlaneData(plane.Origin+outward*.0001f,plane.AxisU,plane.AxisV,normal);
                     var cuts=inside ? core.Interiors.Section(plane,roof.OwnerId,roof.FloorIndex,side:-1) : core.RoofSection(sample,roof);
-                    cuts.AddRange(WallSolver.Cuts(plane,cutters));
-                    var region=Clipper.Difference(new Paths64{profile},cuts,FillRule.NonZero);
+                    var openingsOnWall=WallSolver.Cuts(plane,cutters);
+                    cuts.AddRange(openingsOnWall);
+                    var region=Clipper.Difference(profiles,cuts,FillRule.NonZero);
                     if(region.Count>0)(inside?interior:exterior).Add(new PlanarSurface(plane,new PolygonSet2D(region),
                         (inside?"interiorWall:":"wall:")+roof.OwnerId,(inside?"Gable interior ":"Gable exterior ")+roof.Id,roof.FloorIndex,
-                        inside?SurfaceKind.InteriorWall:SurfaceKind.ExteriorWall));
+                        inside?SurfaceKind.InteriorWall:SurfaceKind.ExteriorWall,openingCuts:inside?null:new PolygonSet2D(openingsOnWall)));
                 }
             }
             Walls(outer,false);
-            Walls(inner,true);
+            // Conical vaults already have an interior return in VaultedCeiling.Finish.
+            if(roof.Ceiling==CeilingSurface.Vault && roof.Kind!=BuildingPartKind.ConeRoof)Walls(inner,true);
             for(int index=0;index<cutters.Count;index++)
             {
                 var box=cutters[index];

@@ -42,7 +42,7 @@ namespace CoralBayNext.Presentation
             if(item==null||block==null||!(Owner.Session.Document.Find(block.parentId) is HouseNode)||!Owner.Session.Document.IsInside(item.id,block.parentId))return;
             if(UI is HouseEditorUI structureEditor&&structureEditor.IsEditingStructure(block.parentId))return;
             if(!Owner.TryGetNodeObject(item.id,out var owned)||!fixture.transform.IsChildOf(owned.transform))return;
-            if(cutFixtures.Count==0)cutOriginRevision=Owner.Session.LastEditFrame==Time.frameCount?Owner.Session.Revision:-1;
+            if(cutFixtures.Count==0)cutOriginRevision=Owner.FixtureCutRevision;
             else if(cutOriginRevision!=Owner.Session.Revision)cutOriginRevision=-1;
             cutFixtures[item.id]=fixture;
         }
@@ -60,12 +60,11 @@ namespace CoralBayNext.Presentation
             try
             {
                 if(UI is HouseEditorUI houseUI)houseUI.CacheClippedFixtures(ids);
-                Owner.Session.ExecuteAutomatic("移除被房间裁切的门窗",doc=>
+                Owner.Session.ExecuteAutomatic(GameText.Get("HouseBuildingHandler.Update"),doc=>
                 {
-                    bool changed;do{changed=false;foreach(var node in doc.nodes)if(ids.Contains(node.parentId??"")&&ids.Add(node.id))changed=true;}while(changed);
-                    doc.nodes.RemoveAll(node=>ids.Contains(node.id));
+                    doc.RemoveSubtrees(ids);
                 },origin);
-                Owner.status.text="已移除被房间裁切的门窗，请保存布局。";
+                Owner.status.text=GameText.Get("HouseBuildingHandler.Update.2");
             }
             catch(Exception error){Debug.LogException(error,this);Owner.status.text=error.Message;}
         }
@@ -118,7 +117,7 @@ namespace CoralBayNext.Presentation
             if(selected is HouseNode house){parentId=house.id;return !Find(definitionId);}
             if(string.IsNullOrEmpty(parentId)&&houseNavigation)parentId=houseNavigation.ActiveFloorId??"";
             for(var p=Owner.Session.Document.Find(parentId);p!=null;p=Owner.Session.Document.Find(p.parentId))
-                if(p is HouseFloorNode floor){if(Find(definitionId)){Owner.status.text="房屋楼层不能嵌套房屋。";return false;}if(houseNavigation)houseNavigation.Switch(floor.index);break;}
+                if(p is HouseFloorNode floor){if(Find(definitionId)){Owner.status.text=GameText.Get("HouseBuildingHandler.PreparePlacement");return false;}if(houseNavigation)houseNavigation.Switch(floor.index);break;}
             return true;
         }
         public override bool TryResolvePlacement(BuildingDefinition definition,string parentId,RaycastHit hit,ref Vector3 position,ref float yaw,ref Vector3 dimensions,out string reason)
@@ -136,7 +135,7 @@ namespace CoralBayNext.Presentation
             var houseNode=house?house.GetComponentInParent<NodeView>():null;
             bool valid=floor!=null&&floor.index>=0&&houseNode&&houseNode.Id==floor.parentId
                 && hit.collider.TryGetComponent<HouseVisualPart>(out var part) && part.kind == HouseVisualPartKind.Floor && part.floorIndex == floor.index && hit.normal.y > .8f;
-            reason=valid?null:"请点击当前房屋楼层的地板放置物品。";
+            reason=valid?null:GameText.Get("HouseBuildingHandler.TryResolvePlacement");
             return valid;
         }
         public override bool TryGetDragPlane(BuildingNode node,Transform target,out Plane plane)
@@ -235,7 +234,7 @@ namespace CoralBayNext.Presentation
             var assembly = HouseAssembly.Read(definition);
             var core = CoreDefinition(definition);
             string id = null;
-            session.Execute("放置房屋", doc => id = Build(doc, definition, core, assembly, parentId, position, Quaternion.identity, null, out _));
+            session.Execute(GameText.Get("HouseBuildingHandler.Create"), doc => id = Build(doc, definition, core, assembly, parentId, position, Quaternion.identity, null, out _));
             return id;
         }
 

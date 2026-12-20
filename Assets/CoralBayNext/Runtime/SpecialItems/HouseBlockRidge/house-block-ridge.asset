@@ -13,63 +13,67 @@ MonoBehaviour:
   m_Name: house-block-ridge
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseBlockDefinition
   id: house-block-ridge
-  roofShape: 2
-  displayName: "\u623F\u5C4B\u4F53\u5757\xB7\u53EF\u8C03\u5C4B\u810A"
+  displayNameKey: item.house-block-ridge
   constructionPrice: 50
+  requiresConstruction: 1
   icon: {fileID: 21300000, guid: b7289d9205e500a428a43392a1e31213, type: 3}
+  edgeProvider: {fileID: 0}
   itemType: house-block
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 5667538311364146962, guid: 8f859365b68cc9e4e8176674643456f2, type: 3}
+  editorFactoryPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 3760078503402422653, guid: bdc79ab9106f9da46b5cc5e3b9eb8a6c, type: 3}
-  shortcutTags:
-  - room
   tags:
   - house
   - structure
+  shortcutTags:
+  - room
   width: 9
   depth: 7.8
   wallHeight: 4.95
+  roofShape: 2
+  frameSections: []
+  frameRoofs: []
   editableEaves: 1
   defaultEave: 0
-  finishes: {fileID: 11400000, guid: 488f328585fe4aa688c597b085c2d446, type: 2}
   roofMaterials:
   - id: clay
-    displayName: "赤陶筒瓦"
+    displayNameKey: finish.clay
     material: {fileID: 2100000, guid: f8c2862d84324ab79792b69e8c981573, type: 2}
     generatorId: laid-clay
   - id: thatch
-    displayName: "棕榈茅草"
+    displayNameKey: finish.thatch
     material: {fileID: 2100000, guid: 61312591f29743d9922949af36ed8b40, type: 2}
     generatorId: thatch
   - id: shingle
-    displayName: "木瓦"
+    displayNameKey: finish.shingle
     material: {fileID: 2100000, guid: 33ed0668a45a4f3a9ec5c63f37ab3d94, type: 2}
     generatorId: split-wood
   - id: slate
-    displayName: "板岩瓦"
+    displayNameKey: finish.slate
     material: {fileID: 2100000, guid: aa0fcb2a9dc54acd9be82947757dfafd, type: 2}
     generatorId: cut-slate
   - id: metal
-    displayName: "立边金属板"
+    displayNameKey: finish.metal
     material: {fileID: 2100000, guid: 155607e9089f4744be8272cd4b569256, type: 2}
     generatorId: folded-metal
   - id: brick
-    displayName: "红砖"
+    displayNameKey: finish.brick
     material: {fileID: 2100000, guid: 522e201833f1448cafbcbae566699b64, type: 2}
     generatorId: flat-clay
   - id: plaster
-    displayName: "石灰抹面"
+    displayNameKey: finish.plaster
     material: {fileID: 2100000, guid: d4e27d28e7464af09c4c9c1bc2ca0091, type: 2}
-    generatorId:
-  - id: concrete
-    displayName: "清水混凝土"
-    material: {fileID: 2100000, guid: aae24b6c25ac46638eb8bda568f91659, type: 2}
-    generatorId:
+    generatorId: 
   - id: limestone
-    displayName: "石灰岩"
+    displayNameKey: finish.limestone
     material: {fileID: 2100000, guid: 28bff693b1404d68af93be7076bcdb10, type: 2}
-    generatorId:
+    generatorId: 
   - id: wood
-    displayName: "木板"
+    displayNameKey: finish.wood
     material: {fileID: 2100000, guid: 8fabf4c40ed44badad6901facc03bc8e, type: 2}
-    generatorId:
+    generatorId: 
+  roofSlotNameKey: slot.roof
+  defaultBalconyRail: {fileID: 0}
+  finishes: {fileID: 11400000, guid: 488f328585fe4aa688c597b085c2d446, type: 2}
+  surfaceSlots: []

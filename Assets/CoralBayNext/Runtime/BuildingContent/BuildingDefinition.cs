@@ -1,13 +1,14 @@
 using System;
 using System.Linq;
 using UnityEngine;
-using UnityEngine.Serialization;
 
 namespace CoralBayNext.Presentation
 {
     public abstract class BuildingDefinition : ScriptableObject
     {
-        public string id,displayName;
+        public string id;
+        public string displayNameKey;
+        public string displayName => GameText.Get(displayNameKey);
         public abstract string NodeKind { get; }
         public virtual IBuildingPlacementTool PlacementTool => null;
         public virtual bool SubmergedPlacement => false;
@@ -30,7 +31,6 @@ namespace CoralBayNext.Presentation
         public SpecialEditorUIView editorUIPrefab;
         [Tooltip("Optional factory for a new node kind. Definitions sharing a kind use the same prefab.")]
         public SpecialBuildingHandler editorFactoryPrefab;
-        [FormerlySerializedAs("houseAdjustmentPrefab")]
         [Tooltip("Optional custom adjustment panel for editors that support it.")]
         public MonoBehaviour adjustmentPanelPrefab;
         public string[] tags=Array.Empty<string>();

@@ -11,7 +11,10 @@ namespace CoralBayNext.Presentation
         public PhotoSubject.Kind excludedSubject;
         public float maxDistance=350;
         public Text requiredLabel,excludedLabel;
-        public string requiredText="目标",excludedText="不包含";
+        public string requiredTextKey = "ui.target";
+        public string requiredText => GameText.Get(requiredTextKey);
+        public string excludedTextKey = "photo.without";
+        public string excludedText => GameText.Get(excludedTextKey);
         public Color metColor=new Color(.24f,.8f,.55f),unmetColor=new Color(1,.72f,.52f);
         public override bool Evaluate(Camera camera)
         {

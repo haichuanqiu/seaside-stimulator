@@ -30,7 +30,7 @@ namespace CoralBayNext.Model.Buildings
         }
         public override string Type => BoardwalkNode.Kind;
         public override string[] Fields=>new[]{"definitionId","panelHeight","curveKind","width","lateralOffset","keepElevation","fittedToEdge","edgeHostId","edgeKey","edgeFrom","edgeTo","points","anchorsFromEnd","anchorPhase"};
-        public override string[] OptionalFields=>new[]{"panelHeight","lateralOffset","keepElevation","fittedToEdge","edgeHostId","edgeKey","edgeFrom","edgeTo","anchorsFromEnd","anchorPhase"};
+        public override string[] OptionalFields=>new[]{"panelHeight","lateralOffset","keepElevation","fittedToEdge","edgeHostId","edgeKey","edgeFrom","edgeTo"};
         public override BuildingNode Create()=>new BoardwalkNode();
         public override void Validate(BuildingNode node,BuildingDocument document,Func<string,bool> definitionExists){var path=(BoardwalkNode)node;if(string.IsNullOrEmpty(path.definitionId)||!definitionExists(path.definitionId))throw new InvalidOperationException("栈道定义不存在。");path.Validate();}
         public override void Write(JsonWriter writer,BuildingNode node)
@@ -75,11 +75,15 @@ namespace CoralBayNext.Model.Buildings
                 offset.fittedToEdge = (bool?)data["fittedToEdge"] ?? false;
                 offset.edgeHostId = (string)data["edgeHostId"];
                 offset.edgeKey = (string)data["edgeKey"];
-                offset.edgeFrom = (float?)data["edgeFrom"] ?? 0f;
-                offset.edgeTo = (float?)data["edgeTo"] ?? 1f;
+                if (!string.IsNullOrEmpty(offset.edgeHostId))
+                {
+                    offset.edgeFrom = (float)data["edgeFrom"];
+                    offset.edgeTo = (float)data["edgeTo"];
+                }
             }
-            path.PathAdjustment = path.IsRailing ? (float?)data["lateralOffset"] ?? 0f : (float)data["width"];
-            path.anchorsFromEnd=(bool?)data["anchorsFromEnd"]??false;path.anchorPhase=(float?)data["anchorPhase"]??.5f;
+            path.PathAdjustment = path.IsRailing ? (float)data["lateralOffset"] : (float)data["width"];
+            path.anchorsFromEnd = (bool)data["anchorsFromEnd"];
+            path.anchorPhase = (float)data["anchorPhase"];
             if(!(data["points"] is JArray points))throw new JsonSerializationException("栈道节点无效。");path.points=new List<BoardwalkPointData>();
             foreach(var token in points)
             {
@@ -91,7 +95,17 @@ namespace CoralBayNext.Model.Buildings
                 else
                 {
                     var target=entry["target"] as JObject;if(target==null||target["nodeId"]==null||target["anchor"]==null||target["offset"]==null)throw new JsonSerializationException("目标引用无效。");
-                    point.target=new PathAnchorReference{targetId=(string)target["nodeId"],anchor=(string)target["anchor"],pointId=(string)target["pointId"],endPointId=(string)target["endPointId"],t=(float?)target["t"]??0,side=(int?)target["side"]??0,offset=ReadVector(target["offset"])};
+                    point.target = new PathAnchorReference
+                    {
+                        targetId = (string)target["nodeId"], anchor = (string)target["anchor"],
+                        pointId = (string)target["pointId"], offset = ReadVector(target["offset"])
+                    };
+                    if (point.target.anchor == "edge")
+                    {
+                        point.target.endPointId = (string)target["endPointId"];
+                        point.target.t = (float)target["t"];
+                        point.target.side = (int)target["side"];
+                    }
                 }
                 path.points.Add(point);
             }

@@ -127,7 +127,7 @@ namespace CoralBayNext.Presentation
 
         void Commit(Vector2[] points)
         {
-            owner.Session.Execute("编辑房屋轮廓",doc=>((HouseBlockNode)doc.Require(id)).footprint=points);
+            owner.Session.Execute(GameText.Get("HouseOutlineTool.Commit"),doc=>((HouseBlockNode)doc.Require(id)).footprint=points);
             outlineCommitted(Node);
             selectedState=owner.Session.StateId;
             hovered=-1;
@@ -146,7 +146,7 @@ namespace CoralBayNext.Presentation
             var current=Node.footprint ?? HouseFootprint.Rectangle;
             var result=preset.Fit(current);
             if(preset.Matches(current,result))return;
-            if(!HouseFootprint.Valid(result)){owner.status.text="轮廓太窄，放宽后再应用这个形状。";return;}
+            if(!HouseFootprint.Valid(result)){owner.status.text=GameText.Get("HouseOutlineTool.ApplyPreset");return;}
             selected=-1;
             Commit(result);
         }
@@ -157,7 +157,7 @@ namespace CoralBayNext.Presentation
             var points=new List<Vector2>(Node.footprint ?? HouseFootprint.Rectangle);
             points.RemoveAt(selected);
             var result=points.ToArray();
-            if(!HouseFootprint.Valid(result)){owner.status.text="删去这个角会让边交叉或重叠。";return;}
+            if(!HouseFootprint.Valid(result)){owner.status.text=GameText.Get("HouseOutlineTool.DeleteSelected");return;}
             selected=-1;
             Commit(result);
         }

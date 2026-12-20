@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 102}
   - component: {fileID: 103}
   m_Layer: 0
-  m_Name: Sunrise landmark
+  m_Name: SunriseLandmark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -46,6 +46,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 144c0d57cc1f408eb65b849cb0641376, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SunriseWatchSpot
+  ageInterest:
+    child: 1
+    youth: 1
+    adult: 1
   marker: {fileID: 103}
 --- !u!114 &103
 MonoBehaviour:
@@ -60,8 +64,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GodViewMarker
   page: {fileID: 11400000, guid: 1ad4bc96b8c946aeb3a1021f651a6d41, type: 2}
-  hours: "\u89c2\u666f\u65f6\u95f4   04:30\u201307:30"
-  legend: "<color=#FFCC7E>\u5185\u5708</color>\u3000\u5c45\u6c11\u89c2\u666f\u8303\u56f4\n<color=#6CE6D7>\u5916\u5708</color>\u3000\u8bbe\u65bd\u5438\u5f15\u8303\u56f4"
+  hoursKey: ui.hours
+  legendKey: ui.viewLegend
   viewingRadii: {x: 9, y: 6.5}
   bonusArea: {fileID: 202}
 --- !u!1 &200

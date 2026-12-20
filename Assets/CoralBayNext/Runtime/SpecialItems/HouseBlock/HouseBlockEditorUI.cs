@@ -42,13 +42,13 @@ namespace CoralBayNext.Presentation
         void Present(float front,float back)
         {
             frontSlider.SetValueWithoutNotify(front);backSlider.SetValueWithoutNotify(back);
-            frontValue.text="前侧延伸  "+front.ToString("0.00",CultureInfo.InvariantCulture)+" m";
-            backValue.text="后侧延伸  "+back.ToString("0.00",CultureInfo.InvariantCulture)+" m";
+            frontValue.text=GameText.Get("HouseBlockEditorUI.Present")+front.ToString("0.00",CultureInfo.InvariantCulture)+" m";
+            backValue.text=GameText.Get("HouseBlockEditorUI.Present.2")+back.ToString("0.00",CultureInfo.InvariantCulture)+" m";
         }
         void Apply(int direction,float value)
         {
             if(!Editing)return;var id=editingId;
-            owner.Session.Execute("调整屋檐延伸",doc=>{var n=(HouseBlockNode)doc.Find(id);if(direction>0)n.frontEave=value;else n.backEave=value;});Refresh();
+            owner.Session.Execute(GameText.Get("HouseBlockEditorUI.Apply"),doc=>{var n=(HouseBlockNode)doc.Find(id);if(direction>0)n.frontEave=value;else n.backEave=value;});Refresh();
         }
         public void End()
         {

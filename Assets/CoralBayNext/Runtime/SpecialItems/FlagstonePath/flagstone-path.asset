@@ -12,28 +12,31 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9bdcc95d36fc90f4c8278a9ea5bfb4df, type: 3}
   m_Name: flagstone-path
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BoardwalkDefinition
-  edgeProvider: {fileID: 11400000, guid: 7fa4749f4f39413d8cd0a430c409fa0d, type: 2}
   id: flagstone-path
-  displayName: "\u6D77\u5C9B\u77F3\u677F\u8DEF"
+  displayNameKey: item.flagstone-path
   constructionPrice: 800
   requiresConstruction: 1
   icon: {fileID: 21300000, guid: fbbb9505857680044b470d76ec2c138f, type: 3}
+  edgeProvider: {fileID: 11400000, guid: 7fa4749f4f39413d8cd0a430c409fa0d, type: 2}
   itemType: boardwalk
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 6075118292588457849, guid: 92c04a7862008ad4b8f318a90969a9dd, type: 3}
+  editorFactoryPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
-  shortcutTags:
-  - walkway
-  - edging
-  - garden
   tags:
   - docks-and-paths
   - land
   - passage
+  shortcutTags:
+  - walkway
+  - edging
+  - garden
   curveKind: 0
   heightMode: 1
   flagstoneMaterial: {fileID: 2100000, guid: e495f1e452244f66a5d65aaaea4fcb30, type: 2}
   placementDeck: {fileID: 0}
   placementRailing: {fileID: 0}
+  rigidRail: 0
+  solidWoodRail: 0
   basePrefab: {fileID: 1005, guid: 51a8c6307ae446dc8e87f09a9532ef50, type: 3}
   incomePerMinute: 0

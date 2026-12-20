@@ -8,7 +8,11 @@ namespace CoralBayNext.Presentation.BuildingGeometry
     {
         internal const float FloorTopOffset=.1f;
         const float FloorDepth=.12f;
+        // Vertical room head allowance, in world metres. Keep the plan fixed even
+        // on steep pitches: offsetting along the normal would move hips and ridges.
         internal const float CeilingInset=.2f;
+        internal static PlaneData LiningPlane(PlaneData roof) =>
+            new PlaneData(roof.Origin-Vector3.up*CeilingInset,roof.AxisU,roof.AxisV,-roof.Normal);
         public static FloorCeilingResult Solve(CoreOccupancyData core,IReadOnlyList<Opening> openings,IReadOnlyDictionary<(string,int),Paths64> ceilingCuts=null,WallGeometryResult walls=null)
         {
             var floors=new List<PlanarSurface>();var ceilings=new List<PlanarSurface>();

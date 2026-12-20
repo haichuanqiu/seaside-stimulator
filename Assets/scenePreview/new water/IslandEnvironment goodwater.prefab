@@ -115,6 +115,18 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 4300000, guid: 7e6c044aeefdbcf49b57c7c35ef7e85f, type: 2}
+--- !u!114 &5482872085484426477
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 46966856787665747}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cffaae07c72c4d0981718392ae45f8bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &298951297701616439
 GameObject:
   m_ObjectHideFlags: 0
@@ -1564,7 +1576,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.NatureDiscoveryPoint
   id: school-2
-  displayName: FishV3
+  displayNameKey: nature.FishV3
   fishPrefab: {fileID: 2206852426022253465, guid: de500f6b90f89bc4c87a6585b2dea01a, type: 3}
   fishCount: 5
   fishScale: 1.5
@@ -2183,6 +2195,18 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &5626270646826008895
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4292143466582931216}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cffaae07c72c4d0981718392ae45f8bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &4475182583353375941
 GameObject:
   m_ObjectHideFlags: 0
@@ -3591,7 +3615,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.NatureDiscoveryPoint
   id: school-1
-  displayName: FishV2
+  displayNameKey: nature.FishV2
   fishPrefab: {fileID: 7770584863604633872, guid: 67de17aaa6711224f80123d9b1ef8cb7, type: 3}
   fishCount: 5
   fishScale: 1.5
@@ -4252,6 +4276,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: GoodWater.Runtime::GoodWater.GoodWaterDayNight
   ocean: {fileID: 281815769220624542}
+  standaloneClock: 1
 --- !u!1 &8047706815828358287
 GameObject:
   m_ObjectHideFlags: 0
@@ -4297,7 +4322,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.NatureDiscoveryPoint
   id: school-3
-  displayName: FishV4
+  displayNameKey: nature.FishV4
   fishPrefab: {fileID: 1937588542411740048, guid: a05072560c3476b4cb8dddf22f697392, type: 3}
   fishCount: 5
   fishScale: 1.5
@@ -4572,10 +4597,22 @@ MonoBehaviour:
     m_Bits: 4294967279
   followCamera: 1
   shoreElevations: {fileID: 2800000, guid: 35aa3bbcfb2b85248bf2618f1cf62e99, type: 2}
+  swimRippleInterval: 0
+  swimRippleSpacing: 0
+  causticView: 0
+  causticPatternScale: 1
+  firstPersonCamera: {fileID: 0}
+  closeCameraHeight: 14
+  closePrecision: 3
+  overviewResolution: 2048
+  overviewUpdatesPerSecond: 40
+  shorelineTerrain: {fileID: 0}
+  terrainDrivenShore: 0
   shoreRunup: 0.35
   strandedFoamLifetime: 3.4
   sandDryTime: 32
   filmDryTime: 4.5
+  footprintLifetime: 30
 --- !u!1 &8725339190036685008
 GameObject:
   m_ObjectHideFlags: 0
@@ -5944,27 +5981,3 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 9bf91ae7843afae4dbbe81659d045e54, type: 3}
   m_PrefabInstance: {fileID: 8125439431691600561}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &5482872085484426477
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 46966856787665747}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cffaae07c72c4d0981718392ae45f8bc, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
---- !u!114 &5626270646826008895
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4292143466582931216}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cffaae07c72c4d0981718392ae45f8bc, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:

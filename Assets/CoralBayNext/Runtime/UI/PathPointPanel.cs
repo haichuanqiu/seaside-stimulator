@@ -19,7 +19,7 @@ namespace CoralBayNext.Presentation
                 sizes[i] = rectTransform.sizeDelta;
             }
             bool expanded = false;
-            Button toggle = IslandBuildingEditor.PaperButton(insert, panel.transform, "精确调整", null);
+            Button toggle = IslandBuildingEditor.PaperButton(insert, panel.transform, GameText.Get("HouseEditorUI.BuildBuildingMode.3"), null);
             BuildActionIcon.Bind(toggle, BuildActionIcon.Action.Options);
             BuildActionIcon.Bind(finish, BuildActionIcon.Action.Done);
             Selectable[] componentsInChildren = panel.GetComponentsInChildren<Selectable>(true);
@@ -64,7 +64,7 @@ namespace CoralBayNext.Presentation
                     IslandBuildingEditor.TopLeft(finish, 218f, 9f, 40f, 34f);
                 }
                 IslandBuildingEditor.TopLeft(toggle, expanded ? 246 : 171, 9f, 40f, 34f);
-                IslandBuildingEditor.Caption(toggle, expanded ? "收起数值" : "精确调整");
+                IslandBuildingEditor.Caption(toggle, expanded ? GameText.Get("HouseEditorUI.BuildBuildingMode.2") : GameText.Get("HouseEditorUI.BuildBuildingMode.3"));
             }
         }
     }

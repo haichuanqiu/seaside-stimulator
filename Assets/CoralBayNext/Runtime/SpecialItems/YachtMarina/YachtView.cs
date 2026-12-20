@@ -21,6 +21,38 @@ namespace CoralBayNext.Presentation
         readonly List<Vector3> route=new List<Vector3>();
         float speed,helmTime;int leg=1;bool sailing,helmArmed=true;
         public Transform Vessel=>vessel;
+        Vector3 approachStart, approachEnd;
+        Quaternion approachRotation, berthRotation;
+        float approachTime, approachDuration;
+
+        // This vessel belongs to the island, so its last leg outlives the loading UI.
+        internal void ContinueApproach(Vector3 end, Quaternion heading, float seconds)
+        {
+            approachStart = transform.position;
+            approachRotation = transform.rotation;
+            approachEnd = end;
+            berthRotation = heading;
+            approachDuration = Mathf.Max(0, seconds);
+            approachTime = 0;
+            enabled = approachDuration > 0;
+            if (!enabled) transform.SetPositionAndRotation(end, heading);
+        }
+
+        void AdvanceApproach()
+        {
+            var walker = IslandWalkPlayer.Active;
+            if (walker && (walker.Paused || walker.MenuOpen)) return;
+            approachTime += Mathf.Min(Time.deltaTime, .08f);
+            float t = Mathf.Clamp01(approachTime / approachDuration);
+            transform.SetPositionAndRotation(Vector3.Lerp(approachStart, approachEnd, t),
+                Quaternion.Slerp(approachRotation, berthRotation, Mathf.SmoothStep(0, 1, t)));
+            Physics.SyncTransforms();
+            if (t >= 1)
+            {
+                approachDuration = 0;
+                enabled = false;
+            }
+        }
         public void Configure(YachtNode node)
         {
             route.Clear();route.AddRange(node.points);speed=node.speed;
@@ -41,6 +73,7 @@ namespace CoralBayNext.Presentation
         void PlaceAtBerth(){if(vessel){vessel.position=BerthPosition;vessel.rotation=Quaternion.Euler(0,transform.parent.eulerAngles.y,0);}}
         void Update()
         {
+            if (approachDuration > 0) { AdvanceApproach(); return; }
             if(!vessel||route.Count<2||!editor||editor.IsEditing)return;
             var player=IslandWalkPlayer.Active;bool paused=player&&(player.Paused||player.MenuOpen);
             if(player&&helm&&!paused)
@@ -50,7 +83,7 @@ namespace CoralBayNext.Presentation
                 else if(helmArmed&&player.IsGrounded){helmTime+=Time.deltaTime;if(helmTime>=1){sailing=!sailing;helmArmed=false;helmTime=0;}}
             }
             else helmTime=0;
-            if(sign)sign.text=sailing?"航行中\n站立 1 秒停止":"已停靠\n站立 1 秒启航";
+            if(sign)sign.text=sailing?GameText.Get("YachtView.Update"):GameText.Get("YachtView.Update.2");
             if(sailing&&!paused)
             {
                 var current=vessel.position;var goal=Target(leg);goal.y=current.y;var delta=goal-current;

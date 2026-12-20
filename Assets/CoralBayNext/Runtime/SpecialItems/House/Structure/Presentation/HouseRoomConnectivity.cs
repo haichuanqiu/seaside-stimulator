@@ -19,9 +19,127 @@ namespace CoralBayNext.Presentation
         readonly List<RuntimeNegativeSpace> openings=new List<RuntimeNegativeSpace>();
         internal CoreOccupancyData FinishedFixtureCore => editingStructure || movingRoot ? null : pipeline.Core;
         readonly BuildingGeometryPipeline pipeline=new BuildingGeometryPipeline();
-        readonly MeshBuilder meshBuilder=new MeshBuilder();
+        MeshBuilder meshBuilder=new MeshBuilder();
         readonly RoofPreviewQueue roofPreviews=new RoofPreviewQueue();
-        readonly SurfaceMaterialPipeline surfaceMaterials=new SurfaceMaterialPipeline();
+        internal async System.Threading.Tasks.Task WarmFinish(string activeSlot,System.Func<bool> valid)
+        {
+            while(valid() && editingStructure && !roofPreviews.Complete)await Awaitable.NextFrameAsync();
+            if(!valid() || !editingStructure)return;
+            var jobs=new List<(string slot,string choice,System.Func<System.Threading.Tasks.Task> run)>();
+            foreach(var room in rooms)
+            {
+                if(!room || !room.Definition)continue;
+                var node=room.GetComponentInParent<NodeView>();
+                string id=(node&&!string.IsNullOrEmpty(node.Id)?node.Id:room.GetInstanceID().ToString())+"/roof";
+                var walls=room.GetComponentsInChildren<RuntimeCutSurface>();
+                foreach(var slot in room.Definition.MaterialSlots())
+                foreach(var option in slot.Choices)
+                {
+                    if(slot.id==HouseBlockNode.WallSlot)
+                    {
+                        int pattern=WallCladding.Pattern(option.material);
+                        if(pattern<0)continue;
+                        jobs.Add((slot.id,option.id,async ()=>
+                        {
+                            foreach(var wall in walls)
+                            {
+                                if(!valid())return;
+                                if(wall)await wall.WarmWall(pattern,valid);
+                            }
+                        }));
+                    }
+                    else if(slot.id==HouseBlockNode.RoofSlot && previewResults.TryGetValue(id,out var source)
+                        && previewParts.TryGetValue(id,out var input))
+                        jobs.Add((slot.id,option.id,()=>roofPreviews.Warm(source,input,option.generatorId,valid)));
+                }
+            }
+            foreach(var job in jobs.OrderBy(j=>FinishPreviewCache.Rank(j.slot,j.choice)).ThenByDescending(j=>j.slot==activeSlot))
+            {
+                if(!valid() || !editingStructure)return;
+                await job.run();
+            }
+        }
+        SurfaceMaterialPipeline surfaceMaterials=new SurfaceMaterialPipeline();
+        Dictionary<string,string> appliedGenerators=new();
+        object finishOwner=new();
+        BuildingGeometryResult structure;
+        void SetStructure(BuildingGeometryResult value)
+        {
+            if(structure!=null && structure.Walls==value.Walls && structure.FloorCeiling==value.FloorCeiling &&
+                structure.Parts.SequenceEqual(value.Parts))return;
+            FinishPreviewCache.Clear(finishOwner);
+            finishOwner=new object();
+            structure=value;
+        }
+        sealed class PreparedHouse
+        {
+            public MeshBuilder Builder;
+            public SurfaceMaterialPipeline Materials;
+        }
+        static string RoofKey(Dictionary<string,string> selection)=>"roof:"+string.Join(";",selection.OrderBy(p=>p.Key).Select(p=>p.Key+"="+p.Value));
+        void SaveRoof(MeshBuilder builder,SurfaceMaterialPipeline materials,string key,bool speculative)
+        {
+            long size=0;
+            foreach(var entry in builder.Current.Entries)
+            {
+                entry.DetachWall();
+                size+=FinishPreviewCache.Size(entry.Mesh);
+            }
+            FinishPreviewCache.Store(finishOwner,key,new PreparedHouse{Builder=builder,Materials=materials},size,builder.Dispose,speculative);
+        }
+        internal async System.Threading.Tasks.Task WarmHouse(string activeSlot,System.Func<bool> valid)
+        {
+            while(valid() && roofRefresh!=null)await Awaitable.NextFrameAsync();
+            if(!valid() || structure==null || meshBuilder.Current==null)return;
+            var owner=finishOwner;
+            bool Wanted()=>valid() && !editingStructure && owner==finishOwner && roofRefresh==null;
+            var choices=rooms.Where(r=>r && r.Definition).SelectMany(r=>r.Definition.MaterialSlots())
+                .Where(s=>s.id==HouseBlockNode.WallSlot || s.id==HouseBlockNode.RoofSlot)
+                .SelectMany(s=>s.Choices.Select(c=>(slot:s.id,choice:c))).GroupBy(x=>(x.slot,x.choice.id))
+                .Select(g=>g.First()).OrderBy(x=>FinishPreviewCache.Rank(x.slot,x.choice.id)).ThenByDescending(x=>x.slot==activeSlot).ToArray();
+            foreach(var item in choices)
+            {
+                if(!Wanted())return;
+                if(item.slot==HouseBlockNode.WallSlot)
+                {
+                    int pattern=WallCladding.Pattern(item.choice.material);
+                    if(pattern>=0)foreach(var entry in meshBuilder.Current.Entries)
+                    {
+                        if(!Wanted())return;
+                        await entry.Warm(pattern,Wanted);
+                    }
+                    continue;
+                }
+                var selection=new Dictionary<string,string>(appliedGenerators);
+                foreach(var room in rooms)
+                {
+                    if(!room || !room.Definition || room.Definition.FinishDefaultKey(item.slot)!=item.slot)continue;
+                    var option=room.Definition.MaterialSlots().FirstOrDefault(s=>s.id==item.slot)?.Choices.FirstOrDefault(c=>c.id==item.choice.id);
+                    if(option==null)continue;
+                    var node=room.GetComponentInParent<NodeView>();
+                    var id=(node&&!string.IsNullOrEmpty(node.Id)?node.Id:room.GetInstanceID().ToString())+"/roof";
+                    if(string.IsNullOrEmpty(option.generatorId))selection.Remove(id);else selection[id]=option.generatorId;
+                }
+                string key=RoofKey(selection);
+                if(key==RoofKey(appliedGenerators) || FinishPreviewCache.Has(owner,key))continue;
+                var next=new MeshBuilder();
+                try
+                {
+                    var materials=new SurfaceMaterialPipeline();
+                    var inputs=pipeline.Resolved.Parts.ToArray();
+                    var core=pipeline.Core;
+                    var source=structure;
+                    var decorated=await System.Threading.Tasks.Task.Run(()=>materials.Apply(source,selection,inputs,core));
+                    if(!Wanted())return;
+                    await next.BuildInitialAsync(decorated,Matrix4x4.identity,destroyCancellationToken);
+                    if(!Wanted())return;
+                    SaveRoof(next,materials,key,true);
+                    next=null;
+                }
+                finally {next?.Dispose();}
+            }
+        }
+        System.Threading.CancellationTokenSource roofRefresh;
         readonly Dictionary<string,string> partGenerators=new Dictionary<string,string>();
         readonly Dictionary<string,BuildingPart> previewParts=new Dictionary<string,BuildingPart>();
         readonly Dictionary<string,BuildingPartResult> previewResults=new Dictionary<string,BuildingPartResult>();
@@ -61,6 +179,48 @@ namespace CoralBayNext.Presentation
             interactiveConeId=active?nodeId+"/roof":null;
         }
         bool previewUpperFloor;
+        internal void PreviewCeiling(int level)
+        {
+            if(assembler==null)return;
+            assembler.CeilingPreview=level;
+            SetWallVisibility(visibleLevel,hideExterior,previewUpperFloor);
+        }
+
+        // Look up from inside a real underside triangle, including on sloping roofs.
+        // A bounding-box centre can be in a stair opening or outside an L-shaped room.
+        internal bool CeilingView(int level,out Vector3 eye,out float heading)
+        {
+            eye=default;heading=0;
+            if(meshBuilder.Current==null || assembler==null)return false;
+            float best=0;
+            foreach(var entry in meshBuilder.Current.Entries)
+            {
+                if(entry.Kind!=SurfaceKind.Ceiling || entry.FloorIndex!=level+1 || !entry.Mesh)continue;
+                var vertices=entry.Mesh.vertices;
+                var normals=entry.Mesh.normals;
+                var indices=entry.Mesh.triangles;
+                for(int j=0;j<indices.Length;j+=3)
+                {
+                    int i=indices[j];
+                    if(normals[i].y>-.15f)continue;
+                    var a=vertices[i];var b=vertices[indices[j+1]];var c=vertices[indices[j+2]];
+                    float area=Mathf.Abs(Vector3.Cross(b-a,c-a).y);
+                    if(area<=best)continue;
+                    var point=(a+b+c)/3;
+                    float ground=point.y-3.1f;
+                    foreach(var floor in pipeline.Core.Floors)
+                        if(floor.FloorIndex==level && floor.BottomY<point.y-.4f)
+                        {ground=floor.BottomY;break;}
+                    var direction=Vector3.ProjectOnPlane(entry.Mesh.bounds.center-point,Vector3.up);
+                    if(direction.sqrMagnitude<.01f)direction=Vector3.forward;
+                    heading=transform.eulerAngles.y+Mathf.Atan2(direction.x,direction.z)*Mathf.Rad2Deg;
+                    point.y=Mathf.Lerp(ground,point.y,.46f);
+                    eye=transform.TransformPoint(point);
+                    best=area;
+                }
+            }
+            return best>0;
+        }
         internal static bool IsExteriorCutawayFloor(int floor, int level, bool hideWalls)
             => hideWalls && level >= 0 && floor == level;
 
@@ -69,6 +229,7 @@ namespace CoralBayNext.Presentation
         public void SetStructureEditing(bool editing)
         {
             if(editingStructure==editing)return;
+            roofRefresh?.Cancel();
             if(!editing)SetInteractiveCone(null,false);
             editingStructure=editing;
             fixtureCore=null;
@@ -278,6 +439,7 @@ namespace CoralBayNext.Presentation
             {
                 var kind=room.RoofShape;
                 var option=room.SelectedRoofMaterial;
+                partMaterials["timber:"+id+"/roof"]=room.timberMaterial;
                 instance.Parts=room.Definition && room.Definition.IsFrame ? room.FrameParts(room.MaterialState) : new[]{room.RoofParameters()};
                 if(kind==BuildingPartKind.ConeRoof&&!coneThatchMaterial)
                     coneThatchMaterial=Resources.Load<Material>("Materials/ConeThatchRoof");
@@ -285,8 +447,6 @@ namespace CoralBayNext.Presentation
                 if(option!=null&&!string.IsNullOrEmpty(option.generatorId))partGenerators[id+"/roof"]=option.generatorId;
                 partMaterials["roof:"+id+"/roof"]=selected?selected:kind==BuildingPartKind.Balcony?room.timberMaterial:kind==BuildingPartKind.ConeRoof&&coneThatchMaterial?coneThatchMaterial:room.roofMaterial;
 
-                if(kind==BuildingPartKind.AdjustableRidgeRoof)
-                    partMaterials["fascia:"+id+"/roof"]=room.Finish("fascia",room.timberMaterial);
                 if(room.Definition)
                     foreach(var slot in room.Definition.surfaceSlots)
                     {
@@ -311,7 +471,7 @@ namespace CoralBayNext.Presentation
                 if(part.Kind==BuildingPartKind.GableCover && part.Id!="roof")
                 {
                     partMaterials["roof:"+id+"/"+part.Id]=partMaterials["roof:"+id+"/roof"];
-                    partMaterials["fascia:"+id+"/"+part.Id]=partMaterials["fascia:"+id+"/roof"];
+                    partMaterials["timber:"+id+"/"+part.Id]=room.timberMaterial;
                     if(partGenerators.TryGetValue(id+"/roof",out var generator))partGenerators[id+"/"+part.Id]=generator;
                 }
             }
@@ -364,6 +524,7 @@ namespace CoralBayNext.Presentation
             var thickness=Mathf.Max(.001f,wallThickness);
             var matrix=Matrix4x4.identity;
             var generators=new Dictionary<string,string>(partGenerators);
+            appliedGenerators=generators;
             var geometry=await System.Threading.Tasks.Task.Run(()=>
             {
                 var structure=pipeline.Update(instances,cuts,thickness,floorCuts);
@@ -371,8 +532,11 @@ namespace CoralBayNext.Presentation
             },token);
             token.ThrowIfCancellationRequested();
             CacheRoofGeometry(geometry.structure.Parts);
+            SetStructure(geometry.structure);
             var meshes=await meshBuilder.BuildInitialAsync(geometry.decorated,matrix,token);
             assembler=new MeshAssembler(transform);
+            assembler.FinishOwner=finishOwner;
+            assembler.CladdingCore=pipeline.Core;
             await assembler.ApplyInitialAsync(meshes,MaterialFor,ObjectFor,token);
             ReleaseLoadingRoofs();
             SetPreviews(false);
@@ -422,12 +586,67 @@ namespace CoralBayNext.Presentation
             }
             CaptureOpenings(out var cuts,out var floorCuts);
             var geometry=pipeline.Update(instances,cuts,Mathf.Max(.001f,wallThickness),floorCuts);
+            var lastOwner=finishOwner;
+            SetStructure(geometry);
             CacheRoofGeometry(geometry.Parts);
-            var meshes=meshBuilder.Build(surfaceMaterials.Apply(geometry,partGenerators,pipeline.Resolved.Parts,pipeline.Core),Matrix4x4.identity);
+            roofRefresh?.Cancel();
+            bool changingRoof=assembler!=null && (appliedGenerators.Count!=partGenerators.Count ||
+                partGenerators.Any(pair=>!appliedGenerators.TryGetValue(pair.Key,out var value)||value!=pair.Value));
+            if(changingRoof && lastOwner==finishOwner)
+            {
+                var cached=FinishPreviewCache.Take<PreparedHouse>(finishOwner,RoofKey(partGenerators));
+                if(cached!=null)
+                {
+                    if(roofRefresh==null)SaveRoof(meshBuilder,surfaceMaterials,RoofKey(appliedGenerators),false);
+                    else meshBuilder.Dispose();
+                    meshBuilder=cached.Builder;
+                    surfaceMaterials=cached.Materials;
+                    changingRoof=false;
+                }
+            }
+            var meshes=meshBuilder.Build(changingRoof?geometry:surfaceMaterials.Apply(geometry,partGenerators,pipeline.Resolved.Parts,pipeline.Core),Matrix4x4.identity);
+            if(!changingRoof)appliedGenerators=new Dictionary<string,string>(partGenerators);
             if(assembler==null)assembler=new MeshAssembler(transform);
+            assembler.FinishOwner=finishOwner;
+            assembler.CladdingCore=pipeline.Core;
             assembler.Apply(meshes,MaterialFor,ObjectFor);
             if(loadingRoofs.Count!=0)ReleaseLoadingRoofs();
             assembler.SetVisibility(false,visibleLevel,hideExterior,previewUpperFloor);
+            if(changingRoof)RefreshRoofAsync(geometry);
+        }
+        async void RefreshRoofAsync(BuildingGeometryResult geometry)
+        {
+            var request=roofRefresh=new System.Threading.CancellationTokenSource();
+            var token=request.Token;
+            var next=new MeshBuilder();
+            var finishes=new SurfaceMaterialPipeline();
+            var selection=new Dictionary<string,string>(partGenerators);
+            var inputs=pipeline.Resolved.Parts.ToArray();
+            var core=pipeline.Core;
+            try
+            {
+                await Awaitable.NextFrameAsync(token);
+                var decorated=await System.Threading.Tasks.Task.Run(()=>finishes.Apply(geometry,selection,inputs,core),token);
+                token.ThrowIfCancellationRequested();
+                var result=await next.BuildInitialAsync(decorated,Matrix4x4.identity,token);
+                token.ThrowIfCancellationRequested();
+                if(!this || editingStructure || roofRefresh!=request)return;
+                assembler.Apply(result,MaterialFor,ObjectFor);
+                assembler.SetVisibility(false,visibleLevel,hideExterior,previewUpperFloor);
+                meshBuilder.Dispose();
+                meshBuilder=next;
+                next=null;
+                appliedGenerators=selection;
+                surfaceMaterials=finishes;
+            }
+            catch(System.OperationCanceledException) when(token.IsCancellationRequested){}
+            catch(System.Exception error){Debug.LogException(error);}
+            finally
+            {
+                next?.Dispose();
+                if(roofRefresh==request)roofRefresh=null;
+                request.Dispose();
+            }
         }
         void CaptureOpenings(out List<GeometryOpening> cuts,out List<GeometryOpening> floorCuts)
         {
@@ -512,8 +731,16 @@ namespace CoralBayNext.Presentation
             var definition=generatedObjectCatalog?generatedObjectCatalog.FindDefinition(id) as BuildingItemDefinition:null;
             return definition?definition.prefab:null;
         }
+        readonly List<HouseVisualPart> previewWalls=new();
+        internal IReadOnlyList<HouseVisualPart> PreviewWalls=>previewWalls;
         void SetPreviews(bool visible)
         {
+            previewWalls.Clear();
+            if(visible && rooms.Count>1)
+            {
+                GetComponentsInChildren(false,previewWalls);
+                previewWalls.RemoveAll(p=>p.kind!=HouseVisualPartKind.Wall || !p.TryGetComponent<RuntimeCutSurface>(out _));
+            }
             foreach(var room in rooms)room.ShowCoreSurfaces(this,visible);
         }
         // Placement uses the cached final boundaries, never the overlap between raw block boxes.
@@ -583,7 +810,7 @@ namespace CoralBayNext.Presentation
                 foreach(var floor in core.Floors)
                 {
                     if(floor.FloorIndex!=Level)continue;
-                    var spans=new List<Vector2>();
+                    var runs=new List<(float left,float right,float depth)>();
                     foreach(var loop in floor.InnerBoundaries)for(int i=0;i<loop.Vertices.Count;i++)
                     {
                         var a=loop.Vertices[i];var b=loop.Vertices[(i+1)%loop.Vertices.Count];
@@ -593,8 +820,19 @@ namespace CoralBayNext.Presentation
                         if(d.sqrMagnitude<.000001f || Mathf.Abs(Vector3.Dot(d.normalized,tangent))<.999f ||
                             Mathf.Abs(Vector3.Dot(start,normal))>core.WallThickness+.02f)continue;
                         float x=Vector3.Dot(start,tangent),y=Vector3.Dot(end,tangent);
-                        spans.Add(new Vector2(Mathf.Min(x,y),Mathf.Max(x,y)));
+                        runs.Add((Mathf.Min(x,y),Mathf.Max(x,y),Vector3.Dot(start,normal)));
                     }
+                    // A straight run can still have vertices at snapped block boundaries.
+                    // Treat touching spans as a single support for rectangular windows too.
+                    runs.Sort((a,b)=>a.left.CompareTo(b.left));
+                    for(int i=runs.Count-1;i>0;i--)
+                    {
+                        var left=runs[i-1];var right=runs[i];
+                        if(right.left>left.right+.001f || Mathf.Abs(left.depth-right.depth)>.003f)continue;
+                        runs[i-1]=(left.left,Mathf.Max(left.right,right.right),left.depth);
+                        runs.RemoveAt(i);
+                    }
+                    var spans=runs.ConvertAll(run=>new Vector2(run.left,run.right));
                     bands.Add((floor.BottomY,floor.TopY,spans));
                 }
             }
@@ -681,6 +919,6 @@ namespace CoralBayNext.Presentation
             }
             return best;
         }
-        void OnDestroy(){ReleaseLoadingRoofs();assembler?.Dispose();meshBuilder.Dispose();previewAssembler?.Dispose();roofPreviews.Dispose();ReleaseRoofGeometry();}
+        void OnDestroy(){FinishPreviewCache.Clear(finishOwner);roofRefresh?.Cancel();ReleaseLoadingRoofs();assembler?.Dispose();meshBuilder.Dispose();previewAssembler?.Dispose();roofPreviews.Dispose();ReleaseRoofGeometry();}
     }
 }

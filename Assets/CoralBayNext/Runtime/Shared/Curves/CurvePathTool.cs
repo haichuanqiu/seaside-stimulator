@@ -75,7 +75,7 @@ namespace CoralBayNext.Presentation
             try
             {
                 if (!Mathf.Approximately(Adjustment,value))
-                    owner.Session.Execute(EditingRailing ? "调整栏杆偏移" : "调整路径宽度",doc => ApplyAdjustment(doc,id,value));
+                    owner.Session.Execute(EditingRailing ? GameText.Get("CurvePathTool.CommitWidth") : GameText.Get("CurvePathTool.CommitWidth.2"),doc => ApplyAdjustment(doc,id,value));
             }
             catch (InvalidOperationException error)
             {
@@ -180,7 +180,7 @@ namespace CoralBayNext.Presentation
             displayedKnotCount=count;
             bool showNode = !selectingPath && knot >= 0;
             view.pointLabel.gameObject.SetActive(showNode);
-            if (showNode) view.pointLabel.text = $"节点 {knot + 1} / {count}" + (bound ? " · 已连接" : "");
+            if (showNode) view.pointLabel.text = GameText.Format("CurvePathTool.Present", knot + 1, count) + (bound ? GameText.Get("CurvePathTool.Present.2") : "");
             view.remove.gameObject.SetActive(showNode && count > 2);
             view.detach.gameObject.SetActive(showNode && bound);
             view.remove.interactable = view.detach.interactable = view.pathWidth.interactable = !dragging;
@@ -209,7 +209,7 @@ namespace CoralBayNext.Presentation
             {
                 owner.Layout.Remove(editingId);
                 if (owner.Session.Document.Find(host) != null) owner.SelectNode(host);
-                owner.status.text = rail ? "已拆除这段栏杆 · 可撤销" : "已拆除这段路径 · 可撤销";
+                owner.status.text = rail ? GameText.Get("CurvePathTool.DeletePath") : GameText.Get("CurvePathTool.DeletePath.2");
             }
             catch (InvalidOperationException error) { owner.status.text = error.Message; }
         }

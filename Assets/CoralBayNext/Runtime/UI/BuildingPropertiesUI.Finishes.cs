@@ -18,7 +18,7 @@ namespace CoralBayNext.Presentation
 
         void BindFinishPanel()
         {
-            finishEntry=IslandBuildingEditor.PaperButton(detailsToggle,transform,"材质",()=>
+            finishEntry=IslandBuildingEditor.PaperButton(detailsToggle,transform,GameText.Get("ui.finish"),()=>
             {
                 finishesOpen=!finishesOpen;
                 SetDetails(false);
@@ -29,11 +29,11 @@ namespace CoralBayNext.Presentation
             finishEntry.gameObject.AddComponent<IconButtonCaption>().Bind(brush,finishEntry.GetComponentInChildren<Text>(true));
             finishPage=new GameObject("物品材质",typeof(RectTransform)).GetComponent<RectTransform>();
             finishPage.SetParent(transform,false);
-            finishTemplate=IslandBuildingEditor.PaperButton(detailsToggle,finishPage,"样片",null);
+            finishTemplate=IslandBuildingEditor.PaperButton(detailsToggle,finishPage,GameText.Get("HouseEditorUI.Materials.PresentSample"),null);
             finishTemplate.gameObject.SetActive(false);
             finishWheel=new GameObject("色盘",typeof(RectTransform),typeof(CanvasRenderer),typeof(HouseColorPicker)).GetComponent<HouseColorPicker>();
             finishWheel.transform.SetParent(finishPage,false);
-            resetPaint=IslandBuildingEditor.PaperButton(finishTemplate,finishPage,"材质原色",()=>ChangeFinish(null,true));
+            resetPaint=IslandBuildingEditor.PaperButton(finishTemplate,finishPage,GameText.Get("BuildingPropertiesUI.Finishes.BindFinishPanel"),()=>ChangeFinish(null,true));
             finishPage.gameObject.SetActive(false);
         }
 
@@ -69,9 +69,9 @@ namespace CoralBayNext.Presentation
             {
                 var option=i==0 ? null : options[i-1];
                 var card=GetFinishButton(finishCards,i);
-                StyleFinishButton(card,option?.displayName ?? "原装",option?.id==selected);
+                StyleFinishButton(card,option?.displayName ?? GameText.Get("BuildingPropertiesUI.Finishes.PresentFinishEntry"),option?.id==selected);
                 if (i == finishSamples.Count)
-                    finishSamples.Add(BuildActionIcon.Stamp(card.transform,"样片",new Vector2(0,.5f),new Vector2(13,0),17));
+                    finishSamples.Add(BuildActionIcon.Stamp(card.transform,GameText.Get("HouseEditorUI.Materials.PresentSample"),new Vector2(0,.5f),new Vector2(13,0),17));
                 var image = finishSamples[i];
                 image.sprite=Resources.Load<Sprite>("HouseFinishSamples/"+(option?.id ?? "pigment"));
                 image.color=image.sprite ? Color.white : option?.DefaultColor ?? Color.white;
@@ -121,7 +121,7 @@ namespace CoralBayNext.Presentation
             string slot=finishView.Slots[finishSlotIndex].id;
             if((paint ? item.surfaceColors : item.surfaceMaterials).GetValueOrDefault(slot)==value &&
                 (paint || !item.surfaceColors.ContainsKey(slot)))return;
-            owner.Session.Execute(paint ? "调整部位颜色" : "更换部位材质",doc=>
+            owner.Session.Execute(paint ? GameText.Get("BuildingPropertiesUI.Finishes.ChangeFinish") : GameText.Get("BuildingPropertiesUI.Finishes.ChangeFinish.2"),doc=>
             {
                 var node=(ItemNode)doc.Require(item.id);
                 var map=paint ? node.surfaceColors : node.surfaceMaterials;

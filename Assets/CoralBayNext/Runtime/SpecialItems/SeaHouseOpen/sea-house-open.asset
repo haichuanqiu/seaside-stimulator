@@ -13,23 +13,26 @@ MonoBehaviour:
   m_Name: sea-house-open
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseDefinition
   id: sea-house-open
-  displayName: "\u6D77\u4E0A\u5E73\u53F0\xB7\u65E0\u9876\u623F\u5C4B"
+  displayNameKey: item.sea-house-open
   constructionPrice: 100
+  requiresConstruction: 1
   icon: {fileID: 21300000, guid: dc78b1da21fe0234899addd6fdd9082c, type: 3}
+  edgeProvider: {fileID: 0}
   itemType: house
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 5863681649422867112, guid: e90a197d4c5eaaf459b332dfec956e8f, type: 3}
+  editorFactoryPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
-  shortcutTags:
-  - architecture
   tags:
   - residence
   - buildings-and-platforms
   - water
   - house
+  shortcutTags:
+  - architecture
   assembly: {fileID: 4900000, guid: 284b01d6c7e5cc741b4001fba70bfee8, type: 3}
-  foundation: {fileID: 11400000, guid: 36740abbcb7c8df4e91a8c1ffee6eaa5, type: 2}
   contentPrefab: {fileID: 2145360718640381158, guid: c57e6dac52cbc80449e8de68fc940a96, type: 3}
+  foundation: {fileID: 11400000, guid: 36740abbcb7c8df4e91a8c1ffee6eaa5, type: 2}
   firstFloorElevation: 0.26
   defaultBlock: {fileID: 11400000, guid: ac3ab56dfe2ba424782a598f5cfe15ae, type: 2}
   roofElevation: 5.21

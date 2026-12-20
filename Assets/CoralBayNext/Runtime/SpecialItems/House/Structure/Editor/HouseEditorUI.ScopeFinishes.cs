@@ -18,6 +18,12 @@ namespace CoralBayNext.Presentation
         HouseMaterialSlot[] scopeSlots;
         int scopeRevision;
         internal bool ScopeOpen=>scopeDraft!=null;
+        IslandOrbitCamera ceilingCamera;
+        void EndCeilingView()
+        {
+            if(ceilingCamera)ceilingCamera.EndCeiling();
+            ceilingCamera=null;
+        }
 
         void BindScopeFinishes()
         {
@@ -52,6 +58,7 @@ namespace CoralBayNext.Presentation
 
         void CloseScope()
         {
+            EndCeilingView();
             if(!ScopeOpen)return;
             scopeDraft=null;scopeId=null;
             palette.materialPage.gameObject.SetActive(false);
@@ -122,6 +129,15 @@ namespace CoralBayNext.Presentation
             scopeRevision=owner.Session.Revision;
             slots=scopeSlots;
             int height=DrawMaterialChoices(scopeDraft);
+            if(floor!=null && slotId==HouseBlockNode.CeilingSlot)
+            {
+                if(!ceilingCamera && owner.sceneCamera && owner.sceneCamera.TryGetComponent<IslandOrbitCamera>(out var orbit)
+                    && owner.TryGetNodeObject(floor.parentId,out var root)
+                    && root.GetComponentInChildren<HouseRoomConnectivity>(true) is HouseRoomConnectivity house
+                    && orbit.BeginCeiling(house,floor.index))ceilingCamera=orbit;
+                palette.materialHeading.text+=ceilingCamera?GameText.Get("HouseEditorUI.ScopeFinishes.RefreshScopePicker"):GameText.Get("HouseEditorUI.ScopeFinishes.RefreshScopePicker.2");
+            }
+            else EndCeilingView();
             IslandBuildingEditor.TopLeft(palette.materialPage,25,closedCardHeight,350,height);
             scopeCard.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,closedCardHeight+height+9);
         }
@@ -129,7 +145,7 @@ namespace CoralBayNext.Presentation
         void ApplyScope(Dictionary<string,string> changes)
         {
             if(!ScopeOpen || owner.SelectedId!=scopeId)return;
-            owner.Session.Execute("应用材质与颜色",doc=>{
+            owner.Session.Execute(GameText.Get("HouseEditorUI.ScopeFinishes.ApplyScope"),doc=>{
                 var node=doc.Require(scopeId);var floor=node as HouseFloorNode;
                 var defaults=floor!=null?floor.finishDefaults:((HouseNode)node).finishDefaults;
                 foreach(var pair in changes)defaults[pair.Key]=pair.Value;

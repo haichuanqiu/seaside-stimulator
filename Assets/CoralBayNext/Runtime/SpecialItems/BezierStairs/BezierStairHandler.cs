@@ -98,12 +98,12 @@ namespace CoralBayNext.Presentation
                 startParent = parent;
                 startAnchor = anchor;
                 hasStart = true;
-                Owner.status.text = "移动鼠标选择楼梯终点，靠近平台边缘可吸附。点击确认，Esc 取消。";
+                Owner.status.text = GameText.Get("BezierStairHandler.Pick");
                 return;
             }
             if (Vector3.ProjectOnPlane(point - start, Vector3.up).sqrMagnitude < .04f)
             {
-                Owner.status.text = "请将终点移离起点。";
+                Owner.status.text = GameText.Get("BezierStairHandler.Pick.2");
                 return;
             }
             finish = point;
@@ -145,10 +145,10 @@ namespace CoralBayNext.Presentation
         {
             string parent = "";
             if (!Owner.TryPlacementPose(definition, ray, ref parent, out var point, out _, out var reason, out _, actor))
-                return reason ?? "请瞄准可放置的表面。";
-            if (Vector3.Distance(ray.origin, point) > 12f) return "距离太远，请靠近一些。";
+                return reason ?? GameText.Get("BezierStairHandler.PickWalkPoint");
+            if (Vector3.Distance(ray.origin, point) > 12f) return GameText.Get("BezierStairHandler.PickWalkPoint.2");
             if (definition is not WaterSlideDefinition && !first && Owner.Session.Document.Find(parent) is HouseFloorNode {index: >=0})
-                return Owner.FinishWalkPlacement(definition, parent, point, Owner.Session.Document.PlacementHeading(parent) ?? 0f) ?? "已放置。";
+                return Owner.FinishWalkPlacement(definition, parent, point, Owner.Session.Document.PlacementHeading(parent) ?? 0f) ?? GameText.Get("BezierStairHandler.PickWalkPoint.3");
 
             var camera = actor.GetComponentInChildren<Camera>();
             StairEdgeAnchor anchor = null;
@@ -165,12 +165,12 @@ namespace CoralBayNext.Presentation
                 local = first.InverseTransformPoint(point);
                 walkParent = parent;
                 walkStartAnchor = anchor;
-                return "瞄准楼梯终点，再点击一次。";
+                return GameText.Get("BezierStairHandler.PickWalkPoint.4");
             }
             start = first.TransformPoint(local);
             var attached = Resolve(Owner.Session.Document, Owner.Anchors, walkStartAnchor);
             if (attached != null) start = attached.WorldPoint(walkStartAnchor.t)+Vector3.up*walkStartAnchor.heightOffset;
-            if (Vector3.ProjectOnPlane(point - start, Vector3.up).sqrMagnitude < .04f) return "请将终点移离起点。";
+            if (Vector3.ProjectOnPlane(point - start, Vector3.up).sqrMagnitude < .04f) return GameText.Get("BezierStairHandler.Pick.2");
             finish = point;
             startAnchor = walkStartAnchor;
             endAnchor = anchor;
@@ -180,7 +180,7 @@ namespace CoralBayNext.Presentation
                 string error = Owner.FinishWalkPlacement(definition, walkParent, start);
                 if (error != null) return error;
                 first = null;
-                return "已放置。";
+                return GameText.Get("BezierStairHandler.PickWalkPoint.3");
             }
             finally { committing = false; }
         }
@@ -222,7 +222,7 @@ namespace CoralBayNext.Presentation
             stair.id=Guid.NewGuid().ToString("N");
             stair.parentId=parentId;
             stair.transform.position = position;
-            session.Execute("添加曲线楼梯", document =>
+            session.Execute(GameText.Get("BezierStairHandler.Create"), document =>
             {
                 var floor = stair is SlideNode ? null : document.Find(parentId) as HouseFloorNode;
                 bool indoors = floor is { index: >= 0 } && !committing;

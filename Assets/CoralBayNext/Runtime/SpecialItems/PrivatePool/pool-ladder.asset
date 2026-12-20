@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: pool-ladder
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
   id: pool-ladder
-  displayName: "\u4E0D\u9508\u94A2\u6CF3\u6C60\u6276\u68AF"
+  displayNameKey: item.pool-ladder
   constructionPrice: 25
   requiresConstruction: 1
   icon: {fileID: 21300000, guid: e4182433bc6cf2a4089d204023d17be9, type: 3}

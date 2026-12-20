@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: sea-platform
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
   id: sea-platform
-  displayName: "\u6D77\u4E0A\u5E73\u53F0"
+  displayNameKey: item.sea-platform
   constructionPrice: 50
   requiresConstruction: 1
   icon: {fileID: 21300000, guid: 59fa01219e4313a4e84a14325528a4cf, type: 3}
@@ -21,17 +21,18 @@ MonoBehaviour:
   itemType: sea-platform
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
-  shortcutTags:
-  - architecture
-  - edging
-  - terrace
   tags:
   - water-surface
   - buildings-and-platforms
   - house
   - outdoor
   - structure
+  shortcutTags:
+  - architecture
+  - edging
+  - terrace
   initialParts:
   - platform
   prefab: {fileID: 8453154682257561742, guid: f441a6bbad075c84aa1202d6df920bcf, type: 3}

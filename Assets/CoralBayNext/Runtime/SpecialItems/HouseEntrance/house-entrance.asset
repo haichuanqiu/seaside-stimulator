@@ -13,20 +13,24 @@ MonoBehaviour:
   m_Name: house-entrance
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
   id: house-entrance
-  displayName: "\u623F\u5C4B\u5165\u53E3"
+  displayNameKey: item.house-entrance
   constructionPrice: 100
+  requiresConstruction: 1
   icon: {fileID: 21300000, guid: 33be031342ca73e469ae88c1293603fc, type: 3}
+  edgeProvider: {fileID: 0}
   itemType: house-entrance
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
-  shortcutTags:
-  - room
   tags:
   - doors-windows-and-stairs
   - water
   - entrance
+  shortcutTags:
+  - room
   initialParts:
   - dry-volume
   prefab: {fileID: 5228445652394361023, guid: 6bae194826d832148a7e8401d5ca3273, type: 3}
+  walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0

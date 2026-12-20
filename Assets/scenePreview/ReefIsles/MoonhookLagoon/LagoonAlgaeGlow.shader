@@ -9,8 +9,8 @@ Shader "CoralBayNext/Lagoon Algae Glow"
     }
     SubShader
     {
-        // The underwater composite runs before transparents. Draw the soft billboards over it.
-        Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Transparent+10" "RenderType"="Transparent" }
+        // Include submerged light in the opaque colour copy used by water refraction.
+        Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Geometry+499" "RenderType"="Transparent" }
         Pass
         {
             Name "LeafGlow"
@@ -26,6 +26,7 @@ Shader "CoralBayNext/Lagoon Algae Glow"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Assets/CoralBayNext/Shaders/ReefDensity.hlsl"
             #include "LagoonMeadow.hlsl"
+            float4 _CoralBayDaylight;
             float _PaintedMeadow, _Plankton;
             float4 _ReefWake[4];
 
@@ -144,6 +145,12 @@ Shader "CoralBayNext/Lagoon Algae Glow"
                 o.uv *= extent;
                 o.position = mul(UNITY_MATRIX_P,float4(centerVS,1));
                 o.strength = density*.8*smoothstep(.25,1.2,dist)*(1-smoothstep(19,38,dist))*radius/softRadius;
+                if (_Plankton <= .5)
+                {
+                    // Use the fixed root seed so swimming past a mote never resets its pulse.
+                    float cycle = _Time.y * lerp(.78,1.16,frac(seed*17.31)) + seed*6.2831853;
+                    o.strength *= .84 + .16*sin(cycle);
+                }
                 return o;
             }
 
@@ -155,7 +162,10 @@ Shader "CoralBayNext/Lagoon Algae Glow"
                 if (_Plankton <= .5)
                 {
                     half halo = saturate(1 - r2 / (2.6h * 2.6h));
-                    glow = 1.65h * falloff * falloff + .18h * halo * halo * halo;
+                    half day = _CoralBayDaylight.y > .5 ? saturate(_CoralBayDaylight.x) : 0;
+                    // Keep a legible centre in sunlight, with most of the bloom at night.
+                    glow = lerp(1.65h,.89h,day) * falloff * falloff
+                         + lerp(.18h,.045h,day) * halo * halo * halo;
                 }
                 half3 tint = _Plankton>.5 ? half3(.48,.9,1) : half3(1.0,.69,.13);
                 #if defined(_ANEMONE_MEADOW)

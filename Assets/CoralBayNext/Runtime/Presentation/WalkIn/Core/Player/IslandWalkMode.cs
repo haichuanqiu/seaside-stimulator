@@ -30,7 +30,7 @@ namespace CoralBayNext.Presentation
         Button settingsButton;
         GameObject qualityPanel;
         readonly Button[] qualityButtons = new Button[4];
-        static readonly string[] QualityNames = { "低", "中", "高", "极高" };
+        static readonly string[] QualityKeys = { "IslandWalkMode.IslandWalkMode", "IslandWalkMode.IslandWalkMode.2", "quality.high", "IslandWalkMode.IslandWalkMode.3" };
         const string QualityPreference = "CoralBayNext.Display.QualitySelection";
         public static bool UltraQuality { get; private set; }
         public static bool DenseGrass { get; private set; }
@@ -67,7 +67,7 @@ namespace CoralBayNext.Presentation
         }
         private void ConfigureQualitySettings()
         {
-            settingsButton = MenuButton(resume.transform.parent, "画质设置", new Vector2(0f, -39f), new Vector2(276f, 44f));
+            settingsButton = MenuButton(resume.transform.parent, GameText.Get("IslandWalkMode.ConfigureQualitySettings"), new Vector2(0f, -39f), new Vector2(276f, 44f));
             settingsButton.image.color = IslandPaper.Row;
             settingsButton.onClick.AddListener(delegate
             {
@@ -79,7 +79,7 @@ namespace CoralBayNext.Presentation
             rectTransform.sizeDelta = new Vector2(570f, 275f);
             qualityPanel.GetComponent<Image>().color = IslandPaper.Paper;
             Text text = UnityEngine.Object.Instantiate(resume.GetComponentInChildren<Text>(), rectTransform);
-            text.text = "画质";
+            text.text = GameText.Get("IslandWalkMode.ConfigureQualitySettings.2");
             text.color = IslandPaper.Ink;
             text.fontStyle = FontStyle.Bold;
             text.alignment = TextAnchor.MiddleCenter;
@@ -93,7 +93,7 @@ namespace CoralBayNext.Presentation
             for (int i = 0; i < qualityButtons.Length; i++)
             {
                 int index = i;
-                qualityButtons[i] = MenuButton(rectTransform, QualityNames[i], new Vector2(((float)i - 1.5f) * 124f, 0f), new Vector2(110f, 55f));
+                qualityButtons[i] = MenuButton(rectTransform, GameText.Get(QualityKeys[i]), new Vector2(((float)i - 1.5f) * 124f, 0f), new Vector2(110f, 55f));
                 qualityButtons[i].onClick.AddListener(delegate
                 {
                     PlayerPrefs.SetInt("CoralBayNext.Display.QualitySelection", index);
@@ -102,7 +102,7 @@ namespace CoralBayNext.Presentation
                     HighlightQuality(index);
                 });
             }
-            MenuButton(rectTransform, "返回", new Vector2(0f, -85f), new Vector2(150f, 48f)).onClick.AddListener(delegate
+            MenuButton(rectTransform, GameText.Get("ui.back"), new Vector2(0f, -85f), new Vector2(150f, 48f)).onClick.AddListener(delegate
             {
                 ShowSettings(open: false);
             });
@@ -132,7 +132,7 @@ namespace CoralBayNext.Presentation
         }
         private void ConfigurePerspectiveSetting()
         {
-            Button button = MenuButton(resume.transform.parent, "视角", new Vector2(0f, 13f), new Vector2(276f, 44f));
+            Button button = MenuButton(resume.transform.parent, GameText.Get("IslandWalkMode.ConfigurePerspectiveSetting"), new Vector2(0f, 13f), new Vector2(276f, 44f));
             button.name = "Walk Perspective Setting";
             button.image.color = IslandPaper.Row;
             perspectiveLabel = button.GetComponentInChildren<Text>();
@@ -148,7 +148,7 @@ namespace CoralBayNext.Presentation
         }
         private void RefreshPerspectiveLabel()
         {
-            perspectiveLabel.text = (player.ThirdPerson ? "视角 · 第三人称" : "视角 · 第一人称");
+            perspectiveLabel.text = (player.ThirdPerson ? GameText.Get("IslandWalkMode.RefreshPerspectiveLabel") : GameText.Get("IslandWalkMode.RefreshPerspectiveLabel.2"));
         }
 
         public bool TryEnterAt(Vector2 screenPoint)
@@ -184,7 +184,10 @@ namespace CoralBayNext.Presentation
         }
 
         public void Enter() => Enter(null);
-        void Enter(Vector3? drop)
+        public void EnterOnShip(Transform ship, Quaternion look) =>
+            Enter(ship.TransformPoint(ArrivalVoyage.DeckSpawn) + Vector3.up * .04f, look, ship);
+
+        void Enter(Vector3? drop, Quaternion? arrivalLook = null, Transform vessel = null)
         {
             if(player||!islands.CurrentIsland)return;
             savedPosition=sceneCamera.transform.position;savedRotation=sceneCamera.transform.rotation;savedFov=sceneCamera.fieldOfView;savedNear=sceneCamera.nearClipPlane;
@@ -198,7 +201,7 @@ namespace CoralBayNext.Presentation
             if (drop.HasValue)
             {
                 spawn = drop.Value;
-                heading = savedRotation.eulerAngles.y;
+                heading = (arrivalLook ?? savedRotation).eulerAngles.y;
             }
             else
             {
@@ -208,7 +211,7 @@ namespace CoralBayNext.Presentation
             }
             navigation.Show(IslandUINavigation.Section.Walk);
             player=Instantiate(playerPrefab,spawn,Quaternion.identity);player.name="Walk In Player";
-            player.Initialize(sceneCamera,spawn,heading);
+            player.Initialize(sceneCamera,spawn,heading, vessel, arrivalLook);
             RefreshPerspectiveLabel();
             Backpack=player.GetComponentInChildren<WalkBackpack>(true);
             var world = islands.world;

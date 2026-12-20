@@ -69,7 +69,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                     string finishSlot = outerFace ? "ceilingExterior" : slot;
                     string group = outerFace ? surface.GroupId+" exterior" : surface.GroupId;
                     output.Add(new PlanarSurface(surface.Plane,region,finishSlot+":"+owner.OwnerId,
-                        group+"/"+owner.OwnerId,surface.FloorIndex,surface.Kind,surface.VertexColor));
+                        group+"/"+owner.OwnerId,surface.FloorIndex,surface.Kind,surface.VertexColor,surface.OpeningCuts));
                 }
                 if(candidates.Count==0)output.Add(surface);
             }

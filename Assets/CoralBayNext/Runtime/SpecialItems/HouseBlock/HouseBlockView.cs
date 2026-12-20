@@ -210,6 +210,7 @@ namespace CoralBayNext.Presentation
                     var part=wall.GetComponent<HouseVisualPart>();
                     wall.GetComponent<Renderer>().sharedMaterial=Finish(lining?HouseBlockNode.InteriorWallSlot:HouseBlockNode.WallSlot,
                         wallMaterial,lining?Mathf.Max(0,part.floorIndex-floorIndex):0);
+                    if(wall.TryGetComponent<RuntimeCutSurface>(out var cut))cut.RefreshSiding();
                 }
             if(floor)floor.GetComponent<Renderer>().sharedMaterial=Finish(HouseBlockNode.FloorSlot,timberMaterial);
             if(Definition.IsFrame)
@@ -397,7 +398,11 @@ namespace CoralBayNext.Presentation
 
         internal void SyncGableWalls()
         {
-            if(!walls || !Definition || Definition.IsFrame || RoofShape!=BuildingPartKind.AdjustableRidgeRoof || openPavilion)return;
+            if(!walls || !Definition || Definition.IsFrame || openPavilion)return;
+            // The stock twelve-sided canopy is convex, so the editing wall
+            // can use the same plane intersection as a hipped roof.
+            if(RoofShape!=BuildingPartKind.AdjustableRidgeRoof &&
+                !(RoofShape==BuildingPartKind.ConeRoof && RoofFootprint==null))return;
             var scale=Matrix4x4.Scale(transform.lossyScale);
             var roof=new BuildingPart(RoofParameters(),scale,"roof");
             if(lastGableWalls==walls && lastGableFootprint==Footprint && roof.SameParameters(lastGableRoof))return;

@@ -4,12 +4,23 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using UnityEngine;
 
 namespace CoralBayNext.Model.Buildings
 {
-    public sealed partial class BuildingDocument
+    // Strict loading and partial recovery use the same current-format envelope.
+    internal static class SavedLayoutReader
     {
+        internal static JObject ReadRoot(string json)
+        {
+            var root = JObject.Parse(json);
+            if (root["version"]?.Type != JTokenType.Integer || (long)root["version"] != BuildingDocument.CurrentVersion)
+                throw new System.IO.InvalidDataException("不支持该布局版本。");
+            if (root.Count != 3 || root["documentId"]?.Type != JTokenType.String ||
+                string.IsNullOrWhiteSpace((string)root["documentId"]) || root["nodes"] is not JArray)
+                throw new System.IO.InvalidDataException("布局文件结构无效。");
+            return root;
+        }
+
         internal static BuildingDocument ParseSavedNodes(string json,out int skipped)
         {
             var doc=new BuildingDocument();
@@ -17,22 +28,19 @@ namespace CoralBayNext.Model.Buildings
             skipped=0;
             try
             {
-                var root=JObject.Parse(json);
-                if (root["version"]?.Type != JTokenType.Integer || (int)root["version"] != CurrentVersion)
-                    throw new System.IO.InvalidDataException("不支持该布局版本。");
-                if(root["documentId"]?.Type==JTokenType.String && !string.IsNullOrWhiteSpace((string)root["documentId"]))
-                    doc.documentId=(string)root["documentId"];
-                if(root["nodes"] is JArray records)entries=records;
-                else {entries=Array.Empty<JToken>();skipped++;}
+                var root = ReadRoot(json);
+                doc.documentId = (string)root["documentId"];
+                entries = (JArray)root["nodes"];
             }
             catch(JsonException)
             {
-                if (!Regex.IsMatch(json,@"^\s*\{\s*\x22version\x22\s*:\s*" + CurrentVersion + @"\s*,"))
+                if (!Regex.IsMatch(json,@"^\s*\{\s*\x22version\x22\s*:\s*" + BuildingDocument.CurrentVersion + @"\s*,"))
                     throw new System.IO.InvalidDataException("无法确定布局版本。");
                 // Recover complete top-level entries either side of a malformed value,
                 // including all complete records preceding a truncated final object.
                 var key=Regex.Match(json,@"\x22documentId\x22\s*:\s*\x22([\w-]+)\x22");
-                if(key.Success)doc.documentId=key.Groups[1].Value;
+                if (!key.Success) throw new System.IO.InvalidDataException("无法确定布局标识。");
+                doc.documentId = key.Groups[1].Value;
                 entries=ReadCompleteEntries(json);
                 skipped++;
             }
@@ -82,51 +90,6 @@ namespace CoralBayNext.Model.Buildings
                     break;
                 }
             }
-        }
-
-        internal int RecoverSavedNodes(Func<string,bool> exists,int skipped,Func<BuildingDocument,BuildingNode,bool> canRestore)
-        {
-            int original=nodes.Count;
-            // Structural failures are removed first, so codecs and World never traverse a cycle.
-            while(nodes.Count>0)
-            {
-                IndexCommitted();
-                var bad=new HashSet<string>();
-                foreach(var n in nodes)
-                {
-                    if(!string.IsNullOrEmpty(n.parentId) && !AcceptsChild(Find(n.parentId),n))bad.Add(n.id);
-                    var seen=new HashSet<string>();
-                    for(var p=n;p!=null;p=Find(p.parentId))
-                        if(!seen.Add(p.id)||seen.Count>64){bad.Add(n.id);break;}
-                    if(References(n).Any(id=>!string.IsNullOrEmpty(id)&&Find(id)==null))bad.Add(n.id);
-                    if(canRestore!=null)
-                    {
-                        try{if(!canRestore(this,n))bad.Add(n.id);}
-                        catch(Exception ex) when(IsBadRecord(ex)){bad.Add(n.id);}
-                    }
-                }
-                if(bad.Count==0)
-                    foreach(var n in nodes)
-                    {
-                        try
-                        {
-                            ValidateNode(n,exists,checkSiblings:false);
-                            if(n is SpatialNode spatial && spatial.transform.position.sqrMagnitude>100000000)bad.Add(n.id);
-                        }
-                        catch(Exception ex) when(IsBadRecord(ex)){bad.Add(n.id);}
-                    }
-                if (bad.Count == 0)
-                    foreach (var node in nodes)
-                        SpecialNodeCodecs.Find(node.Type)?.FindConflicts(this,node,slots,bad);
-                if(bad.Count==0)bad.UnionWith(AnchorReferenceValidation.InvalidPaths(this));
-                if(bad.Count==0 && nodes.Count>2000)bad.UnionWith(nodes.Skip(2000).Select(n=>n.id));
-                if(bad.Count==0)break;
-                nodes.RemoveAll(n=>bad.Contains(n.id));
-            }
-            Validate(exists);
-            // A recovered document has the same mutable, unindexed contract as Decode.
-            byId=null;children=null;slots=null;users=null;
-            return original-nodes.Count+skipped;
         }
     }
 }

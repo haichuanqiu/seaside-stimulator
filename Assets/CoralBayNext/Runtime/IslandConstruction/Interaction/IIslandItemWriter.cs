@@ -29,7 +29,7 @@ namespace CoralBayNext.Presentation
             bool moved = false;
             try
             {
-                string error = CommitWalkEdit(() => Session.Execute("保存岛屿物品", doc => {
+                string error = CommitWalkEdit(() => Session.Execute(GameText.Get("IIslandItemWriter.SaveItem"), doc => {
                     var existing = doc.Find(instanceId);
                     var node = existing as CoralBayNext.Model.Buildings.ItemNode;
                     if (existing != null && (node == null || node.itemId != item.definition.id))

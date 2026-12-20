@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: firefly-cove
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.ArrivalIslandDefinition
   islandId: firefly-cove
-  displayName: 荧光岛
+  displayNameKey: island.firefly-cove
   mapIcon: {fileID: 0}
   chartPreview: {fileID: 2800000, guid: 7e50b206200b4cbab315ae27e450b7a1, type: 3}
   mapPosition: {x: 815, y: -735}
   chartRadius: 35
-  chartNote: 入夜后沿双湾的潮线漫步，浅水里的浮游生物会随脚步发光。
+  chartNoteKey: island.firefly-cove.note
   purchasePrice: 680000
   initialIncome: 0
   initialUncollected: 0
@@ -39,9 +39,9 @@ MonoBehaviour:
   useWalkArrival: 0
   walkArrivalPoint: {x: 0, y: 0, z: 0}
   walkArrivalYaw: 0
-  terrainFeatures:
-  - "\u6D77\u5C9B"
-  - "\u6D45\u6D77"
+  terrainFeatureKeys:
+  - terrain.island
+  - terrain.shallows
   natureSites: []
   localMapSprite: {fileID: 21300000, guid: 7e50b206200b4cbab315ae27e450b7a1, type: 3}
   mapHalfSize: 240

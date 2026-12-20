@@ -78,7 +78,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u540C\u7C7B\u66FF\u6362 \xB7 \u53CC\u4EBA\u5E8A"
+  m_Text: 
 --- !u!1 &1582192107552017579
 GameObject:
   m_ObjectHideFlags: 0
@@ -90,6 +90,7 @@ GameObject:
   - component: {fileID: 9214271703832855314}
   - component: {fileID: 2825688513717893410}
   - component: {fileID: 7496526195736932443}
+  - component: {fileID: 963524484717998892}
   m_Layer: 0
   m_Name: Text
   m_TagString: Untagged
@@ -157,7 +158,20 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u539F\u8272"
+  m_Text: 
+--- !u!114 &963524484717998892
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1582192107552017579}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.originalColor
 --- !u!1 &4159961784339030621
 GameObject:
   m_ObjectHideFlags: 0
@@ -171,7 +185,7 @@ GameObject:
   - component: {fileID: 7810128480609148135}
   - component: {fileID: 2091200220629082587}
   m_Layer: 0
-  m_Name: "\u539F\u8272"
+  m_Name: ui.originalColor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

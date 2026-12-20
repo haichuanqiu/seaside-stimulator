@@ -31,7 +31,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 _=>throw new System.NotSupportedException("No solver for building part: "+part.Kind)
             };
         }
-        internal const float RoofDepth=.12f;
+        internal const float RoofDepth=.022f;
 
         internal static IReadOnlyList<PlanarSurface> UncutSlopes(BuildingPart part,float thickness) =>
             (part.Kind==BuildingPartKind.ConeRoof ? Cone(part,null,false,thickness,true) :
@@ -42,7 +42,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         {
             output.Add(top);
         }
-        static RoofFootprint SealRoof(List<PlanarSurface> output,CoreOccupancyData core,bool clip,string group,string edgeMaterial=null,BuildingPart part=null)
+        static RoofFootprint SealRoof(List<PlanarSurface> output,CoreOccupancyData core,bool clip,string group,BuildingPart part=null)
         {
             var authored=new Paths64();
             var visible=new Paths64();
@@ -69,7 +69,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             }
             var roof=part==null ? null : new RoofFootprint(authored,clip ? visible : authored);
             var vault=part?.Ceiling==CeilingSurface.Vault ? new VaultedCeiling(part,core) : null;
-            var offset=Vector3.down*RoofDepth;
+            var offset=Vector3.down*(part==null ? .12f : RoofDepth);
             for(int index=0;index<tops.Count;index++)
             {
                 var top=tops[index];
@@ -98,14 +98,14 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                     void Edge(float start,float end)
                     {
                         if(end-start<.0001f)return;var a=p+axis*start;var b=p+axis*end;
-                        // A Boolean intersection is not an eave. Adding fascia here leaves an isolated strip below the cut.
+                        // A Boolean intersection is not an eave. Adding a rim here leaves an isolated strip below the cut.
                         if(roof!=null && roof.Removed.Count>0 && !roof.OnEave((a+b)*.5f))return;
                         // Clipper contours wind around the top face.  The offset points
                         // down into the slab, so its cross product faces inward; flip
                         // it to make the connecting face visible from outside (holes
                         // use the opposite winding and therefore face their opening).
                         var normal=Vector3.Cross(offset,b-a).normalized;
-                        var edge=GeometryMath.Patch(new[]{a,b,b+offset,a+offset},normal,edgeMaterial ?? top.MaterialId,edgeMaterial ?? top.GroupId,top.FloorIndex,top.Kind);
+                        var edge=GeometryMath.Patch(new[]{a,b,b+offset,a+offset},normal,top.MaterialId,top.GroupId,top.FloorIndex,top.Kind);
                         var region=clip?Clipper.Difference(edge.Region.CopyPaths(),core.RoofSection(edge.Plane,part),FillRule.NonZero):edge.Region.CopyPaths();
                         output.Add(new PlanarSurface(edge.Plane,new PolygonSet2D(region),edge.MaterialId,edge.GroupId,edge.FloorIndex,edge.Kind));
                     }

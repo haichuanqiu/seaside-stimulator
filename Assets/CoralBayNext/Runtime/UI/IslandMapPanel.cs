@@ -149,7 +149,7 @@ namespace CoralBayNext.Presentation
             }
             if ((bool)terrain)
             {
-                terrain.text = ((currentIsland.terrainFeatures == null || currentIsland.terrainFeatures.Length == 0) ? "海岛 · 浅海" : string.Join(" · ", currentIsland.terrainFeatures));
+                terrain.text = ((currentIsland.terrainFeatureKeys == null || currentIsland.terrainFeatureKeys.Length == 0) ? GameText.Get("IslandMapPanel.Rebuild") : string.Join(" · ", currentIsland.terrainFeatures));
             }
             if ((bool)known)
             {
@@ -159,7 +159,7 @@ namespace CoralBayNext.Presentation
             }
             if ((bool)progress)
             {
-                progress.text = "已发现  " + sites.Count((NatureDiscoveryPoint s) => nature.IsDiscovered(s.id)) + " / " + sites.Length;
+                progress.text = GameText.Get("IslandMapPanel.Rebuild.2") + sites.Count((NatureDiscoveryPoint s) => nature.IsDiscovered(s.id)) + " / " + sites.Length;
             }
             for (int i = 0; i < siteMarkers.Length; i++)
             {
@@ -181,7 +181,7 @@ namespace CoralBayNext.Presentation
                     component.color = (flag2 ? new Color(0.18f, 0.72f, 0.55f, 1f) : new Color(0.05f, 0.34f, 0.4f, 1f));
                     button.onClick.AddListener(delegate
                     {
-                        selected.text = (nature.IsDiscovered(site.id) ? (site.displayName + "\n已发现") : "未知生态");
+                        selected.text = (nature.IsDiscovered(site.id) ? (site.displayName + GameText.Get("IslandMapPanel.Rebuild.3")) : GameText.Get("IslandMapPanel.Rebuild.4"));
                     });
                 }
             }
@@ -207,7 +207,7 @@ namespace CoralBayNext.Presentation
         void Update()
         {
             BindPlayer(IslandWalkPlayer.Active);
-            if(notification){bool show=nature&&nature.LastDiscovery!=null&&Time.unscaledTime<nature.LastDiscoveryUntil;notification.gameObject.SetActive(show);if(show)notification.text="发现  "+nature.LastDiscovery;}
+            if(notification){bool show=nature&&nature.LastDiscovery!=null&&Time.unscaledTime<nature.LastDiscoveryUntil;notification.gameObject.SetActive(show);if(show)notification.text=GameText.Get("IslandMapPanel.Update")+nature.LastDiscovery;}
             bool modal=panel&&panel.activeSelf;
             if(modal&&Keyboard.current?.escapeKey.wasPressedThisFrame==true){Close();modal=false;}
             bool showMini=!modal&&(CanOpen?.Invoke()??true)&&tracked&&tracked.IsSwimming&&navigation&&navigation.Current==IslandUINavigation.Section.Walk&&islands&&islands.CurrentIsland;

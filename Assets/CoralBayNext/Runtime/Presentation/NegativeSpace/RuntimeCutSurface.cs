@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Clipper2Lib;
+using FinishCache=CoralBayNext.Presentation.BuildingGeometry.FinishPreviewCache;
 using UnityEngine;
 namespace CoralBayNext.Presentation
 {
@@ -39,7 +40,7 @@ namespace CoralBayNext.Presentation
         internal void SetBuildingPipeline(HouseRoomConnectivity owner,bool preview)
         {
             Capture();
-            if(buildingPipeline==owner && buildingPreview==preview)return;
+            if(buildingPipeline==owner && buildingPreview==preview){if(preview)RefreshSiding();return;}
             buildingPipeline=owner;buildingPreview=preview;
             if(preview && (cuts.Count>0 || roomOutline)){GetComponent<Renderer>().enabled=true;Rebuild();return;}
             GetComponent<MeshFilter>().sharedMesh=original;
@@ -47,6 +48,69 @@ namespace CoralBayNext.Presentation
             originalCollider.enabled=preview&&originalEnabled;
             if(collision){collision.enabled=false;collision.sharedMesh=null;}
             if(generated){Destroy(generated);generated=null;}
+            RefreshSiding();
+        }
+        Mesh sidingPreview,sidingSource;
+        Vector3 sidingScale;
+        int sidingPattern=-1;
+        int sidingRevision;
+        int shapeRevision;
+        void CacheWall(int pattern,Mesh mesh,bool speculative=false)
+        {
+            FinishCache.Store(this,pattern.ToString(),mesh,FinishCache.Size(mesh),()=>BuildingGeometry.MeshBuilder.Release(mesh),speculative);
+        }
+        internal System.Threading.Tasks.Task WarmWall(int pattern,Func<bool> valid)
+        {
+            if(!buildingPreview || axis==CutAxis.Y || pattern==sidingPattern || !sidingSource ||
+                FinishCache.Has(this,pattern.ToString()) || !TryGetComponent<HouseVisualPart>(out var part) ||
+                part.kind!=HouseVisualPartKind.Wall || part.outwardNormal.sqrMagnitude<.99f || sidingSource.vertexCount==0)
+                return System.Threading.Tasks.Task.CompletedTask;
+            int version=shapeRevision;
+            return BuildingGeometry.WallCladding.Generate(()=>this && valid() && version==shapeRevision && buildingPreview && pattern!=sidingPattern,
+                BuildingGeometry.WallCladding.Preview(sidingSource,sidingScale,part.outwardNormal,pattern,transform,returns),
+                "Wall cladding preview",mesh=>CacheWall(pattern,mesh,true));
+        }
+        List<(Vector4 bounds,bool joined)> returns;
+        static readonly List<(Vector4 bounds,bool joined)> previewCuts=new();
+        internal void RefreshSiding()
+        {
+            if(axis==CutAxis.Y || (!buildingPreview && !sidingSource && sidingPattern<0))return;
+            int pattern=buildingPreview && axis!=CutAxis.Y ? BuildingGeometry.WallCladding.Pattern(GetComponent<Renderer>().sharedMaterial) : -1;
+            var source=generated ? generated : original;
+            var scale=transform.lossyScale;
+            var part=GetComponent<HouseVisualPart>();
+            if(!part || part.kind!=HouseVisualPartKind.Wall)return;
+            previewCuts.Clear();
+            if(buildingPreview && buildingPipeline)
+                BuildingGeometry.WallCladding.PreviewReturns(part,buildingPipeline.PreviewWalls,previewCuts);
+            bool same=previewCuts.Count==(returns?.Count??0);
+            for(int i=0;same && i<previewCuts.Count;i++)same=previewCuts[i]==returns[i];
+            bool unchanged=same && source==sidingSource && scale==sidingScale && buildingPreview;
+            if(unchanged && pattern==sidingPattern)
+            {
+                if(sidingPreview)GetComponent<MeshFilter>().sharedMesh=sidingPreview;
+                return;
+            }
+            if(!unchanged){shapeRevision++;FinishCache.Clear(this);}
+            if(sidingPreview)
+            {
+                if(unchanged)CacheWall(sidingPattern,sidingPreview);
+                else Destroy(sidingPreview);
+            }
+            sidingPreview=null;
+            sidingPattern=pattern;sidingSource=buildingPreview?source:null;sidingScale=scale;
+            returns?.Clear();
+            if(previewCuts.Count>0)(returns??=new List<(Vector4,bool)>()).AddRange(previewCuts);
+            int request=++sidingRevision;
+            var filter=GetComponent<MeshFilter>();
+            if(pattern>=0 && (sidingPreview=FinishCache.Take<Mesh>(this,pattern.ToString())))
+            {filter.sharedMesh=sidingPreview;return;}
+            filter.sharedMesh=source;
+            if(pattern>=0 && source && source.vertexCount>0 && part
+                && part.kind==HouseVisualPartKind.Wall && part.outwardNormal.sqrMagnitude>.99f)
+                BuildingGeometry.WallCladding.Schedule(()=>this && buildingPreview && request==sidingRevision && source && filter,
+                    BuildingGeometry.WallCladding.Preview(source,scale,part.outwardNormal,pattern,transform,returns),
+                    "Wall cladding preview",ready=>{sidingPreview=ready;filter.sharedMesh=ready;});
         }
         internal readonly Dictionary<RuntimeNegativeSpace,Path64> cuts=new Dictionary<RuntimeNegativeSpace,Path64>();
         internal readonly Dictionary<HouseBlockView,Path64> houseCuts=new Dictionary<HouseBlockView,Path64>();
@@ -282,9 +346,10 @@ namespace CoralBayNext.Presentation
                 originalCollider.enabled=false;
             }
             GetComponent<MeshFilter>().sharedMesh=mesh;if(generated)Destroy(generated);generated=mesh;
+            RefreshSiding();
         }
-        internal void Restore(){if(buildingPipeline&&!buildingPreview)return;if(!original)return;if(outline!=null || platformInsets.Count!=0 || houseCuts.Count!=0){Rebuild();return;}GetComponent<MeshFilter>().sharedMesh=original;if(originalCollider)originalCollider.enabled=originalEnabled;if(collision){collision.sharedMesh=null;collision.enabled=false;}if(generated)Destroy(generated);generated=null;}
-        void OnDestroy(){if(proxy)Destroy(proxy.gameObject);if(generated)Destroy(generated);}
+        internal void Restore(){if(buildingPipeline&&!buildingPreview)return;if(!original)return;if(outline!=null || platformInsets.Count!=0 || houseCuts.Count!=0){Rebuild();return;}GetComponent<MeshFilter>().sharedMesh=original;if(originalCollider)originalCollider.enabled=originalEnabled;if(collision){collision.sharedMesh=null;collision.enabled=false;}if(generated)Destroy(generated);generated=null;RefreshSiding();}
+        void OnDestroy(){FinishCache.Clear(this);if(proxy)Destroy(proxy.gameObject);if(generated)Destroy(generated);if(sidingPreview)Destroy(sidingPreview);}
         static Vector3 Point3(Vector2 p,float d,CutAxis a)=>a==CutAxis.X?new Vector3(d,p.x,p.y):a==CutAxis.Y?new Vector3(p.x,d,p.y):new Vector3(p.x,p.y,d);
         static Vector2 Project(Vector3 p,CutAxis a)=>a==CutAxis.X?new Vector2(p.y,p.z):a==CutAxis.Y?new Vector2(p.x,p.z):new Vector2(p.x,p.y);
          internal static Mesh Extrude(Paths64 result,float min,float max,CutAxis axis,Vector3 normal,string meshName,List<PlatformRiser> risers=null,bool separateRingFaces=false,bool sides=true,float? innerBottom=null){

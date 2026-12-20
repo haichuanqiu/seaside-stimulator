@@ -43,7 +43,7 @@ namespace CoralBayNext.Presentation
                 airDrag=null;
                 string id=SelectedId;
                 if(!Mathf.Approximately(originalAirHeight,height))
-                    Session.Execute("调整平台排水高度",doc=>((ItemNode)doc.Require(id)).RequirePart<DryVolumePart>().height=height);
+                    Session.Execute(GameText.Get("IslandBuildingEditor.PlatformAir.EditPlatformAir"),doc=>((ItemNode)doc.Require(id)).RequirePart<DryVolumePart>().height=height);
             }
             return true;
         }

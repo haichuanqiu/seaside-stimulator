@@ -114,26 +114,26 @@ namespace CoralBayNext.Presentation
         public void Report(InspirationDefinition entry,Texture photo,bool paid)
         {
             reportTitle.text=entry.title;
-            publicationResult=paid?"曝光  "+entry.publicationViews.ToString("N0")+" 次\n新增预订  "+entry.publicationBookings+" 位\n营业收入  +"+entry.publicationIncome.ToString("N0"):(entry.detection==InspirationDefinition.Detection.Recording?"滑行记录已收录":"照片已收录");
-            fileButton.GetComponentInChildren<Text>().text="收进灵感手记";
+            publicationResult=paid?GameText.Get("ArrivalStationery.Report")+entry.publicationViews.ToString("N0")+GameText.Get("ArrivalStationery.Report.2")+entry.publicationBookings+GameText.Get("ArrivalStationery.Report.3")+entry.publicationIncome.ToString("N0"):(entry.detection==InspirationDefinition.Detection.Recording?GameText.Get("ArrivalStationery.Report.4"):GameText.Get("ArrivalStationery.Report.5"));
+            fileButton.GetComponentInChildren<Text>().text=GameText.Get("ui.collect");
             publicationStart=Time.unscaledTime;
             fileButton.interactable=false;
-            reportLine.text="正在发表…   0%";
+            reportLine.text=GameText.Get("ArrivalStationery.Report.6");
             reportPhoto.texture=photo;if(photo)reportPhoto.GetComponent<AspectRatioFitter>().aspectRatio=photo.width/(float)photo.height;
             report.SetActive(true);
         }
         public void PaymentFailed(InspirationDefinition entry,Texture photo)
         {
             reportTitle.text=entry.title;reportPhoto.texture=photo;
-            reportLine.text="作品已保存。经营结算还未写入，请重试。";
-            fileButton.interactable=true;fileButton.GetComponentInChildren<Text>().text="重试结算";
+            reportLine.text=GameText.Get("ArrivalStationery.PaymentFailed");
+            fileButton.interactable=true;fileButton.GetComponentInChildren<Text>().text=GameText.Get("ArrivalStationery.PaymentFailed.2");
             report.SetActive(true);
         }
         public void UpdatePublication()
         {
             if(fileButton.interactable)return;
             float fraction=Mathf.Clamp01((Time.unscaledTime-publicationStart)/1.5f);
-            if(fraction<1){reportLine.text="正在发表…   "+Mathf.FloorToInt(fraction*100)+"%";return;}
+            if(fraction<1){reportLine.text=GameText.Get("ArrivalStationery.UpdatePublication")+Mathf.FloorToInt(fraction*100)+"%";return;}
             reportLine.text=publicationResult;fileButton.interactable=true;
         }
         public void CloseReport(){reportPhoto.texture=null;report.SetActive(false);}

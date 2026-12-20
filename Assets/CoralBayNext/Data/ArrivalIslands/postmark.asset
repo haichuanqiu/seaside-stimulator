@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: postmark
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.ArrivalIslandDefinition
   islandId: postmark
-  displayName: "\u90AE\u6233\u5C0F\u5C9B"
+  displayNameKey: island.postmark
   mapIcon: {fileID: 0}
   chartPreview: {fileID: 2800000, guid: 521b8d1183f74e54eb5523043c4f4659, type: 3}
   mapPosition: {x: 415, y: -398}
   chartRadius: 22
-  chartNote: "\u4E00\u89D2\u767D\u6C99\uFF0C\u4E00\u5708\u6D45\u6C34\u3002\u9000\u6F6E\u65F6\uFF0C\u5CB8\u8FB9\u521A\u597D\u591F\u642D\u8D77\u901A\u5F80\u7B2C\u4E00\u95F4\u5C0F\u5C4B\u7684\u6808\u9053\u3002"
+  chartNoteKey: island.postmark.note
   purchasePrice: 480000
   initialIncome: 96
   initialUncollected: 640
@@ -45,24 +45,24 @@ MonoBehaviour:
   useWalkArrival: 1
   walkArrivalPoint: {x: -11, y: 0, z: 22}
   walkArrivalYaw: 60
-  terrainFeatures:
-  - "\u6D77\u5C9B"
-  - "\u6D45\u6D77"
+  terrainFeatureKeys:
+  - terrain.island
+  - terrain.shallows
   natureSites:
   - id: school-1
-    displayName: FishV1
+    displayNameKey: nature.FishV1
     fishPrefab: {fileID: 104517609856167801, guid: 94c015d94f6e5364e9b36b960bbe1b77, type: 3}
     position: {x: 32.34, y: -2, z: 53.62}
     fishScale: 1.5
     discoveryDistance: 11
   - id: school-2
-    displayName: FishV2
+    displayNameKey: nature.FishV2
     fishPrefab: {fileID: 7770584863604633872, guid: 67de17aaa6711224f80123d9b1ef8cb7, type: 3}
     position: {x: 18.34, y: -2, z: -8.380001}
     fishScale: 1.5
     discoveryDistance: 11
   - id: school-3
-    displayName: FishV3
+    displayNameKey: nature.FishV3
     fishPrefab: {fileID: 2206852426022253465, guid: de500f6b90f89bc4c87a6585b2dea01a, type: 3}
     position: {x: 41.34, y: -2, z: 15.619999}
     fishScale: 1.5

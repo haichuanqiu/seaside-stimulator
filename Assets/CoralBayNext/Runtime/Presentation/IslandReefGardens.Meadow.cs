@@ -41,33 +41,32 @@ namespace CoralBayNext.Presentation
             return texture;
         }
 
-        // A lowering brush, never an eraser. Retain the short pink carpet below the
-        // first polyp threshold. Overlapping strokes take the lowest cap only once.
-        static void StampCoral(Bounds coral, Vector2 min, float step, int width, int height,
-            byte[] green, byte[] pink)
+        Texture2D coralMask;
+        Vector4 coralMapping;
+
+        // Include overhanging fans and allow for lateral motion of nearby stems.
+        Texture2D CoralOverlay(Vector2 min, float spacing, int width, int height, out Vector4 mapping)
         {
-            const float pinkCap = .48f, greenCap = .28f;
-            var center = new Vector2(coral.center.x, coral.center.z) - min;
-            var half = new Vector2(coral.extents.x, coral.extents.z);
-            // Include the interpolation footprint of roots that fall between samples.
-            float margin = .24f + step * .84f;
-            float feather = Mathf.Max(.48f, step);
-            var reach = half + Vector2.one * (margin + feather);
-            var lo = (center - reach) / step;
-            var hi = (center + reach) / step;
-            for (int z = Mathf.Max(0, Mathf.CeilToInt(lo.y)); z < height && z <= hi.y; z++)
-                for (int x = Mathf.Max(0, Mathf.CeilToInt(lo.x)); x < width && x <= hi.x; x++)
-                {
-                    int index = z * width + x;
-                    if (pink[index] == 0 && green[index] == 0) continue;
-                    float dx = Mathf.Max(0, Mathf.Abs(x * step - center.x) - half.x);
-                    float dz = Mathf.Max(0, Mathf.Abs(z * step - center.y) - half.y);
-                    float t = (Mathf.Sqrt(dx * dx + dz * dz) - margin) / feather;
-                    byte Lower(byte original, float cap) =>
-                        (byte)Mathf.Min(original, Mathf.RoundToInt(255 * Mathf.SmoothStep(cap, 1f, t)));
-                    pink[index] = Lower(pink[index], pinkCap);
-                    green[index] = Lower(green[index], greenCap);
-                }
+            var origin = min - Vector2.one * (.5f * spacing);
+            var size = new Vector2(width,height) * spacing;
+            mapping = new Vector4(origin.x,origin.y,1f/size.x,1f/size.y);
+            int w = Mathf.Clamp(Mathf.CeilToInt(size.x/.15f),2,4096);
+            int h = Mathf.Clamp(Mathf.CeilToInt(size.y/.15f),2,4096);
+            var mask = new Texture2D(w,h,TextureFormat.R8,false,true)
+            {
+                name="Coral meadow exclusion", wrapMode=TextureWrapMode.Clamp,
+                filterMode=FilterMode.Bilinear, hideFlags=HideFlags.DontSave
+            };
+            var pixels = mask.GetRawTextureData<byte>();
+            for (int i=0;i<pixels.Length;i++) pixels[i]=0;
+            var overlay = new MeadowExclusion(mask,origin,new Vector2(size.x/w,size.y/h),1.65f);
+            foreach (var bounds in coralFootprints)
+            {
+                var center = new Vector2(bounds.center.x,bounds.center.z);
+                float radius = .74f * Mathf.Sqrt(bounds.extents.x * bounds.extents.z) + .18f;
+                overlay.StampCircle(pixels,center,radius);
+            }
+            return mask;
         }
 
         const byte SubstrateThreshold = 64;
@@ -232,8 +231,6 @@ namespace CoralBayNext.Presentation
                     any = true;
                 }
             if (!any) return false;
-            foreach (var bounds in coralFootprints)
-                StampCoral(bounds, min, step, width, height, green, pink);
 
             grid = (min,step,width,height,green,pink,positions,wet,stamps);
             return true;
@@ -248,7 +245,19 @@ namespace CoralBayNext.Presentation
             SetIslandSeed(islandId);
             if (!PrepareReef(true)) throw new InvalidOperationException("找不到可采样的海床。");
             if (!SampleMeadow(out var g)) return default;
-            return (g.width,g.height,g.pink,g.floor,g.wet);
+            var mask = CoralOverlay(g.min,g.step,g.width,g.height,out var mapping);
+            try
+            {
+                for (int i=0;i<g.pink.Length;i++)
+                {
+                    if (g.pink[i]==0) continue;
+                    var p=g.floor[i];
+                    float exclusion=mask.GetPixelBilinear((p.x-mapping.x)*mapping.z,(p.z-mapping.y)*mapping.w).r;
+                    g.pink[i]=(byte)Mathf.Min(g.pink[i],Mathf.RoundToInt(255*(1-.52f*exclusion)));
+                }
+                return (g.width,g.height,g.pink,g.floor,g.wet);
+            }
+            finally { DestroyImmediate(mask); }
         }
 #endif
 
@@ -267,6 +276,8 @@ namespace CoralBayNext.Presentation
             var (min,step,width,height,green,pink,positions,wet,stamps) = grid;
             meadow = new GameObject("Painted seabed meadows") { hideFlags = HideFlags.DontSave };
             meadow.transform.SetParent(transform, false);
+            coralMask = CoralOverlay(min,step,width,height,out coralMapping);
+            coralMask.Apply(false,true);
             greenDensity = DensityTexture("Green algae", width, height, green);
             pinkDensity = DensityTexture("Pink algae and anemones", width, height, pink);
             var size=new Vector2(width,height)*step;
@@ -415,6 +426,8 @@ namespace CoralBayNext.Presentation
                         var properties = new MaterialPropertyBlock();
                         properties.SetTexture(DensityId, density);
                         properties.SetVector("_FieldMapping",mapping);
+                        properties.SetTexture("_CoralMask",coralMask);
+                        properties.SetVector("_CoralMaskMapping",coralMapping);
                         properties.SetInteger("_FirstCell",first);
                         properties.SetFloat("_LeafCount",candidates);
                         algaeBatches.Add((material,properties,bounds,count,candidates,false));
@@ -576,6 +589,8 @@ namespace CoralBayNext.Presentation
             var properties=new MaterialPropertyBlock();
             properties.SetTexture(DensityId, greenDensity);
             properties.SetVector("_FieldMapping",mapping);
+            properties.SetTexture("_CoralMask",coralMask);
+            properties.SetVector("_CoralMaskMapping",coralMapping);
             if (material == meadowGround) properties.SetTexture(PinkDensityId, pinkDensity);
             properties.SetFloat("_PaintedMeadow",1);
             renderer.SetPropertyBlock(properties);
@@ -697,6 +712,8 @@ namespace CoralBayNext.Presentation
             meadowMeshes.Clear();
             foreach(var material in meadowMaterials)Release(material);
             meadowMaterials.Clear();
+            if (coralMask) Release(coralMask);
+            coralMask = null;
             if (greenDensity) Release(greenDensity);
             if (pinkDensity) Release(pinkDensity);
             greenDensity = pinkDensity = null;

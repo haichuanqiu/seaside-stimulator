@@ -44,7 +44,7 @@ namespace CoralBayNext.Presentation
                 entry.gameObject.SetActive(true);
             }
             for (int i = used; i < rows.Count; i++) rows[i].gameObject.SetActive(false);
-            heading.text = newlyUnlocked != null ? "新解锁的预设" : $"预设手册    {unlocked} / {used}";
+            heading.text = newlyUnlocked != null ? GameText.Get("PresetBookView.Open") : GameText.Format("PresetBookView.Open.2", unlocked, used);
             panel.SetActive(true);
         }
     }

@@ -4,6 +4,7 @@ using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
+using CoralBayNext.Simulation;
 
 namespace CoralBayNext.Model.Buildings
 {
@@ -15,11 +16,12 @@ namespace CoralBayNext.Model.Buildings
         public NodeTransform Copy()=>new NodeTransform{position=position,yaw=yaw,scale=scale};
     }
     [JsonConverter(typeof(BuildingNodeConverter))]
-    public abstract class BuildingNode
+    public abstract class BuildingNode : IBuildingLink
     {
+        string IBuildingLink.Id => id;
+        string IBuildingLink.ParentId => parentId;
         public string id,parentId;
         public virtual bool CanAlignWith(BuildingNode other) => other.parentId == parentId;
-        public virtual string DefaultLabel => Type;
         public virtual float? ChildPlacementHeading => null;
         public abstract string Type {get;}
         public virtual string AssetId => null;
@@ -30,7 +32,6 @@ namespace CoralBayNext.Model.Buildings
     public class GroupNode:BuildingNode
     {
         public const string Kind = "group";
-        public override string DefaultLabel => "普通层级";
         public virtual void RotateHeading(float delta) { }
         public string presetId;
         public string[] shortcutTags = Array.Empty<string>();
@@ -40,31 +41,40 @@ namespace CoralBayNext.Model.Buildings
     public sealed partial class BuildingDocument
     {
         public const int CurrentVersion = 2;
+        internal const int MaxNodes = 2000;
+        const int MaxDepth = BuildingHierarchy<BuildingNode>.MaxDepth;
         public int version = CurrentVersion;
         public string documentId=Guid.NewGuid().ToString("N");
         public List<BuildingNode> nodes=new List<BuildingNode>();
         // Only committed documents are indexed. Transaction candidates remain freely editable.
-        Dictionary<string,BuildingNode> byId;
-        Dictionary<string,HashSet<BuildingNode>> children;
+        BuildingHierarchy<BuildingNode> hierarchy;
         Dictionary<string,int> slots;
         Dictionary<string,HashSet<string>> users;
-        // A transaction is mutable, so these indexes exist only for the duration of validation.
-        Dictionary<string,BuildingNode> validationById;
-        Dictionary<string,List<BuildingNode>> validationChildren;
+
+        // A caller may reuse this lookup for the duration of a synchronous read only.
+        public IReadOnlyDictionary<string, BuildingNode> ReadNodeIndex() =>
+            hierarchy?.Nodes ?? nodes.ToDictionary(node => node.id);
+
         public void IndexCommitted()
         {
-            byId = new(); children = new(); users = new(); slots = new();
-            for (int i=0;i<nodes.Count;i++) slots.Add(nodes[i].id,i);
-            foreach (var node in nodes) IndexNode(node);
+            hierarchy = new BuildingHierarchy<BuildingNode>(nodes);
+            IndexReferences();
+        }
+
+        void IndexReferences()
+        {
+            slots = new();
+            users = new();
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                slots.Add(nodes[i].id, i);
+                IndexReferences(nodes[i]);
+            }
         }
         static IEnumerable<string> References(BuildingNode node) =>
             SpecialNodeCodecs.Find(node.Type)?.References(node) ?? Array.Empty<string>();
-        void IndexNode(BuildingNode node)
+        void IndexReferences(BuildingNode node)
         {
-            byId.Add(node.id,node);
-            string parent = node.parentId ?? "";
-            if (!children.TryGetValue(parent,out var siblings)) children[parent] = siblings = new();
-            siblings.Add(node);
             foreach (var target in References(node))
             {
                 if (string.IsNullOrEmpty(target)) continue;
@@ -75,26 +85,25 @@ namespace CoralBayNext.Model.Buildings
         public HashSet<string> SubtreeIds(string root)
         {
             Require(root);
-            var result = new HashSet<string>();
-            var pending = new Stack<string>();
-            pending.Push(root);
-            while (pending.Count > 0)
-            {
-                string id = pending.Pop();
-                if (!result.Add(id)) continue;
-                foreach (var child in Children(id)) pending.Push(child.id);
-            }
-            return result;
+            return DescendantIds(new[] { root });
         }
+
+        // Include roots even when an edit already removed the owning node.
+        // Never retain an index across mutations of a transaction candidate.
+        internal HashSet<string> DescendantIds(IEnumerable<string> roots) =>
+            (hierarchy ?? new BuildingHierarchy<BuildingNode>(nodes)).DescendantIds(roots);
+
+        public void RemoveSubtrees(IEnumerable<string> roots) => RemoveNodes(DescendantIds(roots));
+
         public IEnumerable<string> ReferencingNodes(string target) =>
             users.TryGetValue(target,out var found) ? found : Enumerable.Empty<string>();
 
-        public bool IsIndependentLeaf(string id) => byId != null && byId.ContainsKey(id) &&
-            !children.ContainsKey(id) && !users.ContainsKey(id);
+        public bool IsIndependentLeaf(string id) => hierarchy?.Find(id) != null &&
+            !hierarchy.HasChildren(id) && !users.ContainsKey(id);
         // Mutate a private save replica; callers own the supplied copy of the node.
         public void ApplySavedItem(ItemNode item,bool insert)
         {
-            if (byId == null) IndexCommitted();
+            if (hierarchy == null) IndexCommitted();
             if (insert) InsertItem(item);
             else RemoveItem((ItemNode)Require(item.id));
         }
@@ -103,7 +112,8 @@ namespace CoralBayNext.Model.Buildings
             // Packed storage: IDs are stable, array positions are deliberately unordered.
             slots.Add(item.id,nodes.Count);
             nodes.Add(item);
-            IndexNode(item);
+            hierarchy.Add(item);
+            IndexReferences(item);
         }
         internal void RemoveItem(BuildingNode item)
         {
@@ -117,11 +127,7 @@ namespace CoralBayNext.Model.Buildings
             }
             nodes.RemoveAt(last);
             slots.Remove(item.id);
-            byId.Remove(item.id);
-            var parent = item.parentId ?? "";
-            var siblings = children[parent];
-            siblings.Remove(item);
-            if (siblings.Count == 0) children.Remove(parent);
+            hierarchy.Remove(item);
             foreach (var target in References(item))
                 if (!string.IsNullOrEmpty(target) && users.TryGetValue(target,out var set))
                 {
@@ -130,13 +136,10 @@ namespace CoralBayNext.Model.Buildings
                 }
         }
         public BuildingNode Find(string id) => string.IsNullOrEmpty(id) ? null :
-            validationById != null ? (validationById.TryGetValue(id,out var validated) ? validated : null) :
-            byId == null ? nodes.Find(n=>n.id==id) : byId.TryGetValue(id,out var node) ? node : null;
-        public BuildingNode Require(string id)=>Find(id)??throw new InvalidOperationException("找不到节点。");
-        public IEnumerable<BuildingNode> Children(string parent)=> validationChildren != null ?
-            (validationChildren.TryGetValue(parent ?? "",out var validated) ? validated : Enumerable.Empty<BuildingNode>()) :
-            children == null ? nodes.Where(n=>(n.parentId??"")== (parent??"")) :
-            children.TryGetValue(parent ?? "",out var siblings) ? siblings : Enumerable.Empty<BuildingNode>();
+            hierarchy == null ? nodes.Find(n => n.id == id) : hierarchy.Find(id);
+        public BuildingNode Require(string id) => Find(id) ?? throw new InvalidOperationException("找不到节点。");
+        public IEnumerable<BuildingNode> Children(string parent) =>
+            hierarchy?.Children(parent) ?? nodes.Where(n => (n.parentId ?? "") == (parent ?? ""));
         public BuildingDocument Copy()=>new BuildingDocument{version=version,documentId=documentId,nodes=nodes.Select(n=>n.Copy()).ToList()};
         public WorldPose World(string id)
         {
@@ -152,12 +155,13 @@ namespace CoralBayNext.Model.Buildings
             return null;
         }
 
-        void RotateGroupHeadings(string root, float delta)
+        void RotateGroupHeadings(HashSet<string> ids, float delta)
         {
             if (delta == 0f) return;
-            foreach (var group in nodes.OfType<GroupNode>())
-                if (IsInside(group.id, root)) group.RotateHeading(delta);
+            foreach (var node in nodes)
+                if (node is GroupNode group && ids.Contains(group.id)) group.RotateHeading(delta);
         }
+
         public void RemoveNodes(ISet<string> removed)
         {
             foreach (var node in nodes)
@@ -173,10 +177,11 @@ namespace CoralBayNext.Model.Buildings
                 var origin = item.transform;
                 float ratio = pose.Scale/origin.scale, delta = pose.Yaw-origin.yaw;
                 var rotation = Quaternion.Euler(0,delta,0);
-                RotateGroupHeadings(id,delta);
-                foreach (var child in ItemsIn(id))
+                var ids = SubtreeIds(id);
+                RotateGroupHeadings(ids, delta);
+                foreach (var node in nodes)
                 {
-                    if (child.id==id) continue;
+                    if (node is not SpatialNode child || child.id == id || !ids.Contains(child.id)) continue;
                     child.transform.position = pose.Position + rotation*((child.transform.position-origin.position)*ratio);
                     child.transform.yaw = Mathf.Repeat(child.transform.yaw+delta,360);
                     child.transform.scale *= ratio;
@@ -186,16 +191,36 @@ namespace CoralBayNext.Model.Buildings
             item.transform.yaw=Mathf.Repeat(pose.Yaw,360);
             item.transform.scale=pose.Scale;
         }
-        public bool IsInside(string id,string ancestor){for(var n=Find(id);n!=null;n=Find(n.parentId))if(n.id==ancestor)return true;return false;}
+        public bool IsInside(string id, string ancestor)
+        {
+            int depth = 0;
+            for (var node = Find(id); node != null; node = Find(node.parentId))
+            {
+                if (++depth > MaxDepth) throw new InvalidOperationException("层级循环或过深。");
+                if (node.id == ancestor) return true;
+            }
+            return false;
+        }
 
-        public IEnumerable<SpatialNode> ItemsIn(string group)=>nodes.OfType<SpatialNode>().Where(n=>IsInside(n.id,group));
-        public Vector3 Center(string group){var items=ItemsIn(group).ToArray();return items.Length==0?Vector3.zero:items.Aggregate(Vector3.zero,(sum,item)=>sum+item.transform.position)/items.Length;}
+        public IEnumerable<SpatialNode> ItemsIn(string group)
+        {
+            if (Find(group) == null) yield break;
+            var ids = DescendantIds(new[] { group });
+            // Preserve document order for placement and floating-point sums.
+            foreach (var node in nodes)
+                if (node is SpatialNode item && ids.Contains(item.id)) yield return item;
+        }
+        public Vector3 Center(string group) => CenterOf(ItemsIn(group).ToArray());
+        static Vector3 CenterOf(SpatialNode[] items) => items.Length == 0 ? Vector3.zero :
+            items.Aggregate(Vector3.zero, (sum,item) => sum + item.transform.position) / items.Length;
         public void TransformGroup(string id,Vector3 position,float yaw,float scale)
         {
-            if(!(Require(id) is GroupNode))throw new InvalidOperationException("目标不是普通层级。");var items=ItemsIn(id).ToArray();if(items.Length==0)throw new InvalidOperationException("空层级没有中心点。");
-            if(!Finite(scale)||scale<=0)throw new InvalidOperationException("缩放必须大于零。");var center=Center(id);var rotation=Quaternion.Euler(0,yaw,0);
+            if(!(Require(id) is GroupNode))throw new InvalidOperationException("目标不是普通层级。");
+            var ids = SubtreeIds(id);
+            var items = nodes.OfType<SpatialNode>().Where(n => ids.Contains(n.id)).ToArray();if(items.Length==0)throw new InvalidOperationException("空层级没有中心点。");
+            if(!Finite(scale)||scale<=0)throw new InvalidOperationException("缩放必须大于零。");var center=CenterOf(items);var rotation=Quaternion.Euler(0,yaw,0);
             foreach(var item in items){item.transform.position=position+rotation*((item.transform.position-center)*scale);item.transform.yaw=Mathf.Repeat(item.transform.yaw+yaw,360);item.transform.scale*=scale;}
-            RotateGroupHeadings(id,yaw);
+            RotateGroupHeadings(ids,yaw);
         }
         static bool AcceptsChild(BuildingNode parent,BuildingNode child)=>
             parent != null && (SpecialNodeCodecs.Find(parent.Type)?.AcceptsChild(parent,child) ?? parent is GroupNode);
@@ -218,7 +243,7 @@ namespace CoralBayNext.Model.Buildings
 
         internal void ValidateNewItem(ItemNode item, Func<string,bool> exists)
         {
-            if (nodes.Count >= 2000 || string.IsNullOrWhiteSpace(item.id) || Find(item.id) != null)
+            if (nodes.Count >= MaxNodes || string.IsNullOrWhiteSpace(item.id) || Find(item.id) != null)
                 throw new InvalidOperationException("Invalid new item or island capacity reached.");
             ValidateNode(item, exists);
             if (item.transform.position.sqrMagnitude > 100000000)
@@ -228,30 +253,39 @@ namespace CoralBayNext.Model.Buildings
                 throw new InvalidOperationException("Invalid placement parent.");
             int depth = 1;
             for (; parent != null; parent = Find(parent.parentId))
-                if (++depth > 64) throw new InvalidOperationException("Placement hierarchy too deep.");
+                if (++depth > MaxDepth) throw new InvalidOperationException("Placement hierarchy too deep.");
         }
 
-        public void Validate(Func<string,bool> itemExists)
+        public void Validate(Func<string, bool> itemExists) => ValidateLayout(itemExists, false);
+
+        internal void ValidateAndIndex(Func<string, bool> itemExists) => ValidateLayout(itemExists, true);
+
+        void ValidateLayout(Func<string, bool> itemExists, bool commit)
         {
-            if(version!=CurrentVersion||string.IsNullOrWhiteSpace(documentId)||nodes==null||nodes.Count>2000)throw new InvalidOperationException("布局版本或结构无效。");
-            var ids=new Dictionary<string,BuildingNode>();var childIndex=new Dictionary<string,List<BuildingNode>>();foreach(var n in nodes)
-            {
-                if(n==null||string.IsNullOrWhiteSpace(n.id)||ids.ContainsKey(n.id))throw new InvalidOperationException("节点无效或 ID 重复。");
-                ids.Add(n.id,n);
-                var parent=n.parentId??"";
-                if(!childIndex.TryGetValue(parent,out var siblings))childIndex[parent]=siblings=new List<BuildingNode>();
-                siblings.Add(n);
-            }
-            var previousIds=validationById;var previousChildren=validationChildren;
-            validationById=ids;validationChildren=childIndex;
+            if (version != CurrentVersion || string.IsNullOrWhiteSpace(documentId) || nodes == null || nodes.Count > MaxNodes)
+                throw new InvalidOperationException("布局版本或结构无效。");
+
+            var previous = hierarchy;
+            hierarchy = new BuildingHierarchy<BuildingNode>(nodes);
             try
             {
-                foreach(var n in nodes)ValidateNode(n,itemExists);
-                foreach(var n in nodes){if(!string.IsNullOrEmpty(n.parentId)&&!AcceptsChild(Find(n.parentId),n))throw new InvalidOperationException("父层级无效。");var visited=new HashSet<string>();for(var p=n;p!=null;p=Find(p.parentId))if(!visited.Add(p.id)||visited.Count>64)throw new InvalidOperationException("层级循环或过深。");var pose=World(n.id);if(!Finite(pose.Scale)||pose.Scale<.001f||pose.Scale>1000||pose.Position.sqrMagnitude>100000000)throw new InvalidOperationException("世界变换超出范围。");}
+                hierarchy.Validate(AcceptsChild);
+                foreach (var node in nodes)
+                {
+                    ValidateNode(node, itemExists);
+                    if (node is SpatialNode spatial && spatial.transform.position.sqrMagnitude > 100000000)
+                        throw new InvalidOperationException("世界变换超出范围。");
+                }
                 AnchorReferenceValidation.Validate(this);
+                if (commit)
+                {
+                    IndexReferences();
+                    previous = hierarchy;
+                }
             }
-            finally {validationById=previousIds;validationChildren=previousChildren;}
+            finally { hierarchy = previous; }
         }
+
         static bool Finite(float x)=>!float.IsNaN(x)&&!float.IsInfinity(x);
     }
 }

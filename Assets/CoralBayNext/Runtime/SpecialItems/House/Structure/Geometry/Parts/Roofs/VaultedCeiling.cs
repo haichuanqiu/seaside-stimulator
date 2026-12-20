@@ -124,10 +124,11 @@ namespace CoralBayNext.Presentation.BuildingGeometry
 
         internal static Paths64 OnSlope(PlaneData plane,Paths64 plan)=>Map(plan,p=>plane.Project(Lift(plane,p)));
 
-        // Partition the original underside. The portion outside the room keeps
-        // the roofing finish. The portion inside takes the room's ceiling finish.
-        public Paths64 Line(PlanarSurface top,PlaneData soffit,Paths64 exposed,List<PlanarSurface> output)
+        // The eaves keep their original soffit. Recompute every interior cut on
+        // the lower plane, including the returns and intersections with other rooms.
+        public Paths64 Line(PlanarSurface top,PlaneData outerSoffit,Paths64 exposed,List<PlanarSurface> output)
         {
+            var soffit=FloorCeilingSolver.LiningPlane(top.Plane);
             var inner=top.Region.CopyPaths();
             // A neighbour can cover the top of a gable while leaving the lower
             // part of the wall exposed. Clip the return independently of the slope.
@@ -142,7 +143,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 inner=Clipper.Difference(inner,cuts,FillRule.NonZero);
             }
             var plan=Clipper.Intersect(Plan(soffit,inner),room,FillRule.NonZero);
-            var eaves=Clipper.Difference(exposed,OnSlope(soffit,room),FillRule.NonZero);
+            var eaves=Clipper.Difference(exposed,OnSlope(outerSoffit,room),FillRule.NonZero);
             if(plan.Count==0)return eaves;
             var lining=OnSlope(soffit,plan);
             output.Add(new PlanarSurface(soffit,new PolygonSet2D(lining),"ceiling:"+part.Id,"Vaulted ceiling "+part.Id,
@@ -155,7 +156,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             var perimeter=Clipper.Intersect(room,authored,FillRule.NonZero);
             // Keep the flat perimeter when an adjustable canopy covers only part of the room.
             // In the finished building the ordinary slab solver already supplies that area.
-            float bottom=part.Center.y-.2f;
+            float bottom=part.Center.y-FloorCeilingSolver.CeilingInset;
             if(preview)
             {
                 var rest=Clipper.Difference(room,perimeter,FillRule.NonZero);

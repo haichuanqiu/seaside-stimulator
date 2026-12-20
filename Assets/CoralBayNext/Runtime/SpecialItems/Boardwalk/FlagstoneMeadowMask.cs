@@ -61,39 +61,16 @@ namespace CoralBayNext.Presentation
             else { roads[owner] = edges; Mark(edges); }
         }
 
-        RectInt Pixels(Vector2 lo,Vector2 hi)
-        {
-            // Cover the grass root and bilinear texture footprint even along a narrow road.
-            float pad = Feather + step.magnitude;
-            int x = Mathf.Clamp(Mathf.FloorToInt((lo.x-pad-origin.x)/step.x),0,texture.width);
-            int y = Mathf.Clamp(Mathf.FloorToInt((lo.y-pad-origin.y)/step.y),0,texture.height);
-            int right = Mathf.Clamp(Mathf.CeilToInt((hi.x+pad-origin.x)/step.x),0,texture.width);
-            int top = Mathf.Clamp(Mathf.CeilToInt((hi.y+pad-origin.y)/step.y),0,texture.height);
-            return new RectInt(x,y,right-x,top-y);
-        }
+        MeadowExclusion Overlay => new MeadowExclusion(texture,origin,step,Feather);
 
         void Mark(Vector2[] edges)
         {
             var lo=edges[0]; var hi=lo;
             foreach (var p in edges) { lo=Vector2.Min(lo,p); hi=Vector2.Max(hi,p); }
-            var rect=Pixels(lo,hi);
+            var rect=Overlay.Pixels(lo,hi);
             if (rect.width==0 || rect.height==0) return;
             if (dirty.width==0) dirty=rect;
             else dirty.SetMinMax(Vector2Int.Min(dirty.min,rect.min),Vector2Int.Max(dirty.max,rect.max));
-        }
-
-        static float ToEdge(Vector2 p,Vector2 a,Vector2 b)
-        {
-            var line=b-a;
-            float t=Mathf.Clamp01(Vector2.Dot(p-a,line)/Mathf.Max(.000001f,line.sqrMagnitude));
-            return (p-a-line*t).sqrMagnitude;
-        }
-
-        static float Cross(Vector2 a,Vector2 b) => a.x*b.y-a.y*b.x;
-        static bool Inside(Vector2 p,Vector2 a,Vector2 b,Vector2 c)
-        {
-            float x=Cross(b-a,p-a), y=Cross(c-b,p-b), z=Cross(a-c,p-c);
-            return (x>=0 && y>=0 && z>=0) || (x<=0 && y<=0 && z<=0);
         }
 
         void LateUpdate()
@@ -103,25 +80,12 @@ namespace CoralBayNext.Presentation
             int stride=texture.width;
             for (int y=dirty.yMin;y<dirty.yMax;y++)
             for (int x=dirty.xMin;x<dirty.xMax;x++) pixels[y*stride+x]=0;
-            float guard=step.magnitude*.35f;
+            var overlay=Overlay;
             foreach (var strip in roads.Values)
             for (int i=2;i<strip.Length;i+=2)
             {
                 var a=strip[i-2]; var b=strip[i-1]; var c=strip[i+1]; var d=strip[i];
-                var rect=Pixels(Vector2.Min(Vector2.Min(a,b),Vector2.Min(c,d)),Vector2.Max(Vector2.Max(a,b),Vector2.Max(c,d)));
-                var lo=Vector2Int.Max(rect.min,dirty.min); var hi=Vector2Int.Min(rect.max,dirty.max);
-                for (int y=lo.y;y<hi.y;y++)
-                for (int x=lo.x;x<hi.x;x++)
-                {
-                    int index=y*stride+x;
-                    if (pixels[index]==255) continue;
-                    var p=origin+new Vector2((x+.5f)*step.x,(y+.5f)*step.y);
-                    if (Inside(p,a,b,c)||Inside(p,a,c,d)) {pixels[index]=255;continue;}
-                    float sq=Mathf.Min(Mathf.Min(ToEdge(p,a,b),ToEdge(p,b,c)),Mathf.Min(ToEdge(p,c,d),ToEdge(p,d,a)));
-                    float t=Mathf.Clamp01((Mathf.Sqrt(sq)-guard)/Feather);
-                    byte value=(byte)Mathf.RoundToInt(255*(1-t)*(1-t));
-                    if (value>pixels[index]) pixels[index]=value;
-                }
+                overlay.Stamp(pixels,dirty,a,b,c,d);
             }
             texture.Apply(false);
             dirty=default;

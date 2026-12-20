@@ -13,17 +13,22 @@ MonoBehaviour:
   m_Name: wood-pole
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
   id: wood-pole
-  displayName: "\u6728\u68CD"
+  displayNameKey: item.wood-pole
   constructionPrice: 100
+  requiresConstruction: 1
   icon: {fileID: 21300000, guid: 14f446a257bf72847897ac71f633ccd0, type: 3}
+  edgeProvider: {fileID: 0}
   itemType: wood-pole
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
-  shortcutTags:
-  - terrace
   tags:
   - water-surface
   - outdoor-furniture
+  shortcutTags:
+  - terrace
+  initialParts: []
   prefab: {fileID: 7808365582329900454, guid: 9202a0d90a773784b81195e48421ec27, type: 3}
+  walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0

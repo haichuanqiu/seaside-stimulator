@@ -33,7 +33,7 @@ int _ContactCount;
 float4 _ContactBounds;
 float4 _ContactPackets[32];
 float _ContactRadii[32];
-float4 _ContactHeadings[32];
+float4 _ContactHeadings[32]; // xy wake direction, z bob speed (zero for impacts), w bob envelope
 float _GWTime, _WaveScale, _SeaLevel, _HasReflection;
 struct Attributes { float4 positionOS:POSITION; };
 struct Varyings { float4 positionCS:SV_POSITION; float3 world:TEXCOORD0; float3 normal:TEXCOORD1; float2 rest:TEXCOORD2; float fog:TEXCOORD3; float3 coast:TEXCOORD4; float2 incoming:TEXCOORD5; };
@@ -79,7 +79,7 @@ float4 WadingWave(float2 p, bool forEmission)
     return wading;
 }
 // x = elevation, yz = gradient, w = local freshly churned water.
-float4 ContactWave(float2 p, bool forEmission, out float2 surfaceSlope)
+float4 ContactWave(float2 p, bool forEmission, float persistence, out float2 surfaceSlope)
 {
     float4 wading=WadingWave(p,forEmission);
     surfaceSlope=wading.yz;
@@ -88,13 +88,18 @@ float4 ContactWave(float2 p, bool forEmission, out float2 surfaceSlope)
     if (forEmission) wading.yz=0;
     if (_ContactCount==0 || any(p<_ContactBounds.xy) || any(p>_ContactBounds.zw)) return wading;
     float4 result=0;
+    float2 litSlope=0;
     [loop] for(int j=0;j<_ContactCount;j++)
     {
         float4 packet=_ContactPackets[j];
         float age=packet.z, radius=_ContactRadii[j];
         float2 delta=p-packet.xy;
-        float width=0.34+radius*0.42+age*0.12;
-        float front=radius*0.65+age*1.7;
+        // Match BobWidth/BobFront in GoodWaterContacts. A resting hull radiates
+        // from the waterline, with a short envelope already evaluated per packet.
+        float bobSpeed=_ContactHeadings[j].z;
+        bool bob=bobSpeed>0;
+        float width=bob ? .17+.09*radius+.055*age : .34+radius*.42+age*.12;
+        float front=bob ? radius*.88+age*bobSpeed : radius*.65+age*1.7;
         float limit=front+3*width;
         float2 heading=_ContactHeadings[j].xy;
         float along=dot(delta,heading), rear=min(0,along);
@@ -102,23 +107,42 @@ float4 ContactWave(float2 p, bool forEmission, out float2 surfaceSlope)
         if(distSq>limit*limit) continue;
         float dist=sqrt(distSq), u=(dist-front)/width;
         if(abs(u)>3) continue;
-        packet.w*=ContactArrival(dist,radius*.65,2.05,age);
+        packet.w*=bob ? _ContactHeadings[j].w : ContactArrival(dist,radius*.65,2.05,age);
         if (packet.w<=0) continue;
+        // Positive u faces open water. The crest has zero derivative at the join.
+        float radial=1-saturate(dot(heading,heading));
+        float compression=lerp(1,u>0 ? 1.42 : .82,radial);
+        float taper=1-smoothstep(2,3,abs(u));
+        u*=compression;
         float s,c; sincos(3.2*u,s,c);
         // Moving contacts spread to the sides and trail behind the body.
         // A vertical entry has no heading and produces a single radial disturbance.
         float angle=along/max(.001,length(delta));
         packet.w*=lerp(1,1-smoothstep(.30,.82,abs(angle+.37)),dot(heading,heading));
-        float envelope=packet.w*exp(-u*u-age*0.95)*saturate((3.4-age)*3);
-        // Only the broad displacement belongs on the mesh. Resolve the short ripples per pixel.
-        result.x+=0.28*packet.w*exp(-0.48*u*u-age*0.95)*saturate((3.4-age)*3)*(1-smoothstep(2,3,abs(u)));
-        result.yz+=envelope*(-2*u*c-3.2*s)*(delta-.44*rear*heading)/(max(0.001,dist)*width);
+        // Radial impacts displace both the crest and the following trough.
+        // Match GoodWaterContacts.Height for floating objects. Keep directional wakes broad.
+        float decay=lerp(.95,.72,radial);
+        float spread=lerp(1,.60,radial);
+        float envelope=packet.w*exp(-spread*u*u-age*decay)*saturate((3.4-age)*3);
+        float broad=.28*packet.w*exp(-.48*u*u-age*.95)*saturate((3.4-age)*3);
+        result.x+=lerp(broad,.88*envelope*c,radial)*taper;
+        float2 slope=compression*envelope*(-2*spread*u*c-3.2*s)*taper*(delta-.44*rear*heading)/(max(.001,dist)*width);
+        result.yz+=slope;
+        // Let broad sections lose light independently without changing the actual water motion.
+        float fade=1;
+        if (forEmission)
+        {
+            float end=bob ? lerp(.92,1.75,persistence) : lerp(1.85,3.4,persistence);
+            fade=1-smoothstep(end-(bob ? .72 : 1.32),end,age);
+            litSlope+=slope*fade;
+        }
         // Overlapping footsteps add ripples, but a crest can only carry one layer of froth.
-        float froth=packet.w*4.6*exp(-1.5*u*u-1.35*age)*smoothstep(0.35,0.94,c);
-        result.w=max(result.w,froth);
+        float froth=packet.w*(bob ? 2.15 : 4.6)*exp(-1.5*u*u-1.35*age)*smoothstep(0.35,0.94,c);
+        result.w=max(result.w,froth*fade);
     }
     result.yz*=0.58/(1+0.55*length(result.yz));
     surfaceSlope+=result.yz;
+    if (forEmission) result.yz=litSlope*(.58/(1+.55*length(litSlope)));
     result.xyz+=wading.xyz;
     result.w=max(result.w,wading.w);
     return result;
@@ -126,7 +150,7 @@ float4 ContactWave(float2 p, bool forEmission, out float2 surfaceSlope)
 float4 ContactWave(float2 p)
 {
     float2 surfaceSlope;
-    return ContactWave(p,false,surfaceSlope);
+    return ContactWave(p,false,0,surfaceSlope);
 }
 #include "GoodWaterFoamFilm.hlsl"
 #include "GoodWaterCutouts.hlsl"
@@ -141,6 +165,7 @@ float3 StructureSwell(float3 p)
     [loop] for (int i=0; i<_GWCutCount; i++)
     {
         float4 lo = CutData(i,0);
+        if (lo.y > p.y) break;
         float3 hi = CutData(i,1).xyz;
         if (p.y < lo.y || p.y > hi.y || any(p.xz < lo.xz-width) || any(p.xz > hi.xz+width)) continue;
         float gap = 0;

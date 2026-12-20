@@ -70,7 +70,7 @@ namespace CoralBayNext.Presentation
             }
             areaBar.SetActive(true);
             areaName.text = DisplayName(areaNode);
-            areaSpace.text = (areaIndoors ? "室内" : "室外");
+            areaSpace.text = (areaIndoors ? GameText.Get("IslandBuildingEditor.AreaContext.PresentAreaContext") : GameText.Get("ui.outside"));
             areaButton.SetSelected(selected == areaNode);
             layerButton.SetSelected(selected is AreaLayerNode areaLayerNode3 && areaLayerNode3.kind != AreaLayerKind.Structure);
         }
@@ -90,7 +90,7 @@ namespace CoralBayNext.Presentation
             layerButton = new HierarchyNavigationButton(button2);
             areaName = button.GetComponentInChildren<Text>(true);
             areaSpace = button2.GetComponentInChildren<Text>(true);
-            Caption(button3, "布置此处");
+            Caption(button3, GameText.Get("IslandBuildingEditor.AreaContext.BindAreaBar"));
             BuildActionIcon.Bind(button3, BuildActionIcon.Action.Furnish);
             button.onClick.AddListener(delegate
             {

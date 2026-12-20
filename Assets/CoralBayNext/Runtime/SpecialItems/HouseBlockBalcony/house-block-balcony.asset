@@ -13,8 +13,7 @@ MonoBehaviour:
   m_Name: house-block-balcony
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseBlockDefinition
   id: house-block-balcony
-  roofShape: 1
-  displayName: "\u623F\u5C4B\u4F53\u5757\xB7\u9633\u53F0\u5C4B\u9876"
+  displayNameKey: item.house-block-balcony
   constructionPrice: 50
   requiresConstruction: 1
   icon: {fileID: 21300000, guid: b5c589a69d6eb1e4a8a28c69dab2ac26, type: 3}
@@ -22,42 +21,42 @@ MonoBehaviour:
   itemType: house-block
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 5667538311364146962, guid: 8f859365b68cc9e4e8176674643456f2, type: 3}
+  editorFactoryPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 3760078503402422653, guid: bdc79ab9106f9da46b5cc5e3b9eb8a6c, type: 3}
-  shortcutTags:
-  - room
-  - edging
-  - terrace
   tags:
   - stackable
   - house
   - structure
+  shortcutTags:
+  - room
+  - edging
+  - terrace
   width: 9
   depth: 7.8
   wallHeight: 4.95
+  roofShape: 1
+  frameSections: []
+  frameRoofs: []
   editableEaves: 1
   defaultEave: 2
-  finishes: {fileID: 11400000, guid: 488f328585fe4aa688c597b085c2d446, type: 2}
   roofMaterials:
   - id: wood
-    displayName: "木板"
+    displayNameKey: finish.wood
     material: {fileID: 2100000, guid: 8fabf4c40ed44badad6901facc03bc8e, type: 2}
-    generatorId:
-  - id: honey-timber
-    displayName: "蜂蜜色木板"
-    material: {fileID: 2100000, guid: 450e868c1d44473f8c49b9247f6622ae, type: 2}
-    generatorId:
+    generatorId: 
   - id: limestone
-    displayName: "石灰岩"
+    displayNameKey: finish.limestone
     material: {fileID: 2100000, guid: 28bff693b1404d68af93be7076bcdb10, type: 2}
-    generatorId:
-  - id: concrete
-    displayName: "清水混凝土"
-    material: {fileID: 2100000, guid: aae24b6c25ac46638eb8bda568f91659, type: 2}
-    generatorId:
+    generatorId: 
   - id: brick
-    displayName: "红砖"
+    displayNameKey: finish.brick
     material: {fileID: 2100000, guid: 522e201833f1448cafbcbae566699b64, type: 2}
-    generatorId:
-  roofSlotName: "\u9732\u53F0\u94FA\u9762"
+    generatorId: 
+  - id: plaster
+    displayNameKey: finish.plaster
+    material: {fileID: 2100000, guid: d4e27d28e7464af09c4c9c1bc2ca0091, type: 2}
+    generatorId: 
+  roofSlotNameKey: slot.terrace
   defaultBalconyRail: {fileID: 11400000, guid: 7071450374914716ab22eede2a538b37, type: 2}
+  finishes: {fileID: 11400000, guid: 488f328585fe4aa688c597b085c2d446, type: 2}
   surfaceSlots: []

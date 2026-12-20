@@ -79,7 +79,7 @@ namespace CoralBayNext.Presentation
                         fixtureCache.Restore(owner,edited.id,true);
                         houseHandler.RefreshFloorCuts(houseId,edited.floorIndex);
                     });
-                    owner.status.text="菱形是屋顶中心，拖动 ＋ 加角。";
+                    owner.status.text=GameText.Get("HouseEditorUI.PlatformOutline.ToggleOutline");
                     RefreshBuildingMode();
                     return;
                 }
@@ -88,7 +88,7 @@ namespace CoralBayNext.Presentation
                 measurementsOpen = treeOpen = false;
                 outlineHost=selectedStructureId;
                 outlineTool=new OutlineEditTool(owner,outlineHost,outlineDeck.transform,PreviewOutline,(item,result)=>
-                    owner.Session.Execute("调整平台轮廓",doc=>{
+                    owner.Session.Execute(GameText.Get("HouseEditorUI.PlatformOutline.ToggleOutline.2"),doc=>{
                         var platform=(ItemNode)doc.Require(item.id);
                         platform.RequirePart<OutlinePart>().shape =result;
                     }));

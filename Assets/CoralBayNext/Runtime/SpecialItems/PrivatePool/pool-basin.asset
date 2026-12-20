@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: pool-basin
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
   id: pool-basin
-  displayName: "\u6CF3\u6C60\uFF08\u65E0\u68AF\uFF09"
+  displayNameKey: item.pool-basin
   constructionPrice: 75
   requiresConstruction: 1
   icon: {fileID: 21300000, guid: 95072e9a0f2b372469d85d9f8202a0ab, type: 3}

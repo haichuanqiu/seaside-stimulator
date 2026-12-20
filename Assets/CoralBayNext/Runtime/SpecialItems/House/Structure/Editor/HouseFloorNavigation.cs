@@ -87,7 +87,7 @@ namespace CoralBayNext.Presentation
                 }
                 if ((bool)wallCaption)
                 {
-                    wallCaption.text = ((!flag) ? "进入楼层后可切换墙体" : (flag2 ? "显示完整墙体" : "隐藏遮挡的墙"));
+                    wallCaption.text = ((!flag) ? GameText.Get("HouseFloorNavigation.RefreshWallButton") : (flag2 ? GameText.Get("HouseFloorNavigation.RefreshWallButton.2") : GameText.Get("HouseFloorNavigation.RefreshWallButton.3")));
                 }
             }
         }
@@ -140,7 +140,7 @@ namespace CoralBayNext.Presentation
                 Level = floors[0].index;
             }
             houseLabel.text = owner.DisplayName(houseNode);
-            currentFloorLabel.text = owner.DisplayName(floors.FirstOrDefault(f => f.index == Level)) ?? "无楼层";
+            currentFloorLabel.text = owner.DisplayName(floors.FirstOrDefault(f => f.index == Level)) ?? GameText.Get("HouseFloorNavigation.RefreshContext");
             nextFloor.interactable = floors.Length != 0;
             wholeHouse.SetSelected(owner.SelectedId == houseNode.id);
             currentFloor.SetSelected(houseFloorNode != null);

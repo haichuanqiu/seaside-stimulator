@@ -177,8 +177,9 @@ namespace CoralBayNext.Presentation
 
         public void Update(Quaternion facing, bool visible, float speed, bool airborne,
             float verticalSpeed, float walkSpeed, float runSpeed, WalkMotion motion = WalkMotion.Idle, Vector3? supportHips = null,
-            float rightRadius = 0, float leftRadius = 0, float walkCycleRate = 1f, IWalkItemPose itemPose = null, Vector3? swimHips = null)
+            float rightRadius = 0, float leftRadius = 0, float walkCycleRate = 1f, IWalkItemPose itemPose = null, Vector3? swimHips = null, float animationDelta = -1f)
         {
+            float poseDelta = animationDelta < 0 ? Time.deltaTime : animationDelta;
             model.gameObject.SetActive(visible);
             walkCycleRate *= baseWalkCycleRate;
             if (walkCycleRate != lastWalkCycleRate && clips[(int)WalkMotion.Walk])
@@ -188,7 +189,7 @@ namespace CoralBayNext.Presentation
             }
             if (PickingUp)
             {
-                pickupTime = Mathf.Min(PickupDuration, pickupTime + Time.deltaTime);
+                pickupTime = Mathf.Min(PickupDuration, pickupTime + poseDelta);
                 if (!airborne && !supportHips.HasValue && motion != WalkMotion.Swim)
                     motion = WalkMotion.Idle;
             }
@@ -220,7 +221,7 @@ namespace CoralBayNext.Presentation
             var state = (int)motion >= clips.Length ? WalkMotion.Idle : motion;
             if (airborne) state = verticalSpeed > 0 ? WalkMotion.Jump : WalkMotion.Fall;
             else if (remaining > 0 && oneShot != WalkMotion.Throw) state = oneShot;
-            remaining -= Time.deltaTime;
+            remaining -= poseDelta;
             if (!clips[(int)state]) state = WalkMotion.Idle;
             if (state != previousClip && (state == WalkMotion.Jump || state == WalkMotion.Fall))
                 mixer.GetInput((int)state).SetTime(0);
@@ -239,7 +240,7 @@ namespace CoralBayNext.Presentation
 
             float walk = motion == WalkMotion.Idle && !PickingUp ? Mathf.Clamp01(speed / walkSpeed) : 0;
             float run = motion == WalkMotion.Idle && !PickingUp ? Mathf.InverseLerp(walkSpeed, runSpeed, speed) : 0;
-            float blend = 1f - Mathf.Exp(-16f * Time.deltaTime);
+            float blend = 1f - Mathf.Exp(-16f * poseDelta);
             layers.SetInputWeight(1, Mathf.Lerp(layers.GetInputWeight(1), remaining > 0 && oneShot == WalkMotion.Throw && !supportHips.HasValue ? 1 : 0, blend));
             for (int i = 0; i < clips.Length; ++i)
             {
@@ -250,7 +251,7 @@ namespace CoralBayNext.Presentation
             }
             if (!visible) { hasPose = false; transitionDuration = 0; return; }
             // Sample the base clip before applying the contact pose, including when the camera is paused.
-            graph.Evaluate(Time.deltaTime);
+            graph.Evaluate(poseDelta);
             model.rotation = facing * Quaternion.Euler(lean, 0, 0);
             if (motion == WalkMotion.Lie)
             {
@@ -296,7 +297,7 @@ namespace CoralBayNext.Presentation
                     var bone = poseBones[i];
                     bone.localRotation = Quaternion.Slerp(startRotations[i], bone.localRotation, t);
                 }
-                transitionTime += Time.deltaTime;
+                transitionTime += poseDelta;
             }
             if (PickingUp && !airborne && motion == WalkMotion.Idle && !supportHips.HasValue)
             {
@@ -317,8 +318,8 @@ namespace CoralBayNext.Presentation
                 model.position += Vector3.up * (model.parent.position.y + standingAnkleHeight - ankle)
                     * Mathf.Clamp01(groundContactTime / .10f);
             }
-            groundContactTime = Mathf.Max(0, groundContactTime - Time.deltaTime);
-            float gripBlend = 1 - Mathf.Exp(-18 * Time.deltaTime);
+            groundContactTime = Mathf.Max(0, groundContactTime - poseDelta);
+            float gripBlend = 1 - Mathf.Exp(-18 * poseDelta);
             bool carry = !KeepsActionFacing && !Throwing && !supportHips.HasValue;
             rightGrip = Mathf.Lerp(rightGrip, carry && rightRadius > 0 ? 1 : 0, gripBlend);
             leftGrip = Mathf.Lerp(leftGrip, carry && leftRadius > 0 ? 1 : 0, gripBlend);

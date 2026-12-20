@@ -6,6 +6,7 @@ namespace CoralBayNext.Presentation
         const string LastIslandKey="CoralBayNext.LastIslandId";
         public static IslandController Instance { get; private set; }
         public ArrivalIslandWorld world;
+        public CoralBayNext.Simulation.IslandMetadata Metadata => islandScope ? islandScope.Metadata : null;
         public IslandScopeManager islandScope;
         public event System.Action<ArrivalIslandDefinition,Transform> IslandOpened;
         public event System.Action IslandClosed;
@@ -19,7 +20,8 @@ namespace CoralBayNext.Presentation
             Instance=this;
         }
         void OnDestroy(){if(Instance==this)Instance=null;}
-        public async Awaitable OpenAsync(ArrivalIslandDefinition definition, System.Action environmentReady)
+        public async Awaitable OpenAsync(ArrivalIslandDefinition definition, System.Action environmentReady, System.Action<float> progress = null,
+            CoralBayNext.Model.Buildings.BuildingDocument preparedLayout = null)
         {
             if(Instance!=this)throw new System.InvalidOperationException("Island controller is not active.");
             if(!islandScope)throw new System.InvalidOperationException("岛屿作用域管理器未配置。");
@@ -30,7 +32,7 @@ namespace CoralBayNext.Presentation
                 {
                     IslandOpened?.Invoke(definition,world.EnvironmentTransform);
                     environmentReady();
-                });
+                }, progress, preparedLayout);
             }
             catch { IslandClosed?.Invoke(); throw; }
             PlayerPrefs.SetString(IslandSaveSlot.PreferenceKey(LastIslandKey),definition.islandId);PlayerPrefs.Save();

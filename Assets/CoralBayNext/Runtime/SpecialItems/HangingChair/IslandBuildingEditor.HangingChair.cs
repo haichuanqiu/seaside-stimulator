@@ -81,7 +81,7 @@ namespace CoralBayNext.Presentation
             var seat = anchor - Vector3.up * movingDrop;
             var end = Mounts.DescribeEnd(support, anchor, seat);
             end.fallback = content.InverseTransformPoint(anchor);
-            Run(() => Session.Execute("移动秋千挂点", doc =>
+            Run(() => Session.Execute(GameText.Get("IslandBuildingEditor.HangingChair.UpdateChairAnchor"), doc =>
             {
                 var node = (ItemNode)doc.Require(id);
                 var pose = doc.World(id);
@@ -114,7 +114,7 @@ namespace CoralBayNext.Presentation
         {
             if (!ChairPose(pointer, out var support, out var anchor, out float drop))
             {
-                status.text = "请选择下方留有空间的可挂载表面。";
+                status.text = GameText.Get("IslandBuildingEditor.HangingChair.PlaceChair");
                 return;
             }
             var seat = anchor - Vector3.up * drop;

@@ -20,7 +20,7 @@ namespace CoralBayNext.Presentation
         protected override Transform AimFrame => panels.transform;
         protected override Bounds OpeningBounds => closedPanels.bounds;
         protected override bool DefaultOpen => defaultOpen ?? true;
-        internal override string Action => OpenNext ? "拉开" : "合上";
+        internal override string Action => OpenNext ? GameText.Get("LinenWindowCurtains.Action") : GameText.Get("IslandBuildingEditor.Handbook.BindHandbook.5");
 
         public void ApplyItem(ItemNode item)
         {

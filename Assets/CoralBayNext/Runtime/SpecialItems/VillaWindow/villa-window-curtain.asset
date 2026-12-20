@@ -13,24 +13,30 @@ MonoBehaviour:
   m_Name: villa-window-curtain
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.CurtainFixtureDefinition
   id: villa-window-curtain
-  displayName: 窗帘
+  displayNameKey: item.villa-window-curtain
   constructionPrice: 30
+  requiresConstruction: 1
   icon: {fileID: 21300000, guid: 7ebd9f3a4a336e0479e35c5fa2698252, type: 3}
+  edgeProvider: {fileID: 0}
   itemType: window
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
-  shortcutTags:
-  - room
   tags:
   - doors-windows-and-stairs
   - curtain
   - show-walls-while-placing
   - wall-mounted
+  shortcutTags:
+  - room
   initialParts:
   - curtain
   prefab: {fileID: 4127389887084308612, guid: fc3a2f2c13534417bf0f85a852fa153f, type: 3}
+  walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0
+  pairedWindow: {fileID: 0}
+  pairedCurtain: {fileID: 0}
   curtainRailCenter: {x: 0, y: 1.78, z: -0.21}
   curtainRailWidth: 4.44
   curtainDrop: 3.49

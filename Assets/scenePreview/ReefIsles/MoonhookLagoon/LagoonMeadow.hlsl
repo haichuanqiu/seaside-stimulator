@@ -36,17 +36,19 @@ float LagoonLeafOccupancy(float2 worldXZ, float density)
 }
 #include "Assets/CoralBayNext/Shaders/MeadowColor.hlsl"
 
-// The same pink paint drives the bed, its short cards and the taller colony.
-// Apply the thresholds after bilinear filtering so a dense neighbour cannot
-// seed an isolated polyp beyond the band of established algae.
-float PinkSubstrate(float paint)
+// Finish the substrate fade before any leaf can grow. The original
+// pink fringe extends slightly further into the colony than the green.
+static const float GreenBedFull = .30;
+static const float PinkBedFull = .36;
+
+float GreenSubstrate(float paint)
 {
-    return smoothstep(.12, .36, paint);
+    return smoothstep(.10, GreenBedFull, paint);
 }
 
-float PinkAlgae(float paint)
+float PinkSubstrate(float paint)
 {
-    return smoothstep(.30, .51, paint);
+    return smoothstep(.12, PinkBedFull, paint);
 }
 
 float AnemoneGrowth(float paint)
@@ -75,8 +77,8 @@ half3 ShelfTint(float2 p, float detail, float pink, float density)
     float broad = MeadowPerlin(q*.069+21.4);
     float fine = MeadowPerlin(p*.218 + float2(broad,-broad)*1.25);
     float tone = saturate(.42 + .81*broad + .47*fine*detail);
-    half3 green = lerp(half3(.116,.195,.035),half3(.32,.30,.035),tone);
-    half3 sparse = lerp(half3(.215,.126,.29),half3(.395,.22,.37),tone);
+    half3 green = lerp(half3(.065,.245,.135),half3(.29,.47,.115),tone);
+    half3 sparse = lerp(half3(.22,.145,.335),half3(.43,.26,.46),tone);
     half3 roots = lerp(half3(.62,.285,.47),half3(.94,.52,.61),tone);
     // Keep the reef's silhouette soft once the actual stems have faded out.
     float warmth = lerp(.39,1.0,detail)*smoothstep(.02,.93,density);

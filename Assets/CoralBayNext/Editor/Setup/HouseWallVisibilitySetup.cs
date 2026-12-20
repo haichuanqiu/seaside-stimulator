@@ -22,7 +22,7 @@ namespace CoralBayNext.Editor
                 var next=(RectTransform)ui.nextFloor.transform;next.sizeDelta=new Vector2(174,next.sizeDelta.y);
                 var rect=(RectTransform)button.transform;rect.anchorMin=rect.anchorMax=new Vector2(0,1);rect.pivot=new Vector2(0,1);
                 rect.anchoredPosition=new Vector2(442,-6);rect.sizeDelta=new Vector2(168,42);
-                var label=button.GetComponentInChildren<Text>();label.text="遮挡墙面：隐藏";label.resizeTextForBestFit=true;label.resizeTextMinSize=10;label.resizeTextMaxSize=17;
+                var label=button.GetComponentInChildren<Text>();GameLabel.Assign(label,"ui.walls");label.resizeTextForBestFit=true;label.resizeTextMinSize=10;label.resizeTextMaxSize=17;
                 label.alignment=TextAnchor.MiddleCenter;var labelRect=label.rectTransform;labelRect.anchorMin=Vector2.zero;labelRect.anchorMax=Vector2.one;labelRect.offsetMin=new Vector2(4,0);labelRect.offsetMax=new Vector2(-4,0);
                 button.onClick=new Button.ButtonClickedEvent();button.gameObject.SetActive(false);
                 ui.toggleObstructingWalls=button;EditorUtility.SetDirty(ui);PrefabUtility.SaveAsPrefabAsset(root,path);

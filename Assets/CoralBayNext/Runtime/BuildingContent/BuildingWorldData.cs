@@ -38,7 +38,18 @@ namespace CoralBayNext.Presentation
             if (node == null) return null;
             string id = node is GroupNode group ? group.presetId : node.AssetId;
             if (!string.IsNullOrEmpty(id)) return Find(id)?.displayName ?? id;
-            return node.DefaultLabel;
+            return node switch
+            {
+                HouseFloorNode floor when floor.index == HouseFloorNode.OutdoorIndex => GameText.Get("ui.outside"),
+                HouseFloorNode floor when floor.index == HouseFloorNode.RoofIndex => GameText.Get("HouseEditorUI.Materials.PresentSurfaceTabs.3"),
+                HouseFloorNode floor => GameText.Format("hierarchy.level", floor.index + 1),
+                AreaNode => GameText.Get("hierarchy.area"),
+                AreaLayerNode layer when layer.kind == AreaLayerKind.Structure => GameText.Get("hierarchy.shell"),
+                AreaLayerNode layer when layer.kind == AreaLayerKind.Interior => GameText.Get("hierarchy.interior"),
+                AreaLayerNode layer when layer.kind == AreaLayerKind.Exterior => GameText.Get("hierarchy.exterior"),
+                GroupNode => GameText.Get("hierarchy.group"),
+                _ => node.Type
+            };
         }
 
         bool CanRestore(BuildingDocument document, BuildingNode node)

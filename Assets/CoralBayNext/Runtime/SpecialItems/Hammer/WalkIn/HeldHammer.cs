@@ -40,7 +40,7 @@ namespace CoralBayNext.Presentation
                     {
                         bag.Builder.HighlightDemolition(target);
                         
-                        bag.ShowHandHint($"拆除 {name}   {Mathf.FloorToInt(progress*100)}%");
+                        bag.ShowHandHint(GameText.Format("HeldHammer.UseFrame", name, Mathf.FloorToInt(progress*100)));
                         return HandAction.Primary;
                     }
                     var completed = target;
@@ -49,7 +49,7 @@ namespace CoralBayNext.Presentation
                     messageUntil = Time.unscaledTime + 1.5f;
                 }
             }
-            bag.ShowHandHint(message != null && Time.unscaledTime < messageUntil ? message : "长按左键拆除");
+            bag.ShowHandHint(message != null && Time.unscaledTime < messageUntil ? message : GameText.Get("HeldHammer.UseFrame.2"));
             return HandAction.Primary;
         }
     }

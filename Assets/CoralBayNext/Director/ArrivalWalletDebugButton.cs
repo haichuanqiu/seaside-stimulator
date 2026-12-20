@@ -10,9 +10,12 @@ namespace CoralBayNext.Director
         [SerializeField] GlobalEconomyManager globalEconomy;
 
         GUIStyle buttonStyle;
+        ArrivalFlow flow;
+        void Start() => flow = FindFirstObjectByType<ArrivalFlow>();
 
         void OnGUI()
         {
+            if (flow && flow.IsEntering) return;
             var wallet = globalEconomy ? globalEconomy.Economy : null;
             if (wallet == null) return;
             if (buttonStyle == null)
@@ -29,7 +32,7 @@ namespace CoralBayNext.Director
             }
             var original = GUI.backgroundColor;
             GUI.backgroundColor = new Color32(40, 65, 66, 248);
-            bool clicked = GUI.Button(new Rect(20, Screen.height - 102, 130, 30), "+1,000 金币", buttonStyle);
+            bool clicked = GUI.Button(new Rect(20, Screen.height - 102, 130, 30), GameText.Get("ArrivalWalletDebugButton.OnGUI"), buttonStyle);
             GUI.backgroundColor = original;
             if (clicked)
                 wallet.AddMoney(100000000, DateTime.UtcNow);

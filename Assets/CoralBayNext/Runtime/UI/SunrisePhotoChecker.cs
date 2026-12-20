@@ -118,8 +118,8 @@ namespace CoralBayNext.Presentation
             foreach (var r in excluded)
                 if (r && r.enabled && r.gameObject.activeInHierarchy && (camera.cullingMask & (1 << r.gameObject.layer)) != 0 && InShot(camera,r))
                 { clear = false; break; }
-            siteLabel.text = (sand ? "✓ " : "○ ") + "沙滩入镜\n" + (clear ? "✓ " : "○ ") + "画面中没有树和房子";
-            framingLabel.text = (sunrise ? "✓ " : "○ ") + "初升的太阳入镜（4:30–7:30）";
+            siteLabel.text = (sand ? "✓ " : "○ ") + GameText.Get("SunrisePhotoChecker.EvaluateView") + (clear ? "✓ " : "○ ") + GameText.Get("SunrisePhotoChecker.EvaluateView.2");
+            framingLabel.text = (sunrise ? "✓ " : "○ ") + GameText.Get("SunrisePhotoChecker.EvaluateView.3");
             if (!sand || !clear || !sunrise) return false;
             var walker = IslandWalkPlayer.Active;
             var feet = walker ? walker.transform.position : camera.transform.position;

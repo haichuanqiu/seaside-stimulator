@@ -60,13 +60,13 @@ namespace CoralBayNext.Presentation
             view=Instantiate(interfacePrefab,transform,false);
             try
             {
-                if(flow.Economy==null)throw new InvalidOperationException("经营存档读取失败");
+                if(flow.Economy==null)throw new InvalidOperationException(GameText.Get("IslandGameSession.Start.message"));
                 Guide?.Initialize(this);
             }
             catch(Exception e)
             {
                 view.loadError.transform.parent.gameObject.SetActive(true);
-                view.loadError.text="无法打开开篇存档\n"+e.Message;
+                view.loadError.text=GameText.Get("IslandGameSession.Start")+e.Message;
                 Debug.LogException(e,this);enabled=false;return;
             }
             view.Bind(AcceptLetter,ToggleBook,OpenBuild,EnterWalk,OpenMap,OpenAtlas,CollectIncome,CloseReport);
@@ -85,6 +85,7 @@ namespace CoralBayNext.Presentation
             view.queue.onClick.AddListener(ToggleConstruction);
 
             localMap.CanOpen=()=>ready&&Expanded&&!Modal&&!photos.Busy&&!build.IsEditing;
+            flow.EntryStarted += Departing;
             flow.EntryFinished+=Entered;photos.Submitted+=Submitted;
             photos.EditRequested+=OpenBuild;
             flow.islandController.IslandClosed+=Leaving;
@@ -161,13 +162,24 @@ namespace CoralBayNext.Presentation
             launching=true;atlas.SetBusy();RefreshHud();flow.TravelTo(index);
         }
         void Leaving(){pendingPublication=null;ready=false;view.HideBanner();view.Invite(false);view.ClosePresets();view.CloseReport();book.gameObject.SetActive(false);RefreshHud();}
+        void Departing()
+        {
+            launching = true;
+            // Voyage.Prepare snapshots the editor pose, cursor and orbit state.
+            // Release walk mode before that snapshot, not later on IslandClosed.
+            if (walk.IsWalking) walk.Exit();
+            atlas.Hide();
+            view.gameObject.SetActive(false);
+        }
         void Entered(bool success)
         {
+            view.gameObject.SetActive(true);
             launching=false;
             view.titlePage.SetActive(false);
-            if(!success){ready=false;showingAtlas=true;atlas.Open(true);atlas.ShowError("靠岸失败，可以再次登岛");RefreshHud();return;}
+            if(!success){ready=false;showingAtlas=true;atlas.Open(true);atlas.ShowError(GameText.Get("IslandGameSession.Entered"));RefreshHud();return;}
             ready=true;showingAtlas=false;atlas.Hide();
-            walk.Enter();
+            if (flow.ArrivalShip) walk.EnterOnShip(flow.ArrivalShip, flow.ArrivalLook);
+            else walk.Enter();
 
             Guide?.Landfall();
             // A photo may have been filed just before the game quit, before listeners received the event.
@@ -392,12 +404,12 @@ namespace CoralBayNext.Presentation
         public void AnnounceExpansion()
         {
             showInvite=true;inviteUntil=Time.unscaledTime+12;
-            Notify("一封来自群岛的邀请","可以去挑下一座岛了");RefreshHud();
+            Notify(GameText.Get("IslandGameSession.AnnounceExpansion"),GameText.Get("IslandGameSession.AnnounceExpansion.2"));RefreshHud();
         }
         public void Notify(string line,string title){view.Banner(line,title);bannerUntil=Time.unscaledTime+3.5f;}
         void OnDestroy()
         {
-            if(flow){flow.EntryFinished-=Entered;if(flow.islandController)flow.islandController.IslandClosed-=Leaving;}
+            if(flow){flow.EntryStarted-=Departing;flow.EntryFinished-=Entered;if(flow.islandController)flow.islandController.IslandClosed-=Leaving;}
             if(photos){photos.Submitted-=Submitted;photos.EditRequested-=OpenBuild;}
             if(build && build.navigation)build.navigation.SectionChanged-=SectionChanged;
             if(localMap)localMap.CanOpen=null;

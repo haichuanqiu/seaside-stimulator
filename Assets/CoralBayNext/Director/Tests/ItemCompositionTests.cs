@@ -230,7 +230,9 @@ namespace CoralBayNext.Director.Tests
             var prefabs = AssetDatabase.FindAssets("t:Prefab",new[]{Root+"Prefabs/Yacht"})
                 .Select(AssetDatabase.GUIDToAssetPath)
                 .Select(AssetDatabase.LoadAssetAtPath<GameObject>).ToArray();
-            Assert.IsTrue(prefabs.Select(p=>p.GetComponent<YachtMarina>()).Single(m=>m).Berth);
+            var marinas = prefabs.Select(p => p.GetComponent<YachtMarina>()).Where(m => m).ToArray();
+            Assert.GreaterOrEqual(marinas.Length, 2);
+            foreach (var marina in marinas) Assert.IsTrue(marina.Berth, marina.name);
             Assert.IsTrue(prefabs.Select(p=>p.GetComponent<YachtView>()).Single(v=>v).HasControls);
         }
     }

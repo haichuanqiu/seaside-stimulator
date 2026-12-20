@@ -36,7 +36,7 @@ namespace CoralBayNext.Presentation
                 messageUntil = Time.unscaledTime + 2;
             }
             bag.ShowHandHint(message != null && Time.unscaledTime < messageUntil
-                ? message : "点击摆放");
+                ? message : GameText.Get("HeldBuildingPreset.UseFrame"));
             return Actions;
         }
     }

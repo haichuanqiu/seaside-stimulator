@@ -14,12 +14,12 @@ namespace CoralBayNext.Presentation
         [System.Serializable] struct Slot
         {
             public Sprite icon;
-            public Button button;
+            public string displayNameKey;
+            public string displayName => GameText.Get(displayNameKey);
             public WalkHeldItem item;
         }
         [SerializeField] GameObject panel;
         [SerializeField] GameObject shortcut;
-        [SerializeField] Button emptyHand;
         [SerializeField] Slot[] slots;
         [System.Serializable] struct QuickSlot
         {
@@ -134,7 +134,7 @@ namespace CoralBayNext.Presentation
         {
             handHint.font = IslandUIFont.Display;
             player = GetComponentInParent<IslandWalkPlayer>();
-            cameraButton.onClick.AddListener(() => { Close(); SetRight(CameraSlot); });
+            BindGrid();
             SelectSlot(selectedSlot);
         }
         internal void Bind(IslandController owner, IWalkConstruction construction)
@@ -142,7 +142,6 @@ namespace CoralBayNext.Presentation
             island = owner;
             builder = construction;
             RestoreBelt();
-            BuildBag();
             emptyRight = NewSlotItem<HeldEmptyHand>("Empty right hand");
             emptyRight.Bind(this);
             RefreshSlots();
@@ -161,7 +160,7 @@ namespace CoralBayNext.Presentation
         string slotHint;
         private void RefreshSlots()
         {
-            slotHint = ((!taskCamera) ? string.Empty : (CameraInHand ? "5 收起相机" : "5 拿起相机"));
+            slotHint = ((!taskCamera) ? string.Empty : (CameraInHand ? GameText.Get("WalkBackpack.RefreshSlots") : GameText.Get("WalkBackpack.RefreshSlots.2")));
             handHint.text = slotHint;
             for (int i = 0; i < quickSlots.Length; i++)
             {

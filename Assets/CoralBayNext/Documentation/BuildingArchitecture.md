@@ -21,8 +21,9 @@
 
 | 目录 | 职责 |
 | --- | --- |
-| `Runtime/Persistence` | 存档槽、布局仓库、逐节点恢复、施工事务及经济存档。编入 `CoralBayNext.Model`。 |
-| `Runtime/BuildingDataSystem` | 文档、会话及编辑历史。节点特有的格式由该物品 Model 目录中的 codec 处理。 |
+| `Runtime/Simulation` | 纯 C#，不引用 Unity 或其他项目程序集。负责建造父子索引、子树遍历、深度和循环校验、施工队列与收支。 |
+| `Runtime/Persistence` | 独立程序集 `CoralBayNext.Persistence`。负责存档槽、布局文件、施工事务、经济存档和后台写入。项目内依赖 Model 和 Simulation。 |
+| `Runtime/BuildingDataSystem` | `CoralBayNext.Model` 持有文档、空间变换、会话和历史。它通过 `IBuildingLink` 将节点交给 `BuildingHierarchy`，注入每类物品的父子规则。各类节点的格式由对应物品 Model 目录中的 codec 处理。模型不引用界面、场景控制器或存档程序集。 |
 | `Runtime/EditorSystem` | `CoralBayNext.BuildingEditor` 程序集。根据节点类型调用视图工厂，在选区及其祖先变化时绑定、释放编辑器。其项目程序集引用只有 Model。 |
 | `Runtime/BuildingContent` | 物品目录、模型 prefab 的组件组合、读档所需的内容校验。游戏可通过 `BuildingWorldData` 读取尚未进入的岛屿。 |
 | `Runtime/IslandConstruction` | 岛屿游戏的建造入口、输入、视角、手册、建造与漫游之间的协调。 |
@@ -30,6 +31,22 @@
 | `Runtime/Economy` | 游戏经济和施工协调，通过内容服务读取布局与价格。 |
 
 存档中新增一种独立的节点，应在物品自己的 `Model` 目录添加指向 `CoralBayNext.Model` 的 asmref。节点给出 `Type` 和 `AssetId`，codec 负责读写、校验和复制引用。此程序集单向被编辑器引用。需要核对 prefab、插槽等内容条件时，在对应定义的 `AcceptsSavedNode` 中完成。运行时 UI 和场景对象都不进入存档。
+
+## 面板与交互
+
+固定布局放在 prefab 中，由 Inspector 连接控件。例如 `WalkBackpack.prefab` 保存库存格和快捷格，`BindGrid` 在 Awake 绑定一次拖放和点击，换页只改格子内容。调整库存格数量时同步检查预制体测试。
+
+房屋结构、替换选项和待建清单按内容数量增长。使用 `ReusableRows` 时，一个列表只用一个模板和父对象。每次刷新用 Begin、Next、Finish 分配当前可见行，绑定时重置颜色、选中状态和事件。岛屿树按节点 ID 复用，折叠后另存最多 64 个空闲行。
+
+## 编辑、场景同步与保存
+
+1. 修改节点时使用 [BuildingSession](../Runtime/BuildingDataSystem/Core/BuildingSession.cs) 的编辑接口。事务内只改传入的候选文档。提交时先处理节点依赖和连接，再用同一份层级索引校验和提交，最后发布变更。已提交的文档供查询，直接改列表或父节点会使索引失效。
+2. 整体修改由 [BuildingHistory](../Runtime/BuildingDataSystem/Core/BuildingHistory.cs) 保存操作另一侧的快照。独立叶节点和完整组合只记录增删内容。自动裁切通过起始修订号合并，撤销和重做使用状态编号判断是否回到保存点。等待保存的漫游放置必须先确认或回滚。
+3. [场景同步](../Runtime/IslandConstruction/IslandBuildingEditor.Views.cs) 负责场景对象、帧时序、挂点和平台开孔。房屋局部更新用 `WithUpdateScope` 限定范围。屋外栈道依赖屋内插槽时走完整更新。新增跨房屋关系时，也要检查局部更新能否覆盖全部依赖。
+4. 保存基线必须与编辑文档分开。完整保存交接独立文档，单件保存只更新相应节点。[后台队列](../Runtime/Persistence/LayoutWriteQueue.cs) 在首次使用时复制基线，工作线程独占副本。同岛连续更改按序应用，切岛前等待上一岛写完。同步写入若会改变基线，先等待后台写完并调用 `InvalidateReplica`。
+5. [布局读取](../Runtime/Persistence/SavedLayoutReader.cs) 只接受当前版本。内置布局严格解析，玩家存档可在当前版本内隔离损坏节点及其依赖。可选字段需与写出条件配对，不能把旧版字段缺失当作默认值。新增节点要同时测写出、读回、复制、删除和撤销。
+
+回归测试入口见 [BuildingSessionTests](../Director/Tests/BuildingSessionTests.cs) 和 [BuildingArchitectureTests](../Director/Tests/BuildingArchitectureTests.cs)。运行 Unity 编辑模式测试时按程序集筛选 `CoralBayNext.Director.Tests`。
 
 ## 区域、预设与连接
 

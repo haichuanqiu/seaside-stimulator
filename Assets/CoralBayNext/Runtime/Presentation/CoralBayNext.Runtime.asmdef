@@ -1,6 +1,6 @@
 {
   "name": "CoralBayNext.Runtime",
   "rootNamespace": "CoralBayNext",
-  "references": ["CoralBayNext.Model", "CoralBayNext.BuildingEditor", "Unity.InputSystem", "Unity.ugui", "Unity.TextMeshPro", "Clipper2", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+  "references": ["CoralBayNext.Model", "CoralBayNext.Simulation", "CoralBayNext.Persistence", "CoralBayNext.BuildingEditor", "Unity.InputSystem", "Unity.ugui", "Unity.TextMeshPro", "Clipper2", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
   "autoReferenced": false
 }

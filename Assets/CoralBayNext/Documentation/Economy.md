@@ -34,3 +34,10 @@ if (economy != null)
 玩家钱包、每座岛屿的未领取金额、上次结算时间和上次保存的收益率保存在 `Application.persistentDataPath/CoralBayNext/Economy.json`。定义是共享配置，玩家余额不写回 Definition 资源。重启时先按上次保存的收益率计算离线收入，再读取当前布局和定义更新收益率；更改定义不会追溯改变过去的收入。收入的小数部分保留到下次领取。
 
 经济存档当前为版本 1，临时文件写入后替换正式文件，并保留 `.bak`。存档读取或校验失败时禁止覆盖原文件。该系统以设备本地时钟计算离线时间，不提供防篡改或服务器权威结算。购岛会同时写入所有权和扣款。灵感首次发表会同时写入收入、曝光、预订和唯一凭据。开篇使用独立的 IslandCareer 存档槽。
+## 规则与接入
+
+- `Runtime/Simulation/ResortLedger.cs` 只处理数值、时间和队列。测试可以直接传入时间，不需要启动场景或读取系统时钟。
+- `ConstructionPlanning.cs` 通过 `IConstructionLayout` 查询已校验的层级，顺序决定排队优先级。根节点的父 ID 返回 null。预览和提交共用 ApplyLayout，预览只复制施工队列，保留其他岛的排队优先级。
+- `Runtime/Economy/ConstructionLayout.cs` 复用当前文档的节点索引，通过构造函数注入定义查询，每次规划中对同一个节点只解析一次。不要跨编辑保留该对象。
+- `EconomyManager` 协调存档事务、定义、通知和场景。独立家具连续编辑时按财务版本复用 `PlacementBudget`。遇到待建、层级或超支时重新运行完整规划。
+- `Runtime/Persistence/IslandEconomy.cs` 处理 Unity JSON 和文件读写。待建 UI 只读取显示摘要，在财务版本变化时刷新。离线收益和排队规则的回归测试放在 `Director/Tests/SimulationTests.cs`。

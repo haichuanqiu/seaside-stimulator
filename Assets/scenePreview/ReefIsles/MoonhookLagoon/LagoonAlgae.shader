@@ -55,12 +55,17 @@ Shader "CoralBayNext/Lagoon Algae"
                 float randomSize = MeadowHash(worldXZ*17.3);
                 float size = lerp(.139,.255,randomSize)*LeafScale(vertex/6u,distance(o.world,_WorldSpaceCameraPos));
                 #if defined(_ANEMONE_MEADOW)
-                float growth = PinkAlgae(density);
+                float bedFull = PinkBedFull;
+                float growth = smoothstep(bedFull,.54,density);
                 size *= lerp(.62,1.0,growth);
                 o.world.y -= .025*(1-growth);
                 #else
-                float growth = smoothstep(.26,.62,density);
+                float bedFull = GreenBedFull;
+                float growth = smoothstep(bedFull,.62,density);
                 #endif
+                // Bilinear R8 density changes by at most 1 per cell per axis.
+                // Bound the card diagonal so its corners stay on solid paint.
+                size = min(size, max(0, density-bedFull) * origin.z);
                 float occupied = LagoonLeafOccupancy(worldXZ,min(.92,density*1.18)*growth);
                 uint corner = vertex % 6u;
                 Input v = (Input)0;
@@ -92,15 +97,13 @@ Shader "CoralBayNext/Lagoon Algae"
                 #if defined(_PROCEDURAL_ALGAE)
                 float detail = 1-smoothstep(14,68,distance(o.world,_WorldSpaceCameraPos));
                 half3 baseTint = ShelfTint(worldXZ,detail,1,AnemoneGrowth(density));
-                // Retain the bed's colour variation through the sparse outer band.
-                baseTint = lerp(baseTint,half3(.485,.32,.395),.44*(1-smoothstep(.31,.58,density)));
                 #else
                 half3 baseTint = CompanionAlgaeBase(worldXZ);
                 #endif
                 #else
                 half3 baseTint = ShelfTint(worldXZ,1-smoothstep(14,68,distance(o.world,_WorldSpaceCameraPos)),0,0);
                 #endif
-                o.color = half4(baseTint * lerp(.99,1.075,seed),1);
+                o.color = half4(baseTint,1);
                 o.fog = ComputeFogFactor(o.position.z);
                 return o;
             }
@@ -116,23 +119,16 @@ Shader "CoralBayNext/Lagoon Algae"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_fog
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             half4 Frag(Output i) : SV_Target
             {
                 clip(SAMPLE_TEXTURE2D(_Mask,sampler_Mask,i.uv).r - _Cutoff);
                 half3 tint=i.color.rgb;
-                #if defined(_PROCEDURAL_ALGAE)
-                {
-                    half3 light = PaintedMeadowLight(i.world);
-                    #if defined(_ANEMONE_MEADOW)
-                        // Use each card's unlit colour so shadows never change its rank.
-                        half pale = dot(tint, half3(.2126h,.7152h,.0722h));
-                        light = max(light, .44h * smoothstep(.29h,.65h,pale));
-                    #endif
-                    tint *= light;
-                }
-                #endif
+                tint = ShadeMeadow(i.world,i.position,tint);
                 return half4(MixFog(tint,i.fog),1);
             }
 

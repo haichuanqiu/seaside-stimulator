@@ -50,7 +50,7 @@ Shader "Resort/Stylized Timber"
                 float2 deckXZ : TEXCOORD5;
             };
 
-            Varyings Vert(float4 positionOS : POSITION, float3 normalOS : NORMAL, float2 plank : TEXCOORD3, float3 boardUV : TEXCOORD0)
+            Varyings Vert(float4 positionOS : POSITION, float3 normalOS : NORMAL, float2 plank : TEXCOORD3, float3 boardUV : TEXCOORD0, float4 trim : COLOR)
             {
                 Varyings o = (Varyings)0;
                 o.positionWS = TransformObjectToWorld(positionOS.xyz);
@@ -58,6 +58,7 @@ Shader "Resort/Stylized Timber"
                 o.normalWS = TransformObjectToWorldNormal(normalOS);
                 o.plank = plank;
                 o.boardUV = boardUV;
+                if(trim.a<0) o.boardUV=float3(trim.xy,-trim.z);
                 o.deckXZ = positionOS.xz * float2(length(TransformObjectToWorldDir(float3(1,0,0), false)),
                     length(TransformObjectToWorldDir(float3(0,0,1), false)));
                 o.fog = ComputeFogFactor(o.positionCS.z);
@@ -81,8 +82,35 @@ Shader "Resort/Stylized Timber"
                     + .023*fine*saturate(1-acrossPixel*100);
             }
 
+            half4 LitTimber(Varyings i, half3 albedo);
+
             half4 Frag(Varyings i) : SV_Target
             {
+                // Use the deck's lighting under the canopy. Keep the slat spacing
+                // in slope metres so adjacent roof facets meet on the same row.
+                if(i.boardUV.z<-.5)
+                {
+                    float2 uv=i.boardUV.xy;
+                    float role=-i.boardUV.z;
+                    float row=uv.y/.155;
+                    float pixel=max(fwidth(uv.y),.0001);
+                    float joint=abs(frac(row+.5)-.5)*.155;
+                    float groove=(1-smoothstep(.001,.004+pixel,joint))*saturate(.012/pixel);
+                    float grain=TimberGrain(uv,5,pixel);
+                    float3 honey=float3(.48,.274,.133);
+                    float3 teak=float3(.235,.096,.042);
+                    float3 tint=role<1.5 ? honey*(.92+.16*TimberHash(float2(floor(row),11)))*(1-.44*groove)
+                        : teak*(role<2.5?1.22:role<3.5?1:.74);
+                    if(role<1.5)
+                        tint*=lerp(.62,1,smoothstep(.18,.44,uv.y));
+                    if(role>3.5)
+                    {
+                        // Recessed shadow line and a slim eased lower arris.
+                        float bevel=smoothstep(.91,.99,uv.y);
+                        tint*=.76+.38*uv.y+.40*bevel-.25*(1-smoothstep(.012,.047,abs(uv.y-.72)));
+                    }
+                    return LitTimber(i,tint*(1+grain));
+                }
                 float edge = min(i.plank.x, 1.0 - i.plank.x);
                 float aa = max(.001, fwidth(i.plank.x));
                 half seam = i.plank.y * (1-smoothstep(.006,.023+aa,edge)) * .58 * saturate(.025/aa);
@@ -110,6 +138,11 @@ Shader "Resort/Stylized Timber"
                 {
                     timber += TimberGrain(i.boardUV.xy,i.boardUV.z,boardPixel);
                 }
+                return LitTimber(i,_BaseColor.rgb * timber * (1.0h - seam));
+            }
+
+            half4 LitTimber(Varyings i, half3 albedo)
+            {
                 InputData input = (InputData)0;
                 input.positionWS = i.positionWS;
                 input.normalWS = normalize(i.normalWS);
@@ -120,10 +153,13 @@ Shader "Resort/Stylized Timber"
                     input.shadowCoord = TransformWorldToShadowCoord(i.positionWS);
                 #endif
                 input.bakedGI = SampleSH(input.normalWS);
+                // Open eaves pick up skylight reflected from the deck and lagoon.
+                if (i.boardUV.z < -.5)
+                    input.bakedGI += max(0, SampleSH(half3(0,1,0))) * half3(.48,.39,.30);
                 input.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
                 input.shadowMask = half4(1,1,1,1);
                 SurfaceData surface = (SurfaceData)0;
-                surface.albedo = _BaseColor.rgb * timber * (1.0h - seam);
+                surface.albedo = albedo;
                 surface.smoothness = _Smoothness;
                 surface.occlusion = 1;
                 surface.alpha = 1;

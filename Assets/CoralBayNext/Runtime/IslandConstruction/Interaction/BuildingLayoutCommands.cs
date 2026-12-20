@@ -153,7 +153,7 @@ namespace CoralBayNext.Presentation
                 {
                     session.EditLeaf(node,true);
                 }
-                else session.Execute("放置物品", doc =>
+                else session.Execute(GameText.Get("BuildingLayoutCommands.Place"), doc =>
                 {
                     doc.nodes.Add(node);
                 });
@@ -167,11 +167,11 @@ namespace CoralBayNext.Presentation
                 {
                     if (Mathf.Abs(placementYaw) < .0001f)
                         createdId=handler.Create(target,definition.id,parent,position);
-                    else target.Transaction("放置建筑", () =>
+                    else target.Transaction(GameText.Get("BuildingLayoutCommands.Place.2"), () =>
                     {
                         var existing=target.Document.nodes.Select(n=>n.id).ToHashSet();
                         createdId = handler.Create(target, definition.id, parent, position);
-                        target.Execute("设置朝向", doc =>
+                        target.Execute(GameText.Get("BuildingLayoutCommands.Place.3"), doc =>
                         {
                             var rotation = Quaternion.Euler(0, placementYaw, 0);
                             foreach (var part in doc.nodes.OfType<SpatialNode>().Where(n => !existing.Contains(n.id) || doc.IsInside(n.id, createdId) ||
@@ -207,6 +207,11 @@ namespace CoralBayNext.Presentation
         void PreparePlacement(BuildingDefinition definition,string parent, ref Vector3 position, SuspensionAnchor[] ends)
         {
             if(!available(definition)||!definition.canCreateDirectly)throw new InvalidOperationException("Item cannot be created: "+definition?.id);
+            if (definition is ArrivalDockDefinition)
+            {
+                position.y = WalkWater.MeanSeaLevel;
+                return;
+            }
             var tool = definition.PlacementTool;
             if (tool == null)
             {
@@ -237,6 +242,8 @@ namespace CoralBayNext.Presentation
         {
             if (definition.prefab.TryGetComponent<FurnishedBuildingPreset>(out var preset))
                 return preset.Place(doc,definition,parent,position,yaw,out entranceId);
+            // The bound path follows the socket height. Keep the berth at the waterline.
+            if (definition is ArrivalDockDefinition) position.y = WalkWater.MeanSeaLevel;
             var node = CreateItem(definition,parent,position,yaw,null);
             doc.nodes.Add(node);
             return entranceId = node.id;
@@ -267,7 +274,7 @@ namespace CoralBayNext.Presentation
             }
             var pathIds = subtree?.SelectMany(indexed.ReferencingNodes).Distinct().Where(key =>
                 !subtree.Contains(key) && indexed.Find(key) is BoardwalkNode).ToArray();
-            session.Execute("删除物品", document => RemoveFromDocument(document,id,subtree,pathIds));
+            session.Execute(GameText.Get("BuildingLayoutCommands.Remove"), document => RemoveFromDocument(document,id,subtree,pathIds));
         }
 
         internal void RemoveFromDocument(BuildingDocument document,string id,HashSet<string> subtree=null,string[] pathIds=null)

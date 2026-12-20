@@ -55,7 +55,7 @@ namespace CoralBayNext.Presentation
                 var id=SelectedId;
                 waterDrag=null;
                 if(!Mathf.Approximately(level,initialWaterLevel))
-                    Session.Execute("调整泳池水位",doc=>((ItemNode)doc.Require(id)).RequirePart<PoolPart>().waterLevel=level);
+                    Session.Execute(GameText.Get("IslandBuildingEditor.ItemShapes.EditWaterLevel"),doc=>((ItemNode)doc.Require(id)).RequirePart<PoolPart>().waterLevel=level);
             }
             return true;
         }
@@ -113,17 +113,17 @@ namespace CoralBayNext.Presentation
                             }
                             itemOutlineTool=new OutlineEditTool(this,item.id,window.transform,
                             (n,shape)=>window.Apply(shape,true),
-                            (n,shape)=>Session.Execute("编辑窗户轮廓",doc=>((ItemNode)doc.Require(n.id)).RequirePart<OutlinePart>().shape =shape),true,Fits,directions=>(cutter.Target ? cutter.Target : wall)?.WindowSlideDirections(window.transform,directions));
+                            (n,shape)=>Session.Execute(GameText.Get("IslandBuildingEditor.ItemShapes.UpdateItemShape"),doc=>((ItemNode)doc.Require(n.id)).RequirePart<OutlinePart>().shape =shape),true,Fits,directions=>(cutter.Target ? cutter.Target : wall)?.WindowSlideDirections(window.transform,directions));
                         }
                         status.text=OutlineEditTool.Hint;
                     }
                     if(item.Has<PoolPart>() && ordinaryProperties.OutlineEditorOpen)
                     {
-                        status.text=OutlineEditTool.Hint+"  Shift + 单击两角之间的边切换溢水。";
+                        status.text=OutlineEditTool.Hint+GameText.Get("IslandBuildingEditor.ItemShapes.UpdateItemShape.2");
                         var pool=SelectedObject.GetComponentInChildren<CurvedPool>();
                         if(pool)itemOutlineTool=new OutlineEditTool(this,item.id,pool.Frame,
                             (n,shape)=>{pool.Apply(shape);RefreshNegativeSpaces();},
-                            (n,shape)=>Session.Execute("调整泳池轮廓",doc=>{
+                            (n,shape)=>Session.Execute(GameText.Get("IslandBuildingEditor.ItemShapes.UpdateItemShape.3"),doc=>{
                                 var basin=(ItemNode)doc.Require(n.id);
                                 basin.EditShape(doc,()=>basin.RequirePart<OutlinePart>().shape =shape);
                             }));
@@ -139,7 +139,7 @@ namespace CoralBayNext.Presentation
                                 SyncPlatformChain(Session.Document,n.id);
                                 if (n.Get<DryVolumePart>() is { } dry) deck.GetComponent<PlatformAir>().Apply(shape,dry.height);
                             },
-                            (n,shape)=>Session.Execute("编辑平台轮廓",doc=>
+                            (n,shape)=>Session.Execute(GameText.Get("IslandBuildingEditor.ItemShapes.UpdateItemShape.4"),doc=>
                             {
                                 ((ItemNode)doc.Require(n.id)).RequirePart<OutlinePart>().shape =shape;
                             }));
@@ -147,7 +147,7 @@ namespace CoralBayNext.Presentation
                     if(item.Has<LadderPart>())
                     {
                         ladderEdit=SelectedObject.GetComponentInChildren<WalkLadder>();
-                        status.text="拖动端点移动，拖动箭头升降";
+                        status.text=GameText.Get("IslandBuildingEditor.ItemShapes.UpdateItemShape.5");
                     }
                 }
             }
@@ -188,7 +188,7 @@ namespace CoralBayNext.Presentation
             {
                 ladderHandle=0;
                 if(ladderA!=ladder.RequirePart<LadderPart>().start || ladderB!=ladder.RequirePart<LadderPart>().landing)
-                    Session.Execute("调整梯子端点",doc=>{var n=(ItemNode)doc.Require(ladder.id);n.RequirePart<LadderPart>().start=ladderA;n.RequirePart<LadderPart>().landing=ladderB;});
+                    Session.Execute(GameText.Get("IslandBuildingEditor.ItemShapes.UpdateItemShape.6"),doc=>{var n=(ItemNode)doc.Require(ladder.id);n.RequirePart<LadderPart>().start=ladderA;n.RequirePart<LadderPart>().landing=ladderB;});
             }
             return true;
         }

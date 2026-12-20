@@ -4,7 +4,9 @@ namespace CoralBayNext.Presentation
 {
     [Serializable] public sealed class NatureDiscoverySite
     {
-        public string id,displayName;
+        public string id;
+        public string displayNameKey;
+        public string displayName => GameText.Get(displayNameKey);
         public GameObject fishPrefab;
         public Vector3 position;
         public float fishScale=1,discoveryDistance=10;
@@ -13,12 +15,14 @@ namespace CoralBayNext.Presentation
     public sealed class ArrivalIslandDefinition : ScriptableObject
     {
         public string islandId;
-        public string displayName;
+        public string displayNameKey;
+        public string displayName => GameText.Get(displayNameKey);
         public Sprite mapIcon;
         public Texture2D chartPreview;
         public Vector2 mapPosition;
         [Min(5)] public float chartRadius=35;
-        [TextArea] public string chartNote="沿海岸勘察，在喜欢的地方搭起下一间水屋。";
+        public string chartNoteKey;
+        public string chartNote => GameText.Get(chartNoteKey);
         public int purchasePrice, initialIncome, initialUncollected;
         public bool initiallyOwned;
         public GameObject environmentPrefab;
@@ -31,7 +35,8 @@ namespace CoralBayNext.Presentation
         public bool useWalkArrival;
         public Vector3 walkArrivalPoint;
         public float walkArrivalYaw;
-        public string[] terrainFeatures=Array.Empty<string>();
+        public string[] terrainFeatureKeys = Array.Empty<string>();
+        public string[] terrainFeatures => Array.ConvertAll(terrainFeatureKeys, GameText.Get);
         [HideInInspector]
         public NatureDiscoverySite[] natureSites=Array.Empty<NatureDiscoverySite>();
         [Tooltip("North-up island map centered on viewTarget, spanning twice mapHalfSize.")]

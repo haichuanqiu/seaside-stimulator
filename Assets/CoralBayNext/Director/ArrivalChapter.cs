@@ -23,7 +23,7 @@ namespace CoralBayNext.Director
             if(!File.Exists(path))return new ArrivalChapter();
             var chapter=JsonUtility.FromJson<ArrivalChapter>(File.ReadAllText(path));
             if(chapter==null || !Enum.IsDefined(typeof(Step),chapter.step) || chapter.readPages==null)
-                throw new InvalidDataException("开篇进度无法读取。");
+                throw new InvalidDataException(GameText.Get("ArrivalChapter.Load.message"));
             return chapter;
         }
         public void Save()=>IslandSaveSlot.WriteJson(Filename,JsonUtility.ToJson(this,true));

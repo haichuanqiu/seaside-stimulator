@@ -56,6 +56,17 @@ namespace CoralBayNext.Presentation
             }
         }
         internal void Paddle(Vector3 movement) => paddle += Vector3.ProjectOnPlane(movement, Vector3.up);
+        // Physics colliders are disabled while the swimmer can push the visual hull.
+        public bool TryGetSeaContact(out Bounds bounds)
+        {
+            bounds = default;
+            if (!isActiveAndEnabled || !trackingSea || !floating || !visual) return false;
+            float diameter = Mathf.Max(.2f, radius * 1.4142f);
+            bounds = new Bounds(visual.position + Vector3.up * (bottomOffset + visualHeight*.5f),
+                new Vector3(diameter, visualHeight, diameter));
+            return true;
+        }
+
         internal bool OnWater(out float height)
         {
             var anchor=transform.position;

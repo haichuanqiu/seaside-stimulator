@@ -26,7 +26,7 @@ namespace CoralBayNext.Presentation
         Vector2 speed;
         protected Vector3 pivot;
         public override Vector3 UsePosition => pivot;
-        public override string Controls => "WASD 摇动    F / 空格 离开";
+        public override string Controls => GameText.Get("SuspendedSeat.Controls");
 
         protected virtual Vector2 ProjectPush(Vector3 movement) => new Vector2(Vector3.Dot(movement, transform.right), 0);
         protected override bool Advance(Vector3 movement, float dt) { Swing(ProjectPush(movement), dt); return false; }

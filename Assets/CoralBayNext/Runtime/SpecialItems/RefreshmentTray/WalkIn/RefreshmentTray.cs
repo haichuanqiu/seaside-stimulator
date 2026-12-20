@@ -27,9 +27,9 @@ namespace CoralBayNext.Presentation
         float elapsed;
         const float Duration = 3.8f;
 
-        public override string UseName => drinks ? "饮料盘" : "果盘";
-        public override string UseAction => drinks ? "喝" : "吃";
-        public override string Controls => "F / 空格 放回";
+        public override string UseName => drinks ? GameText.Get("RefreshmentTray.UseName") : GameText.Get("RefreshmentTray.UseName.2");
+        public override string UseAction => drinks ? GameText.Get("RefreshmentTray.UseAction") : GameText.Get("RefreshmentTray.UseAction.2");
+        public override string Controls => GameText.Get("RefreshmentTray.Controls");
         public override bool Configured => servings != null && servings.Length > 0;
         internal override bool UsesHands => true;
         float AtTray => Ease(0f, .62f, elapsed) * (1f - Ease(3.14f, Duration, elapsed));

@@ -97,7 +97,7 @@ namespace CoralBayNext.Presentation
             if (!valid) return;
             var center = (point+other)*.5f;
             var replacement = Mounts.DescribeEnd(support,point,center);
-            Run(() => Session.Execute("移动吊床挂点", doc =>
+            Run(() => Session.Execute(GameText.Get("IslandBuildingEditor.Hammock.UpdateHammockAnchor"), doc =>
             {
                 var node = (ItemNode)doc.Require(id);
                 node.transform.position = center;
@@ -120,13 +120,13 @@ namespace CoralBayNext.Presentation
             {
                 firstSupport = support;
                 firstLocal = support.InverseTransformPoint(point);
-                status.text = "第一个挂点已选。点击另一处可挂载表面挂起吊床，Esc 取消。";
+                status.text = GameText.Get("IslandBuildingEditor.Hammock.PickHammockEnd");
                 return;
             }
             var first = firstSupport.TransformPoint(firstLocal);
             if (Vector3.Distance(first, point) < .25f)
             {
-                status.text = "两个挂点太近了，请把第二个挂点放远一点。";
+                status.text = GameText.Get("IslandBuildingEditor.Hammock.PickHammockEnd.2");
                 return;
             }
             var center = (first + point) * .5f;
@@ -134,7 +134,7 @@ namespace CoralBayNext.Presentation
             placementParent = Layout.ParentForMount(support, firstSupport);
             try { Run(() => ContinuePlacement(center, 0, repeat)); }
             finally { ClearHammockTool(); }
-            if (placing) status.text = "点击第一个挂点。";
+            if (placing) status.text = GameText.Get("IslandBuildingEditor.Hammock.PickHammockEnd.3");
         }
 
         internal void DrawHammockPlacement(Vector2 pointer)

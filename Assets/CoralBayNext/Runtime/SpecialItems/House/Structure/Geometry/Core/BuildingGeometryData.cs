@@ -186,8 +186,10 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         public readonly int FloorIndex;
         public readonly SurfaceKind Kind;
         public readonly System.Func<Vector3,Color> VertexColor;
-        public PlanarSurface(PlaneData plane,PolygonSet2D region,string material,string group,int floor,SurfaceKind kind=SurfaceKind.Detail,System.Func<Vector3,Color> vertexColor=null)
-        { Plane=plane; Region=region; MaterialId=material; GroupId=group; FloorIndex=floor; Kind=kind; VertexColor=vertexColor; }
+        // In the wall plane before material ownership splits. Empty means no jambs.
+        public readonly PolygonSet2D OpeningCuts;
+        public PlanarSurface(PlaneData plane,PolygonSet2D region,string material,string group,int floor,SurfaceKind kind=SurfaceKind.Detail,System.Func<Vector3,Color> vertexColor=null,PolygonSet2D openingCuts=null)
+        { Plane=plane; Region=region; MaterialId=material; GroupId=group; FloorIndex=floor; Kind=kind; VertexColor=vertexColor; OpeningCuts=openingCuts; }
     }
     internal readonly struct ClippedSegment
     {

@@ -140,6 +140,7 @@ GameObject:
   - component: {fileID: 6244383190226154442}
   - component: {fileID: 6232108343248247272}
   - component: {fileID: 8340120384805451027}
+  - component: {fileID: 2387182324926545530}
   m_Layer: 0
   m_Name: Pointer
   m_TagString: Untagged
@@ -207,7 +208,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u25BC"
+  m_Text: 
 --- !u!114 &8340120384805451027
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -223,6 +224,19 @@ MonoBehaviour:
   m_EffectColor: {r: 0.12156863, g: 0.22745098, b: 0.21176471, a: 1}
   m_EffectDistance: {x: 1, y: -1}
   m_UseGraphicAlpha: 1
+--- !u!114 &2387182324926545530
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5770477873484341515}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.down
 --- !u!1 &7094826496779263236
 GameObject:
   m_ObjectHideFlags: 0

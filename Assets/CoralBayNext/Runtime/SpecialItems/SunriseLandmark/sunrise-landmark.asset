@@ -13,9 +13,19 @@ MonoBehaviour:
   m_Name: sunrise-landmark
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
   id: sunrise-landmark
-  displayName: 沙滩日出
+  displayNameKey: item.sunrise-landmark
   constructionPrice: 0
-  icon: {fileID: 21300000, guid: a0ed3ddf743f4a1e96d6deef3ce54d20, type: 3}
   requiresConstruction: 0
+  icon: {fileID: 21300000, guid: a0ed3ddf743f4a1e96d6deef3ce54d20, type: 3}
+  edgeProvider: {fileID: 0}
+  itemType: 
   canCreateDirectly: 0
+  editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
+  tags: []
+  shortcutTags: []
+  initialParts: []
   prefab: {fileID: 100, guid: 6d455ac3325048b8ad83204d4dc0c83e, type: 3}
+  walkPlacementYawOffset: 0
+  supportsStructuralPlacement: 0

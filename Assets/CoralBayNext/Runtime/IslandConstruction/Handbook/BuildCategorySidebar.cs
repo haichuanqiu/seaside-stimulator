@@ -62,7 +62,12 @@ namespace CoralBayNext.Presentation
 
         public Sprite Icon(string tag) => icons[tag];
 
-        public string Caption(string tag) => categories.FirstOrDefault(category => category.tag == tag)?.button.GetComponentInChildren<Text>(true).text ?? "分类目录";
+        public string Caption(string tag)
+        {
+            var button = categories.FirstOrDefault(category => category.tag == tag)?.button;
+            var label = button ? button.GetComponentInChildren<GameLabel>(true) : null;
+            return GameText.Get(label ? label.Key : "IslandBuildingEditor.Handbook.BindHandbook.3");
+        }
 
         public void Present(ISet<string> available, string selected)
         {

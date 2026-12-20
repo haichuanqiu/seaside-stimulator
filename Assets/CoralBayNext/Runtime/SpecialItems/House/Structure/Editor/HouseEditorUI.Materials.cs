@@ -11,6 +11,38 @@ namespace CoralBayNext.Presentation
     public sealed partial class HouseEditorUI
     {
         HouseMaterialPalette palette;
+        int warmVersion;
+        string warmBlock,warmSlot;
+        void UpdateWarmup()
+        {
+            string target=ScopeOpen?scopeId:materialBlock;
+            if((!ScopeOpen && (!BuildingMode || activeTab!=ActionTab.Materials)) || !palette ||
+                !palette.materialPage.gameObject.activeInHierarchy || string.IsNullOrEmpty(target))
+            {
+                if(warmBlock!=null){warmBlock=null;warmVersion++;}
+                return;
+            }
+            if(warmBlock==target && warmSlot==slotId)return;
+            if(!owner.TryGetNodeObject(ScopeOpen?scopeId:houseId,out var root))return;
+            var house=root.GetComponentInChildren<HouseRoomConnectivity>(true);
+            if(!house || house.IsStructureEditing==ScopeOpen)return;
+            warmBlock=target;warmSlot=slotId;
+            WarmPicker(house,++warmVersion,ScopeOpen);
+        }
+        async void WarmPicker(HouseRoomConnectivity house,int version,bool whole)
+        {
+            bool Valid()=>this && isActiveAndEnabled && house && version==warmVersion && house.IsStructureEditing!=whole &&
+                palette && palette.materialPage.gameObject.activeInHierarchy;
+            try
+            {
+                await Awaitable.NextFrameAsync();
+                if(!Valid())return;
+                if(whole)await house.WarmHouse(warmSlot,Valid);
+                else await house.WarmFinish(warmSlot,Valid);
+            }
+            catch(OperationCanceledException) when(!house){}
+            catch(Exception error){Debug.LogException(error);}
+        }
         HouseColorPicker colorPicker;
         Text valueLabel;
         readonly List<Button> materialCards=new(), surfaceTabs=new(), paints=new();
@@ -23,11 +55,11 @@ namespace CoralBayNext.Presentation
         HouseBlockNode previewNode;
         static readonly Color Rim=new Color32(190,180,153,255), PaperFace=new Color32(246,237,215,255),
             SeaInk=new Color32(43,90,84,255), SelectedFace=new Color32(219,232,214,255);
-        static readonly (string name,Color32 color)[] Pigments={
-            ("贝壳白",new Color32(239,225,195,255)), ("沙金",new Color32(215,177,112,255)),
-            ("珊瑚红",new Color32(195,112,85,255)), ("棕榈绿",new Color32(123,145,111,255)),
-            ("潟湖青",new Color32(90,153,151,255)), ("海蓝",new Color32(86,116,145,255)),
-            ("炭灰",new Color32(80,79,76,255))
+        static readonly (string key,Color32 color)[] Pigments={
+            ("HouseEditorUI.Materials.HouseEditorUI",new Color32(239,225,195,255)), ("HouseEditorUI.Materials.HouseEditorUI.2",new Color32(215,177,112,255)),
+            ("HouseEditorUI.Materials.HouseEditorUI.3",new Color32(195,112,85,255)), ("HouseEditorUI.Materials.HouseEditorUI.4",new Color32(123,145,111,255)),
+            ("HouseEditorUI.Materials.HouseEditorUI.5",new Color32(90,153,151,255)), ("HouseEditorUI.Materials.HouseEditorUI.6",new Color32(86,116,145,255)),
+            ("HouseEditorUI.Materials.HouseEditorUI.7",new Color32(80,79,76,255))
         };
 
         Sprite Sample(string id)
@@ -40,8 +72,8 @@ namespace CoralBayNext.Presentation
         void BindMaterialPicker()
         {
             palette=replacementPanel.GetComponent<HouseMaterialPalette>();
-            IslandBuildingEditor.Caption(palette.materialEntry,"材质与配色");
-            var brush=BuildActionIcon.Stamp(palette.materialEntry.transform,"画笔",Vector2.one*.5f,Vector2.zero,47);
+            IslandBuildingEditor.Caption(palette.materialEntry,GameText.Get("HouseEditorUI.Materials.BindMaterialPicker"));
+            var brush=BuildActionIcon.Stamp(palette.materialEntry.transform,GameText.Get("HouseEditorUI.Materials.BindMaterialPicker.2"),Vector2.one*.5f,Vector2.zero,47);
             brush.sprite=Sample("brush");
             palette.materialEntry.gameObject.AddComponent<IconButtonCaption>().Bind(brush,palette.materialEntry.GetComponentInChildren<Text>(true));
             palette.materialEntry.onClick.AddListener(ToggleMaterialPage);
@@ -52,7 +84,7 @@ namespace CoralBayNext.Presentation
             go.transform.SetParent(palette.materialPage,false);
             colorPicker=go.GetComponent<HouseColorPicker>();
             valueLabel=Instantiate(palette.materialHeading,palette.materialPage,false);
-            valueLabel.text="明度";
+            valueLabel.text=GameText.Get("HouseEditorUI.Materials.BindMaterialPicker.3");
             valueLabel.fontSize=15;
             valueLabel.raycastTarget=false;
             palette.materialHeading.fontSize=16;
@@ -60,7 +92,7 @@ namespace CoralBayNext.Presentation
             for(int i=0;i<Pigments.Length+2;i++)
             {
                 int index=i;
-                string name=i==0 ? "恢复材质原色" : i==Pigments.Length+1 ? "自定义颜色" : Pigments[i-1].name;
+                string name=i==0 ? GameText.Get("HouseEditorUI.Materials.BindMaterialPicker.4") : i==Pigments.Length+1 ? GameText.Get("HouseEditorUI.Materials.BindMaterialPicker.5") : GameText.Get(Pigments[i-1].key);
                 var button=CreateSampleButton(palette.materialPage,name,true);
                 button.onClick.AddListener(()=>ChoosePaint(index));
                 paints.Add(button);
@@ -109,7 +141,7 @@ namespace CoralBayNext.Presentation
             string hex=color.HasValue ? ColorUtility.ToHtmlStringRGB(color.Value) : null;
             if(block.surfaceColors.GetValueOrDefault(slotId)==hex)return;
             string id=block.id,slot=slotId;
-            owner.Session.Execute("调整材质颜色",doc=>
+            owner.Session.Execute(GameText.Get("HouseEditorUI.Materials.ApplyColor"),doc=>
             {
                 var target=(HouseBlockNode)doc.Require(id);
                 if(hex==null)target.surfaceColors.Remove(slot);
@@ -237,10 +269,10 @@ namespace CoralBayNext.Presentation
             {
                 var slot=slots[i];
                 if(i==surfaceTabs.Count)
-                    surfaceTabs.Add(IslandBuildingEditor.PaperButton(palette.materialBack,palette.materialPage,"部位",null));
+                    surfaceTabs.Add(IslandBuildingEditor.PaperButton(palette.materialBack,palette.materialPage,GameText.Get("HouseEditorUI.Materials.PresentSurfaceTabs"),null));
                 var tab=surfaceTabs[i];
                 tab.gameObject.SetActive(true);
-                string label=ScopeOpen ? slot.displayName : slot.id==HouseBlockNode.RoofSlot ? (slot.displayName=="露台铺面" ? "露台" : "屋顶") : SlotName(slot);
+                string label=ScopeOpen ? slot.displayName : slot.id==HouseBlockNode.RoofSlot ? (slot.scopeLabel ?? GameText.Get("HouseEditorUI.Materials.PresentSurfaceTabs.3")) : SlotName(slot);
                 IslandBuildingEditor.Caption(tab,label);
                 tab.image.sprite=Sample("card");tab.image.type=Image.Type.Sliced;
                 tab.image.color=slot==current ? SeaInk : PaperFace;
@@ -254,7 +286,7 @@ namespace CoralBayNext.Presentation
 
         void PresentSample(int i,HouseMaterialSlot slot,RoofMaterialOption choice,RoofMaterialOption current,string blockId)
         {
-            if(i==materialCards.Count)materialCards.Add(CreateSampleButton(palette.materialScroll.content,"样片",false));
+            if(i==materialCards.Count)materialCards.Add(CreateSampleButton(palette.materialScroll.content,GameText.Get("HouseEditorUI.Materials.PresentSample"),false));
             var button=materialCards[i];
             button.gameObject.SetActive(true);
             button.name=ChoiceName(choice);
@@ -264,16 +296,20 @@ namespace CoralBayNext.Presentation
             button.image.color=selected ? SeaInk : Rim;
             var card=button.GetComponent<HouseMaterialCard>();
             card.face.color=selected ? SelectedFace : PaperFace;
-            card.SetSample(Sample(choice.id),new Vector2(84,57));
+            var wall=slot.id==HouseBlockNode.WallSlot || slot.id==HouseBlockNode.InteriorWallSlot;
+            string icon=choice.id switch {"palm-vault"=>"thatch","teak-vault"=>"wood","ash-vault"=>"honey-timber",_=>choice.id};
+            card.SetSample((wall ? Sample("wall-"+choice.id) : null) ?? Sample(icon),new Vector2(84,57));
             button.onClick.RemoveAllListeners();
             button.onClick.AddListener(()=>
             {
+                BuildingGeometry.FinishPreviewCache.Click(slot.id,choice.id);
+                warmBlock=null;warmVersion++;
                 if(ScopeOpen)
                 {
                     ApplyScope(new Dictionary<string,string>{{slot.id,choice.id}});return;
                 }
                 if(selected || activeTab!=ActionTab.Materials || selectedStructureId!=blockId || slotId!=slot.id)return;
-                owner.Session.Execute("更换"+SlotName(slot)+"材质",doc=>((HouseBlockNode)doc.Require(blockId)).SetMaterial(slot.id,choice.id));
+                owner.Session.Execute(GameText.Get("HouseEditorUI.Materials.PresentSample.2")+SlotName(slot)+GameText.Get("ui.finish"),doc=>((HouseBlockNode)doc.Require(blockId)).SetMaterial(slot.id,choice.id));
                 RefreshBuildingMode();
             });
         }

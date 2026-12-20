@@ -9,6 +9,7 @@ bool WaterCutContains(float3 p)
     [loop] for (int row=0; row<_GWCutCount; row++)
     {
         float4 lo=CutData(row,0);
+        if (lo.y > p.y) break;
         if (any(p<lo.xyz) || any(p>CutData(row,1).xyz)) continue;
         bool inside=true;
         [loop] for (int k=0;k<(int)lo.w;k++)
@@ -28,6 +29,7 @@ float WaterCutEdgeDistance(float3 p, float band)
     [loop] for (int row = 0; row < _GWCutCount; row++)
     {
         float4 lo = CutData(row, 0);
+        if (lo.y > p.y + band) break;
         if (any(p < lo.xyz - band) || any(p > CutData(row, 1).xyz + band)) continue;
         float gap = -band;
         [loop] for (int k = 0; k < (int)lo.w; k++)
@@ -53,6 +55,7 @@ float WaterPathFromEye(inout float3 eye, float3 ray, float lengthInWater)
         [loop] for(int row=0;row<_GWCutCount;row++)
         {
             float4 lo=CutData(row,0);
+            if (lo.y > max(eye.y,end.y)) break;
             if(any(max(eye,end)<lo.xyz)||any(min(eye,end)>CutData(row,1).xyz)) continue;
             float enter=cursor, leave=lengthInWater;
             [loop] for(int k=0;k<(int)lo.w;k++)

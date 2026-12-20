@@ -298,7 +298,7 @@ namespace CoralBayNext.Presentation
             while (InMatch && HoldingBall && misses < 3)
             {
                 actor.FacePoint(player.position);
-                game.Prompt("空手瞄准球，点击接住");
+                game.Prompt(GameText.Get("BeachBallPlay.PlayerCatch"));
                 yield return actor.Rest(.65f);
                 if (!InMatch) yield break;
                 thrower = actor;
@@ -316,7 +316,7 @@ namespace CoralBayNext.Presentation
                 {
                     actor.FacePoint(player.position);
                     if (ball.Holder == player)
-                        game.Prompt("瞄准我，点击回传");
+                        game.Prompt(GameText.Get("BeachBallPlay.PlayerCatch.2"));
                     else if (!ball.InFlight) break;
                     else if (ball.LastThrower == player)
                     {
@@ -337,7 +337,7 @@ namespace CoralBayNext.Presentation
                 if (!InMatch) yield break;
                 if (ball.Holder && !HoldingBall)
                 {
-                    game.End(actor, "先歇会儿吧。把球放我旁边，我来收。");
+                    game.End(actor, GameText.Get("BeachBallPlay.PlayerCatch.3"));
                     yield break;
                 }
                 if (!HoldingBall)
@@ -345,10 +345,10 @@ namespace CoralBayNext.Presentation
                     misses++;
                     if (misses >= 3)
                     {
-                        game.End(actor, "差一点！下次我们再试试。");
+                        game.End(actor, GameText.Get("BeachBallPlay.PlayerCatch.4"));
                         yield break;
                     }
-                    game.Prompt("我去捡球");
+                    game.Prompt(GameText.Get("BeachBallPlay.PlayerCatch.5"));
                     yield return RecoverBall();
                 }
             }

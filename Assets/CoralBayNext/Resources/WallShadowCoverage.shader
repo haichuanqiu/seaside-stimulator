@@ -1,6 +1,6 @@
 Shader "Hidden/CoralBayNext/WallShadowCoverage"
 {
-    Properties { _WallInset ("Wall inset", Float) = 0.01 }
+    Properties { _WallInset ("Wall inset", Float) = 0.035 }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" }

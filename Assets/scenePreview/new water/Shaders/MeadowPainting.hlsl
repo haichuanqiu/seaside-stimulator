@@ -129,8 +129,6 @@ float MeadowBrushMask(float original,float2 gardenUV,float fill,float2 worldXZ)
 {
     float2 uv=(gardenUV-.5)*.5+.5;
     float edit=SAMPLE_TEXTURE2D_LOD(_BrushMap,sampler_BrushMap,uv,0).r;
-    float2 roadUV=(worldXZ-_FlagstoneMaskMapping.xy)*_FlagstoneMaskMapping.zw;
-    float exclusion=SAMPLE_TEXTURE2D_LOD(_FlagstoneMask,sampler_FlagstoneMask,roadUV,0).r;
-    if (any(roadUV<0) || any(roadUV>1)) exclusion=0;
+    float exclusion=MeadowExclusionAt(TEXTURE2D_ARGS(_FlagstoneMask,sampler_FlagstoneMask),worldXZ,_FlagstoneMaskMapping);
     return (fill>.5 ? max(0,edit) : original*(1+min(0,edit)))*(1-exclusion);
 }

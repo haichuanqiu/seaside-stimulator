@@ -13,22 +13,28 @@ MonoBehaviour:
   m_Name: solid-timber-railing
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BoardwalkDefinition
   id: solid-timber-railing
-  displayName: 实心木板栏杆
+  displayNameKey: item.solid-timber-railing
   constructionPrice: 200
+  requiresConstruction: 1
   icon: {fileID: 21300000, guid: 505ebb03c09ac434f83bb784d1a4acbc, type: 3}
+  edgeProvider: {fileID: 0}
   itemType: boardwalk
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 6075118292588457849, guid: 92c04a7862008ad4b8f318a90969a9dd, type: 3}
+  editorFactoryPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
-  shortcutTags:
-  - railing
   tags:
   - docks-and-paths
   - railings
   - water
+  shortcutTags:
+  - railing
   curveKind: 1
   heightMode: 1
-  basePrefab: {fileID: 1005, guid: 51a8c6307ae446dc8e87f09a9532ef50, type: 3}
-  incomePerMinute: 0
+  flagstoneMaterial: {fileID: 0}
+  placementDeck: {fileID: 0}
+  placementRailing: {fileID: 0}
   rigidRail: 1
   solidWoodRail: 1
+  basePrefab: {fileID: 1005, guid: 51a8c6307ae446dc8e87f09a9532ef50, type: 3}
+  incomePerMinute: 0

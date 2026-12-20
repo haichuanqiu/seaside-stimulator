@@ -14,9 +14,10 @@ namespace GoodWater
             public Matrix4x4 matrix;
             public Bounds localBounds;
             public IReadOnlyList<Vector4> planes;
-            public bool dirty;
+            public float bottom;
         }
         readonly List<Row> rows = new();
+        readonly List<int> order = new();
         Color[] pixels;
         Texture2D texture;
 
@@ -124,6 +125,7 @@ namespace GoodWater
         internal void Bind(IReadOnlyList<WalkDryVolume> volumes, MaterialPropertyBlock block)
         {
             int count=0, width=0;
+            bool changed=false;
             for (int i = 0; i < volumes.Count; i++)
             {
                 var volume = volumes[i];
@@ -136,12 +138,16 @@ namespace GoodWater
                     if (count == rows.Count) rows.Add(default);
                     var row = rows[count];
                     if (!row.matrix.Equals(matrix) || !ReferenceEquals(row.planes, planes) || !row.localBounds.Equals(bounds))
-                        rows[count] = new Row { matrix=matrix, planes=planes, localBounds=bounds, dirty=true };
+                    {
+                        changed=true;
+                        rows[count] = new Row { matrix=matrix, planes=planes, localBounds=bounds,
+                            bottom=WalkDryVolume.TransformBounds(matrix,bounds).min.y };
+                    }
                     width = Mathf.Max(width, 8 + (planes?.Count ?? 0));
                     count++;
                 }
             }
-            if (count<rows.Count) rows.RemoveRange(count,rows.Count-count);
+            if (count<rows.Count) { rows.RemoveRange(count,rows.Count-count); changed=true; }
             block.SetInt(Count,count);
             if (count==0) return;
 
@@ -153,18 +159,24 @@ namespace GoodWater
                 { name="Water cutout planes", hideFlags=HideFlags.HideAndDontSave, filterMode=FilterMode.Point };
                 pixels=new Color[texture.width*texture.height];
             }
-            bool upload=false;
-            for (int i=0; i<count; i++)
+            // Keep source slots stable for change detection. Shader loops stop at
+            // the first volume above the query, skipping entire upper floors.
+            if (resized || changed)
             {
-                var row=rows[i];
-                if (!resized && !row.dirty) continue;
-                WriteRow(row,i*texture.width);
-                row.dirty=false;
-                rows[i]=row;
-                upload=true;
+                order.Clear();
+                for (int i=0;i<count;i++) order.Add(i);
+                order.Sort(CompareHeight);
+                for (int i=0;i<count;i++) WriteRow(rows[order[i]],i*texture.width);
+                texture.SetPixels(pixels);
+                texture.Apply(false,false);
             }
-            if (upload) { texture.SetPixels(pixels); texture.Apply(false,false); }
             block.SetTexture(Shapes,texture);
+        }
+
+        int CompareHeight(int a,int b)
+        {
+            int comparison=rows[a].bottom.CompareTo(rows[b].bottom);
+            return comparison!=0 ? comparison : a.CompareTo(b);
         }
 
         void WriteRow(Row row,int dst)

@@ -131,7 +131,7 @@ Shader "Coral Bay/House Finish"
                 float2 tile=uv/size;
                 float row=floor(tile.y);
                 bool courses=i.courseData.b>.20 && i.courseData.b<.55 && (_Pattern==3 || _Pattern==4);
-                bool fascia=courses && i.courseData.b<.35;
+                bool tileEnd=courses && i.courseData.b<.35;
                 float seed=courses ? i.courseData.r*19.0 : row;
                 if (_Pattern==0 || _Pattern==1 || _Pattern==2 || _Pattern==4)
                     tile.x+=courses ? frac(seed)*.87 : frac(row*.5)+.22*Hash(float2(row,4));
@@ -234,7 +234,7 @@ Shader "Coral Bay/House Finish"
                     tone=1+.14*panel+.015*broad+.038*pan-.17*fold;
                     polish=.06*panel-.14*(1-pan);
                 }
-                if(fascia || ((_Pattern==2 || _Pattern==5) && abs(i.courseData.b-.25)<.02))
+                if(tileEnd || ((_Pattern==2 || _Pattern==5) && abs(i.courseData.b-.25)<.02))
                 { tone=.78+.08*i.courseData.r; relief=0; }
                 if((_Pattern==2 || _Pattern==3 || _Pattern==4) && abs(i.courseData.b-.75)<.02)
                 {

@@ -66,7 +66,7 @@ namespace CoralBayNext.Presentation
                 if (!editing || !inventoryPanel.activeInHierarchy || !CatalogRailOverWorld(pointer)) return;
                 if (TryPlacementEdge(draggedCatalogRail,pointer.position,out var host,out var edge,out var range))
                     Run(() => PlaceRailingOnEdge(draggedCatalogRail,host,edge,range,null));
-                else status.text = "拖到栈道或露台边缘，亮起后松开。";
+                else status.text = GameText.Get("IslandBuildingEditor.RailingPlacement.EndCatalogRailDrag");
             }
             finally { CancelCatalogRailDrag(); }
         }
@@ -93,9 +93,9 @@ namespace CoralBayNext.Presentation
 
         string RailingHint => railingMode switch
         {
-            RailingPlacement.AlongEdges => $"{HeldItemDefinition.displayName} · 点击空边，或拖到空边松开 · Esc 收起",
-            RailingPlacement.Free => "点击起点，再点击终点 · Esc 取消",
-            _ => "点亮起的边铺一段，点地面自由画线"
+            RailingPlacement.AlongEdges => GameText.Format("IslandBuildingEditor.RailingPlacement.RailingHint", HeldItemDefinition.displayName),
+            RailingPlacement.Free => GameText.Get("IslandBuildingEditor.RailingPlacement.RailingHint.2"),
+            _ => GameText.Get("IslandBuildingEditor.RailingPlacement.RailingHint.3")
         };
 
         static bool TryOpenRailingRange(BuildingDocument doc,string hostId,string edgeKey,float t,ref Vector2 range)
@@ -128,7 +128,7 @@ namespace CoralBayNext.Presentation
             bool flag2 = existing != null && existing.definitionId == style.id;
             if (!flag2)
             {
-                Session.Execute((existing == null) ? "沿边放置栏杆" : "更换栏杆", delegate(BuildingDocument doc)
+                Session.Execute((existing == null) ? GameText.Get("IslandBuildingEditor.RailingPlacement.PlaceRailingOnEdge") : GameText.Get("IslandBuildingEditor.ReplaceNode"), delegate(BuildingDocument doc)
                 {
                     if (existing != null)
                     {
@@ -158,7 +158,7 @@ namespace CoralBayNext.Presentation
             {
                 if (flag2)
                 {
-                    status.text = "这段已有同款栏杆。";
+                    status.text = GameText.Get("IslandBuildingEditor.RailingPlacement.PlaceRailingOnEdge.2");
                 }
                 return;
             }

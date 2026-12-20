@@ -413,8 +413,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fd47e5333a025c346a61a1b093386c61, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseStructureBlock
-  displayName: "\u6D77\u4E0A\u5E73\u53F0"
-  description: "\u623F\u5C4B\u4E0B\u65B9\u7684\u6728\u5E73\u53F0\u4E0E\u652F\u6491\u67F1"
+  displayNameKey: item.sea-platform
+  descriptionKey: frame.deckInfo
   displayOrder: 1
 --- !u!1 &2477137197332055422
 GameObject:
@@ -639,8 +639,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fd47e5333a025c346a61a1b093386c61, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseStructureBlock
-  displayName: "\u539F\u88C5\u623F\u5C4B\u4F53\u5757"
-  description: "\u623F\u95F4\u5899\u58C1\u4E0E\u5C4B\u9876"
+  displayNameKey: frame.original
+  descriptionKey: frame.roomInfo
   displayOrder: 0
 --- !u!114 &2624637863407970768
 MonoBehaviour:
@@ -656,9 +656,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseBlockView
   fixedGeometry: 1
   terrace: 0
+  flatRoof: 0
+  openPavilion: 0
+  openTop: 0
   width: 9
   depth: 7.8
   wallHeight: 4.95
+  wallBase: 0.26
   wallThickness: 0.16
   roofHeight: 1.8
   sideEave: 0.5
@@ -793,6 +797,23 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.RuntimeCutSurface
   axis: 1
+  acceptsFloorInsets: 0
+--- !u!114 &7449083057402871064
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3042363725084204354}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 749b26004eda4c9782bedf2b73e82f90, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ageInterest:
+    child: 1
+    youth: 1
+    adult: 1
 --- !u!1 &3544182070133414847
 GameObject:
   m_ObjectHideFlags: 0
@@ -1794,16 +1815,3 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &7449083057402871064
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3042363725084204354}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 749b26004eda4c9782bedf2b73e82f90, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  ageInterest: {child: 1, youth: 1, adult: 1}

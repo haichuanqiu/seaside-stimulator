@@ -13,7 +13,6 @@ namespace CoralBayNext.Model.Buildings
         public override float? ChildPlacementHeading => heading;
         public override string Type => "area";
         public float heading;
-        public override string DefaultLabel => "区域";
         public override void RotateHeading(float delta) => heading = UnityEngine.Mathf.Repeat(heading + delta,360f);
         public override BuildingNode Copy() => new AreaNode { id=id,parentId=parentId,presetId=presetId,heading=heading,shortcutTags=(string[])shortcutTags.Clone() };
 
@@ -38,13 +37,6 @@ namespace CoralBayNext.Model.Buildings
     public sealed class AreaLayerNode : GroupNode
     {
         public AreaLayerKind kind;
-        public override string DefaultLabel => kind switch
-        {
-            AreaLayerKind.Structure => "硬装",
-            AreaLayerKind.Interior => "室内软装",
-            AreaLayerKind.Exterior => "室外软装",
-            _ => base.DefaultLabel
-        };
         public override string Type => "area-layer";
         public override BuildingNode Copy() => new AreaLayerNode { id=id,parentId=parentId,kind=kind };
     }

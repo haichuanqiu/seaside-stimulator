@@ -85,7 +85,7 @@ namespace CoralBayNext.Presentation
             foreach(var id in ids)CollectRestorations(owner,id,preservePosition,restored,rejected);
             if(restored.Count==0&&rejected.Count==0)return;
             int revision=owner.Session.Revision;
-            owner.Session.ExecuteAutomatic("更新墙上物品",doc=>
+            owner.Session.ExecuteAutomatic(GameText.Get("HouseFixtureEditCache.RestoreBlocks"),doc=>
             {
                 var removed=doc.nodes.Where(n=>rejected.Any(e=>doc.IsInside(n.id,e.item.id))).ToArray();
                 foreach(var node in removed)doc.nodes.Remove(node);

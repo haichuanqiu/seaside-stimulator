@@ -59,34 +59,26 @@ namespace CoralBayNext.Presentation
 
         private ScrollRect scroll;
 
-        public void Bind(IslandBuildingEditor owner, string nodeId)
+        string branchKey;
+        bool initialized;
+
+        public void Bind(IslandBuildingEditor owner, string nodeId) => Assign(owner, nodeId, nodeId);
+        internal void BindCollection(IslandBuildingEditor owner, string key) => Assign(owner, null, key);
+
+        void Assign(IslandBuildingEditor owner, string nodeId, string key)
         {
             editor = owner;
             NodeId = nodeId;
+            branchKey = key;
+            thumbnail.canvasRenderer.SetAlpha(1f);
+            if (initialized) return;
+            initialized = true;
             scroll = GetComponentInParent<ScrollRect>(true);
-            if (nodeId.Length != 0)
+            disclosure.onClick.AddListener(() => editor.ToggleHierarchyBranch(branchKey));
+            GetComponent<Button>().onClick.AddListener(() =>
             {
-                GetComponent<Button>().onClick.AddListener(delegate
-                {
-                    editor.SelectHierarchyRow(NodeId);
-                });
-            }
-            disclosure.onClick.AddListener(delegate
-            {
-                editor.ToggleHierarchyBranch(NodeId);
-            });
-        }
-
-        internal void BindCollection(IslandBuildingEditor owner, string key)
-        {
-            editor = owner;
-            disclosure.onClick.AddListener(delegate
-            {
-                editor.ToggleHierarchyBranch(key);
-            });
-            GetComponent<Button>().onClick.AddListener(delegate
-            {
-                editor.ToggleHierarchyBranch(key);
+                if (NodeId == null) editor.ToggleHierarchyBranch(branchKey);
+                else if (NodeId.Length != 0) editor.SelectHierarchyRow(NodeId);
             });
         }
 

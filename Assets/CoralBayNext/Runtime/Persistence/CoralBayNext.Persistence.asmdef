@@ -1,0 +1,6 @@
+{
+  "name": "CoralBayNext.Persistence",
+  "rootNamespace": "CoralBayNext",
+  "references": ["CoralBayNext.Model", "CoralBayNext.Simulation", "Unity.Newtonsoft.Json"],
+  "autoReferenced": false
+}

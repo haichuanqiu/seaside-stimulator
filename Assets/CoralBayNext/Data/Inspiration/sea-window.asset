@@ -13,15 +13,14 @@ MonoBehaviour:
   m_Name: sea-window
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.InspirationDefinition
   id: sea-window
-  title: "一扇海景窗"
-  description: "从水屋里推窗望出去，窗框刚好圈住一片海。这样的风景值得一张照片。"
+  titleKey: task.sea-window.title
+  descriptionKey: task.sea-window.description
   icon: {fileID: 21300000, guid: 88674b9834c944f8a77123f28e88ae63, type: 3}
-  enterWalkForCapture: 1
-  detection: 0
-  photoCheckerPrefab: {fileID: 6931528284385925276, guid: 8d25a86850fb414298d7b640e09a0582, type: 3}
-  requiredSlideDistance: 2
-  landingWindow: 3
-  landingRadius: 5
+  illustration: {fileID: 0}
   publicationIncome: 275000
   publicationViews: 20500
   publicationBookings: 110
+  detection: 0
+  enterWalkForCapture: 1
+  photoCheckerPrefab: {fileID: 6931528284385925276, guid: 8d25a86850fb414298d7b640e09a0582, type: 3}
+  recordingPrefab: {fileID: 0}

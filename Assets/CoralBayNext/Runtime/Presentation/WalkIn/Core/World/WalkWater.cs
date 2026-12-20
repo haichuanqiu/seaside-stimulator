@@ -17,6 +17,8 @@ namespace CoralBayNext.Presentation
         float MeanSeaLevel { get; }
         float WaveOffset(Vector3 point);
         void BeginWalk(CharacterController walker, Camera camera);
+        void ConfigureOpenSea(IIslandSeaSurface source);
+        void SetVoyageTimeLag(float seconds);
 
     }
 

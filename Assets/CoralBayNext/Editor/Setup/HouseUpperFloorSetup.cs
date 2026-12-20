@@ -20,7 +20,7 @@ namespace CoralBayNext.Editor
                     var template=panel.transform.Find("Adjust Tab");if(!template)throw new InvalidOperationException("House edit button template is missing.");
                     var button=UnityEngine.Object.Instantiate(template.gameObject,panel.transform,false);button.name="Stack Floor";
                     var rect=(RectTransform)button.transform;rect.anchorMin=rect.anchorMax=new Vector2(0,1);rect.pivot=new Vector2(0,1);rect.anchoredPosition=new Vector2(20,-508);rect.sizeDelta=new Vector2(350,34);
-                    button.GetComponentInChildren<Text>().text="＋ 向上新增同尺寸楼层";button.GetComponent<Button>().onClick=new Button.ButtonClickedEvent();button.SetActive(false);
+                    GameLabel.Assign(button.GetComponentInChildren<Text>(),"ui.addFloor");button.GetComponent<Button>().onClick=new Button.ButtonClickedEvent();button.SetActive(false);
                 }
                 PrefabUtility.SaveAsPrefabAsset(panel,editPath);
             }

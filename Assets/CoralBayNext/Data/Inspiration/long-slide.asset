@@ -13,9 +13,10 @@ MonoBehaviour:
   m_Name: long-slide
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SlideRecordingDefinition
   id: long-slide
-  title: "滑向大海"
-  description: "要是能从岸边一头滑进海里就好了。想把那一趟录下来。"
+  titleKey: task.long-slide.title
+  descriptionKey: task.long-slide.description
   icon: {fileID: 21300000, guid: 4587a5bcc82443d99f0b0a981c74e5cf, type: 3}
+  illustration: {fileID: 0}
   publicationIncome: 30000
   publicationViews: 0
   publicationBookings: 0

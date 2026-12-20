@@ -2,23 +2,36 @@
 #define CORAL_BAY_REEF_MEADOW_LIGHTING_INCLUDED
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-float4 _CoralBayDaylight, _CoralBaySunDirection;
+float4 _CoralBayDaylight;
 
-half3 PaintedMeadowLight(float3 world)
+half ReefDaylight()
 {
-    Light sun = GetMainLight(TransformWorldToShadowCoord(world));
-    half daylight = lerp(.78h, 1.0h, sun.shadowAttenuation);
-    // The water's night blend ends at -5 degrees, before the sun rises.
-    // Restore the painted daytime palette only once the sun is well up.
-    half highSun = _CoralBayDaylight.y > .5 ? smoothstep(.035, .35, _CoralBaySunDirection.y) : 1;
-    if (highSun >= 1) return daylight.xxx;
-
-    // Sample the same upward irradiance for the substrate, camera-facing
-    // cards and moving tips. Grazing sunlight must not light an entire bank.
-    half3 sky = max(0, SampleSH(half3(0,1,0)));
-    half3 direct = sun.color * (saturate(sun.direction.y) * sun.distanceAttenuation * sun.shadowAttenuation);
-    half3 lowSun = min(daylight, sky + direct);
-    return lerp(lowSun, daylight.xxx, highSun);
+    return _CoralBayDaylight.y > .5 ? saturate(_CoralBayDaylight.x) : 1;
 }
 
+// Match GoodWaterSeabed's submerged diffuse plane. Billboard normals
+// rotate with the camera and would make the bank change colour on orbit.
+half3 ShadeMeadow(float3 world, float4 positionCS, half3 albedo)
+{
+    InputData input = (InputData)0;
+    input.positionWS = world;
+    input.normalWS = half3(0,1,0);
+    input.viewDirectionWS = GetWorldSpaceNormalizeViewDir(world);
+    input.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(positionCS);
+    input.bakedGI = SampleSH(input.normalWS);
+    input.shadowMask = half4(1,1,1,1);
+    #if defined(_MAIN_LIGHT_SHADOWS_SCREEN) && !defined(_SURFACE_TYPE_TRANSPARENT)
+        input.shadowCoord = ComputeScreenPos(TransformWorldToHClip(world));
+    #elif defined(MAIN_LIGHT_CALCULATE_SHADOWS)
+        input.shadowCoord = TransformWorldToShadowCoord(world);
+    #endif
+
+    SurfaceData surface = (SurfaceData)0;
+    surface.albedo = albedo;
+    surface.alpha = 1;
+    surface.occlusion = 1;
+    surface.normalTS = half3(0,0,1);
+    surface.smoothness = .15h;
+    return UniversalFragmentPBR(input, surface).rgb;
+}
 #endif

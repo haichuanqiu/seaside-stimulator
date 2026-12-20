@@ -13,16 +13,14 @@ MonoBehaviour:
   m_Name: beach-sunrise
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.InspirationDefinition
   id: beach-sunrise
-  title: "沙滩日出"
-  description: "清早，找一个看得见沙滩和初升太阳的角度。让树和房子留在画外。把照片收进手册，这里就成了大家看日出的地方。"
+  titleKey: task.beach-sunrise.title
+  descriptionKey: task.beach-sunrise.description
   icon: {fileID: 21300000, guid: a0ed3ddf743f4a1e96d6deef3ce54d20, type: 3}
+  illustration: {fileID: 0}
   publicationIncome: 0
   publicationViews: 0
   publicationBookings: 0
   detection: 0
   enterWalkForCapture: 1
   photoCheckerPrefab: {fileID: 6931528284385925276, guid: 95c33dbab85e45b790525ce784cb9552, type: 3}
-  slidePanelPrefab: {fileID: 0}
-  requiredSlideDistance: 2
-  landingWindow: 3
-  landingRadius: 5
+  recordingPrefab: {fileID: 0}

@@ -28,12 +28,6 @@ namespace CoralBayNext.Model.Buildings
         public const string Kind = "houseFloor";
         public const int OutdoorIndex=-1,RoofIndex=-2;
         public int index;
-        public override string DefaultLabel => index switch
-        {
-            OutdoorIndex => "室外",
-            RoofIndex => "屋顶",
-            _ => $"{index + 1}层"
-        };
         public float elevation;
         public Dictionary<string,string> finishDefaults=new();
         public override string Type => HouseFloorNode.Kind;

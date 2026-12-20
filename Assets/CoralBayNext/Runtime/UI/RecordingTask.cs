@@ -11,7 +11,7 @@ namespace CoralBayNext.Presentation
         public abstract bool ReadyToFinish { get; }
         public abstract string Summary { get; }
         public virtual string Status => "";
-        public virtual string RetakeCaption => "重新录制";
+        public virtual string RetakeCaption => GameText.Get("RecordingTask.RetakeCaption");
         public virtual bool EditOnRetake => false;
         public virtual IslandItemPlacement? CapturedItem => null;
     }

@@ -63,7 +63,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             }
 
             if(slopesOnly)return new BuildingPartResult(part.Id,result,part.FloorIndex+1);
-            var roof=SealRoof(result,core,clip,group,"fascia:"+part.Id,part);
+            var roof=SealRoof(result,core,clip,group,part);
             return new BuildingPartResult(part.Id,result,part.FloorIndex+1,roof:roof);
         }
     }

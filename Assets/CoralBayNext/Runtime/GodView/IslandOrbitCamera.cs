@@ -137,8 +137,117 @@ namespace CoralBayNext.Presentation
                rightDragged = false;
           }
 
+          HouseRoomConnectivity ceiling;
+          Light ceilingFill;
+          Vector3 previousPosition;
+          Quaternion previousRotation;
+          float previousFov,ceilingYaw,ceilingPitch;
+          bool lookingUp;
+          Vector3 transitionStart,ceilingEye;
+          Quaternion transitionRotation;
+          float transitionFov,progress;
+          int ceilingLevel;
+          bool returning,shown;
+          void StartFlight()
+          {
+               transitionStart=transform.position;
+               transitionRotation=transform.rotation;
+               transitionFov=GetComponent<Camera>().fieldOfView;
+               progress=0;
+               rightHeld=false;
+          }
+          internal bool BeginCeiling(HouseRoomConnectivity house,int level)
+          {
+               if(!house.CeilingView(level,out var eye,out ceilingYaw))return false;
+               if(!returning && !lookingUp)
+               {
+                    previousPosition=transform.position;
+                    previousRotation=transform.rotation;
+                    previousFov=GetComponent<Camera>().fieldOfView;
+               }
+               if(lookingUp)EndCeiling();
+               StartFlight();
+               returning=shown=false;
+               ceilingEye=eye;
+               ceilingLevel=level;
+               ceilingPitch=-48;
+               ceilingFill=new GameObject("Ceiling material preview light"){hideFlags=HideFlags.HideAndDontSave}.AddComponent<Light>();
+               ceilingFill.type=LightType.Point;
+               ceilingFill.shadows=LightShadows.None;
+               ceilingFill.transform.position=eye;
+               ceilingFill.range=12f;
+               ceilingFill.intensity=0;
+               rightHeld=false;
+               ceiling=house;
+               lookingUp=true;
+               return true;
+          }
+          internal void EndCeiling()
+          {
+               if(!lookingUp)return;
+               if(ceilingFill)
+               {
+                    ceilingFill.enabled=false;
+                    Destroy(ceilingFill.gameObject);
+               }
+               if(ceiling)ceiling.PreviewCeiling(-1);
+               ceiling=null;
+               lookingUp=rightHeld=false;
+               StartFlight();
+               returning=true;
+          }
+          void OnDisable()
+          {
+               EndCeiling();
+               if(!returning)return;
+               returning=false;
+               GetComponent<Camera>().fieldOfView=previousFov;
+               transform.SetPositionAndRotation(previousPosition,previousRotation);
+          }
+          void Flight()
+          {
+               progress=Mathf.Min(1,progress+Time.unscaledDeltaTime/(returning?.86f:1.04f));
+               // Finish most of the approach before tilting up. Reverse the timing on exit.
+               float phase=returning?1-progress:progress;
+               float t=Mathf.SmoothStep(0,1,phase/.64f);
+               float tilt=Mathf.SmoothStep(0,1,(phase-.50f)/.50f);
+               if(returning){t=1-t;tilt=1-tilt;}
+               var rotation=returning?previousRotation:Quaternion.Euler(ceilingPitch,ceilingYaw,0);
+               transform.SetPositionAndRotation(Vector3.Lerp(transitionStart,returning?previousPosition:ceilingEye,t),
+                    Quaternion.Slerp(transitionRotation,rotation,tilt));
+               GetComponent<Camera>().fieldOfView=Mathf.Lerp(transitionFov,returning?previousFov:68,tilt);
+               if(returning){if(progress>=1)returning=false;return;}
+               if(!ceiling){EndCeiling();return;}
+               ceilingFill.intensity=10*Mathf.SmoothStep(0,1,(progress-.45f)/.55f);
+               if(!shown && t>.89f){ceiling.PreviewCeiling(ceilingLevel);shown=true;}
+          }
+          void LookAtCeiling()
+          {
+               if(!ceiling){EndCeiling();return;}
+               var mouse=Mouse.current;
+               if(mouse==null)return;
+               bool overUI=EventSystem.current && EventSystem.current.IsPointerOverGameObject();
+               if(mouse.rightButton.wasPressedThisFrame)rightHeld=!overUI;
+               if(!mouse.rightButton.isPressed)rightHeld=false;
+               if(rightHeld)
+               {
+                    var delta=mouse.delta.ReadValue();
+                    ceilingYaw+=delta.x*horizontalRotateSensitivity;
+                    ceilingPitch=Mathf.Clamp(ceilingPitch-delta.y*verticalRotateSensitivity,-89,-12);
+                    transform.rotation=Quaternion.Euler(ceilingPitch,ceilingYaw,0);
+               }
+               float scroll=mouse.scroll.ReadValue().y;
+               if(!overUI && scroll!=0)
+               {
+                    var camera=GetComponent<Camera>();
+                    camera.fieldOfView=Mathf.Clamp(camera.fieldOfView-Mathf.Sign(scroll)*4,28,86);
+               }
+          }
+
           private void LateUpdate()
           {
+               if(returning || (lookingUp && progress<1)){Flight();return;}
+               if(lookingUp){LookAtCeiling();return;}
                if (!active)
                     return;
 

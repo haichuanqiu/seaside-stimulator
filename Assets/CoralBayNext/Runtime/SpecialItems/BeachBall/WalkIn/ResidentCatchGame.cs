@@ -53,16 +53,16 @@ namespace CoralBayNext.Presentation
         {
             if (actor != active || ++rounds < 3) return false;
             wallet.Economy.AddMoney(Reward, DateTime.UtcNow);
-            End(actor, $"三次都接住啦！下次还找你玩。\n+{Reward} 金币");
+            End(actor, GameText.Format("ResidentCatchGame.Score", Reward));
             return true;
         }
 
-        internal void End(IslandResident actor, string farewell = "那就先玩到这儿吧，下次见！")
+        internal void End(IslandResident actor, string farewell = null)
         {
             if (ReferenceEquals(active, null) || !ReferenceEquals(active, actor)) return;
             active = null;
             if (bag) bag.SetActivityAim(false);
-            CatchFarewell.Show(actor, island ? island.player : null, font, farewell);
+            CatchFarewell.Show(actor, island ? island.player : null, font, farewell ?? GameText.Get("ResidentCatchGame.End"));
         }
 
         void OnDisable() => End(active);
@@ -196,7 +196,7 @@ namespace CoralBayNext.Presentation
                 {
                     if (!bag.TryClearQuickSlot(0))
                     {
-                        CatchFarewell.Show(guest, player, font, "这里放不下球，往空处挪一步吧。");
+                        CatchFarewell.Show(guest, player, font, GameText.Get("ResidentCatchGame.LateUpdate"));
                         continue;
                     }
                     if (!ball.Play.Join()) continue;
@@ -205,13 +205,13 @@ namespace CoralBayNext.Presentation
                     bag.SetActivityAim(true);
                     active = guest;
                     rounds = 0;
-                    instruction = "接着！";
+                    instruction = GameText.Get("ResidentCatchGame.LateUpdate.2");
                     key = Key.None;
                 }
                 marker.displayedKey = key;
                 marker.icon.gameObject.SetActive(guest != active && !status);
-                string caption = guest == active ? $"接球  {rounds}/3\n{instruction}" :
-                    key != Key.None ? $"[{key}]  传球" : null;
+                string caption = guest == active ? GameText.Format("ResidentCatchGame.LateUpdate.3", rounds, instruction) :
+                    key != Key.None ? GameText.Format("ResidentCatchGame.LateUpdate.4", key) : null;
                 marker.panel.gameObject.SetActive(caption != null);
                 if (caption == null) continue;
                 marker.layout.Fit(caption, area, 280);

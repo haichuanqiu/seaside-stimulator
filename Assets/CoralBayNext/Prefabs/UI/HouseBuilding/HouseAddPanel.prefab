@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 7398106081850931466}
   - component: {fileID: 6441634870378266635}
   - component: {fileID: 3598344134417490994}
+  - component: {fileID: 4938961229007984788}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -78,7 +79,20 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u6C34\u4E0A\u522B\u5885 \xB7 \u5EFA\u623F\u6A21\u5F0F"
+  m_Text: 
+--- !u!114 &4938961229007984788
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 81193176909408438}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.houseTitle
 --- !u!1 &1495365542686751554
 GameObject:
   m_ObjectHideFlags: 0
@@ -413,6 +427,7 @@ GameObject:
   - component: {fileID: 6587371791787673909}
   - component: {fileID: 5182126341570170867}
   - component: {fileID: 1858247189371557012}
+  - component: {fileID: 3946905124130673026}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -481,7 +496,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u7ED3\u6784\u4F53\u5757"
+  m_Text: 
 --- !u!114 &5182126341570170867
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -546,6 +561,19 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &3946905124130673026
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5255314751227071819}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.blocks
 --- !u!1 &6515073937594305999
 GameObject:
   m_ObjectHideFlags: 0

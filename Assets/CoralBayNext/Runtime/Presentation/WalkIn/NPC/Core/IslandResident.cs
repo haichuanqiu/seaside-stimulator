@@ -66,6 +66,8 @@ namespace CoralBayNext.Presentation
             agent.speed = walkSpeed;
             avatar.ConfigureResidentGait(walkSpeed, runSpeed);
             look = transform.forward;
+            posePhase = style & 15;
+            nextWaterSample = Time.time + posePhase * (.15f / 16f);
             StartCoroutine(Live());
         }
 
@@ -428,13 +430,19 @@ namespace CoralBayNext.Presentation
             nextOuting = null;
             localStops = 0;
         }
+        int posePhase;
+        float poseElapsed;
+        float PlayerDistanceSquared => island.player ?
+            (transform.position - island.player.transform.position).sqrMagnitude : 0f;
+
         void Update()
         {
             if (agent && agent.isOnNavMesh)
             {
                 waveRemaining = partner ? Mathf.Max(0f, waveRemaining - Delta) : 0f;
-                agent.isStopped = Paused || lookingAround || waveRemaining > 0;
-                if (Time.time >= nextWaterSample) { SampleWater(); nextWaterSample = Time.time + .15f; }
+                bool stopped = Paused || lookingAround || waveRemaining > 0;
+                if (agent.isStopped != stopped) agent.isStopped = stopped;
+                if (Time.time >= nextWaterSample) { SampleWater(); nextWaterSample = Time.time + (PlayerDistanceSquared > 6400f ? .36f : .15f); }
                 UpdateWading(Delta);
             }
         }
@@ -442,6 +450,14 @@ namespace CoralBayNext.Presentation
         void LateUpdate()
         {
             if (avatar == null || !agent || !agent.isOnNavMesh) return;
+            // Keep NavMesh and activities live. Only sample distant skeletons
+            // intermittently, carrying elapsed clip time across skipped frames.
+            float distanceSq = PlayerDistanceSquared;
+            poseElapsed += Time.deltaTime;
+            int stride = distanceSq > 14400f ? 8 : distanceSq > 4900f ? 4 : distanceSq > 1600f ? 2 : 1;
+            if (!indoors && poseElapsed < .35f && (Time.frameCount + posePhase) % stride != 0) return;
+            float poseStep = poseElapsed;
+            poseElapsed = 0;
             Vector3 velocity = agent.velocity;
             velocity.y = 0;
             var interaction = partnerActivity ? partnerActivity : activeActivity;
@@ -451,11 +467,11 @@ namespace CoralBayNext.Presentation
             else if (velocity.sqrMagnitude > .02f && !crossing && !actionFacing) look = velocity;
             var heading = Vector3.ProjectOnPlane(look, Vector3.up);
             if (heading.sqrMagnitude > .001f)
-                visual.rotation = Quaternion.RotateTowards(visual.rotation, Quaternion.LookRotation(heading), (actionFacing ? 900 : 360) * Delta);
+                visual.rotation = Quaternion.RotateTowards(visual.rotation, Quaternion.LookRotation(heading), (actionFacing ? 900 : 360) * (Paused ? 0 : poseStep));
             var riding = OccupiedFacility;
             bool usingItem = riding;
-            tracks?.Tick(transform.position, !Paused && !indoors && !crossing && !usingItem && !Swimming,
-                usingItem || indoors ? 0f : waterDepth, Delta);
+            tracks?.Tick(transform.position, distanceSq < 6400f && !Paused && !indoors && !crossing && !usingItem && !Swimming,
+                usingItem || indoors ? 0f : waterDepth, Paused ? 0 : poseStep);
             if (!crossing && !usingItem)
             {
                 var p = transform.position;
@@ -476,7 +492,7 @@ namespace CoralBayNext.Presentation
             // Facility poses begin at the seat or slide entrance, after the approach.
             if (!usingItem && interaction is WalkFacility) interaction = null;
             avatar.Update(usingItem ? riding.RotationFor(this) : visual.rotation, !indoors, crossing ? agent.speed : velocity.magnitude,
-                false, 0, walkSpeed * WalkRate, runSpeed, motion, usingItem ? riding.HipFor(this) : null, pose.rightHandRadius, walkCycleRate: WalkRate, itemPose: interaction ? interaction : null);
+                false, 0, walkSpeed * WalkRate, runSpeed, motion, usingItem ? riding.HipFor(this) : null, pose.rightHandRadius, walkCycleRate: WalkRate, itemPose: interaction ? interaction : null, animationDelta: poseStep);
             if (waveRemaining > 0 && partner) avatar.Wave(visual.rotation, 1f - waveRemaining / WaveDuration);
         }
         void OnDestroy() => avatar?.Dispose();

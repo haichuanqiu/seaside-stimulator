@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: villa-open-casement
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.CurtainFixtureDefinition
   id: villa-open-casement
-  displayName: "\u5916\u5F00\u6728\u683C\u7A97"
+  displayNameKey: item.villa-open-casement
   constructionPrice: 95
   requiresConstruction: 1
   icon: {fileID: 21300000, guid: 335df0fceb96e1644bc8449c1cecba90, type: 3}
@@ -30,9 +30,12 @@ MonoBehaviour:
   - wall-mounted
   shortcutTags:
   - room
+  initialParts: []
   prefab: {fileID: 7045156877298966041, guid: 7061ffb23ea06134396872c7257530e1, type: 3}
   walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0
+  pairedWindow: {fileID: 0}
+  pairedCurtain: {fileID: 0}
   curtainRailCenter: {x: 0, y: 0.84, z: -0.21}
   curtainRailWidth: 1.36
   curtainDrop: 1.65

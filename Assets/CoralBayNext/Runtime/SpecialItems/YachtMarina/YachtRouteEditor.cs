@@ -42,12 +42,12 @@ namespace CoralBayNext.Presentation
             if(wasEditing&&owner){if(owner.hierarchyToggle)owner.hierarchyToggle.gameObject.SetActive(hierarchyWasVisible);}
         }
         public void SelectionChanged(){if(editingId!=null&&editingId!=owner.SelectedId)End();}
-        void Run(Action action){try{if(Current==null)return;action();Refresh();owner.status.text="航线已更新，请保存布局。";}catch(Exception e){owner.status.text=e.Message;}}
+        void Run(Action action){try{if(Current==null)return;action();Refresh();owner.status.text=GameText.Get("YachtRouteEditor.Run");}catch(Exception e){owner.status.text=e.Message;}}
         float Number(InputField f)=>float.Parse(f.text,CultureInfo.InvariantCulture);
         void Apply(InputField field)
         {
             float value = Number(field);
-            owner.Session.Execute("编辑航点", doc =>
+            owner.Session.Execute(GameText.Get("YachtRouteEditor.Apply"), doc =>
             {
                 var route = (YachtNode)doc.Require(editingId);
                 if (field == ui.speed) route.speed = value;
@@ -59,16 +59,16 @@ namespace CoralBayNext.Presentation
                 }
             });
         }
-        void Insert(){var berthLocal=owner.SelectedObject.InverseTransformPoint(Point(0));berthLocal.y=0;owner.Session.Execute("添加航点",d=>{var n=(YachtNode)d.Require(editingId);if(n.points.Count>=100)throw new InvalidOperationException("最多 100 个航点。");var a=index==0?berthLocal:n.points[index];var b=index+1<n.points.Count?n.points[index+1]:a+Vector3.forward*10;n.points.Insert(index+1,(a+b)*.5f);});index++;}
-        void Remove(){if(index==0)throw new InvalidOperationException("不能删除码头起点。");owner.Session.Execute("删除航点",d=>{var n=(YachtNode)d.Require(editingId);if(n.points.Count<=2)throw new InvalidOperationException("至少保留两个航点。");n.points.RemoveAt(index);});index=Mathf.Min(index,Current.points.Count-1);}
-        void Refresh(){if(!IsEditing)return;index=Mathf.Clamp(index,0,Current.points.Count-1);var p=index==0?owner.SelectedObject.InverseTransformPoint(Point(0)):Current.points[index];ui.pointLabel.text=index==0?"码头起点":"航点 "+(index+1)+" / "+Current.points.Count;ui.x.SetTextWithoutNotify(p.x.ToString("0.##",CultureInfo.InvariantCulture));ui.z.SetTextWithoutNotify(p.z.ToString("0.##",CultureInfo.InvariantCulture));ui.speed.SetTextWithoutNotify(Current.speed.ToString("0.##",CultureInfo.InvariantCulture));ui.x.interactable=ui.z.interactable=index>0;}
+        void Insert(){var berthLocal=owner.SelectedObject.InverseTransformPoint(Point(0));berthLocal.y=0;owner.Session.Execute(GameText.Get("ui.addWaypoint"),d=>{var n=(YachtNode)d.Require(editingId);if(n.points.Count>=100)throw new InvalidOperationException(GameText.Get("YachtRouteEditor.Insert.message"));var a=index==0?berthLocal:n.points[index];var b=index+1<n.points.Count?n.points[index+1]:a+Vector3.forward*10;n.points.Insert(index+1,(a+b)*.5f);});index++;}
+        void Remove(){if(index==0)throw new InvalidOperationException(GameText.Get("YachtRouteEditor.Remove.message"));owner.Session.Execute(GameText.Get("ui.deleteWaypoint"),d=>{var n=(YachtNode)d.Require(editingId);if(n.points.Count<=2)throw new InvalidOperationException(GameText.Get("YachtRouteEditor.Remove.message2"));n.points.RemoveAt(index);});index=Mathf.Min(index,Current.points.Count-1);}
+        void Refresh(){if(!IsEditing)return;index=Mathf.Clamp(index,0,Current.points.Count-1);var p=index==0?owner.SelectedObject.InverseTransformPoint(Point(0)):Current.points[index];ui.pointLabel.text=index==0?GameText.Get("ui.departure"):GameText.Get("YachtRouteEditor.Refresh")+(index+1)+" / "+Current.points.Count;ui.x.SetTextWithoutNotify(p.x.ToString("0.##",CultureInfo.InvariantCulture));ui.z.SetTextWithoutNotify(p.z.ToString("0.##",CultureInfo.InvariantCulture));ui.speed.SetTextWithoutNotify(Current.speed.ToString("0.##",CultureInfo.InvariantCulture));ui.x.interactable=ui.z.interactable=index>0;}
         Vector3 Point(int i){var root=owner.SelectedObject;if(i==0){return root.GetComponentInChildren<YachtView>(true).BerthPosition;}return root.TransformPoint(Current.points[i]);}
         void Update()
         {
             if(!IsEditing||!owner.SelectedObject)return;var mouse=Mouse.current;if(mouse==null)return;
             if(Keyboard.current?.escapeKey.wasPressedThisFrame==true){End();owner.RefreshSelection();return;}
             var pointer=mouse.position.ReadValue();var ray=owner.sceneCamera.ScreenPointToRay(pointer);
-            if(dragging){var plane=new Plane(Vector3.up,Point(index));if(plane.Raycast(ray,out var distance))preview=owner.AlignOnGround(ray.GetPoint(distance),editingId,false,Current.points.Where((_,i)=>i!=index&&i>0).Select(owner.SelectedObject.TransformPoint));if(mouse.leftButton.wasReleasedThisFrame){dragging=false;var p=owner.SelectedObject.InverseTransformPoint(preview);p.y=0;Run(()=>owner.Session.Execute("移动航点",d=>((YachtNode)d.Require(editingId)).points[index]=p));}return;}
+            if(dragging){var plane=new Plane(Vector3.up,Point(index));if(plane.Raycast(ray,out var distance))preview=owner.AlignOnGround(ray.GetPoint(distance),editingId,false,Current.points.Where((_,i)=>i!=index&&i>0).Select(owner.SelectedObject.TransformPoint));if(mouse.leftButton.wasReleasedThisFrame){dragging=false;var p=owner.SelectedObject.InverseTransformPoint(preview);p.y=0;Run(()=>owner.Session.Execute(GameText.Get("YachtRouteEditor.Update"),d=>((YachtNode)d.Require(editingId)).points[index]=p));}return;}
             if(!mouse.leftButton.wasPressedThisFrame||(EventSystem.current&&EventSystem.current.IsPointerOverGameObject()))return;
             int best=-1;float near=24;for(int i=0;i<Current.points.Count;i++){float distance=CurveScreenHandles.Distance(owner.sceneCamera,Point(i),pointer);if(distance<near){near=distance;best=i;}}
             if(best<0)return;index=best;Refresh();if(index>0){preview=Point(index);dragging=true;}

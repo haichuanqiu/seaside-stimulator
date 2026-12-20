@@ -13,11 +13,14 @@ MonoBehaviour:
   m_Name: three-houses
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.InspirationDefinition
   id: three-houses
-  title: "\u6D77\u5C9B\u5EFA\u7B51\u7FA4"
-  description: "\u62CD\u6444\u540C\u4E00\u753B\u9762\u4E2D\u81F3\u5C11\u4E09\u5EA7\u623F\u5C4B\u3002"
+  titleKey: task.three-houses.title
+  descriptionKey: task.three-houses.description
   icon: {fileID: 21300000, guid: 1dacd97df61f4c37ab2e7c09d6b11464, type: 3}
+  illustration: {fileID: 0}
+  publicationIncome: 0
+  publicationViews: 0
+  publicationBookings: 0
   detection: 0
+  enterWalkForCapture: 0
   photoCheckerPrefab: {fileID: 6931528284385925276, guid: 0b2fdc726e742284c9daed49bd710450, type: 3}
-  requiredSlideDistance: 2
-  landingWindow: 3
-  landingRadius: 5
+  recordingPrefab: {fileID: 0}

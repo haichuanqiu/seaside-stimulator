@@ -40,7 +40,7 @@ namespace CoralBayNext.Presentation
                 CloseInventoryPanels();
                 inventoryPanel.SetActive(true);
                 ShowInventoryChoices(IsPassageCurve,d=>Run(()=>InstallPassageCurve(host.id,d)));
-                status.text="选择连接廊道上下端的曲线物品（替换现有通行面）";
+                status.text=GameText.Get("IslandBuildingEditor.Passage.PickPassageLanding");
                 return true;
             }
             var occupied = PassagePart.Occupant(Session.Document,host.id,key);
@@ -49,7 +49,7 @@ namespace CoralBayNext.Presentation
             inventoryPanel.SetActive(true);
             ShowInventoryChoices(d=>d is UnderwaterBuildingDefinition && d.HasTag("underwater-buildings"),
                 d=>Run(()=>AttachAtLanding(host.id,key,(UnderwaterBuildingDefinition)d)));
-            status.text = (key=="upper" ? "上端" : "下端")+" · 选择要连接的水下建筑";
+            status.text = (key=="upper" ? GameText.Get("IslandBuildingEditor.Passage.PickPassageLanding.2") : GameText.Get("IslandBuildingEditor.Passage.PickPassageLanding.3"))+GameText.Get("IslandBuildingEditor.Passage.PickPassageLanding.4");
             return true;
         }
 
@@ -61,7 +61,7 @@ namespace CoralBayNext.Presentation
         {
             if(!IsPassageCurve(definition))return;
             string id=System.Guid.NewGuid().ToString("N");
-            Session.Execute("设置廊道通行面",doc=>
+            Session.Execute(GameText.Get("IslandBuildingEditor.Passage.InstallPassageCurve"),doc=>
             {
                 var host=(ItemNode)doc.Require(hostId);
                 var landings=(PassageLandings)DefinitionForNode(host).edgeProvider;
@@ -110,11 +110,11 @@ namespace CoralBayNext.Presentation
         void AttachAtLanding(string hostId,string key,UnderwaterBuildingDefinition definition)
         {
             string id=null;
-            Session.Execute("连接水下建筑",doc=>
+            Session.Execute(GameText.Get("IslandBuildingEditor.Passage.AttachAtLanding"),doc=>
             {
                 var host=(ItemNode)doc.Require(hostId);
                 if (PassagePart.Occupant(doc,hostId,key)!=null)
-                    throw new System.InvalidOperationException("这个端点已有水下建筑。");
+                    throw new System.InvalidOperationException(GameText.Get("IslandBuildingEditor.Passage.AttachAtLanding.message"));
                 var anchors=(PassageLandings)DefinitionForNode(host).edgeProvider;
                 var yaw=host.transform.yaw+(key=="upper"?180f:0f);
                 var position=anchors.Position(host,key)-Quaternion.Euler(0,yaw,0)*definition.entranceLocal;

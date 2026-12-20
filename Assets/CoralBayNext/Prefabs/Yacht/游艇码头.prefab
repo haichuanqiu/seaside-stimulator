@@ -974,6 +974,19 @@ Transform:
   - {fileID: 5568447046735870967}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8256510432247802213
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3751073410647093847}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82a615f041bef9e5c915b95390e87402, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  berth: {fileID: 5568447046735870967}
 --- !u!1 &4212590116779639928
 GameObject:
   m_ObjectHideFlags: 0
@@ -1322,6 +1335,7 @@ GameObject:
   - component: {fileID: 5761137526693481242}
   - component: {fileID: 6975399063345447867}
   - component: {fileID: 8902799803617638704}
+  - component: {fileID: 9028564255220278493}
   m_Layer: 0
   m_Name: "\u6E2F\u53E3\u6807\u724C"
   m_TagString: Untagged
@@ -1401,7 +1415,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5281441516899859088}
-  m_Text: CORAL MARINA
+  m_Text: 
   m_OffsetZ: 0
   m_CharacterSize: 0.17
   m_LineSpacing: 1
@@ -1427,6 +1441,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d63e3dbee31cda49a7ba2fd275290d3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::Seaside.WorldTextDepth
+--- !u!114 &9028564255220278493
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5281441516899859088}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.marina
 --- !u!1 &5826478507774316090
 GameObject:
   m_ObjectHideFlags: 0
@@ -1651,16 +1678,3 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &8256510432247802213
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3751073410647093847}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 82a615f041bef9e5c915b95390e87402, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  berth: {fileID: 5568447046735870967}

@@ -11,10 +11,12 @@ namespace CoralBayNext.Presentation
         [SerializeField] Renderer[] framePieces = Array.Empty<Renderer>();
         [SerializeField] bool pool;
         [SerializeField] bool wholeFixture;
-        static readonly (string id,string label)[] WholeFixtureSlots = { ("frame","整体") };
-        static readonly (string id,string label)[] FrameSlots = { ("frame","框料") };
-        static readonly (string id,string label)[] PoolSlots =
-            { ("bottom","池底"), ("inside","内壁"), ("outside","外立面"), ("rim","压顶") };
+        static (string id,string label)[] cachedWholeFixtureSlots;
+        static (string id,string label)[] WholeFixtureSlots => cachedWholeFixtureSlots ??= new (string, string)[] { ("frame",GameText.Get("ItemFinishView.ItemFinishView")) };
+        static (string id,string label)[] cachedFrameSlots;
+        static (string id,string label)[] FrameSlots => cachedFrameSlots ??= new (string, string)[] { ("frame",GameText.Get("ItemFinishView.ItemFinishView.2")) };
+        static (string id,string label)[] cachedPoolSlots;
+        static (string id,string label)[] PoolSlots => cachedPoolSlots ??= new (string, string)[] { ("bottom",GameText.Get("ItemFinishView.ItemFinishView.3")), ("inside",GameText.Get("ItemFinishView.ItemFinishView.4")), ("outside",GameText.Get("ItemFinishView.ItemFinishView.5")), ("rim",GameText.Get("ItemFinishView.ItemFinishView.6")) };
         internal (string id,string label)[] Slots => pool ? PoolSlots : wholeFixture ? WholeFixtureSlots : FrameSlots;
         internal RoofMaterialOption[] Options => catalog.surfaces;
 

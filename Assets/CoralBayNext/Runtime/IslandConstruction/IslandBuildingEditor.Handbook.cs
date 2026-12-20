@@ -284,8 +284,8 @@ namespace CoralBayNext.Presentation
         {
             RectTransform rectTransform = (RectTransform)close.transform.parent;
             RegisterRightPanel(rectTransform.gameObject, BuildingPanelRow.Commands);
-            Caption(close, "完成布置");
-            returnFromDetail = PaperButton(close, rectTransform, "返回整屋", delegate
+            Caption(close, GameText.Get("IslandBuildingEditor.UpdateConstructionBudget.3"));
+            returnFromDetail = PaperButton(close, rectTransform, GameText.Get("IslandBuildingEditor.Handbook.BindHandbook"), delegate
             {
                 HouseEditorUI houseEditorUI = GetComponent<HouseBuildingHandler>()?.UI as HouseEditorUI;
                 CurvePathBuildingHandler activeCurve = ActiveCurve;
@@ -299,16 +299,16 @@ namespace CoralBayNext.Presentation
                 }
             });
             returnFromDetail.gameObject.SetActive(false);
-            options = PaperButton(undo, rectTransform, "建造选项", delegate
+            options = PaperButton(undo, rectTransform, GameText.Get("IslandBuildingEditor.Handbook.BindHandbook.2"), delegate
             {
                 SetBuildOptions(!optionsOpen);
             });
-            handbook = PaperButton(close, toolBar.transform, "建造手册", ToggleHandbook);
+            handbook = PaperButton(close, toolBar.transform, GameText.Get("ui.handbook"), ToggleHandbook);
             handbook.transform.SetAsFirstSibling();
             LayoutElement layoutElement = handbook.GetComponent<LayoutElement>() ?? handbook.gameObject.AddComponent<LayoutElement>();
             layoutElement.preferredWidth = 52f;
             layoutElement.preferredHeight = 46f;
-            sections = PaperButton(save, inventoryPanel.transform, "分类目录", delegate
+            sections = PaperButton(save, inventoryPanel.transform, GameText.Get("IslandBuildingEditor.Handbook.BindHandbook.3"), delegate
             {
                 if (indexOpen && trail.Count > 0)
                 {
@@ -319,7 +319,7 @@ namespace CoralBayNext.Presentation
                     OpenPage(null, !indexOpen);
                 }
             });
-            recentPage = PaperButton(save, inventoryPanel.transform, "最近使用", delegate
+            recentPage = PaperButton(save, inventoryPanel.transform, GameText.Get("IslandBuildingEditor.Handbook.BindHandbook.4"), delegate
             {
                 OpenPage(null, index: false, recent: true);
             });
@@ -332,8 +332,8 @@ namespace CoralBayNext.Presentation
                 component.spacing = 2f;
                 component.childForceExpandHeight = false;
             }
-            Button button = PaperButton(save, inventoryPanel.transform, "合上", ToggleHandbook);
-            previous = PaperButton(save, inventoryPanel.transform, "返回", BackPage);
+            Button button = PaperButton(save, inventoryPanel.transform, GameText.Get("IslandBuildingEditor.Handbook.BindHandbook.5"), ToggleHandbook);
+            previous = PaperButton(save, inventoryPanel.transform, GameText.Get("ui.back"), BackPage);
             continuousRail = QuickTab(delegate
             {
                 ToggleRailingMode(RailingPlacement.AlongEdges);
@@ -368,7 +368,7 @@ namespace CoralBayNext.Presentation
 
         Button QuickTab(UnityEngine.Events.UnityAction action)
         {
-            var button=PaperButton(save,toolBar.transform,"快捷分类",action);
+            var button=PaperButton(save,toolBar.transform,GameText.Get("IslandBuildingEditor.Handbook.QuickTab"),action);
             var layout=button.GetComponent<LayoutElement>() ?? button.gameObject.AddComponent<LayoutElement>();
             layout.preferredWidth=118;
             layout.preferredHeight=42;
@@ -378,7 +378,7 @@ namespace CoralBayNext.Presentation
         private void SetBuildOptions(bool open)
         {
             optionsOpen = open;
-            Caption(options, open ? "收起" : "选项");
+            Caption(options, open ? GameText.Get("IslandBuildingEditor.Handbook.SetBuildOptions") : GameText.Get("IslandBuildingEditor.Handbook.SetBuildOptions.2"));
             TopLeft(undo, 7f, 7f, 42f, 40f);
             TopLeft(options, 54f, 7f, 42f, 40f);
             TopLeft(redo, 101f, 7f, 42f, 40f);
@@ -388,10 +388,10 @@ namespace CoralBayNext.Presentation
             TopLeft(close, num, 7f, 48f, 40f);
             TopLeft(returnFromDetail, num, 7f, 48f, 40f);
             options.image.color = (open ? ((Color)new Color32(198, 166, 109, 255)) : undo.image.color);
-            Caption(undo, "撤销");
-            Caption(redo, "重做");
-            Caption(reload, "恢复上次提交");
-            saveCaption = "提交布局";
+            Caption(undo, GameText.Get("IslandBuildingEditor.Handbook.SetBuildOptions.3"));
+            Caption(redo, GameText.Get("IslandBuildingEditor.Handbook.SetBuildOptions.4"));
+            Caption(reload, GameText.Get("IslandBuildingEditor.Handbook.SetBuildOptions.5"));
+            saveCaption = GameText.Get("IslandBuildingEditor.Handbook.SetBuildOptions.6");
             saveLabel.text = saveCaption;
             redo.gameObject.SetActive(open);
             save.gameObject.SetActive(open);
@@ -442,10 +442,10 @@ namespace CoralBayNext.Presentation
             bool structure = interaction == BuildInteraction.Structure;
             bool special = interaction == BuildInteraction.Path || structure;
             var path = ActiveCurve?.Tool;
-            PresentBuildHeader(special,structure ? "返回整屋" : path ? "返回布置" : null);
+            PresentBuildHeader(special,structure ? GameText.Get("IslandBuildingEditor.Handbook.BindHandbook") : path ? GameText.Get("IslandBuildingEditor.Handbook.PresentHandbook") : null);
             handbook.gameObject.SetActive(!special);
             bool holdingRail = HoldingRailing;
-            Caption(handbook, inventoryPanel.activeSelf ? "合上手册" : "建造手册");
+            Caption(handbook, inventoryPanel.activeSelf ? GameText.Get("IslandBuildingEditor.Handbook.PresentHandbook.2") : GameText.Get("ui.handbook"));
             bool browsing = HandbookOpen;
             previous.gameObject.SetActive(browsing && trail.Count>0);
             var doc = Session.Document;
@@ -457,8 +457,8 @@ namespace CoralBayNext.Presentation
             freeRail.gameObject.SetActive(railModes);
             if (railModes)
             {
-                Caption(continuousRail,railingMode == RailingPlacement.AlongEdges ? "连续沿边 ✓" : "连续沿边");
-                Caption(freeRail,railingMode == RailingPlacement.Free ? "自由画线 ✓" : "自由画线");
+                Caption(continuousRail,railingMode == RailingPlacement.AlongEdges ? GameText.Get("IslandBuildingEditor.Handbook.PresentHandbook.3") : GameText.Get("IslandBuildingEditor.Handbook.PresentHandbook.4"));
+                Caption(freeRail,railingMode == RailingPlacement.Free ? GameText.Get("IslandBuildingEditor.Handbook.PresentHandbook.5") : GameText.Get("IslandBuildingEditor.Handbook.PresentHandbook.6"));
             }
             int shortcutCount = 0;
             if (shortcuts)
@@ -472,7 +472,7 @@ namespace CoralBayNext.Presentation
             bool indexVisible = browsing && indexOpen && string.IsNullOrWhiteSpace(inventorySearch.text);
             categoriesPanel.SetActive(indexVisible);
             inventoryScroll.viewport.gameObject.SetActive(!indexVisible);
-            Caption(sections, indexVisible ? "分类目录" : categorySidebar.Caption(inventoryCategory) + " ▾");
+            Caption(sections, indexVisible ? GameText.Get("IslandBuildingEditor.Handbook.BindHandbook.3") : categorySidebar.Caption(inventoryCategory) + " ▾");
             foreach (var button in new[]{ selectTool, buildingTool, boardwalkTool, furnitureTool, landscapeTool, recentTool })
                 button.gameObject.SetActive(false);
             toolBar.GetComponent<Image>().enabled = !special || shortcutCount > 0;

@@ -7,8 +7,10 @@ namespace CoralBayNext.Presentation
     public sealed class GodViewMarker : MonoBehaviour
     {
         public InspirationDefinition page;
-        public string hours;
-        [TextArea] public string legend;
+        public string hoursKey;
+        public string hours => GameText.Get(hoursKey);
+        public string legendKey;
+        public string legend => GameText.Get(legendKey);
         public Vector2 viewingRadii;
         public ResidentAttractionArea bonusArea;
         static readonly List<GodViewMarker> live = new();

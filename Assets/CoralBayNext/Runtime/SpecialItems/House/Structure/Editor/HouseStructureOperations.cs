@@ -140,7 +140,7 @@ namespace CoralBayNext.Presentation
             var house=document.Require(houseId) as HouseNode;
             var definition=source!=null?owner.FindDefinition(source.definitionId) as HouseBlockDefinition:null;
             if(source==null||house==null||source.parentId!=houseId||!definition||!definition.SupportsUpperFloor)
-                throw new InvalidOperationException("所选体块的顶部不能新增楼层。");
+                throw new InvalidOperationException(GameText.Get("HouseStructureOperations.AddUpperFloor.message"));
             if(!plain||!plain.flatRoof)throw new InvalidOperationException("普通平顶体块未配置。");
             var previous=definition;var next=plain;
             var size=new Vector3(previous.width*source.dimensions.x/next.width,previous.wallHeight*source.dimensions.y/next.wallHeight,previous.depth*source.dimensions.z/next.depth);
@@ -149,9 +149,9 @@ namespace CoralBayNext.Presentation
             var peer=document.Children(houseId).OfType<HouseBlockNode>().FirstOrDefault(b=>b.floorIndex==floor);
             if(peer!=null)position.y=peer.GroundY-plain.wallBase*size.y*source.transform.scale;
             if(ExistingUpperFloor(document,source,previous,next)!=null)
-                throw new InvalidOperationException("该位置已经有上层体块。");
+                throw new InvalidOperationException(GameText.Get("HouseStructureOperations.AddUpperFloor.message2"));
             string created=Guid.NewGuid().ToString("N");
-            owner.Session.Execute("向上新增一层",doc=>
+            owner.Session.Execute(GameText.Get("HouseStructureOperations.AddUpperFloor"),doc=>
             {
                 var added=new HouseBlockNode{id=created,parentId=houseId,definitionId=plain.id,footprint=(Vector2[])source.footprint?.Clone(),roofMaterialId=plain.RoofMaterial(null)?.id,floorIndex=floor,dimensions=size,frontEave=plain.defaultEave,backEave=plain.defaultEave,transform=new NodeTransform{position=position,yaw=source.transform.yaw,scale=source.transform.scale}};
                 InheritFinishes(owner,source,plain,added);
@@ -212,14 +212,14 @@ namespace CoralBayNext.Presentation
                 var nextCenter=new Vector3(position.x,ground,position.z)+after*local;var rotate=after*Quaternion.Inverse(before);
                 changes.Add((item.id,nextCenter+rotate*(item.transform.position-center),Mathf.Repeat(item.transform.yaw+yaw-block.transform.yaw,360),remove));
             }
-            owner.Session.Transaction("调整体块与门窗",()=>
+            owner.Session.Transaction(GameText.Get("HouseStructureOperations.ApplyTransform"),()=>
             {
                 foreach(var change in changes)
                 {
                     if(change.remove)owner.Layout.Remove(change.id);
                     else{var pose=owner.Session.Document.World(change.id);owner.Session.SetPose(change.id,new WorldPose(change.position,change.yaw,pose.Scale));}
                 }
-                owner.Session.Execute("调整体块",doc=>
+                owner.Session.Execute(GameText.Get("HouseStructureOperations.ApplyTransform.2"),doc=>
                 {
                     var node=(HouseBlockNode)doc.Require(id);
                     foreach(var other in doc.Children(node.parentId).OfType<HouseBlockNode>().Where(other=>other.floorIndex==node.floorIndex&&other.id!=node.id))

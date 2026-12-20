@@ -70,11 +70,11 @@ namespace CoralBayNext.Presentation
             }
             return subject switch
             {
-                PostcardSubject.ShoreAndWater => new PostcardResult(ready,"拍到放在沙滩上的水上物品",framed,"拍到漂在水面上的水上物品"),
-                PostcardSubject.BranchHouses => new PostcardResult(ready,"同一条栈道网络至少有两条分支",framed,"拍到这组栈道连通的三间水屋"),
-                PostcardSubject.Cottage => new PostcardResult(ready, "岸边的栈道通到入口", framed, "小屋和栈道同框", (overwater ? "✓  " : "○  ") + "在海面建起一间小屋"),
-                PostcardSubject.Parasol => new PostcardResult(ready, "拍到沙滩上的遮阳伞", framed, "落日入镜"),
-                _ => new PostcardResult(ready, "小屋的墙上装好了窗户", framed, "站在房间里，透过窗户拍到海面")
+                PostcardSubject.ShoreAndWater => new PostcardResult(ready,GameText.Get("PostcardConditions.Inspect"),framed,GameText.Get("PostcardConditions.Inspect.2")),
+                PostcardSubject.BranchHouses => new PostcardResult(ready,GameText.Get("PostcardConditions.Inspect.3"),framed,GameText.Get("PostcardConditions.Inspect.4")),
+                PostcardSubject.Cottage => new PostcardResult(ready, GameText.Get("PostcardConditions.Inspect.5"), framed, GameText.Get("PostcardConditions.Inspect.6"), (overwater ? "✓  " : "○  ") + GameText.Get("PostcardConditions.Inspect.7")),
+                PostcardSubject.Parasol => new PostcardResult(ready, GameText.Get("PostcardConditions.Inspect.8"), framed, GameText.Get("PostcardConditions.Inspect.9")),
+                _ => new PostcardResult(ready, GameText.Get("PostcardConditions.Inspect.10"), framed, GameText.Get("PostcardConditions.Inspect.11"))
             };
         }
 

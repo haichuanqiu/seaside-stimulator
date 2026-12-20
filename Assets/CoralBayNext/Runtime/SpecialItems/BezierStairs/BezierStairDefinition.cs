@@ -25,7 +25,7 @@ namespace CoralBayNext.Presentation
                 Vector3.Lerp(corner,end,1f/3f),Vector3.Lerp(corner,end,2f/3f),end};
         }
         public override IBuildingPlacementTool PlacementTool => this;
-        public string Hint => "点击楼层放置室内楼梯，或点击室外表面确定楼梯起点。";
+        public string Hint => GameText.Get("BezierStairDefinition.Hint");
         public int RequiredSupports => 0;
         public void Preview(IslandBuildingEditor editor, Vector2 pointer) =>
             ((BezierStairHandler)editor.HandlerFor(id)).Preview(this, pointer);

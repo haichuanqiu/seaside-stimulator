@@ -13,17 +13,22 @@ MonoBehaviour:
   m_Name: drink-tray
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
   id: drink-tray
-  displayName: "\u6930\u5B50\u996E\u54C1\u6258\u76D8"
+  displayNameKey: item.drink-tray
   constructionPrice: 100
+  requiresConstruction: 1
   icon: {fileID: 21300000, guid: 87e5d97d6bd2bd84a881b263c21a3a23, type: 3}
+  edgeProvider: {fileID: 0}
   itemType: floating-tray
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
-  shortcutTags:
-  - recreation
   tags:
   - water-toys-and-accessories
   - water-surface
+  shortcutTags:
+  - recreation
+  initialParts: []
   prefab: {fileID: 2367582863359222561, guid: 1152d94774086dd41a08af0b565690d6, type: 3}
+  walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0

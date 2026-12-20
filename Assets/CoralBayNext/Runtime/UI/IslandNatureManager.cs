@@ -26,7 +26,7 @@ namespace CoralBayNext.Presentation
         {
             var file=SavePath(island.islandId);if(!File.Exists(file))return new Progress();
             var progress=JsonUtility.FromJson<Progress>(File.ReadAllText(file));
-            if(progress==null||progress.discovered==null)throw new InvalidDataException("自然资源发现记录无效，未覆盖原文件。");return progress;
+            if(progress==null||progress.discovered==null)throw new InvalidDataException(GameText.Get("IslandNatureManager.Read.message"));return progress;
         }
         static string SavePath(string id)=>Path.Combine(IslandSaveSlot.Root,"Nature",Uri.EscapeDataString(id)+".json");
         public void Load(ArrivalIslandDefinition island,Transform islandRoot,Progress progress)

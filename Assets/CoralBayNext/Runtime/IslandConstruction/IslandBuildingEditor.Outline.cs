@@ -31,6 +31,7 @@ namespace CoralBayNext.Presentation
             var selection = SelectedObject;
             var house = GetComponent<HouseBuildingHandler>();
             var houseEditor = house ? house.UI as HouseEditorUI : null;
+            if (houseEditor && houseEditor.ScopeOpen) return;
             bool highlightStructure = houseEditor && houseEditor.BuildingMode;
             if (!highlightStructure && !selection) return;
 

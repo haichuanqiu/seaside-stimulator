@@ -5,8 +5,9 @@ namespace CoralBayNext.Presentation
 {
     public sealed class BuildToolCaption : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
-        [SerializeField] string caption;
-        public string Caption => caption;
+        [SerializeField] string captionKey;
+        string caption;
+        public string Caption => caption ?? GameText.Get(captionKey);
         public void SetCaption(string value) => caption=value;
         BuildToolBarView bar;
         void Awake() => bar = GetComponentInParent<BuildToolBarView>();

@@ -5,7 +5,7 @@ namespace CoralBayNext.Presentation
 {
     public sealed class HeldBeachBall : WalkHeldItem, IWalkInventoryInstance
     {
-        string IWalkInventoryInstance.InventoryName => "沙滩球 · 实体";
+        string IWalkInventoryInstance.InventoryName => GameText.Get("HeldBeachBall.InventoryName");
         bool IWalkInventoryInstance.TryReleaseFromInventory()
         {
             if (!Entity) return true;
@@ -57,7 +57,7 @@ namespace CoralBayNext.Presentation
 
         public override HandAction UseFrame(IslandController island, HandInput input)
         {
-            bag.ShowHandHint("点击抛出　Q 放下");
+            bag.ShowHandHint(GameText.Get("HeldBeachBall.UseFrame"));
             if (windingUp) return Actions;
             if (input.Has(HandAction.PutDown))
             {
@@ -66,7 +66,7 @@ namespace CoralBayNext.Presentation
                     bag.Walker.PlayAction(WalkMotion.Pickup, 2.5f);
                     bag.RemovePackedBall(this);
                 }
-                else bag.ShowHandHint("前方空间不足");
+                else bag.ShowHandHint(GameText.Get("HeldBeachBall.UseFrame.2"));
                 return Actions;
             }
             if (input.primaryPressed)
@@ -78,7 +78,7 @@ namespace CoralBayNext.Presentation
                     StartCoroutine(ReleaseAfterWindup(aim.direction));
                 }
                 else if (Entity && Entity.Throw(aim, bag.Walker.transform)) bag.RemovePackedBall(this);
-                else bag.ShowHandHint("前方空间不足");
+                else bag.ShowHandHint(GameText.Get("HeldBeachBall.UseFrame.2"));
             }
             return Actions;
         }
@@ -94,7 +94,7 @@ namespace CoralBayNext.Presentation
             windingUp = false;
             if (Entity && Entity.Throw(new Ray(bag.Aim.origin,direction),bag.Walker.transform))
                 bag.RemovePackedBall(this);
-            else bag.ShowHandHint("前方空间不足");
+            else bag.ShowHandHint(GameText.Get("HeldBeachBall.UseFrame.2"));
         }
     }
 }

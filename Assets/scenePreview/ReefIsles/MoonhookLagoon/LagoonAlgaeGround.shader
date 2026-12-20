@@ -24,6 +24,9 @@ Shader "CoralBayNext/Lagoon Algae Ground"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_fog
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Assets/CoralBayNext/Shaders/ReefMeadowLighting.hlsl"
@@ -62,27 +65,28 @@ Shader "CoralBayNext/Lagoon Algae Ground"
                 if (_PaintedMeadow>.5)
                 {
                     float2 uv = (worldXZ - _FieldMapping.xy) * _FieldMapping.zw + .5;
-                    float greenPaint = SAMPLE_TEXTURE2D(_DensityMap, sampler_DensityMap, uv).r;
-                    float pinkPaint = SAMPLE_TEXTURE2D(_PinkDensityMap, sampler_PinkDensityMap, uv).r;
-                    float green = SubstrateCoverage(.20-greenPaint, worldXZ);
+                    if (any(uv < 0) || any(uv > 1)) return 0;
+                    float limit = ReefDensityLimit(worldXZ);
+                    float greenPaint = min(limit,SAMPLE_TEXTURE2D_LOD(_DensityMap, sampler_DensityMap, uv, 0).r);
+                    float pinkPaint = min(limit,SAMPLE_TEXTURE2D_LOD(_PinkDensityMap, sampler_PinkDensityMap, uv, 0).r);
+                    float green = GreenSubstrate(greenPaint);
                     float pink = PinkSubstrate(pinkPaint);
                     float coverage = max(green, pink);
-                    float mixPink = pink / max(.001, green + pink);
+                    float mixPink = smoothstep(-.08, .08, pinkPaint - greenPaint);
                     float detail = 1-smoothstep(14,68,length(i.world-_WorldSpaceCameraPos));
                     float growth = AnemoneGrowth(pinkPaint);
                     half3 tint = ShelfTint(worldXZ,detail,mixPink,growth);
-                    coverage *= 1 - .22 * mixPink * (1-growth);
-                    return half4(MixFog(tint * PaintedMeadowLight(i.world), i.fog), coverage);
+                    return half4(MixFog(ShadeMeadow(i.world,i.position,tint), i.fog), coverage);
                 }
                 #if defined(_PINK_SUBSTRATE)
                 float coverage = ReefDensity(worldXZ);
-                return half4(MixFog(CompanionAlgaeLit(worldXZ,i.tint.r),i.fog),smoothstep(0,.58,i.tint.a) * coverage);
+                return half4(MixFog(ShadeMeadow(i.world,i.position,CompanionAlgaeLit(worldXZ,i.tint.r)),i.fog),smoothstep(0,.58,i.tint.a) * coverage);
                 #else
                 // Preserve the local contour at close range and filter it in screen space.
                 float2 uv = i.localXZ / float2(16,12) + .5;
                 float distance = SAMPLE_TEXTURE2D(_RootDistance,sampler_RootDistance,uv).r;
                 float coverage = SubstrateCoverage(distance-.305, worldXZ);
-                return half4(MixFog(MeadowBase(worldXZ),i.fog),coverage);
+                return half4(MixFog(ShadeMeadow(i.world,i.position,MeadowBase(worldXZ)),i.fog),coverage * .78);
                 #endif
             }
             ENDHLSL

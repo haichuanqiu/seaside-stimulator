@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: villa-vent-light
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.CurtainFixtureDefinition
   id: villa-vent-light
-  displayName: "\u4E0A\u73BB\u4E0B\u767E\u53F6\u5C0F\u7A97"
+  displayNameKey: item.villa-vent-light
   constructionPrice: 65
   requiresConstruction: 1
   icon: {fileID: 21300000, guid: 18dae5fd471266c4896b7a55cc6ec7b2, type: 3}
@@ -30,9 +30,12 @@ MonoBehaviour:
   - wall-mounted
   shortcutTags:
   - room
+  initialParts: []
   prefab: {fileID: 522442549947708187, guid: 1e8ce5b36af65d84eb623fb1cd6c3a7b, type: 3}
   walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0
+  pairedWindow: {fileID: 0}
+  pairedCurtain: {fileID: 0}
   curtainRailCenter: {x: 0, y: 0.66, z: -0.21}
   curtainRailWidth: 1.06
   curtainDrop: 1.3

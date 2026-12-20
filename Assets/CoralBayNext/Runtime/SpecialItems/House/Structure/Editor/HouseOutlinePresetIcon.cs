@@ -11,12 +11,12 @@ namespace CoralBayNext.Presentation
     {
         internal static readonly HouseOutlinePreset[] Shapes =
         {
-            new("矩形",HouseFootprint.Rectangle),
-            new("三角形",Regular(3,90)),
-            new("五边形",Regular(5,90)),
-            new("六边形",Regular(6,0)),
-            new("八边形",Regular(8,22.5f)),
-            new("L 形",new Vector2[]{new(0,0),new(1,0),new(1,.42f),new(.42f,.42f),new(.42f,1),new(0,1)})
+            new(GameText.Get("HouseOutlinePresetIcon.HouseOutlinePreset"),HouseFootprint.Rectangle),
+            new(GameText.Get("HouseOutlinePresetIcon.HouseOutlinePreset.2"),Regular(3,90)),
+            new(GameText.Get("HouseOutlinePresetIcon.HouseOutlinePreset.3"),Regular(5,90)),
+            new(GameText.Get("HouseOutlinePresetIcon.HouseOutlinePreset.4"),Regular(6,0)),
+            new(GameText.Get("HouseOutlinePresetIcon.HouseOutlinePreset.5"),Regular(8,22.5f)),
+            new(GameText.Get("HouseOutlinePresetIcon.HouseOutlinePreset.6"),new Vector2[]{new(0,0),new(1,0),new(1,.42f),new(.42f,.42f),new(.42f,1),new(0,1)})
         };
 
         internal readonly string Name;

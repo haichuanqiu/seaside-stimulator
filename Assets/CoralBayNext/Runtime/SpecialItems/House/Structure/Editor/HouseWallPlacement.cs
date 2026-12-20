@@ -106,9 +106,9 @@ namespace CoralBayNext.Presentation
             var surface=part?part.GetComponent<RuntimeCutSurface>():null;
             var wall=part?part.GetComponent<BoxCollider>():null;
             if(!part||part.kind!=HouseVisualPartKind.Wall||part.floorIndex!=floor.index||block==null||block.parentId!=floor.parentId||!surface||!wall||(surface.axis!=CutAxis.X&&surface.axis!=CutAxis.Z))
-            {reason="请点击当前楼层的墙面放置门窗。";return false;}
+            {reason=GameText.Get("HouseWallPlacement.TryResolve");return false;}
             var outward=part.transform.TransformDirection(part.outwardNormal);outward.y=0;
-            if(outward.sqrMagnitude<.0001f){reason="无法确定墙面方向。";return false;}
+            if(outward.sqrMagnitude<.0001f){reason=GameText.Get("HouseWallPlacement.TryResolve.2");return false;}
             var rotation=Quaternion.LookRotation(outward.normalized,Vector3.up);
             var requestedSize=dimensions;
             var prefab=item.prefab.transform;var min=new Vector3(float.PositiveInfinity,float.PositiveInfinity,float.PositiveInfinity);var max=new Vector3(float.NegativeInfinity,float.NegativeInfinity,float.NegativeInfinity);bool foundBounds=false;
@@ -127,7 +127,7 @@ namespace CoralBayNext.Presentation
             {
                 var filter=renderer.GetComponent<MeshFilter>();if(filter&&filter.sharedMesh)Include(filter.transform,filter.sharedMesh.bounds);
             }
-            if(!foundBounds){reason="门窗缺少可计算的放置范围。";return false;}
+            if(!foundBounds){reason=GameText.Get("HouseWallPlacement.TryResolve.3");return false;}
             var low=wall.center-wall.size*.5f;var high=wall.center+wall.size*.5f;
             int tangent=surface.axis==CutAxis.X?2:0;
             float fit=Mathf.Min(1f,wall.size[tangent]/Mathf.Max(.00001f,max[tangent]-min[tangent]),
@@ -155,7 +155,7 @@ namespace CoralBayNext.Presentation
                     if(FitAtClick(trial,out _))lower=trial;else upper=trial;
                 }
                 fit=lower;
-                if(fit<.0001f || !FitAtClick(fit,out target)){reason="点击的位置没有可用墙面。";return false;}
+                if(fit<.0001f || !FitAtClick(fit,out target)){reason=GameText.Get("HouseWallPlacement.TryResolve.4");return false;}
             }
             dimensions=Vector3.Scale(requestedSize,new Vector3(fit,fit,1f));
             position=part.transform.TransformPoint(target);yaw=rotation.eulerAngles.y;

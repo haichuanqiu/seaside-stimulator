@@ -13,9 +13,9 @@ namespace CoralBayNext.Presentation
         {
             if (motion == WalkMotion.FloatRing) avatar.PoseFloatRing(facing);
         }
-        public override string SeatName => Ring ? "游泳圈" : "浮床";
-        public override string UseAction => Ring ? "套上" : "躺";
-        public override string Controls => "WASD 划水　F / 空格 离开";
+        public override string SeatName => Ring ? GameText.Get("FloatSeat.SeatName") : GameText.Get("FloatSeat.SeatName.2");
+        public override string UseAction => Ring ? GameText.Get("FloatSeat.UseAction") : GameText.Get("WalkSeat.UseAction");
+        public override string Controls => GameText.Get("FloatSeat.Controls");
         public override WalkMotion Motion => Ring ? WalkMotion.FloatRing : WalkMotion.Lie;
         public override Quaternion RiderRotation => Quaternion.LookRotation(Direction, transform.up);
         public override Vector3 Direction => Ring ? transform.forward : -transform.forward;

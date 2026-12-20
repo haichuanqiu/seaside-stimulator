@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 265994283963795478}
   - component: {fileID: 8306062627401803235}
   - component: {fileID: 5717090111722646574}
+  - component: {fileID: 7844291781189257680}
   m_Layer: 0
   m_Name: Position X Input
   m_TagString: Untagged
@@ -140,11 +141,24 @@ MonoBehaviour:
   m_CaretColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
   m_CustomCaretColor: 0
   m_SelectionColor: {r: 0.65882355, g: 0.80784315, b: 1, a: 0.7529412}
-  m_Text: 0
+  m_Text: 
   m_CaretBlinkRate: 0.85
   m_CaretWidth: 1
   m_ReadOnly: 0
   m_ShouldActivateOnSelect: 1
+--- !u!114 &7844291781189257680
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 404218155061053275}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.zero
 --- !u!1 &448904283381993274
 GameObject:
   m_ObjectHideFlags: 0
@@ -157,6 +171,7 @@ GameObject:
   - component: {fileID: 5856092619820964728}
   - component: {fileID: 5416062090953830513}
   - component: {fileID: 5572896061669431672}
+  - component: {fileID: 505735671885951251}
   m_Layer: 0
   m_Name: Position Z Input
   m_TagString: Untagged
@@ -285,11 +300,24 @@ MonoBehaviour:
   m_CaretColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
   m_CustomCaretColor: 0
   m_SelectionColor: {r: 0.65882355, g: 0.80784315, b: 1, a: 0.7529412}
-  m_Text: 0
+  m_Text: 
   m_CaretBlinkRate: 0.85
   m_CaretWidth: 1
   m_ReadOnly: 0
   m_ShouldActivateOnSelect: 1
+--- !u!114 &505735671885951251
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 448904283381993274}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.zero
 --- !u!1 &466862234744531571
 GameObject:
   m_ObjectHideFlags: 0
@@ -368,7 +396,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u53CC\u4EBA\u5E8A"
+  m_Text: 
 --- !u!1 &652887951408063235
 GameObject:
   m_ObjectHideFlags: 0
@@ -380,6 +408,7 @@ GameObject:
   - component: {fileID: 4663286146306689189}
   - component: {fileID: 709290110776924891}
   - component: {fileID: 9066730260494862685}
+  - component: {fileID: 3395715522424862341}
   m_Layer: 0
   m_Name: Text
   m_TagString: Untagged
@@ -447,7 +476,20 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u66FF\u6362"
+  m_Text: 
+--- !u!114 &3395715522424862341
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 652887951408063235}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.replace
 --- !u!1 &724260753552725221
 GameObject:
   m_ObjectHideFlags: 0
@@ -459,6 +501,7 @@ GameObject:
   - component: {fileID: 8432042041994991646}
   - component: {fileID: 1589891994186806019}
   - component: {fileID: 640963889017521640}
+  - component: {fileID: 5970939004870658251}
   m_Layer: 0
   m_Name: Text
   m_TagString: Untagged
@@ -526,7 +569,20 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u540D\u79F0"
+  m_Text: 
+--- !u!114 &5970939004870658251
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 724260753552725221}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.name
 --- !u!1 &822971837570232610
 GameObject:
   m_ObjectHideFlags: 0
@@ -605,7 +661,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 0
+  m_Text: 
 --- !u!1 &1380094263174016717
 GameObject:
   m_ObjectHideFlags: 0
@@ -617,6 +673,7 @@ GameObject:
   - component: {fileID: 2151268200902253813}
   - component: {fileID: 5255851093363010476}
   - component: {fileID: 5758316997268534064}
+  - component: {fileID: 32845581967289826}
   m_Layer: 0
   m_Name: Text
   m_TagString: Untagged
@@ -684,7 +741,20 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u65CB\u8F6C Y"
+  m_Text: 
+--- !u!114 &32845581967289826
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1380094263174016717}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.yaw
 --- !u!1 &1923349304868166065
 GameObject:
   m_ObjectHideFlags: 0
@@ -696,6 +766,7 @@ GameObject:
   - component: {fileID: 2158441718250533555}
   - component: {fileID: 2231443701484619911}
   - component: {fileID: 8401267754864024009}
+  - component: {fileID: 6872706683809020230}
   m_Layer: 0
   m_Name: Text
   m_TagString: Untagged
@@ -763,7 +834,20 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u7EDF\u4E00\u7F29\u653E"
+  m_Text: 
+--- !u!114 &6872706683809020230
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1923349304868166065}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.scale
 --- !u!1 &2027817015088125776
 GameObject:
   m_ObjectHideFlags: 0
@@ -775,6 +859,7 @@ GameObject:
   - component: {fileID: 106186355622233035}
   - component: {fileID: 4091398374554237435}
   - component: {fileID: 3829387880052916104}
+  - component: {fileID: 3896859019583104993}
   m_Layer: 0
   m_Name: Text
   m_TagString: Untagged
@@ -842,7 +927,20 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u5220\u9664"
+  m_Text: 
+--- !u!114 &3896859019583104993
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2027817015088125776}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.delete
 --- !u!1 &2094063650863193647
 GameObject:
   m_ObjectHideFlags: 0
@@ -854,6 +952,7 @@ GameObject:
   - component: {fileID: 2466176591354623317}
   - component: {fileID: 4621647041849601586}
   - component: {fileID: 1192656386669829171}
+  - component: {fileID: 906609419809574003}
   m_Layer: 0
   m_Name: Selection summary
   m_TagString: Untagged
@@ -921,7 +1020,20 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u672A\u9009\u62E9\u7269\u54C1"
+  m_Text: 
+--- !u!114 &906609419809574003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2094063650863193647}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.noSelection
 --- !u!1 &2191182806925371884
 GameObject:
   m_ObjectHideFlags: 0
@@ -933,6 +1045,7 @@ GameObject:
   - component: {fileID: 6983016179452935063}
   - component: {fileID: 7962981581225476155}
   - component: {fileID: 5791883802206173817}
+  - component: {fileID: 2762027998916783327}
   m_Layer: 0
   m_Name: Text
   m_TagString: Untagged
@@ -1000,7 +1113,20 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u5C42\u7EA7"
+  m_Text: 
+--- !u!114 &2762027998916783327
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2191182806925371884}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.hierarchy
 --- !u!1 &2773159514847772717
 GameObject:
   m_ObjectHideFlags: 0
@@ -1057,6 +1183,7 @@ GameObject:
   - component: {fileID: 3381689536846805207}
   - component: {fileID: 2993862748980886792}
   - component: {fileID: 329810896248899334}
+  - component: {fileID: 8091204423632747192}
   m_Layer: 0
   m_Name: Text
   m_TagString: Untagged
@@ -1124,7 +1251,20 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u672A\u9009\u62E9\u7269\u54C1"
+  m_Text: 
+--- !u!114 &8091204423632747192
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2994906566043420464}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.noSelection
 --- !u!1 &3133181863136282331
 GameObject:
   m_ObjectHideFlags: 0
@@ -1136,6 +1276,7 @@ GameObject:
   - component: {fileID: 81225428750749109}
   - component: {fileID: 3027241045797747124}
   - component: {fileID: 3887835692566198680}
+  - component: {fileID: 3292986835003770988}
   m_Layer: 0
   m_Name: Text
   m_TagString: Untagged
@@ -1203,7 +1344,20 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u4F4D\u7F6E X / Y / Z"
+  m_Text: 
+--- !u!114 &3292986835003770988
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3133181863136282331}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.axes
 --- !u!1 &3281734644595147976
 GameObject:
   m_ObjectHideFlags: 0
@@ -1215,6 +1369,7 @@ GameObject:
   - component: {fileID: 4415620395925452756}
   - component: {fileID: 2298836830843999578}
   - component: {fileID: 9057030076505732395}
+  - component: {fileID: 935979992150223603}
   m_Layer: 0
   m_Name: Text
   m_TagString: Untagged
@@ -1282,7 +1437,20 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u7CBE\u786E\u7F16\u8F91"
+  m_Text: 
+--- !u!114 &935979992150223603
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3281734644595147976}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.precision
 --- !u!1 &3532445227233075369
 GameObject:
   m_ObjectHideFlags: 0
@@ -1296,7 +1464,7 @@ GameObject:
   - component: {fileID: 2128795394499687275}
   - component: {fileID: 6346026842359318976}
   m_Layer: 0
-  m_Name: "\u5220\u9664"
+  m_Name: ui.delete
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1544,7 +1712,7 @@ MonoBehaviour:
   m_CaretColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
   m_CustomCaretColor: 0
   m_SelectionColor: {r: 0.65882355, g: 0.80784315, b: 1, a: 0.7529412}
-  m_Text: "\u53CC\u4EBA\u5E8A"
+  m_Text: 
   m_CaretBlinkRate: 0.85
   m_CaretWidth: 1
   m_ReadOnly: 0
@@ -1627,7 +1795,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 0
+  m_Text: 
 --- !u!1 &5891218549886756456
 GameObject:
   m_ObjectHideFlags: 0
@@ -1706,7 +1874,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 0
+  m_Text: 
 --- !u!1 &5928716384154528035
 GameObject:
   m_ObjectHideFlags: 0
@@ -1823,6 +1991,18 @@ MonoBehaviour:
   repeatAction: {fileID: 7625071992000912582}
   summary: {fileID: 1192656386669829171}
   collapsedHeight: 110
+--- !u!225 &5312786033172529945
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5928716384154528035}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &6086828394856856558
 GameObject:
   m_ObjectHideFlags: 0
@@ -1901,7 +2081,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 1
+  m_Text: 
 --- !u!1 &6181473652016730473
 GameObject:
   m_ObjectHideFlags: 0
@@ -2101,7 +2281,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 0
+  m_Text: 
 --- !u!1 &6402194837568834188
 GameObject:
   m_ObjectHideFlags: 0
@@ -2113,6 +2293,7 @@ GameObject:
   - component: {fileID: 3494863340442848715}
   - component: {fileID: 1746110079822737788}
   - component: {fileID: 8637028500145366861}
+  - component: {fileID: 7501641605217595667}
   m_Layer: 0
   m_Name: Text
   m_TagString: Untagged
@@ -2180,7 +2361,20 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u653E\u7F6E\u540C\u6B3E"
+  m_Text: 
+--- !u!114 &7501641605217595667
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6402194837568834188}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.placeSame
 --- !u!1 &6545549775260297063
 GameObject:
   m_ObjectHideFlags: 0
@@ -2268,6 +2462,7 @@ GameObject:
   - component: {fileID: 9141648628159135725}
   - component: {fileID: 5312749488616540703}
   - component: {fileID: 1308656940675088114}
+  - component: {fileID: 6456769778961767888}
   m_Layer: 0
   m_Name: Position Y Input
   m_TagString: Untagged
@@ -2396,11 +2591,24 @@ MonoBehaviour:
   m_CaretColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
   m_CustomCaretColor: 0
   m_SelectionColor: {r: 0.65882355, g: 0.80784315, b: 1, a: 0.7529412}
-  m_Text: 0
+  m_Text: 
   m_CaretBlinkRate: 0.85
   m_CaretWidth: 1
   m_ReadOnly: 0
   m_ShouldActivateOnSelect: 1
+--- !u!114 &6456769778961767888
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6673648686994626841}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.zero
 --- !u!1 &6748399865389993979
 GameObject:
   m_ObjectHideFlags: 0
@@ -2535,7 +2743,7 @@ GameObject:
   - component: {fileID: 1899912335344514500}
   - component: {fileID: 8194954839878812162}
   m_Layer: 0
-  m_Name: "\u590D\u5236"
+  m_Name: ui.copy
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2654,6 +2862,7 @@ GameObject:
   - component: {fileID: 1432537073012604108}
   - component: {fileID: 2435883167756948229}
   - component: {fileID: 5214934799582541386}
+  - component: {fileID: 5236292454520208264}
   m_Layer: 0
   m_Name: Text
   m_TagString: Untagged
@@ -2721,7 +2930,20 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u590D\u5236"
+  m_Text: 
+--- !u!114 &5236292454520208264
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7003269883636493485}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.copy
 --- !u!1 &7581897172429809526
 GameObject:
   m_ObjectHideFlags: 0
@@ -2976,6 +3198,7 @@ GameObject:
   - component: {fileID: 2496167951645927059}
   - component: {fileID: 1098347790403819466}
   - component: {fileID: 9016535812150587333}
+  - component: {fileID: 1971123043018962514}
   m_Layer: 0
   m_Name: Scale Input
   m_TagString: Untagged
@@ -3104,11 +3327,24 @@ MonoBehaviour:
   m_CaretColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
   m_CustomCaretColor: 0
   m_SelectionColor: {r: 0.65882355, g: 0.80784315, b: 1, a: 0.7529412}
-  m_Text: 1
+  m_Text: 
   m_CaretBlinkRate: 0.85
   m_CaretWidth: 1
   m_ReadOnly: 0
   m_ShouldActivateOnSelect: 1
+--- !u!114 &1971123043018962514
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8948733782013523782}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.one
 --- !u!1 &8951153185087672149
 GameObject:
   m_ObjectHideFlags: 0
@@ -3121,6 +3357,7 @@ GameObject:
   - component: {fileID: 5010419204235120955}
   - component: {fileID: 7381346700705943285}
   - component: {fileID: 6498752992753849374}
+  - component: {fileID: 8085624496061545914}
   m_Layer: 0
   m_Name: Yaw Input
   m_TagString: Untagged
@@ -3249,20 +3486,21 @@ MonoBehaviour:
   m_CaretColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
   m_CustomCaretColor: 0
   m_SelectionColor: {r: 0.65882355, g: 0.80784315, b: 1, a: 0.7529412}
-  m_Text: 0
+  m_Text: 
   m_CaretBlinkRate: 0.85
   m_CaretWidth: 1
   m_ReadOnly: 0
   m_ShouldActivateOnSelect: 1
---- !u!225 &5312786033172529945
-CanvasGroup:
+--- !u!114 &8085624496061545914
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5928716384154528035}
+  m_GameObject: {fileID: 8951153185087672149}
   m_Enabled: 1
-  m_Alpha: 1
-  m_Interactable: 1
-  m_BlocksRaycasts: 1
-  m_IgnoreParentGroups: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.zero

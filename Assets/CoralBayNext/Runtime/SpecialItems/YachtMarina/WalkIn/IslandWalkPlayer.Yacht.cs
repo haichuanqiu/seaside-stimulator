@@ -7,7 +7,7 @@ namespace CoralBayNext.Presentation
         Transform movingVessel;Vector3 vesselPosition;Quaternion vesselRotation;
         void CarryWithVessel()
         {
-            if(movingVessel)
+            if(movingVessel && (movingVessel.position != vesselPosition || movingVessel.rotation != vesselRotation))
             {
                 var turn=movingVessel.rotation*Quaternion.Inverse(vesselRotation);
                 body.enabled=false;transform.position=movingVessel.position+turn*(transform.position-vesselPosition);body.enabled=true;

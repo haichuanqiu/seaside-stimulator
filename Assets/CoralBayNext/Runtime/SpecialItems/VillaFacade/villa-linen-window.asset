@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: villa-linen-window
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.CurtainFixtureDefinition
   id: villa-linen-window
-  displayName: 高窗
+  displayNameKey: item.villa-linen-window
   constructionPrice: 120
   requiresConstruction: 1
   icon: {fileID: 21300000, guid: cedd15ff53a7ca24f8f06788395c04d0, type: 3}
@@ -30,9 +30,12 @@ MonoBehaviour:
   - wall-mounted
   shortcutTags:
   - room
+  initialParts: []
   prefab: {fileID: 5743157020001631387, guid: 234740cc9ad16d44b87135628ac2b125, type: 3}
   walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0
+  pairedWindow: {fileID: 0}
+  pairedCurtain: {fileID: 0}
   curtainRailCenter: {x: 0, y: 1.085, z: -0.21}
   curtainRailWidth: 1.88
   curtainDrop: 2.155

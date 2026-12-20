@@ -9,7 +9,7 @@ namespace CoralBayNext.Presentation
         [SerializeField, Min(.1f)] float travelSeconds = 1.2f;
         float travel;
         internal bool OpenNext { get; private set; } = true;
-        internal virtual string Action => OpenNext ? "推开" : "关上";
+        internal virtual string Action => OpenNext ? GameText.Get("WalkWindowOpening.Action") : GameText.Get("WalkWindowOpening.Action.2");
         protected abstract Bounds OpeningBounds { get; }
         protected virtual Transform AimFrame => transform;
         protected virtual bool DefaultOpen => false;

@@ -35,9 +35,48 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         int uploaded;
         public bool Complete { get; private set; }
 
+        static string Key(ISurfaceMaterialGenerator generator)=>generator?.Id??"plain";
+        static void Store(Roof roof,bool speculative=false)
+        {
+            long size=roof.Entries.Sum(e=>FinishPreviewCache.Size(e.Mesh));
+            FinishPreviewCache.Store(roof.Source,Key(roof.Generator),roof,size,roof.Release,speculative);
+        }
+        void Retire(Roof current,Roof next)
+        {
+            if(current==null)return;
+            if(ReferenceEquals(current.Source,next.Source)&&current.Matrix==next.Matrix)Store(current);
+            else {FinishPreviewCache.Clear(current.Source);current.Release();}
+        }
+        internal async Task Warm(BuildingPartResult source,BuildingPart input,string generatorId,Func<bool> valid)
+        {
+            var generator=materials.Resolve(generatorId);
+            string id=source.PartId;
+            bool Wanted()=>valid() && ready.TryGetValue(id,out var active) && ReferenceEquals(active.Source,source)
+                && active.Generator!=generator && !Matches(pending,source,generator,Matrix4x4.identity)
+                && !FinishPreviewCache.Has(source,Key(generator));
+            if(!Wanted())return;
+            var roof=new Roof{Source=source,Generator=generator,Matrix=Matrix4x4.identity};
+            try
+            {
+                var groups=await Task.Run(()=>Prepare(roof,input));
+                foreach(var group in groups)
+                {
+                    await Awaitable.NextFrameAsync();
+                    if(!Wanted())return;
+                    var s=group.Surface;
+                    roof.Entries.Add(new BuildingMeshEntry{Id=s.GroupId,MaterialId=s.MaterialId,
+                        Kind=s.Kind,FloorIndex=s.FloorIndex,Mesh=group.Buffers.Upload(s.GroupId)});
+                }
+                if(!Wanted())return;
+                Store(roof,true);
+                roof=null;
+            }
+            finally {roof?.Release();}
+        }
+
         static List<Group> Prepare(Roof roof, BuildingPart input)
         {
-            var part = roof.Generator?.Generate(roof.Source,input,null) ?? roof.Source;
+            var part = SurfaceMaterialPipeline.Decorate(roof.Source,input,null,roof.Generator);
             roof.Decorated = part;
             return part.Surfaces.Concat(MeshBuilder.SegmentSurfaces(part)).GroupBy(s => s.GroupId)
                 .Select(g => new Group { Surface=g.First(), Buffers=PlanarSurfaceMeshBuilder.Prepare(g.ToList(),roof.Matrix) }).ToList();
@@ -54,8 +93,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             var parts = new List<BuildingPartResult>();
             Complete = true;
             bool pendingWanted = false;
-            double deadline = Time.realtimeSinceStartupAsDouble + .0015;
-            int remainingUploads = 6;
+            int remainingUploads = 1;
             for (int i=0; i<sources.Count; i++)
             {
                 var source = sources[i];
@@ -64,6 +102,16 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 generators.TryGetValue(id,out var generatorId);
                 var generator = materials.Resolve(generatorId);
                 ready.TryGetValue(id,out var current);
+                if(!Matches(current,source,generator,matrix))
+                {
+                    var cached=FinishPreviewCache.Take<Roof>(source,Key(generator));
+                    if(Matches(cached,source,generator,matrix))
+                    {
+                        Retire(current,cached);
+                        ready[id]=current=cached;
+                    }
+                    else cached?.Release();
+                }
                 if (!Matches(current,source,generator,matrix))
                 {
                     if (pending == null)
@@ -81,7 +129,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                         {
                             Debug.LogException(work.Exception.GetBaseException());
                             pending.Decorated=source;
-                            current?.Release();
+                            Retire(current,pending);
                             ready[id]=current=pending;
                             pending=null;
                             work=null;
@@ -90,18 +138,17 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                         else if (work.IsCompleted)
                         {
                             var groups = work.GetAwaiter().GetResult();
-                            while (uploaded < groups.Count && remainingUploads > 0)
+                            if (uploaded < groups.Count && remainingUploads > 0)
                             {
                                 var group = groups[uploaded++];
                                 var s = group.Surface;
                                 pending.Entries.Add(new BuildingMeshEntry { Id=s.GroupId, MaterialId=s.MaterialId,
                                     Kind=s.Kind, FloorIndex=s.FloorIndex, Mesh=group.Buffers.Upload(s.GroupId) });
                                 remainingUploads--;
-                                if (Time.realtimeSinceStartupAsDouble >= deadline) break;
                             }
                             if (uploaded == groups.Count)
                             {
-                                current?.Release();
+                                Retire(current,pending);
                                 ready[id] = current = pending;
                                 pending = null;
                                 work = null;
@@ -125,6 +172,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             if (pending != null && !pendingWanted && work.IsCompleted) DiscardPending();
             foreach (var id in ready.Keys.Where(id => !alive.Contains(id)).ToArray())
             {
+                FinishPreviewCache.Clear(ready[id].Source);
                 ready[id].Release();
                 ready.Remove(id);
             }
@@ -141,7 +189,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         public void Dispose()
         {
             DiscardPending();
-            foreach (var roof in ready.Values) roof.Release();
+            foreach (var roof in ready.Values){FinishPreviewCache.Clear(roof.Source);roof.Release();}
             ready.Clear();
         }
     }

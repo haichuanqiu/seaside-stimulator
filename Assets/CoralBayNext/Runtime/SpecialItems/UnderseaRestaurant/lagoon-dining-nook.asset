@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: lagoon-dining-nook
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.UnderwaterBuildingDefinition
   id: lagoon-dining-nook
-  displayName: "\u73AF\u6E7E\u9910\u5EA7"
+  displayNameKey: item.lagoon-dining-nook
   constructionPrice: 600
   requiresConstruction: 1
   icon: {fileID: 21300000, guid: 88c57d0743262e042a13d02553ec25ea, type: 3}
@@ -30,6 +30,7 @@ MonoBehaviour:
   - buildings-and-platforms
   shortcutTags:
   - architecture
+  initialParts: []
   prefab: {fileID: 6841751597493021681, guid: d4ab36ee122427a4f8092cebcb0b9d13, type: 3}
   walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0

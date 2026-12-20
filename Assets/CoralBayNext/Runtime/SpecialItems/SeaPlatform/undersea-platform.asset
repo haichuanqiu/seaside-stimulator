@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: undersea-platform
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
   id: undersea-platform
-  displayName: 海下平台
+  displayNameKey: item.undersea-platform
   constructionPrice: 50
   requiresConstruction: 1
   icon: {fileID: 21300000, guid: 1e76c6a0284de514bbb1f14d0193fbee, type: 3}
@@ -21,17 +21,18 @@ MonoBehaviour:
   itemType: sea-platform
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
-  shortcutTags:
-  - architecture
-  - edging
-  - terrace
   tags:
   - underwater-buildings
   - buildings-and-platforms
   - house
   - outdoor
   - structure
+  shortcutTags:
+  - architecture
+  - edging
+  - terrace
   initialParts:
   - platform
   - dry-volume

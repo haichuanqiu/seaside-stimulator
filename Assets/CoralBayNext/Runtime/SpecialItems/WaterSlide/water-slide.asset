@@ -13,19 +13,24 @@ MonoBehaviour:
   m_Name: water-slide
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.WaterSlideDefinition
   id: water-slide
-  displayName: "\u6C34\u6ED1\u68AF"
+  displayNameKey: item.water-slide
   constructionPrice: 800
+  requiresConstruction: 1
   icon: {fileID: 21300000, guid: 991ce0ab8beb85641ae2970301f71913, type: 3}
+  edgeProvider: {fileID: 0}
   itemType: slide
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 6075118292588457849, guid: 92c04a7862008ad4b8f318a90969a9dd, type: 3}
+  editorFactoryPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
-  shortcutTags:
-  - poolside
   tags:
   - pools-and-facilities
   - water
   - slide
+  shortcutTags:
+  - poolside
+  initialShape: 0
+  treadMaterial: {fileID: 0}
   basePrefab: {fileID: 1005, guid: 04fa6cb82fba4e4191a9c041706b025d, type: 3}
-  incomePerMinute: 0
   withLanding: 1
+  incomePerMinute: 0

@@ -79,7 +79,7 @@ namespace CoralBayNext.Presentation
                 resizingPanel=dragging=false;
                 previewDocument=null;
                 if(!Mathf.Approximately(panelStart,panelPreview))
-                    Run(()=>owner.Session.Execute("调整栏板高度",doc=>((BoardwalkNode)doc.Require(editingId)).panelHeight=height));
+                    Run(()=>owner.Session.Execute(GameText.Get("BoardwalkPathEditor.EditHeightHandle"),doc=>((BoardwalkNode)doc.Require(editingId)).panelHeight=height));
             }
             return true;
         }
@@ -213,11 +213,11 @@ namespace CoralBayNext.Presentation
                 var pointId = Current.points[index].id;
                 var id = owner.GetComponent<HouseBuildingHandler>().AttachBuildingToBoardwalk(definition, pathId, index);
                 houseEndpoints[id] = (pathId, pointId);
-                CloseHouseMenu();End();owner.SelectNode(id);owner.status.text=definition.displayName+"已连接到栈道。";
+                CloseHouseMenu();End();owner.SelectNode(id);owner.status.text=definition.displayName+GameText.Get("BoardwalkPathEditor.CreateEndpointBuilding");
             }
             catch(Exception error){owner.status.text=error.Message;}
         }
-        void Run(Action action){try{action();Refresh();owner.status.text="路径已更新。";}catch(Exception e){owner.RestorePreview();Refresh();owner.status.text=e.Message;}}
+        void Run(Action action){try{action();Refresh();owner.status.text=GameText.Get("BoardwalkPathEditor.Run");}catch(Exception e){owner.RestorePreview();Refresh();owner.status.text=e.Message;}}
         protected override float Adjustment => Current.PathAdjustment;
         protected override Vector2 AdjustmentRange
         {
@@ -272,7 +272,7 @@ namespace CoralBayNext.Presentation
                 if (path == null || path.IsRailing || !owner.Anchors.TryPickEdge(path, owner.sceneCamera, pointer, 2000f, out at, centerline: true)) return;
                 insertPosition = new Vector3(hit.point.x, at.position.y, hit.point.z);
             }
-            if (path.points.Count >= 24) { owner.status.text = "最多 24 个节点。"; return; }
+            if (path.points.Count >= 24) { owner.status.text = GameText.Get("BoardwalkPathEditor.BeginInsertDrag"); return; }
             int segment = path.points.FindIndex(point => point.id == at.startId);
             if (segment < 0 || at.t < .001f || at.t > .999f) return;
             if (path.id != editingId)
@@ -298,7 +298,7 @@ namespace CoralBayNext.Presentation
         static void InsertPoint(BuildingDocument document, string id, int segment, float t, BoardwalkPointData inserted)
         {
             var points = ((BoardwalkNode)document.Require(id)).points;
-            if (points.Count >= 24) throw new InvalidOperationException("最多 24 个节点。");
+            if (points.Count >= 24) throw new InvalidOperationException(GameText.Get("BoardwalkPathEditor.BeginInsertDrag"));
             if (segment + 1 < points.Count)
             {
                 string first = points[segment].id, last = points[segment + 1].id;
@@ -319,7 +319,7 @@ namespace CoralBayNext.Presentation
         {
             if (index < 0 || Current == null || Current.points.Count <= 2) return;
             int removedIndex = index;
-            owner.Session.Execute("删除栈道节点", doc =>
+            owner.Session.Execute(GameText.Get("BoardwalkPathEditor.Remove"), doc =>
             {
                 var path = (BoardwalkNode)doc.Require(editingId);
                 var points = path.points;
@@ -371,7 +371,7 @@ namespace CoralBayNext.Presentation
         }
         void Detach(){if(Fitted)
             {
-                owner.Session.Execute("解除沿边吸附",doc=>{
+                owner.Session.Execute(GameText.Get("BoardwalkPathEditor.Detach"),doc=>{
                     var rail=(BoardwalkNode)doc.Require(editingId);
                     var fit=(OffsetBezierPath)rail.curve;
                     var resolver=owner.CreateAnchorResolver(doc);
@@ -382,12 +382,12 @@ namespace CoralBayNext.Presentation
                     fit.fittedToEdge=false;fit.keepElevation=true;fit.edgeHostId=null;fit.edgeKey=null;fit.Adjustment=0;fit.edgeFrom=0;fit.edgeTo=1;
                 });return;
             }
-            if(!BoundPoint)return;string id=editingId;var local=owner.Anchors.LocalPoints(Current)[index];owner.Session.Execute("解除节点绑定",doc=>{var point=((BoardwalkNode)doc.Require(id)).points[index];point.position=local;point.target=null;RefitDeckRails(doc,id);});}
+            if(!BoundPoint)return;string id=editingId;var local=owner.Anchors.LocalPoints(Current)[index];owner.Session.Execute(GameText.Get("BoardwalkPathEditor.Detach.2"),doc=>{var point=((BoardwalkNode)doc.Require(id)).points[index];point.position=local;point.target=null;RefitDeckRails(doc,id);});}
         protected override void Refresh()
         {
             if (!IsEditing || Current == null) return;
             index = Mathf.Clamp(index, -1, Current.points.Count - 1);
-            view.adjustmentCaption.text = owner.Anchors.IsFlagstone(Current) ? "石板路宽度" : Current.IsRailing ? "栏杆偏移" : "所选栈道宽度";
+            view.adjustmentCaption.text = owner.Anchors.IsFlagstone(Current) ? GameText.Get("BoardwalkPathEditor.Refresh") : Current.IsRailing ? GameText.Get("BoardwalkPathEditor.Refresh.2") : GameText.Get("BoardwalkPathEditor.Refresh.3");
             RefreshEndpointActions();
         }
         protected override void EditPath(Mouse mouse, Vector2 pointer, Ray ray, bool overUI)
@@ -413,7 +413,7 @@ namespace CoralBayNext.Presentation
                 {
                     var fit=(OffsetBezierPath)Current.curve;
                     if(slideRange!=new Vector2(fit.edgeFrom,fit.edgeTo))
-                        Run(()=>owner.Session.Execute("调整吸附区间",doc=>ResizeFitted(doc,slideRange)));
+                        Run(()=>owner.Session.Execute(GameText.Get("BoardwalkPathEditor.EditPath"),doc=>ResizeFitted(doc,slideRange)));
                     slidingEdge=null;dragging=false;previewDocument=null;Refresh();
                 }
                 return;
@@ -464,7 +464,7 @@ namespace CoralBayNext.Presentation
                         var first = owner.SelectedObject.TransformPoint(owner.Anchors.LocalPoints(Current)[0]);
                         if (Vector3.ProjectOnPlane(preview - first, Vector3.up).sqrMagnitude < .0625f)
                         {
-                            owner.status.text = "请把末端移离起点后再确认。";
+                            owner.status.text = GameText.Get("BoardwalkPathEditor.EditPath.2");
                             return;
                         }
                     }
@@ -646,7 +646,7 @@ namespace CoralBayNext.Presentation
                     BoardwalkPointData.Free(Vector3.forward * 6)
                 }
             };
-            owner.Session.Execute("创建栈道分支", doc =>
+            owner.Session.Execute(GameText.Get("BoardwalkPathEditor.PlaceBranch"), doc =>
             {
                 doc.nodes.Add(branch);
                 if (branchRailing) owner.PlaceDeckRailings(doc,branch,branchRailing);
@@ -662,7 +662,7 @@ namespace CoralBayNext.Presentation
             previewDocument = null;
             Run(() =>
             {
-                owner.Session.Execute("插入栈道节点", doc => { InsertPoint(doc, editingId, insertionSegment, insertionParameter, point); RefitDeckRails(doc,editingId); });
+                owner.Session.Execute(GameText.Get("BoardwalkPathEditor.FinishInsert"), doc => { InsertPoint(doc, editingId, insertionSegment, insertionParameter, point); RefitDeckRails(doc,editingId); });
                 index = insertionSegment + 1;
             });
         }
@@ -721,8 +721,8 @@ namespace CoralBayNext.Presentation
             }
             Run(() =>
             {
-                if (newRail || railing) owner.Session.ExecuteAutomatic(newRail ? "放置栏杆" : "放置带栏杆栈道",Apply,placementRevision);
-                else owner.Session.Execute("更新栈道路径",Apply);
+                if (newRail || railing) owner.Session.ExecuteAutomatic(newRail ? GameText.Get("BoardwalkPathEditor.FinishDrag") : GameText.Get("BoardwalkPathEditor.FinishDrag.2"),Apply,placementRevision);
+                else owner.Session.Execute(GameText.Get("BoardwalkPathEditor.FinishDrag.3"),Apply);
                 if (newPath) index = LastEndpointIndex;
             });
         }
@@ -766,7 +766,7 @@ namespace CoralBayNext.Presentation
             if (!discard) return;
             owner.Session.Undo();
             if (owner.Session.Document.Find(source) is BoardwalkNode) owner.SelectNode(source);
-            owner.status.text="已取消这段栏杆。";
+            owner.status.text=GameText.Get("BoardwalkPathEditor.CancelPointerDrag");
         }
 
         void CancelDrag(){
@@ -777,7 +777,7 @@ namespace CoralBayNext.Presentation
             var cut = branchAwaitingCut;
             branchAwaitingCut = null;
             if (cut != null && owner.Session?.Document.Find(cut) is BoardwalkNode)
-                owner.Session.Execute("打开栈道分支入口", doc => BoardwalkRailingCut.OpenEntrance(doc, (BoardwalkNode)doc.Require(cut), owner.CreateAnchorResolver(doc)));
+                owner.Session.Execute(GameText.Get("BoardwalkPathEditor.CancelDrag"), doc => BoardwalkRailingCut.OpenEntrance(doc, (BoardwalkNode)doc.Require(cut), owner.CreateAnchorResolver(doc)));
             insertedPoint=null;placingEndpoint=false;dragging=false;previewDocument=null;owner.RestorePreview();Refresh();}
         void RefreshConnectedPaths()
         {

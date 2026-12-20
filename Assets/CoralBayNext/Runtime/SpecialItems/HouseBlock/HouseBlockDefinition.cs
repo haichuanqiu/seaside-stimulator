@@ -7,7 +7,9 @@ namespace CoralBayNext.Presentation
 {
     [System.Serializable] public sealed class RoofMaterialOption
     {
-        public string id, displayName;
+        public string id;
+        public string displayNameKey;
+        public string displayName => GameText.Get(displayNameKey);
         public Material material;
         public string generatorId;
         public Color DefaultColor => material && material.HasProperty("_TipColor") ? material.GetColor("_TipColor") : material ? material.color : Color.white;
@@ -59,7 +61,8 @@ namespace CoralBayNext.Presentation
         public bool editableEaves = true;
         [Range(0,5)] public float defaultEave = .6f;
         public RoofMaterialOption[] roofMaterials = System.Array.Empty<RoofMaterialOption>();
-        public string roofSlotName="屋面";
+        public string roofSlotNameKey = "slot.roof";
+        public string roofSlotName => GameText.Get(roofSlotNameKey);
         public BoardwalkDefinition defaultBalconyRail;
         public static float? LevelGround(BuildingDocument doc,HouseNode house,int level)
         {
@@ -102,7 +105,7 @@ namespace CoralBayNext.Presentation
                 if(above.HasValue)max=Mathf.Min(max,(above.Value-ground)/factor);
                 if(span>1 && LevelGround(document,house,block.floorIndex+span-1) is float loft)
                     min=Mathf.Max(min,(loft-ground+.1f*block.transform.scale)/factor);
-                if(min>max+.0001f)throw new System.InvalidOperationException("楼层之间的空间不足以放置这个体块。");
+                if(min>max+.0001f)throw new System.InvalidOperationException(GameText.Get("HouseBlockDefinition.AddBlock.message"));
                 block.dimensions.y=Mathf.Clamp(block.dimensions.y,min,max);
                 block.transform.position.y=ground-wallBase*block.dimensions.y*block.transform.scale;
             }
@@ -128,14 +131,13 @@ namespace CoralBayNext.Presentation
         public HouseMaterialSlot[] surfaceSlots=System.Array.Empty<HouseMaterialSlot>();
         public IEnumerable<HouseMaterialSlot> MaterialSlots()
         {
-            if(roofMaterials.Length>0)yield return new HouseMaterialSlot{id=HouseBlockNode.RoofSlot,displayName=roofSlotName,scopeLabel=roofShape==BuildingPartKind.Balcony?"\u9732\u53f0":"\u5c4b\u9876",options=roofMaterials};
+            if(roofMaterials.Length>0)yield return new HouseMaterialSlot{id=HouseBlockNode.RoofSlot,displayName=roofSlotName,scopeLabel=roofShape==BuildingPartKind.Balcony?GameText.Get("HouseEditorUI.Materials.PresentSurfaceTabs.2"):GameText.Get("HouseEditorUI.Materials.PresentSurfaceTabs.3"),options=roofMaterials};
             if(finishes)
             {
-                yield return finishes.Slot(HouseBlockNode.WallSlot,"墙面","plaster",scopeLabel:"\u5916\u5899");
-                yield return finishes.Slot(HouseBlockNode.InteriorWallSlot,"内墙","plaster",interior:true);
-                yield return finishes.Slot(HouseBlockNode.FloorSlot,"地板","wood",interior:true);
-                if(roofShape==BuildingPartKind.AdjustableRidgeRoof)yield return finishes.Slot("fascia","封檐板","paint");
-                yield return finishes.Slot(HouseBlockNode.CeilingSlot,"天花板","plaster",interior:true);
+                yield return finishes.Slot(HouseBlockNode.WallSlot,GameText.Get("HouseBlockDefinition.MaterialSlots"),"plaster",scopeLabel:GameText.Get("HouseBlockDefinition.MaterialSlots.2"));
+                yield return finishes.Slot(HouseBlockNode.InteriorWallSlot,GameText.Get("HouseBlockDefinition.MaterialSlots.3"),"plaster",interior:true);
+                yield return finishes.Slot(HouseBlockNode.FloorSlot,GameText.Get("HouseBlockDefinition.MaterialSlots.4"),"wood",interior:true);
+                yield return finishes.Slot(HouseBlockNode.CeilingSlot,GameText.Get("HouseEditorUI.Bind.6"),"plaster",interior:true);
             }
             foreach(var slot in surfaceSlots)
                 if(slot!=null && !string.IsNullOrWhiteSpace(slot.id) && slot.id!=HouseBlockNode.RoofSlot)yield return slot;

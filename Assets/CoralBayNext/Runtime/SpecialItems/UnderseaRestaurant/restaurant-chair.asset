@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: restaurant-chair
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
   id: restaurant-chair
-  displayName: "\u9910\u6905"
+  displayNameKey: item.restaurant-chair
   constructionPrice: 25
   requiresConstruction: 1
   icon: {fileID: 21300000, guid: 2750b7f658824f842923e95789bb1da6, type: 3}
@@ -27,6 +27,7 @@ MonoBehaviour:
   - indoor-furniture
   shortcutTags:
   - room
+  initialParts: []
   prefab: {fileID: 9190543654772719613, guid: a97db7f7debf213409a9573b027bc5bf, type: 3}
   walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0

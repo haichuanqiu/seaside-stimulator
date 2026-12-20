@@ -125,7 +125,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 09c2892db6da4582a637af790939d55d, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
   tags:
   - opaque
@@ -179,7 +179,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 09c2892db6da4582a637af790939d55d, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
   tags:
   - transparent
@@ -193,14 +193,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 277d2711fe4c42aaa3dd7a2dd5896f23, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   ageInterest:
     child: 0.7
     youth: 1
     adult: 1.5
   attraction: 1
-  seatName: "\u60AC\u7A7A\u7F51\u5E8A"
+  seatNameKey: item.overwater-hammock
   localSeat: {x: 0, y: 0.02, z: 0}
   surfaceSize: {x: 4, y: 3}
   backAngle: 3
@@ -214,7 +214,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ed2b42b649f880c418edab106c9b728f, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.RuntimeNegativeSpace
   volume: {fileID: 2914672088737015583}
   floorOpening: 1
@@ -344,7 +344,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 09c2892db6da4582a637af790939d55d, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
   tags:
   - opaque
@@ -473,7 +473,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 09c2892db6da4582a637af790939d55d, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
   tags:
   - opaque
@@ -601,7 +601,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bb3d1392382c84e43b14251057f4c0e1, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.OverwaterNet
 --- !u!1 &7078377372626295050
 GameObject:
@@ -781,7 +781,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 09c2892db6da4582a637af790939d55d, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.SurfaceTagSource
   tags:
   - opaque

@@ -1,0 +1,7 @@
+{
+  "name": "CoralBayNext.Simulation",
+  "rootNamespace": "CoralBayNext.Simulation",
+  "references": [],
+  "noEngineReferences": true,
+  "autoReferenced": false
+}

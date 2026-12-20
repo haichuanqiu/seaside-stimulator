@@ -75,7 +75,7 @@ namespace CoralBayNext.Presentation
             if(entries.Count==0)
             {
                 selected=null;
-                title.text="这座岛暂时没有灵感";
+                title.text=GameText.Get("InspirationBookView.Open");
                 body.text=reward.text=caption.text=string.Empty;
                 if(illustration){illustration.sprite=null;illustration.gameObject.SetActive(false);}
                 return;
@@ -107,14 +107,14 @@ namespace CoralBayNext.Presentation
             title.text = entry.title;
             body.text = entry.description;
             bool flag2 = completed(entry);
-            reward.text = (flag2 ? "已收录" : ((entry.publicationIncome > 0) ? ("发表收入   +" + entry.publicationIncome.ToString("N0")) : ""));
+            reward.text = (flag2 ? GameText.Get("InspirationBookView.Select") : ((entry.publicationIncome > 0) ? (GameText.Get("InspirationBookView.Select.2") + entry.publicationIncome.ToString("N0")) : ""));
             shutter.interactable = canPhotograph?.Invoke(entry) ?? true;
             if (!shutter.interactable)
             {
-                reward.text = (string.IsNullOrEmpty(reward.text) ? "保存建造后可拍摄" : (reward.text + "  ·  保存建造后可拍摄"));
+                reward.text = (string.IsNullOrEmpty(reward.text) ? GameText.Get("InspirationBookView.Select.3") : (reward.text + GameText.Get("InspirationBookView.Select.4")));
             }
             bool flag3 = entry.detection == InspirationDefinition.Detection.Recording;
-            caption.text = ((!shutter.interactable) ? "保存建造后可拍摄" : ((!flag3) ? (flag2 ? "再次拍摄" : "拍摄") : (flag2 ? "再次录像" : "录像")));
+            caption.text = ((!shutter.interactable) ? GameText.Get("InspirationBookView.Select.3") : ((!flag3) ? (flag2 ? GameText.Get("InspirationBookView.Select.5") : GameText.Get("ui.photo")) : (flag2 ? GameText.Get("InspirationBookView.Select.6") : GameText.Get("InspirationBookView.Select.7"))));
         }
 
         void OnDisable() => ReleasePreview();

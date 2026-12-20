@@ -76,7 +76,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 var lining=Clipper.Intersect(paths,lowerAir,FillRule.NonZero);
                 if(lining.Count==0)continue;
                 var outside=Clipper.Difference(paths,lowerAir,FillRule.NonZero);
-                exterior[i]=new PlanarSurface(plane,new PolygonSet2D(outside),face.MaterialId,face.GroupId,face.FloorIndex,face.Kind);
+                exterior[i]=new PlanarSurface(plane,new PolygonSet2D(outside),face.MaterialId,face.GroupId,face.FloorIndex,face.Kind,openingCuts:face.OpeningCuts);
                 int lower=face.FloorIndex-1;
                 interior.Add(new PlanarSurface(plane,new PolygonSet2D(lining),"interiorWall:"+lower,"Storey return "+lower,lower,SurfaceKind.InteriorWall));
             }
@@ -134,7 +134,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 if(cuts.Count==0)continue;
                 var remaining=Clipper.Difference(subject,cuts,FillRule.NonZero);
                 if(remaining.Count==0)faces.RemoveAt(i);
-                else faces[i]=new PlanarSurface(plane,new PolygonSet2D(remaining),face.MaterialId,face.GroupId,face.FloorIndex,face.Kind,face.VertexColor);
+                else faces[i]=new PlanarSurface(plane,new PolygonSet2D(remaining),face.MaterialId,face.GroupId,face.FloorIndex,face.Kind,face.VertexColor,face.OpeningCuts);
             }
         }
         internal static Paths64 Cuts(PlaneData plane,List<Vector3[]> cutters,int exclude=-1)
@@ -177,7 +177,20 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                     if (Mathf.Abs(Vector2.Dot((next - b).normalized, perpendicular)) > .0001f)
                         end += overlap;
                 }
-                var region=Clipper.Difference(new Paths64{GeometryMath.Rectangle(start,end,0,floor.TopY-floor.BottomY)},Cuts(plane,cutters),FillRule.NonZero);
+                var openings=Cuts(plane,cutters);
+                var region=Clipper.Difference(new Paths64{GeometryMath.Rectangle(start,end,0,floor.TopY-floor.BottomY)},openings,FillRule.NonZero);
+                if(inside)
+                {
+                    // The wall band ends at the structural plate. Where a low pitch
+                    // crosses below it, stop the finish at the actual room boundary.
+                    // Only the top strip can be displaced. Keep the original turn
+                    // overlaps below it, even at a join between rotated rooms.
+                    var sample=new PlaneData(origin+normal*.0002f,delta,Vector3.up,normal);
+                    var air=core.Interiors.StoreySection(sample,floor.FloorIndex,side:1);
+                    float lower=floor.TopY-floor.BottomY-FloorCeilingSolver.CeilingInset;
+                    if(lower>0)air.Add(GeometryMath.Rectangle(start,end,0,lower));
+                    region=Clipper.Intersect(region,air,FillRule.NonZero);
+                }
                 if(core.Frames.Count>0)
                 {
                     var sample=new PlaneData(origin+normal*(inside ? -.0001f : .0001f),delta,Vector3.up,normal);
@@ -187,7 +200,8 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 // Query just outside the room so its own vault retains its perimeter.
                 var outside=new PlaneData(origin+normal*(inside ? -.0002f : .0002f),delta,Vector3.up,normal);
                 region=TrimOverlaps(region,outside,floor,core);
-                result.Add(new PlanarSurface(plane,new PolygonSet2D(region),"wall:"+floor.FloorIndex,(inside?"Interior walls ":"Exterior walls ")+floor.FloorIndex,floor.FloorIndex,inside?SurfaceKind.InteriorWall:SurfaceKind.ExteriorWall));
+                result.Add(new PlanarSurface(plane,new PolygonSet2D(region),"wall:"+floor.FloorIndex,(inside?"Interior walls ":"Exterior walls ")+floor.FloorIndex,floor.FloorIndex,inside?SurfaceKind.InteriorWall:SurfaceKind.ExteriorWall,
+                    openingCuts:inside?null:new PolygonSet2D(openings)));
             }
         }
     }

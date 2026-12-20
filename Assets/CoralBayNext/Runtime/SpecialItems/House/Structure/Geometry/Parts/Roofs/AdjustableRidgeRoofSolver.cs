@@ -32,7 +32,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             if(nearZ>-z+.00001f)Face(a,b,near);
             if(farZ<z-.00001f)Face(d,far,c);
             if(slopesOnly)return new BuildingPartResult(part.Id,surfaces,part.FloorIndex+1);
-            var roof=SealRoof(surfaces,core,clip,"Adjustable roof "+part.Id,"fascia:"+part.Id,part);
+            var roof=SealRoof(surfaces,core,clip,"Adjustable roof "+part.Id,part);
             return new BuildingPartResult(part.Id,surfaces,part.FloorIndex+1,roof:roof);
         }
     }

@@ -27,12 +27,12 @@ namespace CoralBayNext.Editor
             if(!itemCatalog){itemCatalog=ScriptableObject.CreateInstance<BuildingItemCatalog>();AssetDatabase.CreateAsset(itemCatalog,catalogPath);}
             if(itemCatalog.items.Count==0)
             {
-                string[] ids={"bed","bed-blue"},names={"双人床","蓝色双人床"},paths={"Assets/CoralBayNext/Prefabs/Bed.prefab","Assets/CoralBayNext/Prefabs/BlueBed.prefab"};
+                string[] ids={"bed","bed-blue"},paths={"Assets/CoralBayNext/Prefabs/Bed.prefab","Assets/CoralBayNext/Prefabs/BlueBed.prefab"};
                 for(int i=0;i<ids.Length;i++)
                 {
                     string assetPath=BuildingDefinitionPath.For(ids[i]);
                     var definition=AssetDatabase.LoadAssetAtPath<BuildingItemDefinition>(assetPath);
-                    if(!definition){definition=ScriptableObject.CreateInstance<BuildingItemDefinition>();definition.id=ids[i];definition.displayName=names[i];definition.prefab=AssetDatabase.LoadAssetAtPath<GameObject>(paths[i]);AssetDatabase.CreateAsset(definition,assetPath);}
+                    if(!definition){definition=ScriptableObject.CreateInstance<BuildingItemDefinition>();definition.id=ids[i];definition.displayNameKey="item."+definition.id;definition.prefab=AssetDatabase.LoadAssetAtPath<GameObject>(paths[i]);AssetDatabase.CreateAsset(definition,assetPath);}
                     itemCatalog.items.Add(definition);
                 }
                 EditorUtility.SetDirty(itemCatalog);
@@ -43,8 +43,8 @@ namespace CoralBayNext.Editor
             font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var panel=Box("Build section",page,0,0,1600,900,Color.clear);panel.GetComponent<Image>().raycastTarget=false;editor.panel=panel.gameObject;
             var top=Box("Build header",panel,1040,20,540,54,new Color(.025f,.28f,.32f,.96f));
-            editor.undo=Button(top,"撤销\nCtrl+Z",12,7,70,40);editor.redo=Button(top,"重做\nCtrl+Y",90,7,70,40);editor.save=Button(top,"保存",168,7,70,40);editor.reload=Button(top,"重载",246,7,70,40);editor.close=Button(top,"完成编辑",326,7,196,40);
-            Label(panel,"建造中",94,28,240,36,18);
+            editor.undo=Button(top,"ui.undo",12,7,70,40);editor.redo=Button(top,"ui.redo",90,7,70,40);editor.save=Button(top,"ui.save",168,7,70,40);editor.reload=Button(top,"ui.reload",246,7,70,40);editor.close=Button(top,"ui.finishEditing",326,7,196,40);
+            Label(panel,"ui.inProgress",94,28,240,36,18);
             var clock=AttachBuildPanel(panel,"IslandClock").GetComponent<IslandClockView>();
             var clockSettings=new SerializedObject(clock);
             clockSettings.FindProperty("island").objectReferenceValue=flow.islandController;
@@ -58,11 +58,11 @@ namespace CoralBayNext.Editor
             editor.inventoryOptionTemplate=editor.inventoryPanel.GetComponentInChildren<Button>(true);
             editor.inventoryScroll=editor.inventoryPanel.GetComponentInChildren<ScrollRect>(true);
             var actions=Box("Selection actions",panel,28,300,82,126,new Color(.025f,.28f,.32f,.96f));editor.selectionActions=actions.gameObject;
-            editor.replaceToggle=Button(actions,"替换",8,6,66,52);editor.hierarchyToggle=Button(actions,"层级",8,66,66,52);actions.gameObject.SetActive(false);
+            editor.replaceToggle=Button(actions,"ui.replace",8,6,66,52);editor.hierarchyToggle=Button(actions,"ui.hierarchy",8,66,66,52);actions.gameObject.SetActive(false);
             editor.replacePanel=AttachBuildPanel(panel,"BuildReplacement");
             editor.replacementOptionTemplate=editor.replacePanel.GetComponentInChildren<Button>(true);
             var hierarchy=Box("Hierarchy panel",panel,122,190,330,520,new Color(.025f,.28f,.32f,.96f));editor.hierarchyPanel=hierarchy.gameObject;
-            Label(hierarchy,"场景层级",14,8,290,35,19);
+            Label(hierarchy,"ui.islandItems",14,8,290,35,19);
             var list=Box("Hierarchy rows",hierarchy,10,52,310,450,new Color(0,0,0,0));list.GetComponent<Image>().raycastTarget=false;
             var layout=list.gameObject.AddComponent<VerticalLayoutGroup>();layout.childControlWidth=true;layout.childControlHeight=true;layout.childForceExpandWidth=true;layout.childForceExpandHeight=false;layout.spacing=4;
             var fitter=list.gameObject.AddComponent<ContentSizeFitter>();fitter.verticalFit=ContentSizeFitter.FitMode.PreferredSize;
@@ -70,8 +70,8 @@ namespace CoralBayNext.Editor
             var tools=AttachBuildPanel(panel,"BuildToolBar").transform;
             foreach(var field in new[]{"selectTool","buildingTool","boardwalkTool","furnitureTool","landscapeTool","recentTool"})
                 editorSettings.FindProperty(field).objectReferenceValue=tools.Find(field).GetComponent<Button>();
-            editor.group=tools.Find("创建层级").GetComponent<Button>();
-            editor.ungroup=tools.Find("解散层级").GetComponent<Button>();
+            editor.group=tools.Find("ui.group").GetComponent<Button>();
+            editor.ungroup=tools.Find("ui.ungroup").GetComponent<Button>();
             editorSettings.FindProperty("inventorySearch").objectReferenceValue=editor.inventoryPanel.transform.Find("Catalog search").GetComponent<InputField>();
             editorSettings.ApplyModifiedPropertiesWithoutUndo();
             editor.status=Label(panel,"",420,750,700,42,16);
@@ -95,8 +95,8 @@ namespace CoralBayNext.Editor
             HouseSetup.Install();
         }
         static RectTransform Box(string name,Transform parent,float x,float y,float w,float h,Color color){var go=new GameObject(name,typeof(RectTransform),typeof(Image));go.transform.SetParent(parent,false);var r=go.GetComponent<RectTransform>();r.anchorMin=r.anchorMax=r.pivot=new Vector2(0,1);r.anchoredPosition=new Vector2(x,-y);r.sizeDelta=new Vector2(w,h);go.GetComponent<Image>().color=color;return r;}
-        static Text Label(Transform p,string text,float x,float y,float w,float h,int size){var go=new GameObject("Text",typeof(RectTransform),typeof(Text));go.transform.SetParent(p,false);var r=go.GetComponent<RectTransform>();r.anchorMin=r.anchorMax=r.pivot=new Vector2(0,1);r.anchoredPosition=new Vector2(x,-y);r.sizeDelta=new Vector2(w,h);var t=go.GetComponent<Text>();t.font=font;t.text=text;t.fontSize=size;t.color=Color.white;t.raycastTarget=false;t.alignment=TextAnchor.MiddleLeft;return t;}
+        static Text Label(Transform p,string text,float x,float y,float w,float h,int size){var go=new GameObject("Text",typeof(RectTransform),typeof(Text));go.transform.SetParent(p,false);var r=go.GetComponent<RectTransform>();r.anchorMin=r.anchorMax=r.pivot=new Vector2(0,1);r.anchoredPosition=new Vector2(x,-y);r.sizeDelta=new Vector2(w,h);var t=go.GetComponent<Text>();t.font=font;if(!string.IsNullOrEmpty(text))GameLabel.Assign(t,text);t.fontSize=size;t.color=Color.white;t.raycastTarget=false;t.alignment=TextAnchor.MiddleLeft;return t;}
         static Button Button(Transform p,string text,float x,float y,float w,float h){var r=Box(text,p,x,y,w,h,new Color(.1f,.43f,.43f));var b=r.gameObject.AddComponent<Button>();b.targetGraphic=r.GetComponent<Image>();var t=Label(r,text,4,0,w-8,h,15);t.alignment=TextAnchor.MiddleCenter;return b;}
-        static InputField Field(Transform p,float x,float y,float w,string value){var r=Box("Input",p,x,y,w,36,new Color(.04f,.17f,.19f));var field=r.gameObject.AddComponent<InputField>();field.targetGraphic=r.GetComponent<Image>();field.textComponent=Label(r,value,6,0,w-12,36,16);field.text=value;return field;}
+        static InputField Field(Transform p,float x,float y,float w,string value){var r=Box("Input",p,x,y,w,36,new Color(.04f,.17f,.19f));var field=r.gameObject.AddComponent<InputField>();field.targetGraphic=r.GetComponent<Image>();field.textComponent=Label(r,"",6,0,w-12,36,16);GameLabel.Assign(field,value);return field;}
     }
 }

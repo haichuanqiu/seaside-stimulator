@@ -1,3 +1,4 @@
+using CoralBayNext.Simulation;
 using UnityEngine.SceneManagement;
 using System;
 using UnityEngine;
@@ -85,7 +86,7 @@ namespace CoralBayNext.Presentation
             close.gameObject.SetActive(showBack);zoom=3.55f;pan=Vector2.zero;busy=false;
             gameObject.SetActive(true);Select(-1);UpdateCamera();
         }
-        public void SetBusy() {busy=true;travel.interactable=false;heading.text="海船正在靠岸…";close.interactable=false;}
+        public void SetBusy() {busy=true;travel.interactable=false;heading.text=GameText.Get("IslandChartView.SetBusy");close.interactable=false;}
         public void ShowError(string reason){busy=false;heading.text=reason;close.interactable=true;Refresh();}
         public void Hide()=>gameObject.SetActive(false);
         void OnEnable(){if(chartTable)chartTable.SetActive(true);if(flow?.Economy!=null)flow.Economy.Changed+=Refresh;}
@@ -132,7 +133,7 @@ namespace CoralBayNext.Presentation
         {
             ClosePreview();
             selected=index;chart.selected=index;chart.Refresh();paper.gameObject.SetActive(index>=0);
-            close.interactable=true;heading.text="群岛海图";Refresh();
+            close.interactable=true;heading.text=GameText.Get("ui.chart");Refresh();
         }
         private void Refresh()
         {
@@ -140,7 +141,7 @@ namespace CoralBayNext.Presentation
             {
                 return;
             }
-            wallet.text = "资金   " + (flow.Economy?.Wallet ?? 0).ToString("N0");
+            wallet.text = GameText.Get("IslandChartView.Refresh") + (flow.Economy?.Wallet ?? 0).ToString("N0");
             for (int i = 0; i < this.access.Length; i++)
             {
                 ArrivalFlow.Island island = flow.islands[i];
@@ -171,14 +172,14 @@ namespace CoralBayNext.Presentation
                 IslandEconomySnapshot island3 = flow.Economy.GetIsland(island2.definition.islandId);
                 nameLabel.text = island2.name;
                 description.text = string.Join("  ·  ", island2.definition.terrainFeatures) + "\n\n" + island2.definition.chartNote;
-                price.text = (island2.owned ? ("已拥有    ·    累计预订 " + island3.Bookings.ToString("N0")) : (island2.price.ToString("N0") + "  贝币"));
+                price.text = (island2.owned ? (GameText.Get("IslandChartView.Refresh.2") + island3.Bookings.ToString("N0")) : (island2.price.ToString("N0") + GameText.Get("IslandChartView.Refresh.3")));
                 Access access2 = this.access[selected];
                 actionLabel.text = access2 switch
                 {
-                    Access.Owned => "前往岛屿",
-                    Access.ForSale => "购买并登岛",
-                    Access.TooExpensive => "资金不足",
-                    _ => "尚未开放",
+                    Access.Owned => GameText.Get("IslandChartView.Refresh.4"),
+                    Access.ForSale => GameText.Get("IslandChartView.Refresh.5"),
+                    Access.TooExpensive => GameText.Get("IslandChartView.Refresh.6"),
+                    _ => GameText.Get("IslandChartView.Refresh.7"),
                 };
                 travel.interactable = !busy && CanTravel(access2);
             }

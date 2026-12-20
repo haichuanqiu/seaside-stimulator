@@ -45,7 +45,7 @@ namespace CoralBayNext.Presentation
             if (island && hit.transform.IsChildOf(island) && hit.normal.y > .2f &&
                 hit.point.y >= WalkWater.MeanSeaLevel && !hit.collider.GetComponentInParent<WalkWater>() &&
                 hit.collider.GetComponentInParent<IIslandSeaSurface>() == null) return true;
-            reason = "请选择岛上的地面铺设石板路。";
+            reason = GameText.Get("BoardwalkBuildingHandler.TryResolvePlacement");
             return false;
         }
 
@@ -60,7 +60,7 @@ namespace CoralBayNext.Presentation
                 id = id, parentId = parentId, definitionId = definition.id,
                 curve = BezierPath.Create(definition.curveKind), transform = new NodeTransform { position = position }
             };
-            session.Execute("放置栈道", doc =>
+            session.Execute(GameText.Get("BoardwalkBuildingHandler.Create"), doc =>
             {
                 doc.nodes.Add(deck);
                 if (requested.placementDeck)

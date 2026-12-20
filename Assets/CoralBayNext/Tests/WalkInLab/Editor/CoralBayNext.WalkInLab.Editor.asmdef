@@ -2,7 +2,7 @@
   "name": "CoralBayNext.WalkInLab.Editor",
   "references": [
     "CoralBayNext.Runtime",
-    "CoralBayNext.Model",
+    "CoralBayNext.Model", "CoralBayNext.Persistence",
     "Unity.InputSystem",
     "Unity.ugui"
   ],

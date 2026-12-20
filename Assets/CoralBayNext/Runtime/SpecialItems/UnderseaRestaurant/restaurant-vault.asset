@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: restaurant-vault
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.UnderwaterBuildingDefinition
   id: restaurant-vault
-  displayName: "\u6C34\u4E0B\u89C2\u666F\u9910\u5385\u8231"
+  displayNameKey: item.restaurant-vault
   constructionPrice: 600
   requiresConstruction: 1
   icon: {fileID: 21300000, guid: e06414242dcbcca4aaf7c5bebe4415ba, type: 3}
@@ -23,7 +23,6 @@ MonoBehaviour:
   editorUIPrefab: {fileID: 0}
   editorFactoryPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
-  entranceLocal: {x: 0, y: 0, z: -8.712}
   tags:
   - underwater-buildings
   - buildings-and-platforms
@@ -35,4 +34,4 @@ MonoBehaviour:
   prefab: {fileID: 3792321853561324612, guid: 57c08a1c6aadaeb4ead73a4ac90d7c6a, type: 3}
   walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0
-
+  entranceLocal: {x: 0, y: 0, z: -8.712}

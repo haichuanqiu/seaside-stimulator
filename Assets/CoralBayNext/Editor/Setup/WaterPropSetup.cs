@@ -27,7 +27,7 @@ namespace CoralBayNext.Editor
                 string path=BuildingDefinitionPath.For(ids[i]);
                 var item=AssetDatabase.LoadAssetAtPath<BuildingItemDefinition>(path);
                 if(!item){item=ScriptableObject.CreateInstance<BuildingItemDefinition>();AssetDatabase.CreateAsset(item,path);}
-                item.id=ids[i];item.displayName=names[i];item.itemType=i<2?"floating-tray":"swim-float";item.canCreateDirectly=true;item.tags=new[]{"water-surface"};item.prefab=prefab;
+                item.id=ids[i];item.displayNameKey="item."+item.id;item.itemType=i<2?"floating-tray":"swim-float";item.canCreateDirectly=true;item.tags=new[]{"water-surface"};item.prefab=prefab;
                 catalog.Register(item);EditorUtility.SetDirty(item);
             }
             EditorUtility.SetDirty(catalog);AssetDatabase.SaveAssets();AssetDatabase.Refresh();

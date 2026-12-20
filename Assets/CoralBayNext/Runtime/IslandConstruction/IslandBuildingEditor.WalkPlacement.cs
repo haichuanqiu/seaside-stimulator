@@ -14,7 +14,7 @@ namespace CoralBayNext.Presentation
         string IWalkConstruction.Place(Ray aim, Transform actor, BuildingDefinition definition, ref Transform first, ref Vector3 local)
         {
             if (editing || Session == null || !actor || !Available(definition) || !definition.canCreateDirectly)
-                return "当前无法摆放";
+                return GameText.Get("IslandBuildingEditor.WalkPlacement.Place");
 
             if (HandlerFor(definition.id) is IWalkPointPlacementTool custom)
                 return custom.PickWalkPoint(definition, aim, actor, ref first, ref local);
@@ -29,18 +29,18 @@ namespace CoralBayNext.Presentation
             if (definition.PlacementTool is { RequiredSupports: > 0 } tool)
             {
                 if (!PickSurface(aim, out var support, out var anchor) || Vector3.Distance(eye,anchor)>reach)
-                    return "请瞄准附近的树干或木棍";
+                    return GameText.Get("IslandBuildingEditor.WalkPlacement.Place.2");
                 if (tool.RequiredSupports == 2)
                 {
-                    if (!first) { first = support; local = support.InverseTransformPoint(anchor); return "点击第二个挂点"; }
+                    if (!first) { first = support; local = support.InverseTransformPoint(anchor); return GameText.Get("IslandBuildingEditor.WalkPlacement.Place.3"); }
                     var a = first.TransformPoint(local);
-                    if (Vector3.Distance(a,anchor)<.25f) return "两个挂点太近";
+                    if (Vector3.Distance(a,anchor)<.25f) return GameText.Get("IslandBuildingEditor.WalkPlacement.Place.4");
                     point = (a+anchor)*.5f;
                     ends = new[]{Mounts.DescribeEnd(first,a,point),Mounts.DescribeEnd(support,anchor,point)};
                 }
                 else
                 {
-                    if (!TryChairDrop(anchor,out var drop)) return "挂点下方空间不足";
+                    if (!TryChairDrop(anchor,out var drop)) return GameText.Get("IslandBuildingEditor.WalkPlacement.Place.5");
                     point = anchor - Vector3.up*drop;
                     yaw = FacingPlayer(actor, point);
                     var end = Mounts.DescribeEnd(support,anchor,point);
@@ -52,8 +52,8 @@ namespace CoralBayNext.Presentation
             else
             {
                 if (!TryPlacementPose(definition,aim,ref parent,out point,out yaw,out var reason,out _,actor,out dimensions))
-                    return reason ?? "请瞄准可摆放的表面";
-                if (Vector3.Distance(eye,point)>reach) return "距离太远，请靠近一些";
+                    return reason ?? GameText.Get("IslandBuildingEditor.WalkPlacement.Place.6");
+                if (Vector3.Distance(eye,point)>reach) return GameText.Get("IslandBuildingEditor.WalkPlacement.Place.7");
             }
 
             if (definition is BuildingItemDefinition item && !Session.Document.PlacementHeading(parent).HasValue)
@@ -61,7 +61,7 @@ namespace CoralBayNext.Presentation
             string result = CommitWalkEdit(() => Layout.PlaceWalkIn(definition,parent,point,yaw,ends,dimensions), placingNewNodes: true, appendPlacement: true);
             if (result != null) return result;
             first = null;
-            return "已摆放";
+            return GameText.Get("IslandBuildingEditor.WalkPlacement.Place.8");
         }
 
         internal string FinishWalkPlacement(BuildingDefinition definition, string parent, Vector3 point, float yaw = 0f) =>
@@ -84,12 +84,12 @@ namespace CoralBayNext.Presentation
 
         string IWalkConstruction.Demolish(string id)
         {
-            if (editing || Session?.Document.Find(id) is not SpatialNode node) return "目标已改变";
+            if (editing || Session?.Document.Find(id) is not SpatialNode node) return GameText.Get("IslandBuildingEditor.WalkPlacement.Demolish");
             var doc = Session.Document;
             // Structural removals can detach path endpoints or change an owning building.
             bool isolated = node is ItemNode && string.IsNullOrEmpty(node.parentId) && doc.IsIndependentLeaf(id);
             string error = CommitWalkEdit(() => Layout.Remove(id), isolated, deferSave: true, removedItem: isolated ? node as ItemNode : null);
-            return error ?? "已拆除 " + DisplayName(node);
+            return error ?? GameText.Get("IslandBuildingEditor.WalkPlacement.Demolish.2") + DisplayName(node);
         }
 
         bool syncNewNodesOnly;

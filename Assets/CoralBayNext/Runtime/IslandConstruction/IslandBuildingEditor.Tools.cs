@@ -48,7 +48,7 @@ namespace CoralBayNext.Presentation
             toggle.targetGraphic.color = toggle.isOn ? optionOn : optionOff;
             var text = toggle.GetComponentInChildren<Text>(true);
             text.color = toggle.isOn ? new Color32(48,49,35,255) : Color.white;
-            text.text = label + (toggle.isOn ? " · 开" : " · 关");
+            text.text = label + (toggle.isOn ? GameText.Get("IslandBuildingEditor.Tools.PaintOption") : GameText.Get("IslandBuildingEditor.Tools.PaintOption.2"));
         }
         HouseFloorNode ToolFloor()
         {
@@ -67,7 +67,7 @@ namespace CoralBayNext.Presentation
         bool HasUnsavedChanges => Session != null && Session.StateId != savedState;
         internal void ReportDetailReturn(string destination)
         {
-            status.text="已返回"+destination+"。"+(HasUnsavedChanges ? "修改已保留，完成布置时提交。" : "");
+            status.text=GameText.Get("IslandBuildingEditor.Tools.ReportDetailReturn")+destination+"。"+(HasUnsavedChanges ? GameText.Get("IslandBuildingEditor.Tools.ReportDetailReturn.2") : "");
         }
 
         void RequestReload()
@@ -77,7 +77,7 @@ namespace CoralBayNext.Presentation
             {
                 pendingReloadRevision = Session.Revision;
                 reloadConfirmationUntil = Time.unscaledTime + 5f;
-                status.text = "有未保存修改。再次点击重载将放弃修改，按 Esc 取消。";
+                status.text = GameText.Get("IslandBuildingEditor.Tools.RequestReload");
                 return;
             }
             pendingReloadRevision = -1;
@@ -106,11 +106,11 @@ namespace CoralBayNext.Presentation
             if (selectTool) toolBar = selectTool.GetComponentInParent<BuildToolBarView>(true);
             buildingsIcon=toolBar.BuildingIcon.sprite;
             furnitureIcon=toolBar.FurnitureIcon.sprite;
-            autoAlignment.onValueChanged.AddListener(_=>PaintOption(autoAlignment,"自动对齐"));
-            PaintOption(autoAlignment,"自动对齐");
+            autoAlignment.onValueChanged.AddListener(_=>PaintOption(autoAlignment,GameText.Get("ui.align")));
+            PaintOption(autoAlignment,GameText.Get("ui.align"));
             if (repeatPlacement) repeatPlacement.onValueChanged.AddListener(on=>{
                 if(placing) repeatByItem[placingId]=on;
-                PaintOption(repeatPlacement,"连续摆放");
+                PaintOption(repeatPlacement,GameText.Get("IslandBuildingEditor.BeginPlacement"));
             });
             saveLabel = save.GetComponentInChildren<Text>();
             if (saveLabel) saveCaption = saveLabel.text;
@@ -245,7 +245,7 @@ namespace CoralBayNext.Presentation
             if (pendingReloadRevision >= 0 && Time.unscaledTime <= reloadConfirmationUntil)
             {
                 pendingReloadRevision = -1;
-                status.text = "已取消重载。";
+                status.text = GameText.Get("IslandBuildingEditor.Tools.CancelBuildOperation");
                 return true;
             }
             var focused = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
@@ -408,24 +408,24 @@ namespace CoralBayNext.Presentation
                     "lighting-and-plants" => landscapeTool,
                     _ => null
                 };
-                toolBar.Present(tool, catalogAllowsDrop ? "拖出放置 · 点击拿起" : string.Empty);
+                toolBar.Present(tool, catalogAllowsDrop ? GameText.Get("IslandBuildingEditor.Tools.PresentToolBar") : string.Empty);
             }
             else if (placing)
                 toolBar.Present(null, placementDrag == PlacementDrag.CatalogCard
-                    ? $"{HeldItemDefinition?.displayName}   ·   松开放置   ·   Esc 取消"
-                    : $"{HeldItemDefinition?.displayName}   ·   左键放置   ·   Esc 收起工具");
+                    ? GameText.Format("IslandBuildingEditor.Tools.PresentToolBar.2", HeldItemDefinition?.displayName)
+                    : GameText.Format("IslandBuildingEditor.Tools.PresentToolBar.3", HeldItemDefinition?.displayName));
             else if (ordinaryProperties.OutlineEditorOpen)
-                toolBar.Present(null, selected?.HasPart<PoolPart>() == true ? "拖节点 · Shift + 单击边切换溢水 · Esc 退出" : "拖节点 · 点边插点 · Esc 完成");
+                toolBar.Present(null, selected?.HasPart<PoolPart>() == true ? GameText.Get("IslandBuildingEditor.Tools.PresentToolBar.4") : GameText.Get("IslandBuildingEditor.Tools.PresentToolBar.5"));
             else if (Editors.IsEditing)
                 toolBar.Present(null, string.Empty);
             else if (selected is SpatialNode && !IsWallMounted(selected) && !AnchorsOnly(selected))
                 toolBar.Present(selectTool, selected is ItemNode && DefinitionForNode(selected)?.canCreateDirectly == true
-                    ? "右键 / R 对齐 · 按住 T 旋转 · E 同款 · Esc 取消"
-                    : "右键 / R 对齐 · 按住 T 旋转 · Esc 取消", optional: true);
+                    ? GameText.Get("IslandBuildingEditor.Tools.PresentToolBar.6")
+                    : GameText.Get("IslandBuildingEditor.Tools.PresentToolBar.7"), optional: true);
             else if (selected != null)
-                toolBar.Present(selectTool, "Esc 取消选择", optional: true);
+                toolBar.Present(selectTool, GameText.Get("IslandBuildingEditor.Tools.PresentToolBar.8"), optional: true);
             else
-                toolBar.Present(selectTool, "点选物品 · 右键环视 · 滚轮缩放", optional: true);
+                toolBar.Present(selectTool, GameText.Get("IslandBuildingEditor.Tools.PresentToolBar.9"), optional: true);
         }
 
         private void RefreshToolControls(BuildingNode selected)
@@ -433,10 +433,10 @@ namespace CoralBayNext.Presentation
             bool indoorTools = IndoorTools;
             toolBar.BuildingIcon.sprite = ((indoorTools && (bool)windowIcon) ? windowIcon : buildingsIcon);
             toolBar.FurnitureIcon.sprite = ((!indoorTools && (bool)outdoorFurnitureIcon) ? outdoorFurnitureIcon : furnitureIcon);
-            buildingTool.GetComponent<BuildToolCaption>().SetCaption(indoorTools ? "1 · 门窗与楼梯" : "1 · 建筑与平台");
-            furnitureTool.GetComponent<BuildToolCaption>().SetCaption(indoorTools ? "3 · 室内家具" : "3 · 户外家具");
-            boardwalkTool.GetComponent<BuildToolCaption>().SetCaption("2 · 码头与道路");
-            landscapeTool.GetComponent<BuildToolCaption>().SetCaption("4 · 灯光与绿植");
+            buildingTool.GetComponent<BuildToolCaption>().SetCaption(indoorTools ? GameText.Get("IslandBuildingEditor.Tools.RefreshToolControls") : GameText.Get("IslandBuildingEditor.Tools.RefreshToolControls.2"));
+            furnitureTool.GetComponent<BuildToolCaption>().SetCaption(indoorTools ? GameText.Get("IslandBuildingEditor.Tools.RefreshToolControls.3") : GameText.Get("IslandBuildingEditor.Tools.RefreshToolControls.4"));
+            boardwalkTool.GetComponent<BuildToolCaption>().SetCaption(GameText.Get("IslandBuildingEditor.Tools.RefreshToolControls.5"));
+            landscapeTool.GetComponent<BuildToolCaption>().SetCaption(GameText.Get("IslandBuildingEditor.Tools.RefreshToolControls.6"));
             boardwalkTool.gameObject.SetActive(!indoorTools);
             if ((bool)repeatPlacement)
             {

@@ -156,7 +156,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
     }
 
     // Interior finishes meet on the boundary of the joined room air. The exterior
-    // shell is thicker and is queried separately for roofing, fascia and cladding.
+    // shell is thicker and is queried separately for roofing and cladding.
     internal sealed class RoomInteriorSections
     {
         sealed class Cell
@@ -184,7 +184,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 var enclosed=new Paths64();
                 foreach(var room in volumes)
                     if(room.OwnerId==roof.OwnerId && room.FloorIndex==roof.FloorIndex)enclosed.AddRange(room.Footprint.CopyPaths());
-                if(enclosed.Count>0 && roof.Kind==BuildingPartKind.AdjustableRidgeRoof)
+                if(enclosed.Count>0 && roof.Kind is BuildingPartKind.AdjustableRidgeRoof or BuildingPartKind.ConeRoof)
                     Gables.Add(new GableWallShell(roof,thickness,faces));
                 if(enclosed.Count>0)
                     enclosed=Clipper.InflatePaths(Clipper.Union(enclosed,FillRule.NonZero),thickness*GeometryMath.Scale,JoinType.Miter,EndType.Polygon);
@@ -232,6 +232,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                     }
                     foreach(var slope in slopes[vault])
                     {
+                        var lining=FloorCeilingSolver.LiningPlane(slope.Plane);
                         var plan=VaultedCeiling.Plan(slope.Plane,slope.Region.CopyPaths());
                         var full=Clipper.Intersect(plan,volume.Footprint.CopyPaths(),FillRule.NonZero);
                         foreach(var covering in flatRooms)
@@ -240,14 +241,14 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                             if(!displacedVaults.TryGetValue(covering,out var air))displacedVaults.Add(covering,air=new List<Cell>());
                             foreach(var triangle in GeometryMath.Triangulate(new PolygonSet2D(full)))
                             {
-                                var cell=VaultCell(volume,ceiling,slope.Plane,triangle);
+                                var cell=VaultCell(volume,ceiling,lining,triangle);
                                 air.Add(cell);
                             }
                         }
                         var inside=Clipper.Intersect(plan,vaultPlan,FillRule.NonZero);
                         foreach(var triangle in GeometryMath.Triangulate(new PolygonSet2D(inside)))
                         {
-                            var cell=VaultCell(volume,ceiling,slope.Plane,triangle);
+                            var cell=VaultCell(volume,ceiling,lining,triangle);
                             cells.Add(cell);vaultedAir.Add(cell);
                         }
                     }
@@ -263,10 +264,10 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             }
         }
 
-        static Cell VaultCell(CoreVolume room,float bottom,PlaneData slope,Path64 triangle)
+        static Cell VaultCell(CoreVolume room,float bottom,PlaneData lining,Path64 triangle)
         {
             var corners=GeometryMath.Prism(triangle,bottom,bottom);
-            for(int i=0;i<3;i++)corners[i+3]=VaultedCeiling.Lift(slope,GeometryMath.Vector(triangle[i]))-Vector3.up*BuildingPartSolver.RoofDepth;
+            for(int i=0;i<3;i++)corners[i+3]=VaultedCeiling.Lift(lining,GeometryMath.Vector(triangle[i]));
             var bounds=new Bounds(corners[0],Vector3.zero);
             foreach(var p in corners)bounds.Encapsulate(p);
             return new Cell{Owner=room.OwnerId,Floor=room.FloorIndex,Corners=corners,Bounds=bounds};

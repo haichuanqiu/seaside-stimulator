@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ladder
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
   id: ladder
-  displayName: "\u6728\u68AF"
+  displayNameKey: item.ladder
   constructionPrice: 100
   requiresConstruction: 1
   icon: {fileID: 21300000, guid: 143ce905848b74844ab86a0175211f67, type: 3}
@@ -21,17 +21,18 @@ MonoBehaviour:
   itemType: ladder
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
-  shortcutTags:
-  - connections
-  - poolside
-  - terrace
   tags:
   - doors-windows-and-stairs
   - docks-and-paths
   - pools-and-facilities
   - outdoor-furniture
   - water-surface
+  shortcutTags:
+  - connections
+  - poolside
+  - terrace
   initialParts:
   - ladder
   prefab: {fileID: 7280140139584141841, guid: 8e34e6a1cda3d4341b5ae4adbf80ce6b, type: 3}

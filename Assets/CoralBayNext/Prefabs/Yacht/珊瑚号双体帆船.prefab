@@ -4132,6 +4132,20 @@ Transform:
   - {fileID: 323157773663240245}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8256510432247802213
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4123720810611909813}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0b330705740831478aeb2bea9ea2d73, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  helm: {fileID: 323157773663240245}
+  sign: {fileID: 7327557850232001370}
 --- !u!1 &4144200598255336533
 GameObject:
   m_ObjectHideFlags: 0
@@ -5545,6 +5559,7 @@ GameObject:
   - component: {fileID: 6630663045835521378}
   - component: {fileID: 7327557850232001370}
   - component: {fileID: 6056600342811641058}
+  - component: {fileID: 6458543762000519075}
   m_Layer: 0
   m_Name: Helm sign
   m_TagString: Untagged
@@ -5624,9 +5639,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5722081699945655145}
-  m_Text: 'HELM
-
-    STAND 1s TO START'
+  m_Text: 
   m_OffsetZ: 0
   m_CharacterSize: 0.028
   m_LineSpacing: 1
@@ -5652,6 +5665,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d63e3dbee31cda49a7ba2fd275290d3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::Seaside.WorldTextDepth
+--- !u!114 &6458543762000519075
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5722081699945655145}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.helm
 --- !u!1 &5864957533559742948
 GameObject:
   m_ObjectHideFlags: 0
@@ -8265,17 +8291,3 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &8256510432247802213
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4123720810611909813}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c0b330705740831478aeb2bea9ea2d73, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  helm: {fileID: 323157773663240245}
-  sign: {fileID: 7327557850232001370}

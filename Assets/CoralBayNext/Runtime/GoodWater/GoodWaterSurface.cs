@@ -123,6 +123,23 @@ namespace GoodWater
         GoodWaterObstacles obstacles;
         GoodWaterShoreHistory shoreHistory;
         BlueBayRenderQualityManager qualityManager;
+        Vector4 offshoreReflection;
+
+        float voyageTimeLag;
+        public void SetVoyageTimeLag(float seconds) => voyageTimeLag = seconds;
+
+        public void ConfigureOpenSea(CoralBayNext.Presentation.IIslandSeaSurface source)
+        {
+            // A detached ocean has no terrain or parent quality manager.
+            shorelineTerrain = null;
+            terrainDrivenShore = false;
+            shoreElevations = null;
+            firstPersonCamera = null;
+            var settings = ((GoodWaterSurface)source).GetComponentInParent<BlueBayRenderQualityManager>(true);
+            offshoreReflection = settings && settings.enabled
+                ? new Vector4(settings.reflectionStylization, settings.reflectionThreshold, 0, 0)
+                : Vector4.zero;
+        }
         internal static bool Ultra => CoralBayNext.Presentation.IslandWalkMode.UltraQuality;
         internal float Budget => !Ultra && qualityManager && qualityManager.isActiveAndEnabled ? Mathf.Clamp(qualityManager.renderBudget,.125f,1f) : 1f;
         GoodWaterCaustics caustics;
@@ -263,7 +280,7 @@ namespace GoodWater
                 if (!Application.isPlaying)
                     return (float)(UnityEditor.EditorApplication.timeSinceStartup * waveSpeed * islandWaveSpeed);
 #endif
-                return (float)(Time.timeAsDouble * waveSpeed * islandWaveSpeed);
+                return (float)((Time.timeAsDouble - voyageTimeLag) * waveSpeed * islandWaveSpeed);
             }
         }
 #if UNITY_EDITOR
@@ -379,7 +396,7 @@ namespace GoodWater
             surface.GetPropertyBlock(block);
             bool managed = qualityManager && qualityManager.isActiveAndEnabled;
             block.SetVector("_ReflectionStyle",managed ? new Vector4(qualityManager.reflectionStylization,
-                qualityManager.reflectionThreshold,0,0) : Vector4.zero);
+                qualityManager.reflectionThreshold,0,0) : offshoreReflection);
             bool mapped = terrainDrivenShore && shoreElevations && shorelineTerrain;
             bool walkView = camera == walkingCamera || camera == firstPersonCamera ||
                 (mapped && Mathf.Abs(camera.transform.position.y-transform.position.y) < closeCameraHeight);
@@ -627,7 +644,7 @@ namespace GoodWater
             var target = new Vector2(worldPosition.x, worldPosition.z);
             float time = WaveTime;
             float lap = 0;
-            var volumes = CoralBayNext.Presentation.WalkDryVolume.InScene(gameObject.scene);
+            var volumes = CoralBayNext.Presentation.WalkDryVolume.NearWaterline(gameObject.scene,worldPosition);
             if (volumes.Count > 0)
             {
                 const float width = 1.5f;

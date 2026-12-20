@@ -46,7 +46,7 @@ namespace CoralBayNext.Presentation
             }
         }
 
-        internal override string EditHint => "左键曲线点 · 右键直角点";
+        internal override string EditHint => GameText.Get("BezierStairPathTool.EditHint");
 
         protected override void SelectionChanged() => resolvedFrame = hoverSpan = -1;
 
@@ -79,7 +79,7 @@ namespace CoralBayNext.Presentation
             if (!inserting) index = Mathf.Clamp(index,-1,Last);
             bool selected = index >= 0 && !inserting;
             bool bound = selected && AnchorAt(3*Knot) != null;
-            view.adjustmentCaption.text = "所选路径宽度";
+            view.adjustmentCaption.text = GameText.Get("BezierStairPathTool.Refresh");
             Present(selected ? Knot : -1,Current.path.Points.Count,bound);
 
 
@@ -105,7 +105,7 @@ namespace CoralBayNext.Presentation
         {
             if (!CanUsePathActions || index < 0 || Last <= 3) return;
             int knot = Knot;
-            owner.Session.Execute("删除楼梯节点",doc =>
+            owner.Session.Execute(GameText.Get("BezierStairPathTool.RemovePoint"),doc =>
             {
                 var stair = (BezierStairNode)doc.Require(editingId);
                 if (knot == 0) stair.startAnchor = null;
@@ -123,7 +123,7 @@ namespace CoralBayNext.Presentation
             if (!CanUsePathActions || index < 0 || AnchorAt(3*Knot) == null) return;
             var controls = Points;
             bool first = Knot == 0;
-            owner.Session.Execute("解除楼梯节点绑定",doc =>
+            owner.Session.Execute(GameText.Get("BezierStairPathTool.DetachPoint"),doc =>
             {
                 var stair = (BezierStairNode)doc.Require(editingId);
                 stair.path.SetControlPoints(controls);
@@ -268,7 +268,7 @@ namespace CoralBayNext.Presentation
             controls[3*knot].y=Mathf.Lerp(controls[3*span].y,controls[3*knot+3].y,incoming/(incoming+outgoing));
             BezierStairNode.SimplifyControls(controls,path,true,true);
             path.SetControlPoints(controls);
-            owner.Session.Execute("插入楼梯直角点",doc=>((BezierStairNode)doc.Require(editingId)).path=path);
+            owner.Session.Execute(GameText.Get("BezierStairPathTool.TryInsertRightAngle"),doc=>((BezierStairNode)doc.Require(editingId)).path=path);
             index=3*knot;
             resolvedFrame=hoverSpan=-1;
             Refresh();
@@ -414,7 +414,7 @@ namespace CoralBayNext.Presentation
             {
                 if (insert || moved || (AnchorAt(index) == null && anchor != null))
                 {
-                    owner.Session.Execute(insert ? "插入楼梯节点" : "移动楼梯节点",doc =>
+                    owner.Session.Execute(insert ? GameText.Get("BezierStairPathTool.FinishDrag") : GameText.Get("BezierStairPathTool.FinishDrag.2"),doc =>
                     {
                         var stair = (BezierStairNode)doc.Require(editingId);
                         if(insert)stair.path=splitPath;

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: restaurant-table
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
   id: restaurant-table
-  displayName: "\u9910\u684C"
+  displayNameKey: item.restaurant-table
   constructionPrice: 50
   requiresConstruction: 1
   icon: {fileID: 21300000, guid: 42f9cfaa02a325f40947592f886011fa, type: 3}
@@ -27,6 +27,7 @@ MonoBehaviour:
   - indoor-furniture
   shortcutTags:
   - room
+  initialParts: []
   prefab: {fileID: 6686066165754921163, guid: 5f1b963e0a7368f4f9a0ce0f9879efe2, type: 3}
   walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0

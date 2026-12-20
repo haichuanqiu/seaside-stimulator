@@ -150,13 +150,18 @@ Shader "CoralBayNext/Lagoon Rooted Blade"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_fog
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #include "Assets/CoralBayNext/Shaders/ReefMeadowLighting.hlsl"
             half4 Frag(Varyings i) : SV_Target
             {
                 float3 n = normalize(cross(ddy(i.world), ddx(i.world)));
                 half throughLight = abs(dot(n, normalize(float3(.4,.85,-.3))));
                 half3 blade = i.color * lerp(.54, 1.12, throughLight);
-                return half4(MixFog(blade * PaintedMeadowLight(i.world), i.fog), 1);
+                return half4(MixFog(ShadeMeadow(i.world,i.positionCS,blade), i.fog), 1);
             }
             ENDHLSL
         }

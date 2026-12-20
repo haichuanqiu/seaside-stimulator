@@ -29,8 +29,7 @@ namespace CoralBayNext.Presentation
             path = Path.Combine(IslandSaveSlot.Root, Folder, id + ".json");
             photos = Path.Combine(IslandSaveSlot.Root, "InspirationPhotos", id);
             current = File.Exists(path) ? JsonUtility.FromJson<Document>(File.ReadAllText(path)) : new Document();
-            if (current?.completed == null) throw new InvalidDataException("Invalid inspiration save.");
-            current.captures ??= new List<Capture>();
+            if (current?.completed == null || current.captures == null) throw new InvalidDataException("Invalid inspiration save.");
         }
 
         public Capture Latest(string id) => current.captures.Find(c => c.inspirationId == id);

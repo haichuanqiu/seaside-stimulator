@@ -11,6 +11,9 @@ namespace GoodWater
         const int Size = 512;
         readonly CommandBuffer commands = new CommandBuffer { name = "GoodWater object waterlines" };
         Renderer[] candidates;
+        readonly List<Renderer> nearby = new();
+        Bounds searchArea;
+        bool refreshArea;
         readonly Dictionary<Renderer,(int start,int count)> slotRanges = new();
         readonly List<int> solidSlots = new();
         readonly List<(Renderer renderer,int slot)> visibleSolids = new List<(Renderer,int)>();
@@ -84,6 +87,7 @@ namespace GoodWater
             if (now>=nextDiscovery || now<lastDraw)
             {
                 candidates = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None);
+                refreshArea = true;
                 slotRanges.Clear();
                 solidSlots.Clear();
                 nextDiscovery=now+0.65;
@@ -106,7 +110,19 @@ namespace GoodWater
                 var bounds=new Bounds(new Vector3(region.x,surface.transform.position.y,region.y),new Vector3(span,4,span));
                 visibleSolids.Clear();
                 var scene = surface.gameObject.scene;
-                foreach (var r in candidates)
+                // Keep a padded working set between discovery passes. A camera
+                // jump or a change of scale refreshes it before drawing.
+                if (refreshArea || !searchArea.Contains(bounds.min) || !searchArea.Contains(bounds.max))
+                {
+                    searchArea = bounds;
+                    searchArea.Expand(40f);
+                    nearby.Clear();
+                    foreach (var r in candidates)
+                        if (r && (r is MeshRenderer || r is SkinnedMeshRenderer) && searchArea.Intersects(r.bounds))
+                            nearby.Add(r);
+                    refreshArea = false;
+                }
+                foreach (var r in nearby)
                 {
                     if (!r || !bounds.Intersects(r.bounds) || r == surface || !r.enabled || r.forceRenderingOff) continue;
                     var go = r.gameObject;

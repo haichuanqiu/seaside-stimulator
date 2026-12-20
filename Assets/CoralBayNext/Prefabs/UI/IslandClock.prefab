@@ -121,6 +121,7 @@ GameObject:
   - component: {fileID: 5014036385862792389}
   - component: {fileID: 3762737780527600822}
   - component: {fileID: 4165161770164429167}
+  - component: {fileID: 8340098458827645380}
   m_Layer: 0
   m_Name: Current time
   m_TagString: Untagged
@@ -188,7 +189,20 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 12:00
+  m_Text: 
+--- !u!114 &8340098458827645380
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 118909923999935169}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.noon
 --- !u!1 &349872675764705630
 GameObject:
   m_ObjectHideFlags: 0
@@ -200,6 +214,7 @@ GameObject:
   - component: {fileID: 7729543986381629220}
   - component: {fileID: 6015586728855208858}
   - component: {fileID: 5020158414968291693}
+  - component: {fileID: 2287105155447522935}
   m_Layer: 0
   m_Name: Noon
   m_TagString: Untagged
@@ -267,7 +282,20 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 12:00
+  m_Text: 
+--- !u!114 &2287105155447522935
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 349872675764705630}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.noon
 --- !u!1 &1038080387450156568
 GameObject:
   m_ObjectHideFlags: 0
@@ -279,6 +307,7 @@ GameObject:
   - component: {fileID: 6487445556764393369}
   - component: {fileID: 7530624618584946895}
   - component: {fileID: 1569947060985576415}
+  - component: {fileID: 1514896064008780345}
   m_Layer: 0
   m_Name: End of day
   m_TagString: Untagged
@@ -346,7 +375,20 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 24:00
+  m_Text: 
+--- !u!114 &1514896064008780345
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1038080387450156568}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.endDay
 --- !u!1 &5563430639240953745
 GameObject:
   m_ObjectHideFlags: 0
@@ -358,6 +400,7 @@ GameObject:
   - component: {fileID: 5174255897249579241}
   - component: {fileID: 2013066216538241621}
   - component: {fileID: 6365606569792823769}
+  - component: {fileID: 6993187828357256975}
   m_Layer: 0
   m_Name: Title
   m_TagString: Untagged
@@ -425,7 +468,20 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u65F6\u95F4"
+  m_Text: 
+--- !u!114 &6993187828357256975
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5563430639240953745}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.time
 --- !u!1 &5801508960314214657
 GameObject:
   m_ObjectHideFlags: 0
@@ -752,6 +808,7 @@ GameObject:
   - component: {fileID: 4051736571554005000}
   - component: {fileID: 3394987168157405676}
   - component: {fileID: 7104531614886362695}
+  - component: {fileID: 5324888316058145322}
   m_Layer: 0
   m_Name: Midnight
   m_TagString: Untagged
@@ -819,4 +876,17 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 00:00
+  m_Text: 
+--- !u!114 &5324888316058145322
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8507566260734215043}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa74b885bec38c45a4831c1d76dabb7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.GameLabel
+  key: ui.midnight

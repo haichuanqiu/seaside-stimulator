@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: stepped-dive-passage
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
   id: stepped-dive-passage
-  displayName: "\u6F5C\u6D77\u5ECA\u9053\uFF08\u5E26\u697C\u68AF\uFF09"
+  displayNameKey: item.stepped-dive-passage
   constructionPrice: 600
   requiresConstruction: 1
   icon: {fileID: 21300000, guid: 298907580101c7344af7b4fbeb2f4f64, type: 3}
@@ -30,6 +30,7 @@ MonoBehaviour:
   - boardwalk-destination
   shortcutTags:
   - architecture
+  initialParts: []
   prefab: {fileID: 6666711379335686009, guid: f5ec8b0aca83fd54aa156a8ded9e251d, type: 3}
   walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0

@@ -14,8 +14,8 @@ namespace CoralBayNext.Presentation
         public float attraction = 1f;
         public override float AttractionForAge(ResidentAge age) => attraction * base.AttractionForAge(age);
         public virtual string UseName => gameObject.name;
-        public virtual string UseAction => "使用";
-        public virtual string Controls => "F / 空格 离开";
+        public virtual string UseAction => GameText.Get("WalkFacility.UseAction");
+        public virtual string Controls => GameText.Get("WalkFacility.Controls");
         public virtual bool UseWhenAimed => true;
         public virtual bool Configured => true;
         protected override string ActivityTag => Facility;

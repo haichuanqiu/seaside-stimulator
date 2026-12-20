@@ -1,6 +1,6 @@
 {
   "name":"CoralBayNext.Director",
   "rootNamespace":"CoralBayNext.Director",
-  "references":["CoralBayNext.Runtime","CoralBayNext.Model","Unity.InputSystem","Unity.ugui", "Unity.TextMeshPro"],
+  "references":["CoralBayNext.Runtime","CoralBayNext.Model", "CoralBayNext.Persistence","Unity.InputSystem","Unity.ugui", "Unity.TextMeshPro"],
   "autoReferenced":false
 }

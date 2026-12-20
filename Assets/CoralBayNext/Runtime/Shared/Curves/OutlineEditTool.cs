@@ -27,7 +27,7 @@ namespace CoralBayNext.Presentation
         int rightSide=-1,rightSpan,rightState;
         Vector2 rightStart;
         readonly float clickThreshold;
-        internal const string Hint="左键加曲线点，右键加直线点。拖动节点调整轮廓。";
+        internal static string Hint => GameText.Get("OutlineEditTool.OutlineEditTool");
 
         internal bool DeleteSelected()
         {
@@ -36,14 +36,14 @@ namespace CoralBayNext.Presentation
             if(owner.Session.Document.Find(outlineHost) is not ItemNode item || selectionState!=owner.Session.StateId)
             {selectedSide=-1;return true;}
             var shape=item.Get<OutlinePart>()?.shape?.Copy() ?? DefaultShape();
-            if(shape.KnotCount<=3){owner.status.text="闭合轮廓至少需要三个点。";return true;}
+            if(shape.KnotCount<=3){owner.status.text=GameText.Get("OutlineEditTool.DeleteSelected");return true;}
             var scale=frame.lossyScale;
             if(!shape.TryRemove(selectedSide,selectedIndex,new Vector2(Mathf.Abs(scale.x),Mathf.Abs(vertical?scale.y:scale.z))))
             {
-                owner.status.text="删除后轮廓会相交或退化。";
+                owner.status.text=GameText.Get("OutlineEditTool.DeleteSelected.2");
                 return true;
             }
-            if(fitsHost!=null && !fitsHost(shape)){owner.status.text="删除后曲线会超出墙面。";return true;}
+            if(fitsHost!=null && !fitsHost(shape)){owner.status.text=GameText.Get("OutlineEditTool.DeleteSelected.3");return true;}
             commit(item,shape);
             selectedSide=shape.OccupiedSide(selectedSide);
             selectedIndex=Mathf.Min(selectedIndex,shape.sides[selectedSide].Count-1);
@@ -124,10 +124,10 @@ namespace CoralBayNext.Presentation
             int side=rightSide;
             rightSide=-1;
             if(hoverT<=.00001f || hoverT>=.99999f || hoverKnot || side!=hoverSide || rightSpan!=hoverSpan || rightState!=owner.Session.StateId)return false;
-            if(shape.sides[side].Count>=23){owner.status.text="这条边的节点已满。";return true;}
+            if(shape.sides[side].Count>=23){owner.status.text=GameText.Get("OutlineEditTool.StraightClick");return true;}
             var result=shape.Copy();
             int index=result.Split(side,hoverSpan,hoverT,true);
-            if(!result.Valid()){owner.status.text="直线会使轮廓相交。";return true;}
+            if(!result.Valid()){owner.status.text=GameText.Get("OutlineEditTool.StraightClick.2");return true;}
             if(fitsHost!=null && !fitsHost(result))return true;
             commit(item,result);
             selectedSide=side;selectedIndex=index;selectionState=owner.Session.StateId;
@@ -161,7 +161,7 @@ namespace CoralBayNext.Presentation
                         updated.sides[hoverSide][i]=knot;
                     }
                     commit(item,updated);
-                    owner.status.text=overflow?"已设为溢水边":"已恢复普通池边";
+                    owner.status.text=overflow?GameText.Get("OutlineEditTool.UpdateOutline"):GameText.Get("OutlineEditTool.UpdateOutline.2");
                     return true;
                 }
                 if(StraightClick(item,shape,pointer,mouse.rightButton.wasPressedThisFrame,mouse.rightButton.wasReleasedThisFrame))return true;
@@ -169,7 +169,7 @@ namespace CoralBayNext.Presentation
                 if(mouse.leftButton.wasPressedThisFrame && hoverSide<0)selectedSide=-1;
                 if(!mouse.leftButton.wasPressedThisFrame || hoverSide<0 || !OutlinePointer(pointer,out var local)) return modal;
                 if(!hoverKnot && (hoverT<=.00001f || hoverT>=.99999f))return true;
-                if(!hoverKnot && shape.sides[hoverSide].Count>=23) {owner.status.text="这条边的节点已满。";return true;}
+                if(!hoverKnot && shape.sides[hoverSide].Count>=23) {owner.status.text=GameText.Get("OutlineEditTool.StraightClick");return true;}
                 lastDragCursor=null;
                 workingOutline=shape.Copy();
                 dragSide=hoverSide;

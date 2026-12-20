@@ -2,26 +2,44 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using Edit = CoralBayNext.Model.Buildings.BuildingHistory.Edit;
+
 namespace CoralBayNext.Model.Buildings
 {
     public sealed class BuildingSession
     {
-        sealed class Edit{public BuildingNode[] parts; public ItemNode item;public bool inserted;public BuildingDocument before,after;public int beforeState,afterState;}
-        readonly List<Edit> history=new List<Edit>();readonly Func<string,bool> exists;int cursor;
-        public bool CanUndo => cursor > 0;
-        public bool CanRedo => cursor < history.Count;
+        readonly BuildingHistory history = new();
+        // Injected by a live island. Decoding a document needs no scene or physics.
+        public event Action<BuildingNode> ValidatePlacement;
+        readonly Func<string,bool> exists;
+        public bool CanUndo => history.CanUndo;
+        public bool CanRedo => history.CanRedo;
         public int StateId {get;private set;}
         public int Revision {get;private set;}
-        public int LastEditFrame {get;private set;}=-1;
+        public bool IsUserCommit { get; private set; }
         public BuildingDocument Document{get;private set;}
         // Available only while notifying listeners of a full document commit.
         public BuildingDocument PreviousDocument { get; private set; }
         // Restricts automatic node updates during a scoped building edit.
-        public string NodeUpdateScope { get; set; }
+        public string NodeUpdateScope { get; private set; }
+        public void WithUpdateScope(string root, Action action)
+        {
+            var previous = NodeUpdateScope;
+            NodeUpdateScope = root;
+            try { action(); }
+            finally { NodeUpdateScope = previous; }
+        }
         public event Action Changed;
         // Update derived geometry before validation and the undo snapshot, in the same edit.
         public event Action<BuildingDocument> PreparingCommit;
-        void NotifyChanged()
+        void NotifyChanged(bool userCommit = false)
+        {
+            var previous = IsUserCommit;
+            IsUserCommit = userCommit;
+            try { DispatchChanged(); }
+            finally { IsUserCommit = previous; }
+        }
+        void DispatchChanged()
         {
             if (Changed == null) return;
             foreach (Action subscriber in Changed.GetInvocationList())
@@ -31,8 +49,14 @@ namespace CoralBayNext.Model.Buildings
             }
         }
         BuildingDocument transaction;
+        void EnsureEditable()
+        {
+            if (pendingAppend != null) throw new InvalidOperationException("A placement is awaiting save.");
+        }
+
         public void Transaction(string label,Action operations)
         {
+            EnsureEditable();
             if(transaction!=null){operations();return;}
             transaction=Document.Copy();
             try { operations(); var candidate = transaction; transaction = null; CommitCandidate(candidate); }
@@ -42,80 +66,51 @@ namespace CoralBayNext.Model.Buildings
         public BuildingSession(BuildingDocument doc,Func<string,bool> exists){this.exists=exists;doc.Validate(exists);Document=doc.Copy();Document.IndexCommitted();}
         public void Execute(string label,Action<BuildingDocument> change)
         {
+            EnsureEditable();
             if(transaction!=null){change(transaction);return;}
             var candidate=Document.Copy();change(candidate);
             CommitCandidate(candidate);
         }
-        void UpdateEditedNodes(BuildingDocument candidate)
+        void CommitCandidate(BuildingDocument candidate, bool automatic = false, Edit merge = null)
         {
-            HashSet<string> scoped=null;
-            if(NodeUpdateScope!=null)
-            {
-                var children=new Dictionary<string,List<BuildingNode>>();
-                foreach(var node in candidate.nodes)
-                {
-                    if(node==null)continue;
-                    var parent=node.parentId??"";
-                    if(!children.TryGetValue(parent,out var list))children[parent]=list=new List<BuildingNode>();
-                    list.Add(node);
-                }
-                scoped=new HashSet<string>();var pending=new Stack<string>();pending.Push(NodeUpdateScope);
-                while(pending.Count>0)
-                {
-                    var id=pending.Pop();
-                    if(!scoped.Add(id)||!children.TryGetValue(id,out var list))continue;
-                    foreach(var child in list)if(!string.IsNullOrEmpty(child.id))pending.Push(child.id);
-                }
-            }
-            foreach(var node in candidate.nodes)
-                if(node!=null && (scoped==null || scoped.Contains(node.id)))
-                    SpecialNodeCodecs.Find(node.Type)?.AfterDocumentEdited(node,candidate);
-        }
-        void CommitCandidate(BuildingDocument candidate)
-        {
-            UpdateEditedNodes(candidate);
+            var scoped = NodeUpdateScope == null ? null : candidate.DescendantIds(new[] { NodeUpdateScope });
+            foreach (var node in candidate.nodes)
+                if (node != null && (scoped == null || scoped.Contains(node.id)))
+                    SpecialNodeCodecs.Find(node.Type)?.AfterDocumentEdited(node, candidate);
             PreparingCommit?.Invoke(candidate);
-            candidate.Validate(exists);
-            history.RemoveRange(cursor,history.Count-cursor);history.Add(new Edit{before=Document.Copy(),after=candidate.Copy(),beforeState=StateId,afterState=Revision+1});if(history.Count>80)history.RemoveAt(0);cursor=history.Count;PreviousDocument=Document;Document=candidate;Document.IndexCommitted();Revision++;StateId=Revision;LastEditFrame=Time.frameCount;try{NotifyChanged();}finally{PreviousDocument=null;}
+            if (ValidatePlacement != null)
+                foreach (var node in candidate.nodes) ValidatePlacement(node);
+            candidate.ValidateAndIndex(exists);
+
+            if (merge != null) merge.Merge(Document, Revision + 1);
+            else history.Record(new Edit
+            {
+                snapshot = Document.Copy(), beforeState = StateId, afterState = Revision + 1
+            });
+
+            PreviousDocument = Document;
+            Document = candidate;
+            StateId = ++Revision;
+            try { NotifyChanged(!automatic); }
+            finally { PreviousDocument = null; }
         }
-        public void ExecuteAutomatic(string label,Action<BuildingDocument> change,int originatingRevision)
+
+        public void ExecuteAutomatic(string label, Action<BuildingDocument> change, int originatingRevision)
         {
-            if(originatingRevision<0||originatingRevision!=Revision||cursor==0||cursor!=history.Count){Execute(label,change);LastEditFrame=-1;return;}
-            var candidate=Document.Copy();change(candidate);
-            UpdateEditedNodes(candidate);
-            PreparingCommit?.Invoke(candidate);
-            candidate.Validate(exists);
-            var edit = history[cursor-1];
-            if (edit.parts != null)
-            {
-                var before=Document.Copy();
-                if(edit.inserted)
-                {
-                    var ids=new HashSet<string>(edit.parts.Select(n=>n.id));
-                    before.nodes.RemoveAll(n=>ids.Contains(n.id));
-                }
-                else for(int i=0;i<edit.parts.Length;i++) before.nodes.Add(edit.parts[i].Copy());
-                edit.before=before; edit.parts=null;
-            }
-            if (edit.item != null)
-            {
-                var before = Document.Copy();
-                if (edit.inserted) before.nodes.RemoveAll(node => node.id == edit.item.id);
-                else before.nodes.Add(edit.item.Copy());
-                edit.before = before;
-                edit.item = null;
-            }
-            history[cursor-1].after=candidate.Copy();history[cursor-1].afterState=Revision+1;PreviousDocument=Document;Document=candidate;Document.IndexCommitted();Revision++;StateId=Revision;LastEditFrame=-1;try{NotifyChanged();}finally{PreviousDocument=null;}
+            EnsureEditable();
+            if (transaction != null) { change(transaction); return; }
+            var merge = originatingRevision == Revision ? history.Latest : null;
+            var candidate = Document.Copy();
+            change(candidate);
+            CommitCandidate(candidate, automatic: true, merge: merge);
         }
+
         public IReadOnlyList<BuildingNode> ChangedAssembly {get; private set;}
         public void CreateAssembly(Action<BuildingSession> create)
         {
             var fragment = new BuildingSession(new BuildingDocument(),exists);
             create(fragment);
-            var parts = fragment.Document.nodes;
-            if (Document.nodes.Count + parts.Count > 2000 || parts.Any(n=>Document.Find(n.id)!=null))
-                throw new InvalidOperationException("Invalid assembly size or duplicate node ID.");
-            EditAssembly(parts,true);
+            EditAssembly(fragment.Document.nodes, true);
         }
         public void EditAssembly(IReadOnlyList<BuildingNode> parts,bool insert)
         {
@@ -130,17 +125,21 @@ namespace CoralBayNext.Model.Buildings
                 if (insert == (Document.Find(node.id) != null))
                     throw new InvalidOperationException("Assembly node existence mismatch.");
             }
+            if (insert && Document.nodes.Count + parts.Count > BuildingDocument.MaxNodes)
+                throw new InvalidOperationException("Island capacity reached.");
+            var snapshot = new BuildingNode[parts.Count];
+            for (int i = 0; i < parts.Count; i++)
+                snapshot[i] = (insert ? parts[i] : Document.Require(parts[i].id)).Copy();
             if (insert)
             {
-                // Validate the proposed fragment with its ancestors before touching live storage.
+                // The fragment must own its entire hierarchy.
                 var candidate = new BuildingDocument();
-                foreach (var node in parts) candidate.nodes.Add(node.Copy());
+                candidate.nodes.AddRange(snapshot);
                 foreach (var node in parts)
                     if (!string.IsNullOrEmpty(node.parentId) && !ids.Contains(node.parentId))
                         throw new InvalidOperationException("Assembly must include its owning root.");
                 candidate.Validate(exists);
-                if (Document.nodes.Count + parts.Count > 2000)
-                    throw new InvalidOperationException("Island capacity reached.");
+                foreach (var node in snapshot) ValidatePlacement?.Invoke(node);
             }
             else
             {
@@ -149,15 +148,12 @@ namespace CoralBayNext.Model.Buildings
                         Document.ReferencingNodes(id).Any(n=>!ids.Contains(n)))
                         throw new InvalidOperationException("Assembly has external dependants.");
             }
-            var edit = new Edit { parts=parts.Select(n=>n.Copy()).ToArray(), inserted=insert,
+            var edit = new Edit { parts=snapshot, inserted=insert,
                 beforeState=StateId,afterState=Revision+1 };
-            history.RemoveRange(cursor,history.Count-cursor);
-            history.Add(edit);
-            if (history.Count>80) history.RemoveAt(0);
-            cursor=history.Count;
-            ApplyAssembly(edit,insert,edit.afterState);
+            history.Record(edit);
+            ApplyAssembly(edit,insert,edit.afterState,true);
         }
-        void ApplyAssembly(Edit edit,bool insert,int state)
+        void ApplyAssembly(Edit edit,bool insert,int state,bool userCommit=false)
         {
             for (int i=0;i<edit.parts.Length;i++)
             {
@@ -165,31 +161,36 @@ namespace CoralBayNext.Model.Buildings
                 if(insert) Document.InsertItem(node.Copy());
                 else Document.RemoveItem(Document.Require(node.id));
             }
-            Revision++; StateId=state; LastEditFrame=Time.frameCount;
+            Revision++; StateId=state;
             ChangedAssembly=edit.parts;
-            try { NotifyChanged(); } finally { ChangedAssembly=null; }
+            try { NotifyChanged(userCommit); } finally { ChangedAssembly=null; }
         }
         public ItemNode ChangedItem { get; private set; }
         public bool CanEditLeaf => transaction == null && pendingAppend == null;
         public void EditLeaf(ItemNode item,bool insert)
         {
             if (!CanEditLeaf) throw new InvalidOperationException("Nested item edit.");
-            if (insert) Document.ValidateNewItem(item, exists);
-            else if (!Document.IsIndependentLeaf(item.id)) throw new InvalidOperationException("Item has dependants.");
+            if (insert)
+            {
+                Document.ValidateNewItem(item, exists);
+                ValidatePlacement?.Invoke(item);
+            }
+            else
+            {
+                if (!Document.IsIndependentLeaf(item.id)) throw new InvalidOperationException("Item has dependants.");
+                item = (ItemNode)Document.Require(item.id);
+            }
             var edit = new Edit { item = (ItemNode)item.Copy(), inserted = insert,
-                
+
                 beforeState = StateId, afterState = Revision + 1 };
-            history.RemoveRange(cursor,history.Count-cursor);
-            history.Add(edit);
-            if (history.Count > 80) history.RemoveAt(0);
-            cursor = history.Count;
+            history.Record(edit);
             ApplyLeaf(edit,insert,edit.afterState);
         }
         void ApplyLeaf(Edit edit,bool insert,int state)
         {
             if (insert) Document.InsertItem((ItemNode)edit.item.Copy());
             else Document.RemoveItem((ItemNode)Document.Require(edit.item.id));
-            StateId=state; Revision++; LastEditFrame=-1;
+            StateId=state; Revision++;
             ChangedItem=edit.item;
             try { NotifyChanged(); } finally { ChangedItem=null; }
         }
@@ -203,11 +204,11 @@ namespace CoralBayNext.Model.Buildings
             if (transaction != null || pendingAppend != null)
                 throw new InvalidOperationException("Another placement is in progress.");
             Document.ValidateNewItem(item, exists);
+            ValidatePlacement?.Invoke(item);
             beforeAppend = StateId;
             pendingAppend = item;
             Document.InsertItem(item);
             StateId = ++Revision;
-            LastEditFrame = -1;
             NotifyChanged();
         }
 
@@ -226,12 +227,27 @@ namespace CoralBayNext.Model.Buildings
         {
             pendingAppend = null;
             history.Clear();
-            cursor=0;
-            LastEditFrame=-1;
         }
         public void Load(BuildingDocument doc){doc.Validate(exists);Document=doc.Copy();Document.IndexCommitted();ClearHistory();Revision++;StateId=Revision;NotifyChanged();}
-        public void Undo(){if(cursor>0){var entry=history[--cursor];if(entry.parts!=null){ApplyAssembly(entry,!entry.inserted,entry.beforeState);return;}if(entry.item!=null){ApplyLeaf(entry,!entry.inserted,entry.beforeState);return;}Document=entry.before.Copy();Document.IndexCommitted();StateId=history[cursor].beforeState;Revision++;LastEditFrame=-1;NotifyChanged();}}
-        public void Redo(){if(cursor<history.Count){var entry=history[cursor];if(entry.parts!=null){cursor++;ApplyAssembly(entry,entry.inserted,entry.afterState);return;}if(entry.item!=null){cursor++;ApplyLeaf(entry,entry.inserted,entry.afterState);return;}Document=entry.after.Copy();Document.IndexCommitted();StateId=history[cursor++].afterState;Revision++;LastEditFrame=-1;NotifyChanged();}}
+        public void Undo() { EnsureEditable(); Replay(history.Undo(), false); }
+        public void Redo() { EnsureEditable(); Replay(history.Redo(), true); }
+
+        void Replay(Edit edit, bool forward)
+        {
+            if (edit == null) return;
+            int state = forward ? edit.afterState : edit.beforeState;
+            bool insert = forward == edit.inserted;
+            if (edit.parts != null) ApplyAssembly(edit, insert, state);
+            else if (edit.item != null) ApplyLeaf(edit, insert, state);
+            else
+            {
+                Document = edit.Swap(Document);
+                Document.IndexCommitted();
+                StateId = state;
+                Revision++;
+                NotifyChanged();
+            }
+        }
         public string Add(ItemNode item, string parent, Vector3 position)
         {
             item.id = Guid.NewGuid().ToString("N");
@@ -246,7 +262,7 @@ namespace CoralBayNext.Model.Buildings
         public string Group(string id)
         {string group=Guid.NewGuid().ToString("N");Execute("创建层级",d=>{var node=d.Require(id);d.nodes.Add(new GroupNode{id=group,parentId=node.parentId});d.Reparent(id,group);});return group;}
         public void Ungroup(string id)=>Execute("解散层级",d=>{var group=d.Require(id);if(group.GetType()!=typeof(GroupNode))throw new InvalidOperationException("只能解散普通层级。");foreach(var n in d.Children(id).ToArray())d.Reparent(n.id,group.parentId);d.nodes.Remove(group);});
-        public void Delete(string id)=>Execute("删除",d=>{var removed=new HashSet<string>{id};bool changed;do{changed=false;foreach(var n in d.nodes)if((removed.Contains(n.parentId??""))&&removed.Add(n.id))changed=true;}while(changed);d.RemoveNodes(removed);});
+        public void Delete(string id) => Execute("删除", d => d.RemoveSubtrees(new[] { id }));
         public static BuildingNode CopyWithIds(BuildingNode source, IReadOnlyDictionary<string,string> ids)
         {
             var copy = source.Copy();

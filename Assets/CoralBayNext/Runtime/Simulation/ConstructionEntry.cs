@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-namespace CoralBayNext.Presentation
+namespace CoralBayNext.Simulation
 {
     [Serializable] public sealed class ConstructionPart
     {

@@ -4,7 +4,8 @@ namespace CoralBayNext.Presentation
 {
     public sealed class FixedWalkSeat : WalkSeat, IWalkFacilityAim
     {
-        [SerializeField] string seatName = "躺椅";
+        public string seatNameKey = "seat.lounger";
+        private string seatName => GameText.Get(seatNameKey);
         [SerializeField] Vector3 localSeat = new Vector3(0, .49f, .14f);
         [SerializeField] Vector2 surfaceSize = new Vector2(.9f, 2.3f);
         [SerializeField] float backAngle = 30f;

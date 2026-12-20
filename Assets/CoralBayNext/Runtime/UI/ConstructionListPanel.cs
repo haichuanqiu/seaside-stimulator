@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 namespace CoralBayNext.Presentation
@@ -17,7 +16,8 @@ namespace CoralBayNext.Presentation
         public Transform content;
         public ConstructionListRow rowTemplate;
         EconomyManager economy;
-        string lastSignature;
+        readonly ReusableRows<ConstructionListRow> rows = new();
+        int lastRevision = -1;
         void Start()
         {
             close.onClick.AddListener(Close);rowTemplate.gameObject.SetActive(false);
@@ -28,56 +28,36 @@ namespace CoralBayNext.Presentation
         void OnEnable(){if(panel)panel.SetActive(false);}
         void OnDisable(){if(panel)panel.SetActive(false);}
         void OnDestroy(){if(economy!=null)economy.Changed-=OnChanged;}
-        public void Toggle(){if(panel.activeSelf)Close();else{panel.SetActive(true);lastSignature=null;Refresh();}}
+        public void Toggle(){if(panel.activeSelf)Close();else{panel.SetActive(true);Refresh();}}
         void Close()=>panel.SetActive(false);
-        void OnChanged(){UpdatePause();if(panel&&panel.activeSelf)Refresh();}
+        void OnChanged(){if(panel && panel.activeSelf) Refresh();}
         void TogglePause(){if(economy==null)return;try{economy.SetConstructionPaused(!economy.ConstructionPaused,DateTime.UtcNow);}catch(Exception error){Debug.LogError("切换待建暂停状态失败："+error.Message);}}
-        void UpdatePause(){if(pauseLabel)pauseLabel.text=economy!=null&&economy.ConstructionPaused?"继续建造":"暂停建造";}
+        void UpdatePause(){if(pauseLabel)pauseLabel.text=economy!=null&&economy.ConstructionPaused?GameText.Get("ConstructionListPanel.UpdatePause"):GameText.Get("ui.pause");}
         private void Refresh()
         {
             if (economy == null)
             {
                 count.gameObject.SetActive(true);
-                count.text = "暂时无法读取待建清单";
+                count.text = GameText.Get("ConstructionListPanel.Refresh");
                 empty.SetActive(false);
                 return;
             }
-            ConstructionEntry[] pendingBuildings = economy.PendingBuildings;
-            StringBuilder stringBuilder = new StringBuilder();
-            ConstructionEntry[] array = pendingBuildings;
-            foreach (ConstructionEntry constructionEntry in array)
-            {
-                stringBuilder.Append(constructionEntry.islandId).Append('/').Append(constructionEntry.nodeId)
-                    .Append('/')
-                    .Append(constructionEntry.price)
-                    .Append(';');
-            }
-            if (lastSignature == stringBuilder.ToString())
-            {
-                return;
-            }
-            lastSignature = stringBuilder.ToString();
+            if (lastRevision == economy.FinancialRevision) return;
+            UpdatePause();
+            var pendingBuildings = economy.PendingBuildings;
             RectTransform rectTransform = (RectTransform)panel.transform;
             float num = Mathf.Min(590, (pendingBuildings.Length == 0) ? 212 : (153 + pendingBuildings.Length * 110));
             rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, num);
             ((RectTransform)content.parent).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, num - 149f);
             RectTransform rectTransform2 = (RectTransform)empty.transform;
             rectTransform2.anchoredPosition = new Vector2(rectTransform2.anchoredPosition.x, -74f);
-            foreach (Transform item in content)
-            {
-                if (item != rowTemplate.transform)
-                {
-                    item.gameObject.SetActive(false);
-                    UnityEngine.Object.Destroy(item.gameObject);
-                }
-            }
+            rows.Begin();
             count.gameObject.SetActive(pendingBuildings.Length != 0);
-            count.text = "待建 " + pendingBuildings.Length + " 项";
+            count.text = GameText.Get("ConstructionListPanel.Refresh.2") + pendingBuildings.Length + GameText.Get("ConstructionListPanel.Refresh.3");
             empty.SetActive(pendingBuildings.Length == 0);
-            foreach (ConstructionEntry entry in pendingBuildings)
+            foreach (var entry in pendingBuildings)
             {
-                ConstructionListRow constructionListRow = UnityEngine.Object.Instantiate(rowTemplate, content);
-                constructionListRow.gameObject.SetActive(true);
+                var constructionListRow = rows.Next(rowTemplate, content);
                 BuildingDefinition buildingDefinition = buildings.FindDefinition(entry.definitionId);
                 ArrivalIslandDefinition arrivalIslandDefinition = islands.islands.FirstOrDefault((ArrivalIslandDefinition x) => (bool)x && x.islandId == entry.islandId);
                 constructionListRow.title.text = buildingDefinition ? buildingDefinition.displayName : entry.definitionId;
@@ -90,6 +70,8 @@ namespace CoralBayNext.Presentation
                     constructionListRow.iconFallback.SetActive(false);
                 }
             }
+            rows.Finish();
+            lastRevision = economy.FinancialRevision;
         }
     }
 }

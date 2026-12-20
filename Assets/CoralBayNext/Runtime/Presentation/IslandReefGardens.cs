@@ -54,8 +54,70 @@ namespace CoralBayNext.Presentation
         void Build()
         {
             if (!PrepareReef(Application.isPlaying)) return;
+            if (Application.isPlaying) BuildSwimColliders();
             RebuildMeadow();
             BeginDiveStream();
+        }
+
+        void BuildSwimColliders()
+        {
+            // Use only the nearest LOD. A second, simplified shell would block gaps in the reef.
+            var distant = new HashSet<Renderer>();
+            foreach (var group in GetComponentsInChildren<LODGroup>())
+            {
+                var levels = group.GetLODs();
+                for (int i = 1; i < levels.Length; ++i)
+                    foreach (var renderer in levels[i].renderers) distant.Add(renderer);
+                if (levels.Length > 0)
+                    foreach (var renderer in levels[0].renderers) distant.Remove(renderer);
+            }
+            const int swimmerLayer = 2; // Ignore Raycast, also used by the baked anemone floor.
+            foreach (var part in GetComponentsInChildren<MeshRenderer>())
+            {
+                if (distant.Contains(part) || !part.sharedMaterial ||
+                    (part.sharedMaterial != formationMaterial && part.sharedMaterial != coral) ||
+                    !part.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh) continue;
+                // Keep the proxies on the generated garden, away from the source
+                // transforms that are cloned to populate other patches.
+                var proxy = new GameObject("Reef swim surface")
+                    { layer = swimmerLayer, hideFlags = HideFlags.DontSave };
+                proxy.transform.SetParent(garden.transform, false);
+                var bounds = filter.sharedMesh.bounds;
+                proxy.transform.SetPositionAndRotation(part.transform.TransformPoint(bounds.center), part.transform.rotation);
+                var extent = Vector3.Scale(bounds.extents, part.transform.lossyScale);
+                float x = Mathf.Abs(extent.x), z = Mathf.Abs(extent.z);
+                float wide = Mathf.Max(x,z);
+                float height = Mathf.Abs(extent.y);
+                float scale = Mathf.Max(.001f, Mathf.Abs(proxy.transform.lossyScale.x));
+                void Sphere(Vector3 offset,float radius)
+                {
+                    var surface = proxy.AddComponent<SphereCollider>();
+                    surface.excludeLayers = ~(1 << swimmerLayer);
+                    surface.center = offset / scale;
+                    surface.radius = Mathf.Max(.04f,radius) / scale;
+                }
+
+                if (wide > 1.4f * height && wide > .35f)
+                {
+                    // A low crown of overlapping spheres follows a plate coral.
+                    float radius = Mathf.Clamp(height,wide*.36f,wide*.52f);
+                    Sphere(Vector3.zero,radius);
+                    for (int i=0;i<6;i++)
+                    {
+                        float angle = i * Mathf.PI / 3;
+                        Sphere(new Vector3(Mathf.Max(0,x-radius)*Mathf.Cos(angle),0,
+                            Mathf.Max(0,z-radius)*Mathf.Sin(angle)),radius);
+                    }
+                }
+                else if (height > 1.4f * wide)
+                {
+                    float radius = Mathf.Max(wide,height*.4f);
+                    Sphere(Vector3.zero,radius);
+                    Sphere(Vector3.up*(height-radius),radius);
+                    Sphere(Vector3.down*(height-radius),radius);
+                }
+                else Sphere(Vector3.zero,Mathf.Max(height,wide)*.94f);
+            }
         }
 
         bool PrepareReef(bool filterSectors)
@@ -190,7 +252,13 @@ namespace CoralBayNext.Presentation
                 .Select(c=>(collider:c,bounds:c.bounds)).Where(b=>b.bounds.size.x>0 && b.bounds.size.z>0).ToArray();
         }
 
-        bool Floor(Vector2 point,out RaycastHit found)
+        internal float DepthBelowSea(Vector3 point)
+        {
+            if (beds.Length == 0 && seabed != null) CacheSeabed();
+            return Floor(new Vector2(point.x, point.z), out var hit) ? SeaLevel - hit.point.y : float.NaN;
+        }
+
+        private bool Floor(Vector2 point,out RaycastHit found)
         {
             found=default;
             float highest=float.NegativeInfinity;

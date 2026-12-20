@@ -13,18 +13,23 @@ MonoBehaviour:
   m_Name: reef-rock-21
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
   id: reef-rock-21
-  displayName: "\u7901\u77F3 21"
+  displayNameKey: item.reef-rock-21
   constructionPrice: 100
+  requiresConstruction: 1
   icon: {fileID: 21300000, guid: e933814cede742a099a0ee56babd4b02, type: 3}
+  edgeProvider: {fileID: 0}
   itemType: reef-rock
   canCreateDirectly: 1
   editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
   adjustmentPanelPrefab: {fileID: 0}
-  shortcutTags:
-  - garden
-  - terrace
   tags:
   - lighting-and-plants
   - rock
+  shortcutTags:
+  - garden
+  - terrace
+  initialParts: []
   prefab: {fileID: 4287534476613270689, guid: 622e05368b414db8a8332706eddb8855, type: 3}
+  walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0

@@ -32,24 +32,9 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             bool profiled=clay || metal || flat;
             float extent=Mathf.Max(part.Width,Mathf.Max(part.Length,part.RidgeHeight));
             float scale=Mathf.Max(1f,extent/(profiled ? 24f : 42f));
-            bool shingledRidge=finish==Finish.SplitWood && (part.Kind==BuildingPartKind.AdjustableRidgeRoof || part.Kind==BuildingPartKind.GableCover);
-            float back=-part.Length*.5f,front=part.Length*.5f;
-            if(shingledRidge && part.Kind==BuildingPartKind.GableCover)
-            {
-                back+=Mathf.Min(0,part.RidgeBackInset);
-                front-=Mathf.Min(0,part.RidgeFrontInset);
-            }
-            else if(shingledRidge && (part.RidgeFrontInset<0 || part.RidgeBackInset<0 || part.WallOutline!=null ||
-                part.FrontExtension!=0 || part.BackExtension!=0 || part.LeftExtension!=0 || part.RightExtension!=0))
-            {
-                var rim=HousePlanGeometry.RidgeEaves(HousePlanGeometry.Walls(part),(part.Width-part.WallWidth)*.5f,
-                    (part.Length-part.WallLength)*.5f,part.RidgeBackInset,part.RidgeFrontInset,part.LeftExtension,part.RightExtension,part.FrontExtension,part.BackExtension);
-                HousePlanGeometry.BoundsOf(rim,out var min,out var max);
-                back=min.y;front=max.y;
-            }
             float pitch=scale*(finish switch { Finish.SplitWood=>.95f, Finish.Slate=>.60f, Finish.FlatClay=>.38f, _=>.52f });
             var joins=profiled ? new Dictionary<(Vector3Int,Vector3Int),Vector3>() : null;
-            var slateEdges=finish==Finish.Slate ? new List<SlateEdgeSection>() : null;
+            var courseEdges=profiled ? null : new List<CourseEdgeSection>();
             foreach(var face in source.Surfaces)
             {
                 if(face.MaterialId!=material || face.Region.IsEmpty || face.Plane.Normal.y<=.001f)continue;
@@ -59,17 +44,8 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 var eave=face.Plane.Origin-uphill*((face.Plane.Origin.y-part.Center.y)/uphill.y);
                 eave-=across*Vector3.Dot(eave-part.Center,across);
                 var frame=new PlaneData(eave,across,uphill,face.Plane.Normal);
-                // Across is parallel to the ridge on its two main slopes. Only their free
-                // gable ends get a verge; adjoining hips and interior cutouts stay tight.
-                float along=Vector3.Dot(across,part.AxisZ);
-                var verges=new Vector2(float.NegativeInfinity,float.PositiveInfinity);
-                if(shingledRidge && Mathf.Abs(along)>.9999f)
-                {
-                    if(part.RidgeBackInset<.0001f)verges[along>0 ? 0 : 1]=back*along;
-                    if(part.RidgeFrontInset<.0001f)verges[along>0 ? 1 : 0]=front*along;
-                }
                 var paths=face.Region.CopyPaths();
-                var edges=profiled ? ExposedEdges(source,frame,material,"fascia:"+part.Id) : null;
+                var edges=profiled ? ExposedEdges(source,frame,material) : null;
                 if(joins!=null)AddSharedCaps(face,paths,joins,part,scale,frame,edges,result);
                 float low=float.PositiveInfinity,high=float.NegativeInfinity,left=float.PositiveInfinity,right=float.NegativeInfinity;
                 foreach(var path in paths)for(int i=0;i<path.Count;i++)
@@ -87,17 +63,17 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 {
                     float start=row*pitch;
                     if(flat) AddProfile(paths,frame,left,right,start,start+pitch,row,scale,.53f,FlatProfile,face,result,group,edges);
-                    else AddShingles(paths,frame,start,row,left,right,scale,pitch,face,result,group,shingledRidge,verges,slateEdges);
+                    else AddShingles(paths,frame,start,row,left,right,scale,pitch,face,result,group,courseEdges);
                 }
             }
-            if(slateEdges!=null)
-                foreach(var edge in slateEdges)edge.Emit(material,group,result);
+            if(courseEdges!=null)
+                foreach(var edge in courseEdges)edge.Emit(material,group,result);
             if(part.Kind==BuildingPartKind.ConeRoof)CloseCrown(source,part,core,result);
             source.Roof?.TrimFinish(result,source.Surfaces.Count);
             return new BuildingPartResult(source.PartId,result,source.FloorIndex,new List<GeneratedSegment>(source.Segments),new List<GeneratedObject>(source.Objects),roof:source.Roof);
         }
 
-        // Only the exposed top edges of the structural fascia need a skirt.
+        // Only the exposed top edges of the roof deck need a skirt.
         readonly struct ProfileEdge
         {
             readonly Vector2 start, direction;
@@ -122,12 +98,12 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             }
         }
 
-        static List<ProfileEdge> ExposedEdges(BuildingPartResult source,PlaneData frame,string material,string fascia)
+        static List<ProfileEdge> ExposedEdges(BuildingPartResult source,PlaneData frame,string material)
         {
             var edges=new List<ProfileEdge>();
             foreach(var side in source.Surfaces)
             {
-                if((side.MaterialId!=fascia && side.MaterialId!=material) || Mathf.Abs(side.Plane.Normal.y)>.0001f)continue;
+                if(side.MaterialId!=material || Mathf.Abs(side.Plane.Normal.y)>.0001f)continue;
                 foreach(var path in side.Region.CopyPaths())
                 for(int i=0;i<path.Count;i++)
                 {
@@ -217,7 +193,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         }
 
         void AddShingles(Paths64 outline,PlaneData frame,float start,int row,float left,float right,float scale,float pitch,
-            PlanarSurface face,List<PlanarSurface> output,string group,bool shingledRidge,Vector2 verges,List<SlateEdgeSection> slateEdges)
+            PlanarSurface face,List<PlanarSurface> output,string group,List<CourseEdgeSection> courseEdges)
         {
             bool wood=finish==Finish.SplitWood;
             float width=(wood ? .57f : 1.14f)*scale;
@@ -255,7 +231,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 if(cut.Count==0)continue;
                 var run=frame.AxisV*length-Vector3.up*height;
                 // Lift vertically so neighbouring slopes still meet at the same ridge in plan.
-                float clearance=wood ? (shingledRidge ? .025f : .009f) : .035f*scale/Mathf.Max(.35f,frame.Normal.y);
+                float clearance=wood ? .009f : .035f*scale/Mathf.Max(.35f,frame.Normal.y);
                 var top=new PlaneData(frame.Origin+frame.AxisV*foot+Vector3.up*(height+clearance),
                     frame.AxisU,run,Vector3.Cross(frame.AxisU,run).normalized);
                 var lifted=new Paths64();
@@ -265,41 +241,29 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                     foreach(var point in path)
                     {
                         var uv=GeometryMath.Vector(point);
-                        if(shingledRidge)
-                        {
-                            // Stagger the exposed ends of overlapping courses so their vertical
-                            // faces don't occupy the same plane when viewed along the gable.
-                            float projection=(.055f+.016f*(row&1)+.006f*shade)*scale;
-                            if(Mathf.Abs(uv.x-verges.x)<.0005f)uv.x-=projection;
-                            else if(Mathf.Abs(uv.x-verges.y)<.0005f)uv.x+=projection;
-                            if(Mathf.Abs(uv.y)<.0005f)uv.y-=projection;
-                        }
                         loop.Add(GeometryMath.Point(new Vector2(uv.x,(uv.y-foot)*run.magnitude/length)));
                     }
                     lifted.Add(loop);
                     for(int i=0;i<loop.Count;i++)
                     {
                         var a=GeometryMath.Vector(loop[i]);var b=GeometryMath.Vector(loop[(i+1)%loop.Count]);
-                        if(wood && a.y>.32f*scale && b.y>.32f*scale)continue;
                         var u=top.Unproject(a);var v=top.Unproject(b);
                         var normal=Vector3.Cross(v-u,Vector3.up);
                         if(normal.sqrMagnitude<.000001f)continue;
                         // The course plane uses U x V as its outward normal. Positive
                         // contours keep the material on their left in that plane.
                         if(Vector3.Dot(Vector3.Cross(v-u,top.Normal),normal)<0)normal=-normal;
-                        var baseU=u-Vector3.up*height;
-                        var baseV=v-Vector3.up*height;
-                        if(!wood)
+                        // Close the entire skirt to the supporting pitch, including raised
+                        // toes and cut ends. Merge overlaps at verges instead of pushing
+                        // alternate courses out beyond the eave.
+                        var pa=GeometryMath.Vector(path[i]);
+                        var pb=GeometryMath.Vector(path[(i+1)%path.Count]);
+                        var baseU=frame.Unproject(pa);
+                        var baseV=frame.Unproject(pb);
+                        if(OnRoofBoundary(pa,pb,outline))
                         {
-                            var pa=GeometryMath.Vector(path[i]);
-                            var pb=GeometryMath.Vector(path[(i+1)%path.Count]);
-                            baseU=frame.Unproject(pa);
-                            baseV=frame.Unproject(pb);
-                            if(OnRoofBoundary(pa,pb,outline))
-                            {
-                                SlateEdgeSection.Include(slateEdges,u,v,baseV,baseU,normal.normalized,face.FloorIndex);
-                                continue;
-                            }
+                            CourseEdgeSection.Include(courseEdges,u,v,baseV,baseU,normal.normalized,face.FloorIndex);
+                            continue;
                         }
                         var edge=GeometryMath.Patch(new[]{u,v,baseV,baseU},
                             normal.normalized,face.MaterialId,group,face.FloorIndex,SurfaceKind.RoofDecoration);
@@ -326,24 +290,24 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             return false;
         }
 
-        // Take the outline of all slate ends in this vertical plane. Courses overlap
+        // Take the outline of all shingle ends in this vertical plane. Courses overlap
         // on one side of a verge; two roof slopes can meet on opposite sides of a hip.
-        sealed class SlateEdgeSection
+        sealed class CourseEdgeSection
         {
             readonly PlaneData plane;
             readonly int floor;
             readonly Paths64 front=new(),back=new();
 
-            SlateEdgeSection(Vector3 origin,Vector3 normal,int floor)
+            CourseEdgeSection(Vector3 origin,Vector3 normal,int floor)
             {
                 // Sweep along the edge so each band follows a single piece of the stepped profile.
                 plane=new PlaneData(origin,Vector3.up,Vector3.Cross(normal,Vector3.up),normal);
                 this.floor=floor;
             }
 
-            public static void Include(List<SlateEdgeSection> sections,Vector3 a,Vector3 b,Vector3 c,Vector3 d,Vector3 normal,int floor)
+            public static void Include(List<CourseEdgeSection> sections,Vector3 a,Vector3 b,Vector3 c,Vector3 d,Vector3 normal,int floor)
             {
-                SlateEdgeSection section=null;
+                CourseEdgeSection section=null;
                 foreach(var other in sections)
                 {
                     if(other.floor==floor && Mathf.Abs(Vector3.Dot(other.plane.Normal,normal))>.999999f &&
@@ -351,7 +315,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                         Mathf.Abs(Vector3.Dot(b-other.plane.Origin,other.plane.Normal))<.0003f)
                     { section=other;break; }
                 }
-                if(section==null){section=new SlateEdgeSection(a,normal,floor);sections.Add(section);}
+                if(section==null){section=new CourseEdgeSection(a,normal,floor);sections.Add(section);}
                 var plane=section.plane;
                 var quad=new Path64{GeometryMath.Point(plane.Project(a)),GeometryMath.Point(plane.Project(b)),
                     GeometryMath.Point(plane.Project(c)),GeometryMath.Point(plane.Project(d))};

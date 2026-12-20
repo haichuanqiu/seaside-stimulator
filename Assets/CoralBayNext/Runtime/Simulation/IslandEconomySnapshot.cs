@@ -1,4 +1,4 @@
-namespace CoralBayNext.Presentation
+namespace CoralBayNext.Simulation
 {
     // A value snapshot cannot mutate the player's economy or create an account as a side effect.
     public readonly struct IslandEconomySnapshot

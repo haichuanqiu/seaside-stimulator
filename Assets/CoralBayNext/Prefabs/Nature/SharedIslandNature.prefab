@@ -45,11 +45,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.NatureDiscoveryPoint
   id: school-2
-  displayName: FishV3
+  displayNameKey: nature.FishV3
   fishPrefab: {fileID: 2206852426022253465, guid: de500f6b90f89bc4c87a6585b2dea01a, type: 3}
   fishCount: 5
   fishScale: 1.5
-  schoolRadius: 1.5
+  radius: 1.5
   discoveryDistance: 11
 --- !u!1 &4150096781084934638
 GameObject:
@@ -143,11 +143,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.NatureDiscoveryPoint
   id: school-1
-  displayName: FishV2
+  displayNameKey: nature.FishV2
   fishPrefab: {fileID: 7770584863604633872, guid: 67de17aaa6711224f80123d9b1ef8cb7, type: 3}
   fishCount: 5
   fishScale: 1.5
-  schoolRadius: 1.5
+  radius: 1.5
   discoveryDistance: 11
 --- !u!1 &6951422543029454220
 GameObject:
@@ -194,9 +194,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.NatureDiscoveryPoint
   id: school-3
-  displayName: FishV4
+  displayNameKey: nature.FishV4
   fishPrefab: {fileID: 1937588542411740048, guid: a05072560c3476b4cb8dddf22f697392, type: 3}
   fishCount: 5
   fishScale: 1.5
-  schoolRadius: 1.5
+  radius: 1.5
   discoveryDistance: 11

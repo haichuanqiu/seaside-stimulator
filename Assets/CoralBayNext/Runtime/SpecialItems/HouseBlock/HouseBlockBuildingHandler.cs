@@ -35,7 +35,7 @@ namespace CoralBayNext.Presentation
                 floorIndex=floor,dimensions=dimensions,footprint=(Vector2[])footprint?.Clone(),roofMaterialId=type.RoofMaterial(null)?.id,
                 frontEave=type.defaultEave,backEave=type.defaultEave
             };
-            session.Execute("创建房屋体块",doc=>type.AddBlock(doc,block));
+            session.Execute(GameText.Get("HouseBlockBuildingHandler.CreateBlock"),doc=>type.AddBlock(doc,block));
             return block.id;
         }
         public override void CreateView(BuildingNode node, GameObject root)

@@ -49,12 +49,12 @@ namespace CoralBayNext.Director.Tests
             try
             {
                 chair.id = "chair";
-                chair.displayName = "椅子";
+                chair.displayNameKey = "item.bed";
                 catalog.Register(chair);
                 var world = new BuildingWorldData(new[] { catalog }, null);
-                Assert.AreEqual("椅子", world.DisplayName(node));
-                chair.displayName = "Chair";
-                Assert.AreEqual("Chair", world.DisplayName(node));
+                Assert.AreEqual(GameText.Get("item.bed"), world.DisplayName(node));
+                chair.displayNameKey = "item.bed-blue";
+                Assert.AreEqual(GameText.Get("item.bed-blue"), world.DisplayName(node));
             }
             finally
             {
@@ -419,24 +419,151 @@ namespace CoralBayNext.Director.Tests
             }
         }
 
+        static Type GeometryType(string name)=>typeof(HouseBlockView).Assembly.GetType("CoralBayNext.Presentation.BuildingGeometry."+name,true);
+        static object Make(string name,params (string field,object value)[] values)
+        {
+            var type=GeometryType(name);
+            var node=Activator.CreateInstance(type);
+            foreach(var (field,value) in values)type.GetField(field).SetValue(node,value);
+            return node;
+        }
+        static Array Items(string name,params object[] values)
+        {
+            var array=Array.CreateInstance(GeometryType(name),values.Length);
+            for(int i=0;i<values.Length;i++)array.SetValue(values[i],i);
+            return array;
+        }
+        static object Read(object item,string name)=>item.GetType().GetField(name)?.GetValue(item) ??
+            item.GetType().GetProperty(name).GetValue(item);
+
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        public void CeilingFrameSharesRidgeAndCutsRaftersAtSupports(int style)
+        {
+            var frame=Activator.CreateInstance(GeometryType("CeilingTimber+Frame"),true);
+            var trace=frame.GetType().GetMethod("Trace");
+            var patch=GeometryType("GeometryMath").GetMethod("Patch");
+            var ceiling=Enum.Parse(GeometryType("SurfaceKind"),"Ceiling");
+            // Two separate roof batches. Each slope is split diagonally into two patches.
+            foreach(int sign in new[]{-1,1})
+            {
+                var a=new Vector3(0,4,-2);var b=new Vector3(0,4,2);
+                var step=new Vector3(2*sign,-1,0);
+                var n=new Vector3(-sign,-2,0).normalized;
+                object Face(params Vector3[] points)=>patch.Invoke(null,new object[]{points,n,"wood","slope",1,ceiling});
+                trace.Invoke(frame,new object[]{sign.ToString(),Items("PlanarSurface",Face(a,b,b+step),Face(a,b+step,a+step)),style});
+            }
+            frame.GetType().GetMethod("Connect").Invoke(frame,null);
+            var lines=((System.Collections.IEnumerable)Read(frame,"lines")).Cast<object>().ToArray();
+            var mains=lines.Where(l=>!(bool)Read(l,"rafter")).ToArray();
+            Assert.AreEqual(7,mains.Length,"A shared ridge, two eaves and four verges");
+            var ridge=mains.Single(l=>Mathf.Abs(((Vector3)Read(l,"a")).x)<.001f && Mathf.Abs(((Vector3)Read(l,"b")).x)<.001f);
+            float half=(float)Read(ridge,"width")*.5f;
+            foreach(var main in mains)
+            foreach(string end in new[]{"start","finish"})
+            {
+                var joint=Read(main,end);
+                var point=(Vector3)Read(joint,"point");
+                var side=(Vector3)Read(joint,"left");
+                Assert.IsTrue(mains.Where(other=>other!=main).SelectMany(other=>new[]{Read(other,"start"),Read(other,"finish")})
+                    .Any(other=>point==(Vector3)Read(other,"point") && side==(Vector3)Read(other,"right")),"unmatched miter");
+            }
+            var rafters=lines.Where(l=>(bool)Read(l,"rafter")).ToArray();
+            if(style!=1)Assert.IsNotEmpty(rafters);
+            foreach(var rafter in rafters)
+            foreach(string end in new[]{"start","finish"})
+            {
+                float x=Mathf.Abs(((Vector3)Read(Read(rafter,end),"point")).x);
+                Assert.AreEqual(half,Mathf.Min(x,2-x),.001f,"rafter must stop at support face");
+            }
+        }
+
+        [TestCase(false,0f)]
+        [TestCase(true,0f)]
+        [TestCase(false,.00002f)]
+        [TestCase(true,.00002f)]
+        public void JoinedSidingOnlyFramesActualCornersAndOpenings(bool window,float snapError)
+        {
+            object Room(string id,float x)=>Make("BuildingInstance",("Id",id),
+                ("LocalToWorld",Matrix4x4.Translate(new Vector3(x,0,x>0?snapError:0))),
+                ("CoreVolumes",Items("CoreVolumeParameters",Make("CoreVolumeParameters",
+                    ("Center",Vector3.up*1.5f),("Size",new Vector3(4,3,4))))));
+            var rooms=Items("BuildingInstance",Room("left",-2),Room("right",2));
+            var cuts=window?Items("Opening",Make("Opening",("Id","window"),("LocalToWorld",Matrix4x4.identity),
+                ("Center",new Vector3(0,1.5f,2)),("Size",new Vector3(1.2f,1,.3f)))):Items("Opening");
+            var pipeline=Activator.CreateInstance(GeometryType("BuildingGeometryPipeline"));
+            var result=pipeline.GetType().GetMethod("Update").Invoke(pipeline,new object[]{rooms,cuts,.1f,Items("Opening")});
+            var exterior=(System.Collections.IEnumerable)Read(Read(result,"Walls"),"ExteriorWalls");
+            var build=GeometryType("WallCladding").GetMethod("Build");
+            var vertices=new List<Vector3>();
+            foreach(var face in exterior)
+            {
+                var mesh=build.Invoke(null,new[]{Items("PlanarSurface",face),0,Read(pipeline,"Core")});
+                var field=mesh.GetType().GetField("vertices",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+                vertices.AddRange((List<Vector3>)field.GetValue(mesh));
+            }
+            Assert.IsTrue(vertices.Any(p=>p.z>2.18f && p.x>3.9f),"outside corner");
+            Assert.IsFalse(vertices.Any(p=>p.z>2.16f && Mathf.Abs(p.x)<.45f),"false seam post");
+            if(!window)return;
+            Assert.IsFalse(vertices.Any(p=>p.z>2.09f && Mathf.Abs(p.x)<.59f && Mathf.Abs(p.y-1.5f)<.49f),"siding inside opening");
+            foreach(int sign in new[]{-1,1})
+                Assert.IsTrue(vertices.Any(p=>p.z>2.16f && Mathf.Abs(p.x-sign*.6f)<.001f),"missing jamb");
+        }
+
+        [TestCase("AdjustableRidgeRoof",false)]
+        [TestCase("AdjustableRidgeRoof",true)]
+        [TestCase("ConeRoof",true)]
+        public void CeilingAndRoomAirMeetBelowTheWeatherSkin(string kind,bool vault)
+        {
+            var box=Make("CoreVolumeParameters",("Center",Vector3.up*1.5f),("Size",new Vector3(4,3,4)));
+            var roof=Make("BuildingPartParameters",("Id","roof"),("Kind",Enum.Parse(GeometryType("BuildingPartKind"),kind)),
+                ("Ceiling",Enum.Parse(GeometryType("CeilingSurface"),vault?"Vault":"Default")),
+                ("Center",Vector3.up*3f),("Width",4.2f),("Length",5f),("WallWidth",4f),("WallLength",4f),("RidgeHeight",2f));
+            var house=Make("BuildingInstance",("Id","house"),("LocalToWorld",Matrix4x4.identity),
+                ("CoreVolumes",Items("CoreVolumeParameters",box)),("Parts",Items("BuildingPartParameters",roof)));
+            var pipeline=Activator.CreateInstance(GeometryType("BuildingGeometryPipeline"));
+            var result=pipeline.GetType().GetMethod("Update").Invoke(pipeline,
+                new object[]{Items("BuildingInstance",house),Items("Opening"),.1f,Items("Opening")});
+            IEnumerable<object> ListOf(object obj,string field)=>((System.Collections.IEnumerable)Read(obj,field)).Cast<object>();
+            var faces=ListOf(ListOf(result,"Parts").Single(),"Surfaces");
+            var skin=faces.Where(f=>Read(f,"Kind").ToString()=="Roof" && ((Vector3)Read(Read(f,"Plane"),"Normal")).y>0);
+            var lining=faces.Concat(ListOf(Read(result,"FloorCeiling"),"Ceilings"))
+                .Where(f=>Read(f,"Kind").ToString()=="Ceiling" && ((Vector3)Read(Read(f,"Plane"),"Normal")).y<0);
+            IEnumerable<Vector3> Vertices(IEnumerable<object> surfaces)
+            {
+                var vector=GeometryType("GeometryMath").GetMethod("Vector");
+                foreach(var face in surfaces)
+                {
+                    var plane=Read(face,"Plane");
+                    var region=Read(face,"Region");
+                    var paths=(System.Collections.IEnumerable)region.GetType().GetMethod("CopyPaths").Invoke(region,null);
+                    foreach(System.Collections.IEnumerable path in paths)
+                    foreach(var point in path)
+                        yield return (Vector3)plane.GetType().GetMethod("Unproject").Invoke(plane,new[]{vector.Invoke(null,new[]{point})});
+                }
+            }
+            float height=vault?4.8f:2.8f;
+            Assert.AreEqual(5f,Vertices(skin).Max(v=>v.y),.001f);
+            Assert.AreEqual(height,Vertices(lining).Max(v=>v.y),.001f);
+            var air=Read(Read(pipeline,"Core"),"Interiors");
+            bool AirAt(float y)
+            {
+                var plane=Activator.CreateInstance(GeometryType("PlaneData"),Vector3.up*y,Vector3.right,Vector3.forward,Vector3.up);
+                var paths=air.GetType().GetMethod("StoreySection").Invoke(air,new[]{plane,0,0});
+                return ((System.Collections.ICollection)paths).Count>0;
+            }
+            Assert.IsTrue(AirAt(height-.01f));
+            Assert.IsFalse(AirAt(height+.01f));
+            if(kind=="ConeRoof")return;
+            var walls=Vertices(ListOf(Read(result,"Walls"),"InteriorWalls")).ToList();
+            Assert.AreEqual(height,walls.Max(v=>v.y),.001f);
+            Assert.AreEqual(vault?2.8f+2f*.1f/2.1f:2.8f,walls.Where(v=>Mathf.Abs(v.x-2)<.001f).Max(v=>v.y),.001f);
+        }
+
         [Test]
         public void TaperedUpperFloorSoffitReachesTheLowerWallWithoutFillingTheStairOpening()
         {
-            var runtime=typeof(HouseBlockView).Assembly;
-            Type GeometryType(string name)=>runtime.GetType("CoralBayNext.Presentation.BuildingGeometry."+name,true);
-            object Make(string name,params (string field,object value)[] values)
-            {
-                var type=GeometryType(name);
-                var node=Activator.CreateInstance(type);
-                foreach(var (field,value) in values)type.GetField(field).SetValue(node,value);
-                return node;
-            }
-            Array Items(string name,params object[] values)
-            {
-                var array=Array.CreateInstance(GeometryType(name),values.Length);
-                for(int i=0;i<values.Length;i++)array.SetValue(values[i],i);
-                return array;
-            }
             object Frame(int floor,float width,float crown)=>Make("BuildingPartParameters",
                 ("Id","section-"+floor),("Kind",CoralBayNext.Presentation.BuildingGeometry.BuildingPartKind.TaperedRoom),
                 ("FloorIndex",floor),("Center",Vector3.up*(floor*3f)),("Width",width),("WallWidth",crown),
@@ -448,8 +575,6 @@ namespace CoralBayNext.Director.Tests
             var pipeline=Activator.CreateInstance(GeometryType("BuildingGeometryPipeline"));
             var result=pipeline.GetType().GetMethod("Update").Invoke(pipeline,
                 new object[]{Items("BuildingInstance",house),Items("Opening"),.1f,Items("Opening",stair)});
-            object Read(object item,string name)=>item.GetType().GetField(name)?.GetValue(item) ??
-                item.GetType().GetProperty(name).GetValue(item);
             var parts=((System.Collections.IEnumerable)Read(result,"Parts")).Cast<object>();
             var upper=parts.Single(part=>(string)Read(part,"PartId")=="house/section-1");
             var underside=((System.Collections.IEnumerable)Read(upper,"Surfaces")).Cast<object>()

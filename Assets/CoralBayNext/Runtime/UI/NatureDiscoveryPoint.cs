@@ -1,15 +1,16 @@
 using UnityEngine;
-using UnityEngine.Serialization;
 namespace CoralBayNext.Presentation
 {
     public sealed class NatureDiscoveryPoint : MonoBehaviour
     {
         [Tooltip("Stable within the island. Keep this ID unchanged after players discover it.")]
-        public string id,displayName;
+        public string id;
+        public string displayNameKey;
+        public string displayName => GameText.Get(displayNameKey);
         public GameObject fishPrefab;
         [Min(1)] public int fishCount=5;
         [Min(.01f)] public float fishScale=1.5f;
-        [FormerlySerializedAs("schoolRadius"),Min(.1f),Tooltip("Fish-school radius in local metres, also used by map and route queries.")]
+        [Min(.1f),Tooltip("Fish-school radius in local metres, also used by map and route queries.")]
         public float radius=1.5f;
         [Min(.1f)] public float discoveryDistance=11;
         public float WorldRadius=>Mathf.Max(0,radius)*Mathf.Max(Mathf.Abs(transform.lossyScale.x),Mathf.Abs(transform.lossyScale.z));

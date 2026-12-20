@@ -291,15 +291,24 @@ Shader "Firefly Cove/Luminous tide"
             {
                 contactSlope=0;
                 if (night<=0 || _ContactGlow<=0 || (_ContactCount==0 && _WadingGrid.z==0)) return 0;
-                float4 ripple = ContactWave(i.world.xz,true,contactSlope);
+                float persistence=.5;
+                if (_ContactCount>0 && all(i.world.xz>=_ContactBounds.xy) && all(i.world.xz<=_ContactBounds.zw))
+                {
+                    float2 flow=i.world.xz+float2(.08,-.045)*_GWTime;
+                    persistence=smoothstep(.12,.88,FireflyNoise(flow*.57+.15*FireflyCurl(flow*.31)));
+                }
+                float4 ripple = ContactWave(i.world.xz,true,persistence,contactSlope);
                 float froth = ripple.w;
-                // Slopes pick out the expanding ripple flanks; froth picks out
-                // the freshest part of a stroke. Both already decay with age.
-                float churn = froth + .55*length(ripple.yz);
+                // A soft luminous crest and shaded trough keep the wave legible at grazing angles.
+                float crest = max(0,ripple.x) * saturate(25*length(ripple.yz));
+                float churn = froth + .31*length(ripple.yz) + 1.2*crest;
                 float3 normalWS=SurfaceNormal(normalize(i.normal),contactSlope,0);
                 if (churn<=0) return 0;
                 // Wading makes small displacements. Let weak flanks glow blue as fresh froth flares cyan.
-                float response = churn/(.12+churn)*smoothstep(0,.012,churn);
+                // Broad moving patches change how long the weaker wave flanks stay visible.
+                // Keep the crest continuous and leave the geometric wave speed untouched.
+                float threshold = lerp(.035,.003,smoothstep(.14,.86,persistence));
+                float response = churn/(lerp(.18,.088,persistence)+churn)*smoothstep(0,threshold,churn);
                 float fresh = froth/(.11+froth);
                 float2 patchUV=(i.world.xz-_WadingGrid.xy)*_WadingGrid.z;
                 float2 margin=min(patchUV,1-patchUV);
@@ -326,7 +335,10 @@ Shader "Firefly Cove/Luminous tide"
                 float3 light=lerp(lerp(blue,float3(.055,1.24,1.65),fresh),tail*lerp(1,1.3,fresh),violet);
                 float3 view=GetWorldSpaceNormalizeViewDir(i.world);
                 float facing=dot(normalWS,view);
-                return light*response*plankton*_ContactGlow*night*SurfaceTransmission(normalWS,view)*lerp(.55,1,smoothstep(-.12,.12,facing));
+                float face = dot(-ripple.yz,view.xz);
+                float relief = lerp(1,clamp(.53 + 2.4*face,.12,1.08),
+                    saturate(12*length(ripple.yz)));
+                return light*relief*response*plankton*_ContactGlow*night*SurfaceTransmission(normalWS,view)*lerp(.55,1,smoothstep(-.12,.12,facing));
             }
             half4 frag(Varyings i):SV_Target
             {

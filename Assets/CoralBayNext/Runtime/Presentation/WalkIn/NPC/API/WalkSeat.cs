@@ -12,6 +12,6 @@ namespace CoralBayNext.Presentation
         public abstract string SeatName { get; }
         public override WalkMotion Motion => WalkMotion.Sit;
         public override string UseName => SeatName;
-        public override string UseAction => Motion == WalkMotion.Lie || Motion == WalkMotion.Recline ? "躺" : "坐";
+        public override string UseAction => Motion == WalkMotion.Lie || Motion == WalkMotion.Recline ? GameText.Get("WalkSeat.UseAction") : GameText.Get("WalkSeat.UseAction.2");
     }
 }

@@ -56,21 +56,21 @@ namespace CoralBayNext.Presentation
             photoMode=active.detection==InspirationDefinition.Detection.PhotoSubjects;
             if(photoMode)
             {
-                if(!active.photoCheckerPrefab){message="拍摄任务缺少条件面板";active=null;return;}
+                if(!active.photoCheckerPrefab){message=GameText.Get("InspirationPanel.BeginTask");active=null;return;}
                 checker=Instantiate(active.photoCheckerPrefab,photoUI.transform,false);
                 foreach(var text in checker.GetComponentsInChildren<Text>(true))text.font=photoTitle.font;
             }
             else
             {
-                if(!active.recordingPrefab){message="录像任务缺少条件面板";active=null;return;}
+                if(!active.recordingPrefab){message=GameText.Get("InspirationPanel.BeginTask.2");active=null;return;}
                 recorder=Instantiate(active.recordingPrefab,photoUI.transform,false);
                 foreach(var text in recorder.GetComponentsInChildren<Text>(true))text.font=photoTitle.font;
             }
             hands=backpack;
             heldCamera=hands.EquipCamera(this, task, checker, true);
             photoTitle.text=active.title;
-            photoCapture.GetComponentInChildren<Text>().text=photoMode?"拍摄":"开始录像";
-            message=photoMode?"Enter 拍摄 · Esc 返回":"Enter 开始录像 · Esc 返回";
+            photoCapture.GetComponentInChildren<Text>().text=photoMode?GameText.Get("ui.photo"):GameText.Get("InspirationPanel.BeginTask.3");
+            message=photoMode?GameText.Get("InspirationPanel.BeginTask.4"):GameText.Get("InspirationPanel.BeginTask.5");
         }
         internal void SetCameraDrawn(bool drawn)
         {
@@ -92,8 +92,8 @@ namespace CoralBayNext.Presentation
                     recorder.StopRecording();
                     if (reviewTexture) Destroy(reviewTexture);
                     reviewTexture = null;
-                    photoCapture.GetComponentInChildren<Text>().text = "开始录像";
-                    message = "按 Enter 重新开始录像";
+                    photoCapture.GetComponentInChildren<Text>().text = GameText.Get("InspirationPanel.BeginTask.3");
+                    message = GameText.Get("InspirationPanel.SetCameraDrawn");
                 }
             }
         }
@@ -107,11 +107,11 @@ namespace CoralBayNext.Presentation
             try { save.Confirm(active.id, reviewTexture, capturePose, photographedItem, items); }
             catch (Exception e)
             {
-                reviewConditions.text = message = "保存失败，请重试";
+                reviewConditions.text = message = GameText.Get("InspirationPanel.Complete");
                 Debug.LogError(e);
                 return;
             }
-            message = "任务已完成：" + active.title;
+            message = GameText.Get("InspirationPanel.Complete.2") + active.title;
             active = null;
             photoMode = recording = false;
             ClearChecker(); ClearRecorder();
@@ -141,12 +141,12 @@ namespace CoralBayNext.Presentation
             if(!active||active.detection!=InspirationDefinition.Detection.Recording||capturing||reviewing)return;
             if(!recording)
             {
-                if(!IslandWalkPlayer.Active){message="请先进入 Walk In";return;}
+                if(!IslandWalkPlayer.Active){message=GameText.Get("InspirationPanel.ToggleRecording");return;}
                 recording = true;
                 capturePose = new Pose(tracked.ViewCamera.transform.position, tracked.ViewCamera.transform.rotation);
                 recorder.BeginRecording(tracked,active);
                 message = recorder.Status;
-                photoCapture.GetComponentInChildren<Text>().text="结束录像";StartCoroutine(CaptureRecordingFirstFrame());
+                photoCapture.GetComponentInChildren<Text>().text=GameText.Get("InspirationPanel.ToggleRecording.2");StartCoroutine(CaptureRecordingFirstFrame());
             }
             else
             {
@@ -154,7 +154,7 @@ namespace CoralBayNext.Presentation
                 recording = false;
                 reviewPassed = recorder.Passed;
                 photographedItem = reviewPassed ? recorder.CapturedItem : null;
-                reviewTitle.text = active.title + (reviewPassed ? " · 符合要求" : " · 尚未完成");
+                reviewTitle.text = active.title + (reviewPassed ? GameText.Get("InspirationPanel.ToggleRecording.3") : GameText.Get("InspirationPanel.ToggleRecording.4"));
                 reviewConditions.text = recorder.Summary;
                 reviewConfirm.interactable = reviewPassed;
                 reviewRetake.GetComponentInChildren<Text>(true).text = recorder.RetakeCaption;
@@ -209,14 +209,14 @@ namespace CoralBayNext.Presentation
         void Unbind(){if(tracked){tracked.SetPauseShortcutBlocked(false);tracked.WalkEnded-=EndWalkCapture;}tracked=null;}
         void Capture()
         {
-            if(!active||!checker||capturing||reviewing)return;var camera=Camera.main;if(!camera){message="没有可用相机";return;}
+            if(!active||!checker||capturing||reviewing)return;var camera=Camera.main;if(!camera){message=GameText.Get("InspirationPanel.Capture");return;}
             reviewPassed=heldCamera.Evaluate(camera);
             capturePose = new Pose(camera.transform.position, camera.transform.rotation);
             photographedItem = reviewPassed ? checker.CapturedItem : null;
             var summary=new System.Text.StringBuilder();
             foreach(var label in checker.GetComponentsInChildren<Text>())
                 if(!string.IsNullOrWhiteSpace(label.text)) summary.AppendLine(label.text);
-            reviewTitle.text=active.title+(reviewPassed?" · 条件已满足":" · 条件未满足");reviewConditions.text=summary.ToString();reviewConfirm.interactable=reviewPassed;reviewRetake.GetComponentInChildren<Text>(true).text="重新拍摄";
+            reviewTitle.text=active.title+(reviewPassed?GameText.Get("InspirationPanel.Capture.2"):GameText.Get("InspirationPanel.Capture.3"));reviewConditions.text=summary.ToString();reviewConfirm.interactable=reviewPassed;reviewRetake.GetComponentInChildren<Text>(true).text=GameText.Get("ui.retake");
             StartCoroutine(CaptureReview());
         }
         System.Collections.IEnumerator CaptureReview()
@@ -229,7 +229,7 @@ namespace CoralBayNext.Presentation
         }
         void Retake(){if(!reviewing)return;
             if(!photoMode && recorder && recorder.EditOnRetake){Cancel();EditRequested?.Invoke();return;}
-            reviewing=false;photoReview.SetActive(false);if(reviewTexture){Destroy(reviewTexture);reviewTexture=null;}photoUI.SetActive(true);if(IslandWalkPlayer.Active)IslandWalkPlayer.Active.SetMenuOpen(false);hands.SetCaptureHidden(false);message=photoMode?"调整画面后按 Enter 拍摄":"按 Enter 重新开始录像";if(!photoMode){recording=false;photoCapture.GetComponentInChildren<Text>().text="开始录像";}}
+            reviewing=false;photoReview.SetActive(false);if(reviewTexture){Destroy(reviewTexture);reviewTexture=null;}photoUI.SetActive(true);if(IslandWalkPlayer.Active)IslandWalkPlayer.Active.SetMenuOpen(false);hands.SetCaptureHidden(false);message=photoMode?GameText.Get("InspirationPanel.Retake"):GameText.Get("InspirationPanel.SetCameraDrawn");if(!photoMode){recording=false;photoCapture.GetComponentInChildren<Text>().text=GameText.Get("InspirationPanel.BeginTask.3");}}
         void ConfirmPhoto()
         {
             if(!reviewing||!reviewPassed||!reviewTexture||!active)return;

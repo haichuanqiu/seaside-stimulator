@@ -13,20 +13,21 @@ MonoBehaviour:
   m_Name: straight-stairs
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BezierStairDefinition
   id: straight-stairs
-  displayName: 直楼梯
+  displayNameKey: item.straight-stairs
   constructionPrice: 100
+  requiresConstruction: 1
   icon: {fileID: 21300000, guid: 386b3dc41a7ba8d40b37b19d6abcbf6d, type: 3}
   edgeProvider: {fileID: 11400000, guid: 7fa4749f4f39413d8cd0a430c409fa0d, type: 2}
   itemType: bezier-stairs
   canCreateDirectly: 1
-  editorFactoryPrefab: {fileID: 102, guid: 9c0cb56606e84720a4dff5c10878fac1, type: 3}
   editorUIPrefab: {fileID: 6075118292588457849, guid: 92c04a7862008ad4b8f318a90969a9dd, type: 3}
+  editorFactoryPrefab: {fileID: 102, guid: 9c0cb56606e84720a4dff5c10878fac1, type: 3}
   adjustmentPanelPrefab: {fileID: 0}
-  shortcutTags:
-  - room
-  - connections
   tags:
   - doors-windows-and-stairs
   - bezier-stairs
-  treadMaterial: {fileID: 2100000, guid: ff5adb0cb1d6228489bb852de6e77896, type: 2}
+  shortcutTags:
+  - room
+  - connections
   initialShape: 1
+  treadMaterial: {fileID: 2100000, guid: ff5adb0cb1d6228489bb852de6e77896, type: 2}

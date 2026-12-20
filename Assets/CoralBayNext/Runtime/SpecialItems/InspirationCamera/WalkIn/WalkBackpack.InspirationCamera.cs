@@ -6,7 +6,6 @@ namespace CoralBayNext.Presentation
     public sealed partial class WalkBackpack
     {
         int CameraSlot => quickSlots.Length - 1;
-        [SerializeField] Button cameraButton;
 
         HeldInspirationCamera taskCamera;
         InspirationPanel assignment;
@@ -21,7 +20,6 @@ namespace CoralBayNext.Presentation
                 taskCamera = Instantiate(rightCamera, rightCamera.transform.parent);
                 taskCamera.Bind(owner, task, checker);
                 assignment = owner;
-                cameraButton.gameObject.SetActive(true);
                 if (selectedSlot == CameraSlot) SelectSlot(-1);
                 if (rightSlot == CameraSlot) SetRight(-1);
             }
@@ -45,7 +43,6 @@ namespace CoralBayNext.Presentation
                 Destroy(taskCamera.gameObject);
                 taskCamera = null;
             }
-            cameraButton.gameObject.SetActive(false);
             RefreshSlots();
             SetCaptureHidden(false);
         }

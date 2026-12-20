@@ -177,14 +177,14 @@ Shader "CoralBayNext/Lagoon Bubble Tip Anemone"
                 o.position.w = 1;
                 if (emergence <= 0) return o;
                 float growth = AnemoneGrowth(ReefDensity(xz));
-                if (growth <= MeadowHash(key+17.35)) return o;
+                if (sqrt(growth) <= MeadowHash(key+17.35)) return o;
                 float2 slope;
                 float bank = PolypBank(xz,slope);
                 float maturity = MeadowHash(key+4.35);
                 float crown = smoothstep(.07,.98,bank);
-                // Establish a low fringe before the canopy rises. Width is independent of paint.
-                float canopy = smoothstep(.44,1.0,growth);
-                float length = lerp(lerp(.235,.34,crown),lerp(.34,1.18,crown),canopy)*lerp(.74,1.14,maturity);
+                // Growth already has a smooth ramp. Keep small stems along the
+                // feather instead of compressing their height into a second threshold.
+                float length = lerp(.12,lerp(.34,1.18,crown),growth)*lerp(.74,1.14,maturity);
                 float width = lerp(.053,.09,MeadowHash(key+8.6))*lerp(.72,1.1,maturity);
                 uint ring = vertex/6u;
                 uint side = vertex%6u;
@@ -205,7 +205,7 @@ Shader "CoralBayNext/Lagoon Bubble Tip Anemone"
                 drift *= 1-.50*contact;
                 float3 joint = root, middle = root, tip = root;
                 length *= emergence;
-                width *= emergence;
+                width *= emergence * lerp(.62,1.0,growth);
 
                 // Bend the tangent before integrating each fixed-length span.
                 [unroll]
@@ -323,6 +323,9 @@ Shader "CoralBayNext/Lagoon Bubble Tip Anemone"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_fog
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             half4 Frag(Varyings i):SV_Target
@@ -344,7 +347,7 @@ Shader "CoralBayNext/Lagoon Bubble Tip Anemone"
                 half3 inner = lerp(half3(.86,.365,.89),half3(1.26,.52,.57),warm);
                 half3 tint = lerp(skin,veil,.63h*tipBlend);
                 tint = lerp(tint,inner,core*(.66h-.48h*tipBlend));
-                tint = lerp(tint,half3(2.12,.96,.335),gold);
+                tint = lerp(tint,half3(.96,.51,.42),gold);
                 half3 foot = lerp(half3(.47,.23,.46),half3(.73,.32,.40),warm);
                 tint = lerp(foot,tint,smoothstep(.035h,.28h,h));
 
@@ -361,20 +364,14 @@ Shader "CoralBayNext/Lagoon Bubble Tip Anemone"
                 tint += scatter * ((.18h*through+.58h*wash*wash)*tipBlend);
                 #if defined(_PROCEDURAL_ANEMONE)
                 {
-                    // Keep the actual silhouette even where the cap shading is softened.
-                    half inward = smoothstep(0.0h,.92h,surfaceFacing);
-                    half shell = lerp(.025h,.16h,inward) * (1.0h-.45h*tipBlend);
-                    half minimumLight = lerp(shell,.56h,smoothstep(.08h,.90h,gold) * inward);
-                    half3 lighting = PaintedMeadowLight(i.world);
-                    tint *= max(lighting, minimumLight);
                     // Below a few pixels the core and rim cannot be resolved.
                     // Keep the colony colour and a soft warm base instead of
                     // sampling individual bright stripes through moving gaps.
                     half3 bankTint = lerp(skin,veil,.55h) + scatter*(.18h+.18h*wash);
                     half base = 1-smoothstep(.08h,.82h,h);
                     bankTint = lerp(bankTint,half3(.96,.47,.53),.46h*base);
-                    bankTint *= max(lighting,.087h+.067h*base);
-                    tint = lerp(bankTint,tint,i.variation.z);
+                    tint = ShadeMeadow(i.world,i.position,lerp(bankTint,tint,i.variation.z));
+                    tint += half3(.16,.067,.024) * gold * surfaceFacing * (1-ReefDaylight()) * i.variation.z;
                 }
                 #endif
                 return half4(MixFog(tint,i.fog), 1);

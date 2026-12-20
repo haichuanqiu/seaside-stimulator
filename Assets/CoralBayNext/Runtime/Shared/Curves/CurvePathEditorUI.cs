@@ -17,13 +17,14 @@ namespace CoralBayNext.Presentation
         [SerializeField] Image headingIcon;
         [SerializeField] Button attachHouse;
         [SerializeField] GameObject pathTools, nodeActions, selectMark, addMark, editMark;
-        [SerializeField]
-        private string placeHint = "点击放置终点";
-        [SerializeField]
-        private string selectHint = "点选路径";
-        [SerializeField]
-        private string addHint = "拖动路径插点";
-        [SerializeField] string editHint = "拖动节点调整路径";
+        public string placeHintKey = "path.end";
+        private string placeHint => GameText.Get(placeHintKey);
+        public string selectHintKey = "path.pick";
+        private string selectHint => GameText.Get(selectHintKey);
+        public string addHintKey = "path.insert";
+        private string addHint => GameText.Get(addHintKey);
+        public string editHintKey = "path.drag";
+        private string editHint => GameText.Get(editHintKey);
 
         [SerializeField] Color activeFill = new Color32(243, 195, 105, 255);
 
@@ -36,7 +37,7 @@ namespace CoralBayNext.Presentation
         {
             if (tool.EditingRailing && !adding)
             {
-                return placing ? "点终点 · Esc 取消" : (selecting ? "点选栏杆" : "拖节点 · 柱上 ＋ 接分支");
+                return placing ? GameText.Get("CurvePathEditorUI.Hint") : (selecting ? GameText.Get("CurvePathEditorUI.Hint.2") : GameText.Get("CurvePathEditorUI.Hint.3"));
             }
             return placing ? placeHint : (selecting ? selectHint : (adding ? addHint : (tool.EditHint ?? editHint)));
         }
@@ -74,8 +75,8 @@ namespace CoralBayNext.Presentation
             IslandBuildingEditor.Caption(editPointsTool, Hint(selecting: false, adding: false, placing: false));
             deletePath.gameObject.SetActive(!placing && tool.HasPathTarget);
             deletePath.interactable = tool.CanUsePathActions;
-            IslandBuildingEditor.Caption(deletePath, "拆除整段");
-            IslandBuildingEditor.Caption(moreTools, toolsOpen ? "收起" : "工具");
+            IslandBuildingEditor.Caption(deletePath, GameText.Get("CurvePathEditorUI.Present"));
+            IslandBuildingEditor.Caption(moreTools, toolsOpen ? GameText.Get("IslandBuildingEditor.Handbook.SetBuildOptions") : GameText.Get("ui.tools"));
             selectMark.SetActive(selecting);
             addMark.SetActive(adding);
             editMark.SetActive(!selecting && !adding);
@@ -106,7 +107,7 @@ namespace CoralBayNext.Presentation
             BuildActionIcon.Bind(editPointsTool, BuildActionIcon.Action.Edit);
             BuildActionIcon.Bind(deletePath, BuildActionIcon.Action.Trash);
             BuildActionIcon.Bind(remove, BuildActionIcon.Action.Trash);
-            IslandBuildingEditor.Caption(remove, "删除所选节点");
+            IslandBuildingEditor.Caption(remove, GameText.Get("CurvePathEditorUI.Bind"));
             BuildActionIcon.Bind(detach, BuildActionIcon.Action.LinkOff);
             BuildActionIcon.Bind(editPath, BuildActionIcon.Action.Edit);
             ((RectTransform)pathPanel.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 322f);
@@ -122,7 +123,7 @@ namespace CoralBayNext.Presentation
             IslandBuildingEditor.TopLeft(pathWidth, 0f, 42f, 210f, 34f);
             BuildActionIcon.Bind(moreTools, BuildActionIcon.Action.Tools);
             BuildActionIcon.Bind(attachHouse, BuildActionIcon.Action.House);
-            IslandBuildingEditor.Caption(attachHouse, "端点建造");
+            IslandBuildingEditor.Caption(attachHouse, GameText.Get("CurvePathEditorUI.Bind.2"));
             GameObject[] array = new GameObject[3] { selectMark, addMark, editMark };
             for (int i = 0; i < modes.Length; i++)
             {
