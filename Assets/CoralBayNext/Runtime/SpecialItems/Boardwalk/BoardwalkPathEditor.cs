@@ -40,7 +40,7 @@ namespace CoralBayNext.Presentation
         BuildingDocument networkDocument;
         string networkSelection;
         readonly List<BoardwalkNode> connectedPaths = new List<BoardwalkNode>();
-        bool moved,placingEndpoint;Plane plane;Vector3 start,hitStart,preview;[NonSerialized] PathAnchorReference pendingAnchor;
+        bool moved;Plane plane;Vector3 start,hitStart,preview;[NonSerialized] PathAnchorReference pendingAnchor;
         CurveScreenHandles.HeightDrag pointHeight;
         bool raisingPoint, resizingPanel;
         float panelStart, panelPreview;
@@ -96,7 +96,7 @@ namespace CoralBayNext.Presentation
             !owner.Anchors.IsFlagstone(Current) && Current.curve is not OffsetBezierPath { fittedToEdge:true };
         bool houseMenuOpen;
         BuildingDocument previewDocument;
-        public override bool PlacingEndpoint => placingEndpoint;
+        public override bool PlacingEndpoint => placement != null;
         internal override bool EditingRailing => Current?.IsRailing == true;
         protected override string HostAfterRemoval => (Current.curve as OffsetBezierPath)?.edgeHostId ?? base.HostAfterRemoval;
         protected override string PointKey => index >= 0 && index < Current.points.Count ? Current.points[index].id : null;
@@ -150,7 +150,7 @@ namespace CoralBayNext.Presentation
             if(!IsEditing || Current == null)return;
             owner.selectionActions.SetActive(false);
             Present(index, Current.points.Count, BoundPoint || Fitted,
-                Current != null && !Current.IsRailing && !owner.Anchors.IsFlagstone(Current) && !addingPoints && !placingEndpoint && !selectingPath && EndpointSelected && !BoundPoint);
+                Current != null && !Current.IsRailing && !owner.Anchors.IsFlagstone(Current) && !addingPoints && !PlacingEndpoint && !selectingPath && EndpointSelected && !BoundPoint);
             if(Fitted)view.addPointsTool.interactable=false;
             if(Fitted){view.remove.gameObject.SetActive(false);view.pathWidth.interactable=false;}
             if(addingPoints||!EndpointSelected||BoundPoint)CloseHouseMenu();
@@ -197,8 +197,9 @@ namespace CoralBayNext.Presentation
             owner.SelectNode(pathId);
             if (!IsEditing) owner.GetComponent<BoardwalkBuildingHandler>().ResumePointEditing();
             if (!IsEditing || Current == null) return;
+            CancelGesture();
             index = Current.points.FindIndex(point => point.id == pointId);
-            addingPoints = selectingPath = placingEndpoint = false;
+            addingPoints = selectingPath = false;
             pickedPathId = null;
             openedFrame = Time.frameCount;
             Refresh();
@@ -435,7 +436,7 @@ namespace CoralBayNext.Presentation
                 UpdateBranchHover(pointer, !Fitted && !addingPoints && !dragging && !overUI);
             if (dragging)
             {
-                if (placingEndpoint || mouse.leftButton.isPressed || (insertedPoint != null && mouse.leftButton.wasReleasedThisFrame))
+                if (PlacingEndpoint || mouse.leftButton.isPressed || (insertedPoint != null && mouse.leftButton.wasReleasedThisFrame))
                 {
                     if(raisingPoint)
                     {
@@ -450,16 +451,16 @@ namespace CoralBayNext.Presentation
                     else UpdateEndpointPreview(ray);
                 }
                 bool confirm = mouse.leftButton.wasReleasedThisFrame;
-                if (placingEndpoint && confirm)
+                if (PlacingEndpoint && confirm)
                 {
                     float threshold = EventSystem.current ? EventSystem.current.pixelDragThreshold : 5f;
-                    bool openingClick = placementPress.HasValue && (pointer - placementPress.Value).sqrMagnitude < threshold * threshold;
-                    placementPress = null;
+                    bool openingClick = placement.OpeningPress.HasValue && (pointer - placement.OpeningPress.Value).sqrMagnitude < threshold * threshold;
+                    placement.OpeningPress = null;
                     confirm = !overUI && !openingClick;
                 }
                 if (confirm)
                 {
-                    if (placingEndpoint)
+                    if (PlacingEndpoint)
                     {
                         var first = owner.SelectedObject.TransformPoint(owner.Anchors.LocalPoints(Current)[0]);
                         if (Vector3.ProjectOnPlane(preview - first, Vector3.up).sqrMagnitude < .0625f)
@@ -536,25 +537,38 @@ namespace CoralBayNext.Presentation
             pendingAnchor = null;
             dragging = true;
         }
-        BoardwalkDefinition placementRailing;
-        int placementRevision;
+        // One transient gesture, never serialized across a Unity script reload.
+        // A branch is identified by its starting edge binding, not a second node ID.
+        sealed class EndpointPlacement
+        {
+            public readonly int Revision;
+            public readonly bool MergeCreation, OpenEntrance;
+            public Vector2? OpeningPress;
+
+            public EndpointPlacement(BoardwalkNode path, int revision, bool withRailings, Mouse mouse)
+            {
+                Revision = revision;
+                MergeCreation = path.IsRailing || withRailings || path.points[0].target?.anchor == "socket";
+                OpenEntrance = !path.IsRailing && path.points[0].target?.anchor == "edge";
+                if (mouse != null && mouse.leftButton.isPressed) OpeningPress = mouse.position.ReadValue();
+            }
+        }
+
+        [NonSerialized] EndpointPlacement placement;
 
         public void BeginEndpointPlacement(BoardwalkDefinition railing = null)
         {
-            if (base.IsEditing && Current != null && (bool)owner.SelectedObject)
+            if (IsEditing && editingId == owner.SelectedId && Current is BoardwalkNode path && owner.SelectedObject)
             {
-                placementRailing = railing;
-                placementRevision = owner.Session.Revision;
+                placement = new EndpointPlacement(path, owner.Session.Revision, railing, Mouse.current);
                 insertedPoint = null;
-                Mouse current = Mouse.current;
-                placementPress = ((current != null && current.leftButton.isPressed) ? new Vector2?(current.position.ReadValue()) : null);
                 List<Vector3> list = owner.Anchors.LocalPoints(Current);
                 start = (preview = owner.SelectedObject.TransformPoint(list[LastEndpointIndex]));
                 plane = new Plane(Vector3.up, start);
                 pendingAnchor = null;
                 previewDocument = null;
                 moved = false;
-                dragging = (placingEndpoint = true);
+                dragging = true;
                 SelectLastEndpoint();
             }
         }
@@ -571,16 +585,16 @@ namespace CoralBayNext.Presentation
             lastPreviewRay = ray;
             newPreviewInput = true;
             var hit = ray.GetPoint(distance);
-            var candidate = placingEndpoint ? hit : start + hit - hitStart;
+            var candidate = PlacingEndpoint ? hit : start + hit - hitStart;
             if (!BoardwalkNode.WithinPathBounds(owner.SelectedObject.InverseTransformPoint(candidate))) return;
             preview = candidate;
-            if(SocketEndpoint && !placingEndpoint && insertedPoint==null)
+            if(SocketEndpoint && !PlacingEndpoint && insertedPoint==null)
             {
                 moved=(preview-start).sqrMagnitude>.00000001f;
                 return;
             }
             // During first placement the cursor targets the visible slope, not the horizontal drag plane.
-            if (owner.Anchors.FollowsSurface(Current) && placingEndpoint && Physics.Raycast(ray, out var surfaceHit, 2000f,
+            if (owner.Anchors.FollowsSurface(Current) && PlacingEndpoint && Physics.Raycast(ray, out var surfaceHit, 2000f,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
                 IslandController.Instance?.world?.EnvironmentTransform is Transform environment &&
                 surfaceHit.transform.IsChildOf(environment) && surfaceHit.normal.y > .2f)
@@ -598,15 +612,12 @@ namespace CoralBayNext.Presentation
             moved = (preview - start).sqrMagnitude > .0001f || pendingAnchor != null;
         }
 
-        string branchAwaitingCut;
-
         void CreateBranch(BoardwalkNode source, PathAnchorResolver.Anchor anchor)
         {
             try
             {
                 var id = PlaceBranch(source,anchor,out var railing);
                 owner.SelectNode(id);BeginEndpointPlacement(railing);
-                if (!source.IsRailing) branchAwaitingCut = id;
             }
             catch(Exception e){owner.status.text=e.Message;}
         }
@@ -701,27 +712,27 @@ namespace CoralBayNext.Presentation
             raisingPoint=false;
             if (insertedPoint != null) { FinishInsert(); return; }
             if(HasLinkedEnd && previewDocument!=null)owner.ShowSocketMove(previewDocument,true);
-            bool newPath = placingEndpoint;
+            var gesture = placement;
+            bool newPath = gesture != null;
             bool newRail = newPath && Current.IsRailing;
-            placingEndpoint = dragging = false;
+            placement = null;
+            dragging = false;
             previewDocument = null;
-            var cut = branchAwaitingCut;
-            branchAwaitingCut = null;
-            var railing = placementRailing;
-            placementRailing = null;
-            if (!moved && cut == null) { owner.RestorePreview(); Refresh(); return; }
+            if (!moved && gesture?.OpenEntrance != true) { owner.RestorePreview(); Refresh(); return; }
             var local = owner.SelectedObject.InverseTransformPoint(preview);
             var target = pendingAnchor;
             pendingAnchor = null;
             void Apply(BuildingDocument doc)
             {
-                if(moved)MovePoint(doc,local,target,SocketEndpoint && !newPath);
-                if (cut != null) BoardwalkRailingCut.OpenEntrance(doc, (BoardwalkNode)doc.Require(cut), owner.CreateAnchorResolver(doc));
+                // A new span grows away from its fixed start. Only edits to an existing span drive buildings.
+                if (moved && newPath) ApplyEndpoint(doc,local,target);
+                else if (moved) MovePoint(doc,local,target,SocketEndpoint);
+                if (gesture?.OpenEntrance == true) BoardwalkRailingCut.OpenEntrance(doc, (BoardwalkNode)doc.Require(editingId), owner.CreateAnchorResolver(doc));
                 if(!SocketEndpoint || newPath || !moved)RefitDeckRails(doc,editingId);
             }
             Run(() =>
             {
-                if (newRail || railing) owner.Session.ExecuteAutomatic(newRail ? GameText.Get("BoardwalkPathEditor.FinishDrag") : GameText.Get("BoardwalkPathEditor.FinishDrag.2"),Apply,placementRevision);
+                if (gesture?.MergeCreation == true) owner.Session.ExecuteAutomatic(newRail ? GameText.Get("BoardwalkPathEditor.FinishDrag") : GameText.Get("BoardwalkPathEditor.FinishDrag.2"),Apply,gesture.Revision);
                 else owner.Session.Execute(GameText.Get("BoardwalkPathEditor.FinishDrag.3"),Apply);
                 if (newPath) index = LastEndpointIndex;
             });
@@ -743,10 +754,10 @@ namespace CoralBayNext.Presentation
                 owner.PreviewBoardwalks(document,connectedPaths.Concat(RefitDeckRails(document,editingId)).Distinct());
                 return;
             }
-            if(HasLinkedEnd)
+            if(HasLinkedEnd && !PlacingEndpoint)
             {
                 if(previewDocument!=null)owner.ShowSocketMove(previewDocument,true);
-                bool movingSocket=SocketEndpoint && !placingEndpoint;
+                bool movingSocket=SocketEndpoint;
                 MovePoint(document,owner.SelectedObject.InverseTransformPoint(preview),pendingAnchor,movingSocket);
                 if(!movingSocket)RefitDeckRails(document,editingId);
                 owner.PreviewSocketMove(document,editingId);
@@ -760,12 +771,12 @@ namespace CoralBayNext.Presentation
         }
         void CancelPointerDrag()
         {
-            bool discard = placingEndpoint && Current.IsRailing && placementRevision == owner.Session.Revision;
+            bool discard = PlacingEndpoint && (Current.IsRailing || Current.points[0].target?.anchor=="socket") && placement.Revision == owner.Session.Revision;
             var source = discard ? Current.points[0].target?.targetId : null;
             CancelDrag();
             if (!discard) return;
             owner.Session.Undo();
-            if (owner.Session.Document.Find(source) is BoardwalkNode) owner.SelectNode(source);
+            if (owner.Session.Document.Find(source) != null) owner.SelectNode(source);
             owner.status.text=GameText.Get("BoardwalkPathEditor.CancelPointerDrag");
         }
 
@@ -773,12 +784,16 @@ namespace CoralBayNext.Presentation
             if(HasLinkedEnd && previewDocument!=null)owner.ShowSocketMove(previewDocument,true);
             slidingEdge=null;
             raisingPoint=false;
-            placementRailing = null;
-            var cut = branchAwaitingCut;
-            branchAwaitingCut = null;
-            if (cut != null && owner.Session?.Document.Find(cut) is BoardwalkNode)
-                owner.Session.Execute(GameText.Get("BoardwalkPathEditor.CancelDrag"), doc => BoardwalkRailingCut.OpenEntrance(doc, (BoardwalkNode)doc.Require(cut), owner.CreateAnchorResolver(doc)));
-            insertedPoint=null;placingEndpoint=false;dragging=false;previewDocument=null;owner.RestorePreview();Refresh();}
+            var gesture = placement;
+            placement = null;
+            insertedPoint = null;
+            dragging = false;
+            previewDocument = null;
+            if (gesture?.OpenEntrance == true && Current != null)
+                owner.Session.Execute(GameText.Get("BoardwalkPathEditor.CancelDrag"), doc => BoardwalkRailingCut.OpenEntrance(doc, (BoardwalkNode)doc.Require(editingId), owner.CreateAnchorResolver(doc)));
+            owner.RestorePreview();
+            Refresh();
+        }
         void RefreshConnectedPaths()
         {
             var document = owner.Session.Document;
@@ -927,7 +942,7 @@ namespace CoralBayNext.Presentation
                     var color = active ? new Color(1, .75f, .2f) : new Color(.3f, 1, .8f);
                     var world=root.transform.TransformPoint(HandlePosition(resolver,current,points,i));
                     CurveScreenHandles.Draw(owner.sceneCamera,world,color,active ? 10f : 8f);
-                    if(active && !addingPoints && !placingEndpoint && CanRaisePoint && (!dragging || raisingPoint))
+                    if(active && !addingPoints && !PlacingEndpoint && CanRaisePoint && (!dragging || raisingPoint))
                         pointHeight.Draw(owner.sceneCamera,world,raisingPoint);
                 }
             }
@@ -943,7 +958,6 @@ namespace CoralBayNext.Presentation
             }
             if (dragging && pendingAnchor != null) DrawSnapRing(preview);
         }
-        private Vector2? placementPress;
 
 
         protected override int LastEndpointIndex => Current.points.Count - 1;

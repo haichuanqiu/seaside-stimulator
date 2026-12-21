@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b616d14a7032f174e912706618ad061a, type: 3}
+  m_Name: curved-slatted-table
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
+  id: curved-slatted-table
+  displayNameKey: item.curved-slatted-table
+  constructionPrice: 100
+  requiresConstruction: 1
+  icon: {fileID: 21300000, guid: e1759508254265548bffd98dd472f636, type: 3}
+  edgeProvider: {fileID: 0}
+  itemType: curved-table
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
+  tags:
+  - indoor-furniture
+  - outdoor-furniture
+  - table
+  shortcutTags:
+  - interior
+  - terrace
+  initialParts:
+  - furniture-path
+  prefab: {fileID: 299817859361464903, guid: 8f93cd4ae0639184a85ccb250e967922, type: 3}
+  walkPlacementYawOffset: 0
+  supportsStructuralPlacement: 0

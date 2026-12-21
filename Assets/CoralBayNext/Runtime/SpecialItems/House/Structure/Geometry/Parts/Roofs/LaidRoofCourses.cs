@@ -347,7 +347,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             var peak=part.Center+part.AxisY*part.RidgeHeight;
             foreach(var face in source.Surfaces)
             {
-                if(face.Kind!=SurfaceKind.Roof || face.Plane.Normal.y<=.01f || face.Region.IsEmpty)continue;
+                if(face.Kind!=SurfaceKind.Roof || face.MaterialId!="roof:"+part.Id || face.Plane.Normal.y<=.01f || face.Region.IsEmpty)continue;
                 var normal=face.Plane.Normal;
                 float slope=Mathf.Sqrt(Mathf.Max(0,1-normal.y*normal.y))/normal.y;
                 float radius=Mathf.Min(.39f,part.Width*.09f);

@@ -196,6 +196,20 @@ namespace CoralBayNext.Presentation
             hierarchyPanel.SetActive(false);
         }
 
+        // A platform hit resolves to the house, even while its floor is being edited.
+        // Use the displayed floor for attachments whose direct parent is a support.
+        bool TryStepOutOfHouseSelection(string hitId)
+        {
+            if (SelectedId == null) return false;
+            var navigation = GetComponent<HouseBuildingHandler>()?.houseNavigation;
+            if (!navigation || navigation.HouseId == null || SelectedId == navigation.HouseId ||
+                (hitId != null && hitId != navigation.HouseId)) return false;
+
+            var floorId = navigation.ActiveFloorId;
+            ReturnToHouseFloor(floorId != null && SelectedId != floorId ? floorId : navigation.HouseId);
+            return true;
+        }
+
         internal void ReturnToHouseFloor(string floorId)
         {
             CancelDrag();
@@ -278,6 +292,7 @@ namespace CoralBayNext.Presentation
                 if (activeAreaId == null) return false;
                 ClearAreaContext(); Refresh(); return true;
             }
+            if (TryStepOutOfHouseSelection(null)) return true;
             SelectedId = null;
             Refresh();
             return true;
@@ -341,7 +356,7 @@ namespace CoralBayNext.Presentation
             float factor = node is ItemNode item
                 ? selection.lossyScale.x / Mathf.Max(.001f, item.dimensions.x)
                 : selection.lossyScale.x;
-            scale.SetTextWithoutNotify(Number(IsWallMounted(node) || node?.HasPart<IFootprintHandles>() == true ? node.transform.scale : factor));
+            scale.SetTextWithoutNotify(Number(SelectionTransformHandles.ModeFor(node, IsWallMounted(node)) != HandleScaleMode.Uniform ? node.transform.scale : factor));
 
             string Number(float value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
         }

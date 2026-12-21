@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b616d14a7032f174e912706618ad061a, type: 3}
+  m_Name: ivory-sofa
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
+  id: ivory-sofa
+  displayNameKey: item.ivory-sofa
+  constructionPrice: 150
+  requiresConstruction: 1
+  icon: {fileID: 21300000, guid: 4c10b1e35f821264da086aa145c34cb5, type: 3}
+  edgeProvider: {fileID: 0}
+  itemType: curved-sofa
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
+  tags:
+  - indoor-furniture
+  - outdoor-furniture
+  - sofa
+  shortcutTags:
+  - interior
+  - terrace
+  initialParts:
+  - furniture-path
+  prefab: {fileID: 40224782315420693, guid: 99be559daf0af6146af205320ad4f3a4, type: 3}
+  walkPlacementYawOffset: 0
+  supportsStructuralPlacement: 0

@@ -7,6 +7,8 @@ namespace CoralBayNext.Presentation
     {
         public override string NodeKind => HouseNode.Kind;
         public TextAsset assembly;
+        [Tooltip("For a full building layout, the local entrance node used to connect a boardwalk. Leave empty for simple assemblies.")]
+        public string layoutEntranceId;
         [Tooltip("Runtime container for the house and its child objects.")] public GameObject contentPrefab;
         [Tooltip("Platform placed with this house.")] public BuildingItemDefinition foundation;
         public float firstFloorElevation=.24f;

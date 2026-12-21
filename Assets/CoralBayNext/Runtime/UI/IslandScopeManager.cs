@@ -5,6 +5,7 @@ namespace CoralBayNext.Presentation
     // One coordinator owns the current island's read, injection and teardown sequence.
     public sealed class IslandScopeManager : MonoBehaviour
     {
+        internal const float LayoutStart = .28f, LayoutEnd = .79f;
         public ArrivalIslandWorld world;
         public IslandBuildingStateManager buildings;
         public IslandInspirationStateManager inspirations;
@@ -43,9 +44,9 @@ namespace CoralBayNext.Presentation
                 progress?.Invoke(.15f);
                 await Awaitable.NextFrameAsync(destroyCancellationToken);
                 var layout = preparedLayout ?? await buildings.ReadAsync(island);
-                progress?.Invoke(.28f);
+                progress?.Invoke(LayoutStart);
                 await buildings.LoadAsync(island, world.worldRoot.transform, layout,
-                    fraction => progress?.Invoke(.28f + .51f * fraction));
+                    fraction => progress?.Invoke(Mathf.Lerp(LayoutStart, LayoutEnd, fraction)));
                 metadata = new IslandMetadataSession(new IslandMetadataStore(IslandSaveSlot.Root, island.islandId),
                     island.islandId, buildings.editor);
                 progress?.Invoke(.8f);

@@ -111,6 +111,14 @@ namespace CoralBayNext.Model.Buildings
         }
     }
 
+    // Independent dimensions are already persisted by ItemNode.
+    [Preserve, ItemPartKey("volume-handles")]
+    public sealed class VolumeHandlesPart : ItemPart, IVolumeHandles
+    {
+        public override void Write(JsonWriter writer) { }
+        public override void Read(JObject data) => Fields(data);
+    }
+
     [Preserve, ItemPartKey("passage")]
     public sealed class PassagePart : ItemPart, IChildSurface, IVolumeHandles
     {

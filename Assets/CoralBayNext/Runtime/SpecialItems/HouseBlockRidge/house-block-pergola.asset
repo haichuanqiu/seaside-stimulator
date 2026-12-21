@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 890fa14acd1407e4b89b49a13fb09728, type: 3}
+  m_Name: house-block-pergola
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseBlockDefinition
+  id: house-block-pergola
+  displayNameKey: item.house-block-pergola
+  constructionPrice: 50
+  requiresConstruction: 1
+  icon: {fileID: 21300000, guid: 732c6ceeda8040e0b88c8c2690d160b5, type: 3}
+  edgeProvider: {fileID: 0}
+  itemType: house-block
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 5667538311364146962, guid: 8f859365b68cc9e4e8176674643456f2, type: 3}
+  editorFactoryPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 3760078503402422653, guid: bdc79ab9106f9da46b5cc5e3b9eb8a6c, type: 3}
+  tags:
+  - house
+  - structure
+  shortcutTags:
+  - room
+  width: 6
+  depth: 4.5
+  openPavilion: 1
+  pavilionRise: 0
+  wallHeight: 3.2
+  roofShape: 2
+  frameSections: []
+  frameRoofs: []
+  editableEaves: 1
+  defaultEave: 0
+  roofMaterials:
+  - id: wood
+    displayNameKey: finish.wood
+    material: {fileID: 2100000, guid: 8fabf4c40ed44badad6901facc03bc8e, type: 2}
+    generatorId: 
+  roofSlotNameKey: slot.roof
+  defaultBalconyRail: {fileID: 0}
+  finishes: {fileID: 11400000, guid: 488f328585fe4aa688c597b085c2d446, type: 2}
+  surfaceSlots: []

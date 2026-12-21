@@ -19,8 +19,13 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             string group="Adjustable roof "+part.Id;
             // Each face is the region where its slope is the lowest. Their intersection
             // with the plan handles disconnected slopes and leaves courtyards open.
+            // On a pavilion the pitch ends at the post line. Separate horizontal
+            // wings share the same rim and seam vertices as the pitched roof.
+            bool wings=part.SupportHeight>0 && part.RidgeHeight>0;
+            float left=wings ? Mathf.Max(min.x,-part.WallWidth*.5f) : min.x;
+            float right=wings ? Mathf.Min(max.x,part.WallWidth*.5f) : max.x;
             var slopes=new List<Vector3>{
-                new(-1/min.x,0,1),new(-1/max.x,0,1)
+                new(-1/left,0,1),new(-1/right,0,1)
             };
             if(ends.x-min.y>.0001f)slopes.Add(new Vector3(0,1/(ends.x-min.y),-min.y/(ends.x-min.y)));
             if(max.y-ends.y>.0001f)slopes.Add(new Vector3(0,-1/(max.y-ends.y),max.y/(max.y-ends.y)));
@@ -28,7 +33,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             Vector3 World(Vector2 p,float height)=>HousePlanGeometry.World(part,p,height);
             foreach(var slope in slopes)
             {
-                var cell=new List<Vector2>{min,new(max.x,min.y),max,new(min.x,max.y)};
+                var cell=new List<Vector2>{new(left,min.y),new(right,min.y),new(right,max.y),new(left,max.y)};
                 foreach(var other in slopes)
                 {
                     if(slope==other || cell.Count==0)continue;
@@ -62,6 +67,26 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 result.Add(new PlanarSurface(plane,new PolygonSet2D(paths),"roof:"+part.Id,group,part.FloorIndex+1,SurfaceKind.Roof));
             }
 
+            void Wing(float x0,float x1)
+            {
+                if(x1-x0<.001f)return;
+                var strip=new Path64{GeometryMath.Point(new Vector2(x0,min.y)),GeometryMath.Point(new Vector2(x1,min.y)),
+                    GeometryMath.Point(new Vector2(x1,max.y)),GeometryMath.Point(new Vector2(x0,max.y))};
+                var paths=Clipper.Intersect(outline,new Paths64{strip},FillRule.NonZero);
+                if(paths.Count==0)return;
+                // Lay reeds outwards from the fold on both sides.
+                var outward=x1<=0 ? -part.AxisX : part.AxisX;
+                var plane=new PlaneData(part.Center,Vector3.Cross(outward,part.AxisY),outward,part.AxisY);
+                foreach(var path in paths)
+                {
+                    for(int i=0;i<path.Count;i++)
+                        path[i]=GeometryMath.Point(plane.Project(World(GeometryMath.Vector(path[i]),0)));
+                    path.Reverse();
+                }
+                result.Add(new PlanarSurface(plane,new PolygonSet2D(paths),"roof:"+part.Id,group,part.FloorIndex+1,SurfaceKind.Roof));
+            }
+            Wing(min.x,left);
+            Wing(right,max.x);
             if(slopesOnly)return new BuildingPartResult(part.Id,result,part.FloorIndex+1);
             var roof=SealRoof(result,core,clip,group,part);
             return new BuildingPartResult(part.Id,result,part.FloorIndex+1,roof:roof);

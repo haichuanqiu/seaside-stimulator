@@ -10,6 +10,8 @@ Shader "GoodWater/Sandy Seabed"
         _SandColor("Beach and seabed sand color", Color) = (0.83,0.81,0.74,1)
         _SeaLevel("Sea level", Float) = 0
         _BeachColor("Exposed beach sand color", Color) = (0.89,0.82,0.71,1)
+        _BeachFadeRanges("Beach near and far fades (metres)", Vector) = (9,34,34,105)
+        _BeachContrast("Beach contrast (near, middle, far)", Vector) = (1,.52,.26,0)
         _WetSandTint("Wet sand multiplier (linear RGB)", Vector) = (0.66,0.59,0.56,1)
         _FilmReflection("Water film reflection", Range(0,1)) = 0.76
         [NoScaleOffset] _SandRippleRelief("Sand slopes, height and grain", 2D) = "gray" {}
@@ -66,6 +68,7 @@ Shader "GoodWater/Sandy Seabed"
         half4 _BaseColor;
         half _VertexColorStrength;
         half4 _SandColor, _BeachColor;
+        float4 _BeachFadeRanges, _BeachContrast;
         float _SeaLevel;
         float4 _FootprintRegion, _WetSandTint;
         half _FootprintStrength, _FilmReflection;
@@ -105,13 +108,46 @@ Shader "GoodWater/Sandy Seabed"
         }
         return history;
     }
+    // Signed value and analytic slopes of the same filtered height field.
+    float3 SandField(float2 p)
+    {
+        float2 cell=floor(p), f=frac(p), t=f*f*(3-2*f);
+        float a=SandHash(cell), b=SandHash(cell+float2(1,0));
+        float c=SandHash(cell+float2(0,1)), d=SandHash(cell+1);
+        float2 rows=lerp(float2(a,c),float2(b,d),t.x);
+        float2 slope=6*f*(1-f)*float2(lerp(b-a,d-c,t.y),rows.y-rows.x);
+        float footprint=max(length(ddx(p)),length(ddy(p)));
+        return float3(slope,lerp(rows.x,rows.y,t.y)-.5)*(1-smoothstep(.2,1,footprint));
+    }
+
     float SandNoise(float2 p)
     {
-        float2 cell=floor(p),f=frac(p); f=f*f*(3-2*f);
-        float n=lerp(lerp(SandHash(cell),SandHash(cell+float2(1,0)),f.x),
-                     lerp(SandHash(cell+float2(0,1)),SandHash(cell+1),f.x),f.y);
-        float footprint=max(length(ddx(p)),length(ddy(p)));
-        return lerp(n,0.5,smoothstep(0.2,1,footprint));
+        return SandField(p).z+.5;
+    }
+
+    // Broad powdery patches, compacted streaks and finer mineral clusters.
+    // Rotate each octave independently and transform its slope back to world XZ.
+    float3 SandLayer(float2 p, float2 axis, float2 frequency)
+    {
+        float2 side=float2(-axis.y,axis.x);
+        float3 layer=SandField(float2(dot(p,axis),dot(p,side))*frequency);
+        float2 slope=layer.xy*frequency/max(frequency.x,frequency.y);
+        return float3(axis*slope.x+side*slope.y,layer.z);
+    }
+
+    float3 BeachTexture(float3 world, float compacted)
+    {
+        float2 p=world.xz;
+        float beach=smoothstep(-.18,.06,world.y-_SeaLevel);
+        float loose=smoothstep(.02,.55,world.y-_SeaLevel)*(1-.7*saturate(compacted));
+        float3 patch=SandLayer(p,float2(.96,-.28),float2(3.4,5.8));
+        float3 sand=SandLayer(p,float2(.6,.8),float2(16,12));
+        float3 grain=SandLayer(p,float2(.8,-.6),float2(38,43));
+        float strength=beach*lerp(.22,1,loose);
+        float breakup=.72+.50*patch.z;
+        float2 slope=-(.013*patch.xy+breakup*(.04*sand.xy+.055*grain.xy))*strength;
+        float tone=(.061*patch.z+breakup*(.098*sand.z+.145*grain.z))*strength;
+        return float3(slope,tone);
     }
 
     TEXTURE2D(_TrackTiles);
@@ -294,6 +330,45 @@ Shader "GoodWater/Sandy Seabed"
         return float4((axis*slopes.x+lateral*slopes.y)*strength+drift,(detail.b-.5)*strength,grain-.5);
     }
 
+    // xy: perturbation in world XZ, z: pigment, w: local ambient occlusion.
+    // Keep each footprint inside its cell, including the narrow contact halo.
+    float4 BeachInclusions(float3 world, float compacted)
+    {
+        float2 p=world.xz;
+        float pixel=max(length(ddx(p)),length(ddy(p)));
+        float visible=smoothstep(-.015,.14,world.y-_SeaLevel)*(1-saturate(2*compacted));
+        [branch] if(visible<=0 || pixel>.055) return 0;
+        float2 grid=p*2.25;
+        float2 cell=floor(grid);
+        float seed=SandHash(cell+18.47);
+        float coverage=SandHash(floor(cell*.24)+4.76);
+        // Leave most dry sand clear. Mean occupancy is 3.2% before distance fading.
+        [branch] if(seed>.004+.084*coverage*coverage) return 0;
+        float size=SandHash(cell+65.31);
+        float radius=.009+.043*size*size*size;
+        float2 random=float2(SandHash(cell+7.61),SandHash(cell-3.74));
+        float2 delta=(frac(grid)-lerp(.21,.79,random))/2.25;
+        [branch] if(dot(delta,delta)>2.1*radius*radius) return 0;
+        float kind=SandHash(cell-46.2);
+        bool shell=kind>.47;
+        float aspect=lerp(shell?.32:.53,shell?.71:.89,SandHash(cell+14.83));
+        float2 axis=float2(SandHash(cell+33.4),SandHash(cell-27.19))-.5;
+        axis=dot(axis,axis)<.0001 ? float2(1,0) : normalize(axis);
+        float2 across=float2(-axis.y,axis.x);
+        float2 q=float2(dot(delta,axis),dot(delta,across)/aspect)/radius;
+        // Taper one end of the chip. Differentiate the same profile for its normal.
+        float taper=shell?.46:.16;
+        float k=1+taper*q.x;
+        float r2=q.x*q.x+q.y*q.y*k*k;
+        float2 gradient=axis*(q.x+taper*q.y*q.y*k)+across*(q.y*k*k/aspect);
+        float body=saturate(1-r2);
+        float edge=1-smoothstep(0,.58,abs(r2-.88));
+        float ao=shell?.07*edge:.11*body*body;
+        float tone=shell?.16*smoothstep(.02,.67,body):-.045*body;
+        float2 slope=gradient*body*(shell?.13:-.12);
+        visible*=1-smoothstep(.25,1.05,pixel/(radius*aspect));
+        return float4(slope,tone,ao)*visible;
+    }
     half3 SandSurfaceNormal(half3 n, float2 worldXZ, float2 slope,float2 bedNormal)
     {
         n=normalize(n+float3(bedNormal.x,0,bedNormal.y)*saturate(n.y));
@@ -485,15 +560,41 @@ Shader "GoodWater/Sandy Seabed"
                 albedo *= _Brightness;
                 // Keep the painted vertex variation while remapping the baked blue and pale colours to sand.
                 float2 sandUV=input.positionWS.xz;
-                float variation=0.95+0.1*SandNoise(sandUV*0.67);
+                float aboveSea=input.positionWS.y-_SeaLevel;
+                float beach=smoothstep(-.18,.06,aboveSea);
                 float pixelWidth=max(length(ddx(sandUV)),length(ddy(sandUV)));
-                if (pixelWidth < .075)
+                // Crossfade fixed world-space fields. Scaling UVs with distance makes the sand swim.
+                float beachDistance=lerp(distance(_WorldSpaceCameraPos.xyz,input.positionWS),
+                    unity_OrthoParams.y,unity_OrthoParams.w);
+                float2 fades=smoothstep(_BeachFadeRanges.xz,
+                    max(_BeachFadeRanges.yw,_BeachFadeRanges.xz+.01),beachDistance);
+                float3 weights=float3(1-fades.x,fades.x*(1-fades.y),fades.x*fades.y);
+                float3 contrast=weights*_BeachContrast.xyz;
+                float drift=SandNoise(sandUV*.67)-.5;
+                float bank=SandNoise(sandUV*.215+float2(13.7,5.3))-.5;
+                float2 coastUV=float2(dot(sandUV,float2(.8,.6)),dot(sandUV,float2(-.6,.8)));
+                float broad=SandNoise(coastUV*float2(.024,.041)+17.2)-.5;
+                float deposit=SandNoise(coastUV*float2(.097,.068)+broad*.85)-.5;
+                float tone=dot(contrast,float3(drift,deposit,broad));
+                float variation=1+.10*lerp(drift,tone,beach);
+                half3 sand=lerp(_SandColor.rgb,_BeachColor.rgb,beach);
+                // Keep wet sand tied to elevation, with softer transitions at island scale.
+                float tide=aboveSea+.29*bank+.1*drift;
+                float wash=1-smoothstep(.18,.84,tide);
+                float rim=smoothstep(.09,.26,tide)*(1-smoothstep(.26,.48,tide));
+                float warmth=.5+dot(contrast,smoothstep(-.33,.33,
+                    float3(bank+.29*drift,deposit+.32*broad,broad))-.5);
+                half3 dry=lerp(half3(1.02,1.08,1.16),half3(1.02,.92,.87),warmth);
+                half3 damp=half3(.68,.76,1.04)+rim*half3(.21,.24,.26);
+                damp=lerp(damp,lerp(dry,half3(.87,.90,1.02),.85),fades.y);
+                sand*=lerp(1,lerp(dry,damp,wash),beach);
+                if (beach<1)
                 {
-                    variation += .072*(SandNoise(sandUV*14)-.5);
-                    float2 grainUV = float2(dot(sandUV,float2(.80,.60)),dot(sandUV,float2(-.60,.80)));
-                    variation += .115*(SandNoise(grainUV*78)-.5);
+                    float small=SandNoise(sandUV*14);
+                    float2 grainUV=float2(dot(sandUV,float2(.80,.60)),dot(sandUV,float2(-.60,.80)));
+                    float fine=pixelWidth<.014 ? SandNoise(grainUV*78)-.5 : 0;
+                    variation+=(1-beach)*(.072*(small-.5)+.115*fine);
                 }
-                half3 sand=lerp(_SandColor.rgb, _BeachColor.rgb, smoothstep(-0.18,0.06,input.positionWS.y-_SeaLevel));
                 float paintedTone = dot(input.color.rgb, half3(0.2126, 0.7152, 0.0722));
                 float sandTone = lerp(0.84, 1.04, saturate(paintedTone));
                 albedo = lerp(albedo, sand * variation * sandTone * _Brightness, _VertexColorStrength);
@@ -510,7 +611,7 @@ Shader "GoodWater/Sandy Seabed"
                 float compacted;
                 SampleTrack(sandUV,stepSlope,compacted,stepWet);
                 float4 relief = SandRelief(input.positionWS,compacted);
-                albedo *= 1 + .12*relief.b + float3(.18,.22,.26)*relief.a;
+                albedo *= 1 + .12*relief.b + float3(.18,.22,.26)*relief.a*(1-.68*beach);
                 float2 moisture = 0;
                 float exposed = 1;
                 half3 froth = 0;
@@ -566,13 +667,17 @@ Shader "GoodWater/Sandy Seabed"
                 film=max(film,compacted*moisture.r*exposed*(1-foamCover));
                 // Packed sand has less diffuse fill inside the hollow even under an overcast sky.
                 albedo *= (1-.20*compacted)*lerp(1,_WetSandTint.rgb,moisture.r);
+                float4 inclusions=BeachInclusions(input.positionWS,compacted);
+                float3 textureDetail=BeachTexture(input.positionWS,compacted);
+                albedo*=1+textureDetail.z*_VertexColorStrength;
+                albedo*=1+inclusions.z*half3(.82,.96,1.12)*_VertexColorStrength;
                 surfaceData.albedo = lerp(albedo,froth,foamCover);
                 surfaceData.alpha = 1;
                 surfaceData.metallic = saturate(_Metallic);
                 surfaceData.specular = half3(0.04, 0.04, 0.04);
                 surfaceData.smoothness = lerp(saturate(_Smoothness-.12*relief.a),.93,film);
                 surfaceData.normalTS = half3(0, 0, 1);
-                surfaceData.occlusion = 1;
+                surfaceData.occlusion = 1-inclusions.w*(1-foamCover);
                 surfaceData.emission = half3(0, 0, 0);
                 surfaceData.clearCoatMask = 0;
                 surfaceData.clearCoatSmoothness = 0;
@@ -587,11 +692,11 @@ Shader "GoodWater/Sandy Seabed"
 
                 inputData.normalWS =
                     NormalizeNormalPerPixel(input.normalWS);
-                // Smooth the lighting of submerged sand facets; keep above-water relief.
+                // Soften shallow beach facets before layering tracks and sand relief.
                 inputData.normalWS = normalize(lerp(inputData.normalWS,half3(0,1,0),
-                    0.9*smoothstep(0,0.65,_SeaLevel-input.positionWS.y)));
+                    max(.9*smoothstep(0,.65,-aboveSea),.68*beach*smoothstep(.87,.99,inputData.normalWS.y))));
 
-                inputData.normalWS = SandSurfaceNormal(inputData.normalWS, sandUV,stepSlope,relief.rg);
+                inputData.normalWS = SandSurfaceNormal(inputData.normalWS, sandUV,stepSlope,relief.rg+inclusions.xy+textureDetail.xy);
 
                 inputData.viewDirectionWS =
                     GetWorldSpaceNormalizeViewDir(input.positionWS);
@@ -1035,7 +1140,9 @@ Shader "GoodWater/Sandy Seabed"
                 float2 slope, moisture;
                 float compacted;
                 SampleTrack(input.world.xz,slope,compacted,moisture);
-                float3 normalWS = SandSurfaceNormal(normalize(input.normalWS), input.world.xz,slope,SandRelief(input.world,compacted).rg);
+                float2 bed=SandRelief(input.world,compacted).rg+BeachInclusions(input.world,compacted).xy;
+                bed+=BeachTexture(input.world,compacted).xy;
+                float3 normalWS = SandSurfaceNormal(normalize(input.normalWS), input.world.xz,slope,bed);
 
                 return half4(normalWS * 0.5 + 0.5, 0);
             }

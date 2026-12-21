@@ -97,6 +97,27 @@ namespace CoralBayNext.Presentation
                 shapeItemId=SelectedId;
                 if(Session.Document.Find(SelectedId) is ItemNode item && SelectedObject)
                 {
+                    if(item.Has<FurniturePathPart>() && ordinaryProperties.OutlineEditorOpen &&
+                        SelectedObject.GetComponentInChildren<CurvedFurniture>() is CurvedFurniture furniture)
+                    {
+                        status.text=GameText.Get("Furniture.edit");
+                        void Commit(PlatformOutline path,float width) =>
+                            Session.Execute(GameText.Get("Furniture.change"),doc=>{
+                                var part=((ItemNode)doc.Require(item.id)).RequirePart<FurniturePathPart>();
+                                part.shape=path.Copy();
+                                part.width=width;
+                            });
+                        itemOutlineTool=new OutlineEditTool(this,item.id,furniture.transform,
+                            (node,path)=>furniture.Build(path,node.RequirePart<FurniturePathPart>().width),
+                            (node,path)=>Commit(path,node.RequirePart<FurniturePathPart>().width))
+                        {
+                            EditHeight=furniture.EditHeight,
+                            ResizeWidth=(width,commit)=>{
+                                var path=((ItemNode)Session.Document.Require(item.id)).RequirePart<FurniturePathPart>().shape;
+                                if(commit)Commit(path,width);else furniture.Build(path,width);
+                            }
+                        };
+                    }
                     if(item.Has<WindowOutlinePart>() && ordinaryProperties.OutlineEditorOpen)
                     {
                         var window=SelectedObject.GetComponentInChildren<BezierWindow>();

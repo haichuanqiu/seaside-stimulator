@@ -99,6 +99,7 @@ namespace CoralBayNext.Presentation
             roofCenterXZ=HouseFootprint.RoofCenter(points);
             air=null;
             outlineScale=transform.localScale;
+            if(openPavilion)return;
             if(rebuildWalls && walls)
             {
                 walls.gameObject.SetActive(false);
@@ -223,14 +224,31 @@ namespace CoralBayNext.Presentation
 
         void OnDestroy()
         {
+            if(pavilionPicker)BuildingGeometry.MeshBuilder.Release(pavilionPicker.sharedMesh);
             foreach(var finish in finishes.Values)
                 if(finish.result && finish.result!=finish.source)BuildingGeometry.MeshBuilder.Release(finish.result);
         }
 
         Transform floor, ceiling;
 
+        // The shared preview renderer belongs to the house. Keep the pick surface
+        // on this block so existing selection rays resolve its NodeView.
+        MeshCollider pavilionPicker;
+        BuildingPartResult pickedRoof;
+        internal void SetPavilionPicker(BuildingPartResult roof,Matrix4x4 houseToBlock)
+        {
+            if(ReferenceEquals(pickedRoof,roof))return;
+            if(!pavilionPicker)pavilionPicker=gameObject.AddComponent<MeshCollider>();
+            var previous=pavilionPicker.sharedMesh;
+            var faces=roof.Surfaces.Where(s=>s.IsRoofAssembly && !s.Region.IsEmpty).ToList();
+            pavilionPicker.sharedMesh=faces.Count==0 ? null : PlanarSurfaceMeshBuilder.Build(faces,houseToBlock,"Pavilion selection");
+            if(previous)BuildingGeometry.MeshBuilder.Release(previous);
+            pickedRoof=roof;
+        }
+
         internal void ShowCoreSurfaces(HouseRoomConnectivity owner,bool visible)
         {
+            if(pavilionPicker)pavilionPicker.enabled=visible;
             foreach(var surface in GetComponentsInChildren<RuntimeCutSurface>(true))
                 surface.SetBuildingPipeline(owner,visible);
         }
@@ -238,7 +256,7 @@ namespace CoralBayNext.Presentation
         internal const int RiseHandle=2, OverhangHandle=3, LeftEdgeHandle=6, RightEdgeHandle=7,FrontEdgeHandle=8,BackEdgeHandle=9;
         internal Vector3 RoofStretch => transform.lossyScale / Mathf.Max(.0001f,MaterialState?.transform.scale ?? 1f);
         internal BuildingPartParameters RoofParameters()=>new BuildingPartParameters {
-            Id="roof", Kind=RoofShape, Ceiling=Definition && Definition.FollowsRoof(MaterialState) ? CeilingSurface.Vault : CeilingSurface.Default, Footprint=RoofFootprint, FloorIndex=floorIndex, Center=RoofCenter,
+            Id="roof", SupportHeight=openPavilion ? wallHeight : 0, Kind=RoofShape, Ceiling=Definition && Definition.FollowsRoof(MaterialState) ? CeilingSurface.Vault : CeilingSurface.Default, Footprint=RoofFootprint, FloorIndex=floorIndex, Center=RoofCenter,
             Length=RoofShape==BuildingPartKind.Balcony ? BalconyExtension : depth+sideEave*2/(RoofShape==BuildingPartKind.AdjustableRidgeRoof ? RoofStretch.z : 1),
             Width=width+sideEave*2/(RoofShape==BuildingPartKind.AdjustableRidgeRoof ? RoofStretch.x : 1), RidgeHeight=roofHeight/RoofStretch.y*(RoofShape==BuildingPartKind.ConeRoof ? ConeHeightMultiplier : (MaterialState?.ridgeRise ?? 1f)),
             ConeRadiusScale=MaterialState?.coneRadiusScale ?? 1f, WallLength=depth, WallWidth=width,
@@ -355,7 +373,8 @@ namespace CoralBayNext.Presentation
             wallMaterial = Resources.Load<Material>("Materials/HouseWall");
             timberMaterial = Resources.Load<Material>("Materials/HouseTimber");
             roofMaterial = Resources.Load<Material>("Materials/ConeThatchRoof");
-            flatRoof = template.flatRoof; openTop = false; openPavilion = false;
+            flatRoof = template.flatRoof; openTop = false; openPavilion = template.openPavilion;
+            if(openPavilion){roofHeight=template.pavilionRise;return;}
             if(template.IsFrame){BuildFrameSurfaces();return;}
             EnsureWalls();
 
@@ -371,25 +390,15 @@ namespace CoralBayNext.Presentation
 
         public void EnsureWalls()
         {
-            if(fixedGeometry)return;
+            if(fixedGeometry || openPavilion)return;
             if(!walls)
             {
                 walls=Child("Walls");
-                if(openPavilion)
-                {
-                    foreach(int sx in new[]{-1,1})foreach(int sz in new[]{-1,1})
-                    {
-                        var post=Box(walls,"Pavilion post",new Vector3(sx*(width*.5f-.12f),wallBase+wallHeight*.5f,sz*(depth*.5f-.12f)),new Vector3(.24f,wallHeight,.24f),timberMaterial);
-                        post.AddComponent<HouseVisualPart>().kind=HouseVisualPartKind.Support;
-                    }
-                }
-                else
-                {
                 Wall("West",new Vector3(-width/2,wallBase+wallHeight/2,0),new Vector3(wallThickness,wallHeight,depth),CutAxis.X);
                 Wall("East",new Vector3(width/2,wallBase+wallHeight/2,0),new Vector3(wallThickness,wallHeight,depth),CutAxis.X);
                 Wall("North",new Vector3(0,wallBase+wallHeight/2,depth/2),new Vector3(width+wallThickness,wallHeight,wallThickness),CutAxis.Z);
                 Wall("South",new Vector3(0,wallBase+wallHeight/2,-depth/2),new Vector3(width+wallThickness,wallHeight,wallThickness),CutAxis.Z);
-                }
+
             }
         }
         BuildingPart lastGableRoof;

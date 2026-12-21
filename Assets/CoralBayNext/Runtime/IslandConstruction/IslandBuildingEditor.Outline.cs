@@ -83,7 +83,9 @@ namespace CoralBayNext.Presentation
                 {
                     var surface = outlinedMaterials[i];
                     // Transparent surfaces do not occlude the back faces of the outline mesh.
-                    if (surface && surface.renderQueue <= (int)RenderQueue.GeometryLast)
+                    // Expanding a cutout sprig would reveal its entire rectangular backing.
+                    if (surface && surface.renderQueue <= (int)RenderQueue.GeometryLast &&
+                        surface.GetTag("SelectionOutline", false) != "Off")
                         DrawSelectionMesh(mesh, renderer, i, material);
                 }
             }

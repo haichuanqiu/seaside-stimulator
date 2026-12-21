@@ -74,7 +74,7 @@ namespace CoralBayNext.Presentation
 
         internal static void InheritFinishes(IslandBuildingEditor owner,HouseBlockNode source,HouseBlockDefinition target,HouseBlockNode added)
         {
-            if(source==null || owner.FindDefinition(source.definitionId) is not HouseBlockDefinition old)return;
+            if(source==null || owner.FindDefinition(source.definitionId) is not HouseBlockDefinition old || target.openPavilion!=old.openPavilion)return;
             foreach(var slot in target.MaterialSlots())
             {
                 var from=old.MaterialSlots().FirstOrDefault(s=>s.id==slot.id);

@@ -19,7 +19,48 @@ namespace CoralBayNext.Presentation
         PlatformOutline DefaultShape()=>vertical?PlatformOutline.Triangle():PlatformOutline.Rectangle();
         readonly Action<ItemNode,PlatformOutline> preview,commit;
         PlatformOutline workingOutline;
-        internal bool Dragging=>workingOutline!=null;
+        internal bool Dragging=>workingOutline!=null || resizing;
+        internal float EditHeight=.5f;
+        internal Action<float,bool> ResizeWidth;
+        bool resizing;
+        float previewWidth, widthOffset;
+        Vector2 widthOrigin,widthNormal;
+
+        void WidthFrame(PlatformOutline path)
+        {
+            widthOrigin=path.Evaluate(0,0,.5f);
+            widthNormal=Vector2.Perpendicular(path.Evaluate(0,0,.51f)-path.Evaluate(0,0,.49f)).normalized;
+        }
+
+        bool EditWidth(ItemNode item,Mouse mouse,Vector2 pointer)
+        {
+            var part=item.RequirePart<FurniturePathPart>();
+            if(!resizing)
+            {
+                if(!mouse.leftButton.wasPressedThisFrame || workingOutline!=null ||
+                    (EventSystem.current && EventSystem.current.IsPointerOverGameObject()))return false;
+                WidthFrame(part.shape);
+                if(CurveScreenHandles.Distance(owner.sceneCamera,OutlineWorld(widthOrigin-widthNormal*part.width*.5f),pointer)>11f ||
+                    !OutlinePointer(pointer,out var start))return false;
+                widthOffset=part.width+2*Vector2.Dot(start-widthOrigin,widthNormal);
+                resizing=true;
+                previewWidth=part.width;
+                selectedSide=hoverSide=-1;
+            }
+            if(OutlinePointer(pointer,out var p))
+            {
+                float width=Mathf.Clamp(widthOffset-2*Vector2.Dot(p-widthOrigin,widthNormal),FurniturePathPart.MinWidth,FurniturePathPart.MaxWidth);
+                if(!Mathf.Approximately(width,previewWidth))ResizeWidth(previewWidth=width,false);
+            }
+            owner.status.text=GameText.Format("Furniture.width",previewWidth*frame.lossyScale.x);
+            if(mouse.leftButton.wasReleasedThisFrame)
+            {
+                resizing=false;
+                if(!Mathf.Approximately(part.width,previewWidth))ResizeWidth(previewWidth,true);
+                owner.status.text=GameText.Get("Furniture.edit");
+            }
+            return true;
+        }
         int dragSide,dragIndex,hoverSide=-1,hoverSpan;
         int selectedSide=-1,selectedIndex,selectionState;
         internal bool HasSelection=>selectedSide>=0;
@@ -36,7 +77,8 @@ namespace CoralBayNext.Presentation
             if(owner.Session.Document.Find(outlineHost) is not ItemNode item || selectionState!=owner.Session.StateId)
             {selectedSide=-1;return true;}
             var shape=item.Get<OutlinePart>()?.shape?.Copy() ?? DefaultShape();
-            if(shape.KnotCount<=3){owner.status.text=GameText.Get("OutlineEditTool.DeleteSelected");return true;}
+            if(shape.IsOpen && shape.KnotCount<=2)return true;
+            if(shape.KnotCount<=shape.MinimumKnots){owner.status.text=GameText.Get("OutlineEditTool.DeleteSelected");return true;}
             var scale=frame.lossyScale;
             if(!shape.TryRemove(selectedSide,selectedIndex,new Vector2(Mathf.Abs(scale.x),Mathf.Abs(vertical?scale.y:scale.z))))
             {
@@ -53,7 +95,7 @@ namespace CoralBayNext.Presentation
         }
 
         internal bool CanDeleteSelection => HasSelection && !Dragging && selectionState == owner.Session.StateId &&
-            owner.Session.Document.Find(outlineHost) is ItemNode item && (item.Get<OutlinePart>()?.shape?.KnotCount ?? (vertical?3:4))>3;
+            owner.Session.Document.Find(outlineHost) is ItemNode item && (item.Get<OutlinePart>()?.shape?.KnotCount ?? (vertical?3:4))>(ResizeWidth!=null?2:3);
         Vector2 dragOffset;
         Vector2? lastDragCursor;
         bool hoverKnot,changedOutline;
@@ -65,10 +107,11 @@ namespace CoralBayNext.Presentation
         }
         internal void Cancel()
         {
-            if(workingOutline!=null && frame && owner.Session?.Document.Find(outlineHost) is ItemNode item) preview(item,item.Get<OutlinePart>()?.shape);
+            if(Dragging && frame && owner.Session?.Document.Find(outlineHost) is ItemNode item) preview(item,item.Get<OutlinePart>()?.shape);
+            resizing=false;
             workingOutline=null;
         }
-        Vector3 OutlineWorld(Vector2 point) => frame.TransformPoint(vertical?(Vector3)point:new Vector3(point.x,.5f,point.y));
+        Vector3 OutlineWorld(Vector2 point) => frame.TransformPoint(vertical?(Vector3)point:new Vector3(point.x,EditHeight,point.y));
         bool OutlinePointer(Vector2 screen,out Vector2 point)
         {
             var ray=owner.sceneCamera.ScreenPointToRay(screen);
@@ -95,7 +138,7 @@ namespace CoralBayNext.Presentation
             float nearest=14*14;
             var camera=owner.sceneCamera;
             for(int s=0;s<shape.sides.Length;s++)
-                for(int span=0;span<shape.sides[s].Count;span++)
+                for(int span=0;span<shape.SpanCount(s);span++)
                 {
                     var previous=camera.WorldToScreenPoint(OutlineWorld(shape.At(s,span).point));
                     for(int i=1;i<=PlatformOutline.Samples;i++)
@@ -138,12 +181,13 @@ namespace CoralBayNext.Presentation
         {
             if(owner.Session.Document.Find(outlineHost) is not ItemNode item || !frame) { Cancel();return false; }
             var keyboard=Keyboard.current;
-            if(workingOutline==null && keyboard!=null && keyboard.ctrlKey.isPressed &&
+            if(!Dragging && keyboard!=null && keyboard.ctrlKey.isPressed &&
                 (keyboard.zKey.wasPressedThisFrame || keyboard.yKey.wasPressedThisFrame)) return false;
             if(CurveScreenHandles.DeletePressed && HasSelection)return DeleteSelected();
             var mouse=Mouse.current;
             if(mouse==null) return modal;
             var pointer=mouse.position.ReadValue();
+            if(ResizeWidth!=null && EditWidth(item,mouse,pointer))return true;
             if(workingOutline==null)
             {
                 if(EventSystem.current && EventSystem.current.IsPointerOverGameObject()) {rightSide=hoverSide=-1;return modal;}
@@ -184,6 +228,15 @@ namespace CoralBayNext.Presentation
                 var knot=workingOutline.At(dragSide,dragIndex);
                 var previous=knot;
                 knot.point=cursor+dragOffset;
+                if(workingOutline.IsOpen && knot.corner && dragIndex>0 && dragIndex<workingOutline.KnotCount-1)
+                {
+                    var a=workingOutline.At(0,dragIndex-1).point;
+                    var b=workingOutline.At(0,dragIndex+1).point;
+                    // Every point on the circle with diameter AB forms a right angle at the knot.
+                    var center=(a+b)*.5f;
+                    var square=center+(knot.point-center).normalized*(Vector2.Distance(a,b)*.5f);
+                    if(Vector2.Distance(knot.point,square)<.075f)knot.point=square;
+                }
                 if((knot.point-previous.point).sqrMagnitude>1e-12f)
                 {
                     var scale=frame.lossyScale;
@@ -273,13 +326,19 @@ namespace CoralBayNext.Presentation
                 owner.Session.Document.Find(outlineHost) is not ItemNode item) return false;
             var shape=workingOutline ?? item.Get<OutlinePart>()?.shape ?? DefaultShape();
             var camera=owner.sceneCamera;
+            if(ResizeWidth!=null)
+            {
+                if(!resizing)WidthFrame(shape);
+                float width=resizing?previewWidth:item.RequirePart<FurniturePathPart>().width;
+                CurveScreenHandles.Draw(camera,OutlineWorld(widthOrigin-widthNormal*width*.5f),new Color(.25f,.75f,1f),8);
+            }
             var originalMatrix=GUI.matrix; var originalColor=GUI.color;
             Color edge = new Color(1f,.94f,.76f);
             Color accent = new Color(1f,.71f,.22f);
             var highlight=hoverSide>=0 && hoverSpan<shape.sides[hoverSide].Count
                 ? shape.SnapSpans(hoverSide,hoverSpan) : default;
             for(int s=0;s<shape.sides.Length;s++)
-                for(int span=0;span<shape.sides[s].Count;span++)
+                for(int span=0;span<shape.SpanCount(s);span++)
                 {
                     var previous=camera.WorldToScreenPoint(OutlineWorld(shape.At(s,span).point));
                     for(int i=1;i<=PlatformOutline.Samples;i++)

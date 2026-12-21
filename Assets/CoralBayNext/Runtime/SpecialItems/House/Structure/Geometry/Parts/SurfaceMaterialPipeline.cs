@@ -229,7 +229,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 return t>=-.001f&&t<=1.001f&&(point-(start+Mathf.Clamp01(t)*delta)).sqrMagnitude<.0004f;
             }
             Vector2[] customEaves=null;
-            if(part.Kind==BuildingPartKind.AdjustableRidgeRoof && (part.RidgeFrontInset<0 || part.RidgeBackInset<0 || part.WallOutline!=null || part.FrontExtension!=0 || part.BackExtension!=0 || part.LeftExtension!=0 || part.RightExtension!=0))
+            if(part.Kind==BuildingPartKind.AdjustableRidgeRoof && (part.SupportHeight>0 || part.RidgeFrontInset<0 || part.RidgeBackInset<0 || part.WallOutline!=null || part.FrontExtension!=0 || part.BackExtension!=0 || part.LeftExtension!=0 || part.RightExtension!=0))
                 customEaves=HousePlanGeometry.RidgeEaves(HousePlanGeometry.Walls(part),(part.Width-part.WallWidth)*.5f,
                     (part.Length-part.WallLength)*.5f,part.RidgeBackInset,part.RidgeFrontInset,part.LeftExtension,part.RightExtension,part.FrontExtension,part.BackExtension);
             bool RoofEdge(Vector3 a,Vector3 b)

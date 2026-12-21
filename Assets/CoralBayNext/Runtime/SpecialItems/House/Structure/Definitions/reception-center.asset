@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 941c6b8218b16f94790d863a246bef24, type: 3}
+  m_Name: reception-center
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseDefinition
+  id: reception-center
+  displayNameKey: item.reception-center
+  constructionPrice: 100
+  requiresConstruction: 1
+  icon: {fileID: 21300000, guid: 6610e6ca692442b49ea38a0246a75c9e, type: 3}
+  edgeProvider: {fileID: 0}
+  itemType: house
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 5863681649422867112, guid: e90a197d4c5eaaf459b332dfec956e8f, type: 3}
+  editorFactoryPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
+  tags:
+  - residence
+  - buildings-and-platforms
+  - water
+  - water-surface
+  - house
+  shortcutTags:
+  - architecture
+  assembly: {fileID: 4900000, guid: 5d845aca38ef49f78114b2a22b06589e, type: 3}
+  layoutEntranceId: main-entry
+  contentPrefab: {fileID: 2145360718640381158, guid: c57e6dac52cbc80449e8de68fc940a96, type: 3}
+  foundation: {fileID: 11400000, guid: 36740abbcb7c8df4e91a8c1ffee6eaa5, type: 2}
+  firstFloorElevation: 0.26
+  defaultBlock: {fileID: 11400000, guid: d8b1c95b2250498a91d8fe8e114e3881, type: 2}
+  roofElevation: 5.21
+  incomePerMinute: 100

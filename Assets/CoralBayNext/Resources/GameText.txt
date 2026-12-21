@@ -516,7 +516,7 @@ IslandChartView.Refresh.4	前往岛屿
 IslandChartView.Refresh.5	购买并登岛
 IslandChartView.Refresh.6	资金不足
 IslandChartView.Refresh.7	尚未开放
-IslandChartView.SetBusy	海船正在靠岸…
+IslandChartView.SetBusy	正在前往岛屿…
 
 # IslandGameSession
 IslandGameSession.AnnounceExpansion	一封来自群岛的邀请
@@ -755,12 +755,20 @@ item.house-block-balcony	露台房
 item.house-block-cone	圆锥顶房
 item.house-block-plain	平顶房
 item.house-block-ridge	双坡顶房
+item.house-block-pergola	平顶木亭
+item.house-block-pavilion	双坡茅草亭
 item.house-entrance	房屋入口
 item.indoor-plant	室内绿植
 item.ladder	木梯
 item.lagoon-dining-nook	环形餐座
 item.overwater-hammock	悬空网床
 item.palm-tree	椰子树
+item.rain-tree	雨树
+item.frangipani	鸡蛋花树
+item.sea-grape	海葡萄灌木
+item.croton	金红变叶木
+item.hibiscus	红花朱槿
+item.heliconia	橙红鹤蕉
 item.pool-basin	简约泳池
 item.pool-ladder	泳池扶梯
 item.private-pool	扶梯泳池
@@ -777,8 +785,28 @@ item.restaurant-table	餐桌
 item.restaurant-vault	水下观景舱
 item.sea-house	水上别墅
 item.sea-house-open	平顶水屋
+item.reception-center	接待中心
 item.sea-platform	海上平台
 item.slatted-wood-table	条板木桌
+item.curved-slatted-table	曲线条板桌
+item.ivory-sofa	奶油白组合沙发
+item.reception-backdrop	木格栅接待背景板
+item.palm-tree-sprout	椰子树芽
+item.palm-tree-seedling	椰子树苗
+item.rain-tree-sprout	雨树嫩芽
+item.rain-tree-seedling	雨树苗
+item.frangipani-sprout	鸡蛋花树芽
+item.frangipani-seedling	鸡蛋花树苗
+item.sea-grape-seedling	海葡萄幼苗
+item.croton-seedling	变叶木幼苗
+item.hibiscus-seedling	朱槿幼苗
+item.heliconia-seedling	鹤蕉幼苗
+item.lagoon-sofa	海蓝组合沙发
+Furniture.edit	拖动端点改长度，蓝点改宽度。在线上左键加曲线点，右键加转角点。
+Furniture.path	改曲线
+Furniture.done	完成曲线
+Furniture.change	调整家具曲线
+Furniture.width	宽度 {0:0.00} 米
 item.slide-chute	滑道
 item.solid-timber-railing	木板围栏
 item.starter-cottage	栈桥小屋
@@ -806,6 +834,8 @@ item.villa-window	全景窗
 item.villa-window-curtain	全景窗帘
 item.villa-window-set	带帘全景窗
 item.wall-lantern	暖光壁灯
+item.rattan-pendant	椰湾藤编吊灯
+RattanPendant.hint	瞄准横梁或屋顶下方，点击悬挂，灯下需留出空间。
 item.water-slide	水滑梯
 item.wood-pole	木立柱
 item.yacht-marina	帆船码头

@@ -5,6 +5,21 @@ using UnityEngine.UI;
 
 namespace CoralBayNext.Presentation
 {
+    public static class ArrivalPolicy
+    {
+        public const int LargeLayout = 200;
+
+        // Sample real view creation across frames, excluding island setup and deferred meshes.
+        // Don't switch presentation late or extend a fast load to collect a sample.
+        public static bool ShouldSail(int nodes, double elapsedSeconds, float layoutFraction)
+        {
+            if (nodes < LargeLayout || elapsedSeconds < .25 || layoutFraction <= 0 || layoutFraction >= .5f)
+                return false;
+            double remainingSeconds = elapsedSeconds * (1 - layoutFraction) / layoutFraction;
+            return remainingSeconds >= 1.25;
+        }
+    }
+
     public sealed class ArrivalFlow : MonoBehaviour
     {
         public sealed class Island
@@ -26,6 +41,7 @@ namespace CoralBayNext.Presentation
         public EconomyManager Economy => globalEconomy.Economy;
         public bool IsEntering { get; private set; }
         public event Action EntryStarted;
+        public event Action VoyageStarted;
         public event Action<bool> EntryFinished;
         public Transform ArrivalShip { get; private set; }
         public Quaternion ArrivalLook { get; private set; }
@@ -75,26 +91,33 @@ namespace CoralBayNext.Presentation
             {
                 var target=islands[index].definition;
                 if(!Economy.Owns(target.islandId) && !Economy.TryPurchase(target.islandId,DateTime.UtcNow))return;
-                // Read once while the current screen is still live. Geometry loads during the voyage.
+                // Keep the menu up until we can walk or there is enough work left to show the voyage.
                 var layout = await islandController.islandScope.buildings.ReadAsync(target);
                 if (!this) return;
                 EntryStarted?.Invoke();
-                if (!standby) WarmVoyage();
-                if (standby)
+                int nodes = layout.nodes.Count;
+                double layoutStart = 0;
+                void Report(float value)
                 {
-                    voyage = standby;
-                    standby = null;
-                    voyage.gameObject.SetActive(true);
-                    voyage.Prepare(target, Camera.main);
-                    if (canvas) canvas.enabled = false;
-                }
-                // Bind the destination sea and sky before the first visible deck frame.
-                await islandController.OpenAsync(target, () =>
+                    if (nodes < ArrivalPolicy.LargeLayout) return;
+                    if (value == IslandScopeManager.LayoutStart) layoutStart = Time.unscaledTimeAsDouble;
+                    if (!voyage && value > IslandScopeManager.LayoutStart && value < IslandScopeManager.LayoutEnd)
                     {
-                        islandPage.SetActive(true);
-                        if (voyage) voyage.EnvironmentReady(islandWorld, layout, islandController.islandScope.buildings.WorldData, Economy);
-                    },
-                    value => { if (voyage) voyage.Report(value); }, layout);
+                        float fraction = Mathf.InverseLerp(IslandScopeManager.LayoutStart, IslandScopeManager.LayoutEnd, value);
+                        if (!ArrivalPolicy.ShouldSail(nodes, Time.unscaledTimeAsDouble - layoutStart, fraction)) return;
+                        if (!standby) WarmVoyage();
+                        if (!standby) return;
+                        voyage = standby;
+                        standby = null;
+                        voyage.gameObject.SetActive(true);
+                        voyage.Prepare(target, Camera.main);
+                        voyage.EnvironmentReady(islandWorld, layout, islandController.islandScope.buildings.WorldData, Economy);
+                        VoyageStarted?.Invoke();
+                    }
+                    if (voyage) voyage.Report(value);
+                }
+                if (canvas) canvas.enabled = false;
+                await islandController.OpenAsync(target, () => islandPage.SetActive(true), Report, layout);
                 if (voyage)
                 {
                     ArrivalLook = voyage.DeckLook;
@@ -107,6 +130,12 @@ namespace CoralBayNext.Presentation
             finally
             {
                 if (voyage) voyage.ReleaseCamera();
+                if (standby)
+                {
+                    standby.ReleaseCamera();
+                    Destroy(standby.gameObject);
+                    standby = null;
+                }
                 if (canvas) canvas.enabled = canvasEnabled;
                 try
                 {

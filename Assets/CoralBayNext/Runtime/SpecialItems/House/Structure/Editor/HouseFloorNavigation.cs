@@ -18,7 +18,6 @@ namespace CoralBayNext.Presentation
         public bool WallsForcedVisible {get;private set;}
         bool CutawayEnabled => HideObstructingWalls && !WallsForcedVisible;
         bool lastForcedVisible;
-        string framedFloorId;
         Color houseNormal,floorNormal;
         void UpdateHeldItem()
         {
@@ -148,16 +147,6 @@ namespace CoralBayNext.Presentation
             bar.SetActive(true);
             lastForcedVisible = WallsForcedVisible;
             ApplyVisibility(HouseId, Level);
-            if (owner.IsEditing && document.Find(owner.SelectedId) is HouseFloorNode selectedFloor && selectedFloor.index >= 0)
-            {
-                if (framedFloorId != selectedFloor.id && owner.TryFloorBounds(selectedFloor,out var bounds) &&
-                    owner.sceneCamera && owner.sceneCamera.TryGetComponent<IslandOrbitCamera>(out var orbit))
-                {
-                    orbit.FrameFloor(bounds);
-                    framedFloorId = selectedFloor.id;
-                }
-            }
-            else framedFloorId = null;
             RefreshWallButton();
         }
         public void NextFloor()
@@ -171,11 +160,10 @@ namespace CoralBayNext.Presentation
         public void Switch(int level)
         {
             var floor=Floors.FirstOrDefault(f=>f.index==level);if(floor==null)return;
-            Level=level;owner.SelectNode(floor.id);
+            owner.SelectNode(floor.id);
         }
         public void ResetContext()
         {
-            framedFloorId = null;
             if(HouseId!=null&&owner.Session!=null)ApplyVisibility(null,HouseFloorNode.OutdoorIndex);
             HouseId=null;Level=HouseFloorNode.OutdoorIndex;lastForcedVisible=false;WallsForcedVisible=false;if(bar)bar.SetActive(false);
         }

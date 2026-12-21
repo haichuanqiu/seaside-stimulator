@@ -52,7 +52,34 @@ namespace CoralBayNext.Model.Buildings
         }
     }
 
-    public abstract class DeckPart : OutlinePart, IChildSurface
+    [Preserve, ItemPartKey("furniture-path")]
+    public sealed class FurniturePathPart : OutlinePart
+    {
+        protected override int Sides => 1;
+        public const float MinWidth=.52f, MaxWidth=1.6f;
+        public const float DefaultWidth=.84f;
+        public float width=DefaultWidth;
+        public FurniturePathPart() => shape=PlatformOutline.OpenPath();
+        public override void Write(JsonWriter writer)
+        {
+            base.Write(writer);
+            writer.WritePropertyName("width");
+            writer.WriteValue(width);
+        }
+        public override void Read(JObject data)
+        {
+            width=(float)data["width"];
+            data.Remove("width");
+            base.Read(data);
+        }
+        public override void Validate(ItemNode item,BuildingDocument document)
+        {
+            if(shape==null || !shape.IsOpen || !shape.Valid() || !(width>=MinWidth && width<=MaxWidth))
+                throw new InvalidOperationException("Invalid furniture path.");
+        }
+    }
+
+    public abstract class DeckPart : OutlinePart, IChildSurface, IFootprintHandles
     {
         public override bool Accepts(BuildingNode child) => child is BoardwalkNode { IsRailing:true };
     }
@@ -71,7 +98,7 @@ namespace CoralBayNext.Model.Buildings
     }
 
     [Preserve, ItemPartKey("pool")]
-    public sealed class PoolPart : DeckPart, IFootprintHandles, IShapeAssembly
+    public sealed class PoolPart : DeckPart, IShapeAssembly
     {
         public void EditShape(BuildingDocument document, ItemNode owner, Action edit) =>
             PoolAssembly.EditBasin(document, owner, edit);

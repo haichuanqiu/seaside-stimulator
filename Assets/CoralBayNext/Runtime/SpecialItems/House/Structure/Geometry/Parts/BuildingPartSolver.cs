@@ -114,7 +114,92 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 }
             }
             vault?.Finish(output,!clip,roof.Authored);
+            if(part!=null && part.SupportHeight>0)PavilionFrame(output,part,clip ? core : null);
             return roof;
+        }
+
+        // Work in house metres after resolving the block stretch. Posts reach the
+        // storey datum, while the plates keep their section as the canopy moves.
+        static void PavilionFrame(List<PlanarSurface> output,BuildingPart part,CoreOccupancyData core)
+        {
+            const float post=.21f, beam=.19f, depth=.24f;
+            const float top=-RoofDepth-.11f;
+            var corners=HousePlanGeometry.Walls(part);
+            Vector3 At(Vector2 point,float h)=>HousePlanGeometry.World(part,point,h);
+            var up=part.AxisY;
+            for(int i=0;i<corners.Length;i++)
+            {
+                var a=corners[i];
+                var b=corners[(i+1)%corners.Length];
+                var dir=(b-a).normalized;
+                var previous=(a-corners[(i+corners.Length-1)%corners.Length]).normalized;
+                if(Vector2.Dot(dir,previous)<.9999f)
+                    Post(a);
+
+                // Cantilever the tie beams to the dragged eaves, leaving posts fixed.
+                if(part.WallOutline==null)
+                {
+                    float x=(part.Width-part.WallWidth)*.5f,z=(part.Length-part.WallLength)*.5f;
+                    float Extension(Vector2 d)=>d.x<-.5f ? x+part.LeftExtension : d.x>.5f ? x+part.RightExtension :
+                        d.y<0 ? z+part.BackExtension : z+part.FrontExtension;
+                    a-=dir*Extension(-dir);
+                    b+=dir*Extension(dir);
+                }
+                float y=top-depth*.5f;
+                // Offset the longitudinal pair vertically at the lap.
+                if(Mathf.Abs(dir.y)>.5f)y+=.012f;
+                Member(At(a,y),At(b,y),up,depth,beam);
+            }
+
+            if(part.WallOutline==null && part.RidgeHeight>0)
+            {
+                float z=part.WallLength*.5f;
+                void OuterBay(float sign,float span)
+                {
+                    if(span<1.15f)return;
+                    float x=sign*(part.WallWidth*.5f+span-.36f);
+                    Member(At(new Vector2(x,-z),top-depth*.5f+.012f),At(new Vector2(x,z),top-depth*.5f+.012f),up,depth,beam);
+                    foreach(float end in new[]{-z,z})
+                    {
+                        var point=new Vector2(x,end);
+                        Post(point);
+                    }
+                }
+                float overhang=(part.Width-part.WallWidth)*.5f;
+                OuterBay(-1,overhang+part.LeftExtension);
+                OuterBay(1,overhang+part.RightExtension);
+            }
+
+            // Posts belong to the occupied storey, beams to the overhead cutaway.
+            void Post(Vector2 point) => Member(At(point,-part.SupportHeight),At(point,top-depth),
+                part.AxisX,post,post,SurfaceKind.PavilionPost);
+
+            void Member(Vector3 a,Vector3 b,Vector3 across,float width,float height,SurfaceKind kind=SurfaceKind.Roof)
+            {
+                if((b-a).sqrMagnitude<1e-6f)return;
+                var axis=(b-a).normalized;
+                var u=across*(width*.5f);
+                var v=Vector3.Cross(axis,across)*(height*.5f);
+                var center=(a+b)*.5f;
+                var half=(b-a)*.5f;
+                void Face(Vector3 offset,Vector3 s,Vector3 t)
+                {
+                    var p=center+offset;
+                    var face=GeometryMath.Patch(new[]{p-s-t,p+s-t,p+s+t,p-s+t},offset.normalized,
+                        "timber:"+part.Id,(kind==SurfaceKind.PavilionPost ? "Pavilion posts " : "Pavilion frame ")+part.Id,
+                        kind==SurfaceKind.PavilionPost ? part.FloorIndex : part.FloorIndex+1,kind);
+                    var region=face.Region;
+                    if(core!=null)
+                        region=new PolygonSet2D(Clipper.Difference(region.CopyPaths(),core.RoofSection(face.Plane,part),FillRule.NonZero));
+                    if(region.IsEmpty)return;
+                    var lateral=Vector3.Cross(face.Plane.Normal,axis);
+                    Color Grain(Vector3 point)=>new Color(Vector3.Dot(point-a,axis),Vector3.Dot(point-a,lateral),3,-1);
+                    output.Add(new PlanarSurface(face.Plane,region,face.MaterialId,face.GroupId,face.FloorIndex,face.Kind,Grain));
+                }
+                Face(u,v,half);Face(-u,half,v);
+                Face(v,half,u);Face(-v,u,half);
+                Face(half,u,v);Face(-half,v,u);
+            }
         }
     }
 }

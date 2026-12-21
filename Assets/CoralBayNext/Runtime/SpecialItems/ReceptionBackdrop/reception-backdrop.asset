@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b616d14a7032f174e912706618ad061a, type: 3}
+  m_Name: reception-backdrop
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.BuildingItemDefinition
+  id: reception-backdrop
+  displayNameKey: item.reception-backdrop
+  constructionPrice: 100
+  requiresConstruction: 1
+  icon: {fileID: 21300000, guid: e39296aced1ddc94086aba3598c72449, type: 3}
+  edgeProvider: {fileID: 0}
+  itemType: backdrop
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
+  tags:
+  - indoor-furniture
+  - outdoor-furniture
+  shortcutTags:
+  - interior
+  - terrace
+  initialParts:
+  - volume-handles
+  prefab: {fileID: 5830409230960766076, guid: 1d34d3dd3c353f84181a28f8eac3371c, type: 3}
+  walkPlacementYawOffset: 0
+  supportsStructuralPlacement: 0

@@ -178,6 +178,8 @@ namespace CoralBayNext.Presentation
             HouseAssembly assembly, string parentId, Vector3 position, Quaternion rotation,
             HouseAssemblyPart registeredEntrance, out string entranceId)
         {
+            if (assembly.HasLayout)
+                return assembly.PlaceLayout(document,parentId,new WorldPose(position,rotation.eulerAngles.y,1f),out entranceId);
             string id = Guid.NewGuid().ToString("N");
             string coreId = Guid.NewGuid().ToString("N");
             entranceId = null;
@@ -231,7 +233,7 @@ namespace CoralBayNext.Presentation
         public override string Create(BuildingSession session, string definitionId, string parentId, Vector3 position)
         {
             var definition = Find(definitionId) ?? throw new InvalidOperationException("找不到房屋定义。");
-            var assembly = HouseAssembly.Read(definition);
+            var assembly = HouseAssembly.Read(definition,Owner.WorldData);
             var core = CoreDefinition(definition);
             string id = null;
             session.Execute(GameText.Get("HouseBuildingHandler.Create"), doc => id = Build(doc, definition, core, assembly, parentId, position, Quaternion.identity, null, out _));
@@ -242,7 +244,7 @@ namespace CoralBayNext.Presentation
         {
             if (definition is BuildingItemDefinition item) return DestinationEntrance(item);
             return definition is HouseDefinition house &&
-                TryResolveEntrance(HouseAssembly.Read(house), out _, out _, out _);
+                TryResolveEntrance(HouseAssembly.Read(house,Owner.WorldData), out _, out _, out _);
         }
 
         bool TryResolveEntrance(HouseAssembly assembly, out HouseAssemblyPart entrance,
@@ -293,7 +295,7 @@ namespace CoralBayNext.Presentation
             string socketId;
             if (house)
             {
-                assembly=HouseAssembly.Read(house);
+                assembly=HouseAssembly.Read(house,Owner.WorldData);
                 if (!TryResolveEntrance(assembly,out entrance,out entrancePosition,out entranceForward))
                     throw new InvalidOperationException("The house preset requires one registered entrance socket.");
                 socketId=entrance.entranceAnchorId;

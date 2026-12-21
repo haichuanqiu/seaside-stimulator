@@ -220,10 +220,47 @@ namespace CoralBayNext.Presentation
                 root.GetComponentInChildren<ISuspensionView>(true)?.BindSupports(Mounts, ends);
         }
 
+        // Selection only. Plants never become physics surfaces or block placement.
+        readonly List<(NodeView node,Renderer visual)> borderPlants=new();
+        NodeView PickBorderPlant(Ray ray,float limit)
+        {
+            NodeView nearest=null;
+            for(int i=borderPlants.Count-1;i>=0;i--)
+            {
+                var (node,visual)=borderPlants[i];
+                if(!node || !visual)
+                {
+                    borderPlants[i]=borderPlants[borderPlants.Count-1];
+                    borderPlants.RemoveAt(borderPlants.Count-1);
+                    continue;
+                }
+                if(!visual.enabled || !visual.gameObject.activeInHierarchy) continue;
+                // Fit a soft outline inside the padded wind bounds.
+                var bounds=visual.localBounds;
+                var radii=bounds.extents*.69f;
+                if(radii.x<=0 || radii.y<=0 || radii.z<=0) continue;
+                var inv=new Vector3(1/radii.x,1/radii.y,1/radii.z);
+                var local=visual.worldToLocalMatrix;
+                var o=Vector3.Scale(local.MultiplyPoint3x4(ray.origin)-bounds.center,inv);
+                var d=Vector3.Scale(local.MultiplyVector(ray.direction),inv);
+                float a=Vector3.Dot(d,d),b=Vector3.Dot(o,d),c=Vector3.Dot(o,o)-1;
+                float disc=b*b-a*c;
+                if(a<=0 || disc<0 || (b>0 && c>0)) continue;
+                float hit=Mathf.Max(0,(-b-Mathf.Sqrt(disc))/a);
+                if(hit>=limit) continue;
+                limit=hit;
+                nearest=node;
+            }
+            return nearest;
+        }
         GameObject CreateLiveView(BuildingNode node, ArrivalIslandWorld world)
         {
             var root = CreateNodeView(node, objects, content);
-            ResidentBuildingBindings.Bind(root,root.GetComponent<NodeView>().Definition,node);
+            var view=root.GetComponent<NodeView>();
+            if(view.Definition && view.Definition.itemType=="garden-border" &&
+               root.GetComponentInChildren<MeshRenderer>(true) is MeshRenderer visual)
+                borderPlants.Add((view,visual));
+            ResidentBuildingBindings.Bind(root,view.Definition,node);
             if (world) world.InitializeEnvironmentConsumers(root);
             return root;
         }

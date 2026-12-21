@@ -22,6 +22,18 @@ namespace CoralBayNext.Model.Buildings
         public PlatformOutline():this(4) {}
         PlatformOutline(int count){sides=Enumerable.Range(0,count).Select(_=>new List<Knot>()).ToArray();}
         public const int Samples = 20;
+        // An open path owns both endpoints, so its final knot has no outgoing span.
+        public bool IsOpen => sides.Length == 1;
+        public int MinimumKnots => IsOpen ? 2 : 3;
+        public int SpanCount(int side) => sides[side].Count - (IsOpen ? 1 : 0);
+        public static PlatformOutline OpenPath()
+        {
+            var path = new PlatformOutline(1);
+            path.sides[0].Add(new Knot { point = Vector2.left * .72f });
+            path.sides[0].Add(new Knot { point = Vector2.right * .72f, station = 1 });
+            path.FitSide(0, Vector2.one);
+            return path;
+        }
         public static PlatformOutline Rectangle()
         {
             return Polygon(new[] {new Vector2(-.5f,-.5f),new Vector2(.5f,-.5f),new Vector2(.5f,.5f),new Vector2(-.5f,.5f)});
@@ -77,7 +89,7 @@ namespace CoralBayNext.Model.Buildings
             var knots=sides[side];
             int start=span,end=span+1;
             while(start>0 && !knots[start].corner)start--;
-            while(end<knots.Count && !knots[end].corner)end++;
+            while(end<SpanCount(side) && !knots[end].corner)end++;
             return new Vector2Int(start,end);
         }
         double Station(int side,int index)=>index==sides[side].Count ? 1d : sides[side][index].station;
@@ -129,7 +141,7 @@ namespace CoralBayNext.Model.Buildings
         }
         public bool TryRemove(int side,int index,Vector2 size)
         {
-            if(side<0 || side>=sides.Length || index<0 || index>=sides[side].Count || KnotCount<=3) return false;
+            if(side<0 || side>=sides.Length || index<0 || index>=sides[side].Count || KnotCount<=MinimumKnots) return false;
             var candidate=Copy();
             candidate.sides[side].RemoveAt(index);
             if(candidate.sides[side].Count>0)
@@ -139,7 +151,7 @@ namespace CoralBayNext.Model.Buildings
                 candidate.sides[side][0]=first;
                 candidate.FitSide(side,size);
             }
-            if(index==0)candidate.FitSide(candidate.PreviousSide(side),size);
+            if(!IsOpen && index==0)candidate.FitSide(candidate.PreviousSide(side),size);
             if(!candidate.Valid()) return false;
             foreach(int s in Enumerable.Range(0,sides.Length)){sides[s].Clear();sides[s].AddRange(candidate.sides[s]);}
             return true;
@@ -151,13 +163,22 @@ namespace CoralBayNext.Model.Buildings
             knot.point=point;
             sides[side][index]=knot;
             FitSide(side,deckSize);
-            if(index==0) FitSide(PreviousSide(side),deckSize);
+            if(!IsOpen && index==0) FitSide(PreviousSide(side),deckSize);
         }
 
         // Fit in deck metres so non-uniform platform dimensions still produce round arcs.
         void FitSide(int side,Vector2 size)
         {
-            int spans=sides[side].Count;
+            int spans=SpanCount(side);
+            if(IsOpen)
+            {
+                for(int i=0;i<=spans;i++)
+                {
+                    var knot=sides[side][i];
+                    knot.station=(double)i/spans;
+                    sides[side][i]=knot;
+                }
+            }
             var tangents=new Vector2[spans+1];
             Vector2 Position(int i)=>Vector2.Scale(At(side,i).point,size);
             Vector2 Direction(int i,int j)=>(Position(j)-Position(i)).normalized;
@@ -199,7 +220,7 @@ namespace CoralBayNext.Model.Buildings
                     b.incoming=-Handle(end ? (start ? direction : Reflect(tangents[i])) : tangents[i+1]);
                 }
                 sides[side][i]=a;
-                if(i+1==spans) sides[NextSide(side)][0]=b;
+                if(!IsOpen && i+1==spans) sides[NextSide(side)][0]=b;
                 else sides[side][i+1]=b;
             }
         }
@@ -208,8 +229,9 @@ namespace CoralBayNext.Model.Buildings
         {
             var points=new List<Vector2>();
             for(int side=0;side<sides.Length;side++)
-                for(int span=0;span<sides[side].Count;span++)
+                for(int span=0;span<SpanCount(side);span++)
                     for(int i=0;i<Samples;i++) points.Add(Evaluate(side,span,i/(float)Samples));
+            if(IsOpen)points.Add(sides[0][^1].point);
             return points;
         }
         // A straight span contributes one edge to window rendering, clipping and validation.
@@ -229,37 +251,45 @@ namespace CoralBayNext.Model.Buildings
         }
         public bool Valid()
         {
-            if(KnotCount<3 || sides.Any(side=>side.Count>=24)) return false;
+            if(KnotCount<MinimumKnots || sides.Any(side=>side.Count>=24)) return false;
             for(int s=0;s<sides.Length;s++)
                 for(int i=0;i<sides[s].Count;i++)
-                    if(!(Station(s,i)<Station(s,i+1)) || (i==0 && Station(s,0)!=0))return false;
+                    if((i<SpanCount(s) && !(Station(s,i)<Station(s,i+1))) || (i==0 && Station(s,0)!=0))return false;
             foreach(var side in sides)
                 foreach(var knot in side)
                     if(!(knot.point.sqrMagnitude < 10000 && knot.incoming.sqrMagnitude < 10000 && knot.outgoing.sqrMagnitude < 10000)) return false;
+            if(IsOpen)
+            {
+                var knots=sides[0];
+                for(int i=1;i<knots.Count;i++)
+                    if(Vector2.Distance(knots[i-1].point,knots[i].point)<.12f)return false;
+                if(knots[^1].station!=1 || (knots.Count==2 && Vector2.Distance(knots[0].point,knots[1].point)<.55f))return false;
+            }
             var p=sides.Length==3?WindowPoints():Sample();
             float Cross(Vector2 a,Vector2 b)=>a.x*b.y-a.y*b.x;
             float area=0;
-            for(int i=0;i<p.Count;i++)
+            int edges=IsOpen?p.Count-1:p.Count;
+            for(int i=0;i<edges;i++)
             {
                 var a=p[i]; var b=p[(i+1)%p.Count];
                 if((a-b).sqrMagnitude<1e-12f) return false;
                 area+=Cross(a,b);
-                for(int j=i+2;j<p.Count;j++)
+                for(int j=i+2;j<edges;j++)
                 {
-                    if(i==0 && j==p.Count-1) continue;
+                    if(!IsOpen && i==0 && j==p.Count-1) continue;
                     var c=p[j];var d=p[(j+1)%p.Count];
                     if(Mathf.Max(a.x,b.x)<Mathf.Min(c.x,d.x) || Mathf.Max(c.x,d.x)<Mathf.Min(a.x,b.x) ||
                        Mathf.Max(a.y,b.y)<Mathf.Min(c.y,d.y) || Mathf.Max(c.y,d.y)<Mathf.Min(a.y,b.y)) continue;
                     if(Cross(b-a,c-a)*Cross(b-a,d-a)<=0 && Cross(d-c,a-c)*Cross(d-c,b-c)<=0) return false;
                 }
             }
-            return area>1e-6f;
+            return IsOpen || area>1e-6f;
         }
         internal JArray Encode() => new JArray(sides.Select(side=>new JArray(side.Select(k=>
             new JArray(k.point.x,k.point.y,k.incoming.x,k.incoming.y,k.outgoing.x,k.outgoing.y,k.straightToNext,k.corner,k.station,k.overflow)))));
         internal static PlatformOutline Decode(JToken token)
         {
-            if(token is not JArray rows || (rows.Count!=4 && rows.Count!=3)) throw new FormatException("Invalid platform perimeter.");
+            if(token is not JArray rows || (rows.Count!=4 && rows.Count!=3 && rows.Count!=1)) throw new FormatException("Invalid platform perimeter.");
             var result=new PlatformOutline(rows.Count);
             for(int i=0;i<rows.Count;i++)
             {

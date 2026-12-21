@@ -169,7 +169,7 @@ namespace CoralBayNext.Presentation
 
         void OnGUI()
         {
-            DrawPassageLandings();
+            DrawConnectionPoints();
             DrawPlatformAir();
             DrawWaterLevel();
             DrawItemShape();

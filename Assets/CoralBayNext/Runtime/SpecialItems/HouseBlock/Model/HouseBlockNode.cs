@@ -7,7 +7,7 @@ using Newtonsoft.Json.Linq;
 using UnityEngine.Scripting;
 namespace CoralBayNext.Model.Buildings
 {
-    public sealed class HouseBlockNode : SpatialNode
+    public sealed class HouseBlockNode : SpatialNode, IVolumeHandles
     {
         public override bool CanAlignWith(BuildingNode other) =>
             other is HouseBlockNode block && block.parentId == parentId && block.floorIndex == floorIndex;
@@ -73,10 +73,10 @@ namespace CoralBayNext.Model.Buildings
             if(!(n.coneRadiusScale>=HouseBlockNode.MinConeRadiusScale && n.coneRadiusScale<=HouseBlockNode.MaxConeRadiusScale))throw new InvalidOperationException("圆锥屋顶半径超出范围。");
             if(!(n.frameEaveOffset>=-10 && n.frameEaveOffset<=10))throw new InvalidOperationException("屋檐延伸超过范围。");
             if(!(n.ridgeRise>=.1f && n.ridgeRise<=8 && n.ridgeOverhang>=0 && n.ridgeOverhang<=5))throw new InvalidOperationException("双坡屋顶尺寸超出范围。");
-            float minSide=n.definitionId=="house-block-ridge" ? -n.ridgeOverhang : 0;
+            float minSide=n.definitionId is "house-block-ridge" or "house-block-pavilion" or "house-block-pergola" ? -n.ridgeOverhang : 0;
             if(!(n.frontExtension>=-n.ridgeOverhang && n.frontExtension<=5 && n.backExtension>=-n.ridgeOverhang && n.backExtension<=5 && n.leftExtension>=minSide && n.leftExtension<=5 && n.rightExtension>=minSide && n.rightExtension<=5))
                 throw new InvalidOperationException("Invalid roof side extension.");
-            float minimum=n.definitionId is "house-block-ridge" or "house-block-aframe-1" or "house-block-aframe-2" ? -5f : 0f;
+            float minimum=n.definitionId is "house-block-ridge" or "house-block-pavilion" or "house-block-aframe-1" or "house-block-aframe-2" ? -5f : 0f;
             if(string.IsNullOrEmpty(n.definitionId)||!definitionExists(n.definitionId)||!(n.frontEave>=minimum&&n.frontEave<=5)||!(n.backEave>=minimum&&n.backEave<=5))throw new InvalidOperationException("房屋体块定义无效或屋顶控制点超出范围。");
         }
         public override void Write(JsonWriter writer,BuildingNode node)

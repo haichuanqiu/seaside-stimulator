@@ -21,6 +21,7 @@ Shader "Coral Bay/Matte Curtain Linen"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "RoomLight.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
             CBUFFER_END
@@ -54,7 +55,7 @@ Shader "Coral Bay/Matte Curtain Linen"
             {
                 half3 n = normalize(i.normalWS);
                 Light sun = GetMainLight();
-                half3 light = SampleSH(n) * i.indirectResponse + sun.color * sun.distanceAttenuation * i.shade * saturate((dot(n,sun.direction) + 0.25h) / 1.25h);
+                half3 light = RoomIndirect(i.positionWS,n,SampleSH(n) * i.indirectResponse) + sun.color * sun.distanceAttenuation * i.shade * saturate((dot(n,sun.direction) + 0.25h) / 1.25h);
                 InputData inputData = (InputData)0;
                 inputData.positionWS = i.positionWS;
                 inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);

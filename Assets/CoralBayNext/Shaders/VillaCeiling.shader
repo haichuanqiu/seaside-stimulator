@@ -21,6 +21,7 @@ Shader "Coral Bay/Villa Ceiling"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "RoomLight.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
                 float _Joinery, _Smoothness;
@@ -118,9 +119,8 @@ Shader "Coral Bay/Villa Ceiling"
                 input.shadowMask=half4(1,1,1,1);
                 // The roof screens direct sun. Use diffuse daylight bounced from sand and
                 // deck, retaining local lamps without grazing sun leaks along roof seams.
-                Light sun=GetMainLight();
                 half3 light=lerp(input.bakedGI,SampleSH(half3(0,-1,0)),.35);
-                light+=half3(.16,.15,.135)*saturate(sun.color)*smoothstep(-.08,.52,sun.direction.y);
+                light=RoomIndirect(i.world,input.normalWS,light);
                 #if defined(_ADDITIONAL_LIGHTS)
                     InputData inputData=input;
                     uint count=GetAdditionalLightsCount();

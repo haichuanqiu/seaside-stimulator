@@ -34,10 +34,11 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 if(face.Kind!=SurfaceKind.Roof || plane.Normal.y>.001f || face.Region.IsEmpty)continue;
                 if(face.MaterialId!="roof:"+part.Id)continue;
                 // Store along-grain, upslope metres and trim type for MetricTimber.
-                var grain=Vector3.Cross(plane.Normal,Vector3.up).normalized;
+                bool flat=plane.Normal.y<-.999999f;
+                var grain=flat ? part.AxisZ : Vector3.Cross(plane.Normal,Vector3.up).normalized;
                 float slope=Mathf.Max(.001f,Vector3.Cross(grain,plane.Normal).y);
                 Color Lining(Vector3 p)=>plane.Normal.y>=-.001f ? EdgeColor(plane,p,0,RimDepth) :
-                    new Color(Vector3.Dot(p-part.Center,grain),(p.y-part.Center.y+BuildingPartSolver.RoofDepth)/slope,1,-1);
+                    new Color(Vector3.Dot(p-part.Center,grain),flat ? Vector3.Dot(p-part.Center,part.AxisX) : (p.y-part.Center.y+BuildingPartSolver.RoofDepth)/slope,1,-1);
                 output[i]=new PlanarSurface(plane,face.Region,wood,"Timber eaves "+part.Id,face.FloorIndex,face.Kind,Lining);
                 if(plane.Normal.y>=-.001f)continue;
                 // A single pitch can contain several triangles with unrelated local axes.
@@ -53,11 +54,11 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 // Reprojection can leave hairline cracks along triangulation edges.
                 Paths64 Offset(Paths64 p,double d)=>Clipper.InflatePaths(p,d*GeometryMath.Scale,JoinType.Miter,EndType.Polygon);
                 if(plan.Count>1)plan=Offset(Offset(plan,.0001),-.0001);
-                var outside=Clipper.Difference(plan,room,FillRule.NonZero);
+                var outside=part.SupportHeight>0 ? plan : Clipper.Difference(plan,room,FillRule.NonZero);
                 var exposed=VaultedCeiling.OnSlope(plane,outside);
                 float slope=Vector3.Cross(plane.Normal,Vector3.up).magnitude;
                 if(exposed.Count==0)continue;
-                var along=Vector3.ProjectOnPlane(Vector3.down,plane.Normal).normalized;
+                var along=slope<.0001f ? part.AxisX : Vector3.ProjectOnPlane(Vector3.down,plane.Normal).normalized;
                 if(along==Vector3.zero)continue;
                 var axis=Vector3.Cross(plane.Normal,along);
                 var u=plane.Project(plane.Origin+axis);
@@ -70,7 +71,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                     lo=Mathf.Min(lo,x);hi=Mathf.Max(hi,x);
                     reach=Mathf.Max(reach,Mathf.Abs(Vector2.Dot(p,v)));
                 }
-                int count=Mathf.Clamp(Mathf.RoundToInt((hi-lo)/.84f),1,64);
+                int count=Mathf.Clamp(Mathf.RoundToInt((hi-lo)/(part.SupportHeight>0 ? .58f : .84f)),1,64);
                 var ribs=new Paths64();
                 var end=v*(reach+.01f);
                 var apex=plane.Project(part.Center+part.AxisY*(part.RidgeHeight-BuildingPartSolver.RoofDepth));

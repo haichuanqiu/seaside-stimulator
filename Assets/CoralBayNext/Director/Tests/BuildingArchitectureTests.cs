@@ -13,6 +13,145 @@ namespace CoralBayNext.Director.Tests
 {
     public sealed class BuildingArchitectureTests
     {
+        [Test]
+        public void ReceptionCenterInstancesKeepTheirOwnEntrancesFurnitureAndLights()
+        {
+            var catalog=AssetDatabase.LoadAssetAtPath<BuildingItemCatalog>("Assets/CoralBayNext/Data/BuildingItemCatalog.asset");
+            var definition=(HouseDefinition)catalog.FindDefinition("reception-center");
+            Assert.IsNotNull(definition.icon);
+            var blocks=AssetDatabase.LoadAssetAtPath<BuildingItemCatalog>("Assets/CoralBayNext/Data/HouseBlockCatalog.asset");
+            var world=new BuildingWorldData(new[]{catalog,blocks},()=>System.Threading.Tasks.Task.CompletedTask);
+            var assembly=HouseAssembly.Read(definition,world);
+            var doc=new BuildingDocument();
+            var pose=new WorldPose(new Vector3(12,2,30),90,1);
+            var first=assembly.PlaceLayout(doc,"",WorldPose.Identity,out var a);
+            var second=assembly.PlaceLayout(doc,"",pose,out var b);
+            Assert.AreNotEqual(a,b);
+            Assert.IsTrue(doc.IsInside(a,first) && doc.IsInside(b,second));
+            Assert.Less(Vector3.Distance(pose.Point(assembly.parts.Single().position),doc.World(b).Position),.001f);
+            var store=new BuildingStore(null,world.DefinitionExists);
+            var restored=store.Decode(store.Encode(doc));
+            foreach(var node in restored.nodes.Where(n=>n.AssetId!=null))
+                Assert.IsTrue(world.Find(node.AssetId).AcceptsSavedNode(restored,node,world.Find),node.AssetId);
+            foreach(var house in new[]{first,second})
+            {
+                var items=restored.nodes.OfType<ItemNode>().Where(n=>restored.IsInside(n.id,house)).ToArray();
+                Assert.AreEqual(2,items.Count(n=>n.itemId=="house-entrance"));
+                Assert.AreEqual(2,items.Count(n=>n.itemId=="rattan-pendant" &&
+                    n.RequirePart<SuspensionPart>().ends.Single().nodeId==house));
+                Assert.AreEqual(2,items.Count(n=>n.Has<FurniturePathPart>()));
+                Assert.Greater(items.Single(n=>n.itemId=="reception-backdrop").dimensions.x,1);
+                Assert.AreEqual("house-block-pavilion",restored.Children(house).OfType<HouseBlockNode>().Single().definitionId);
+            }
+        }
+
+        [Test]
+        public void SelectionUsesComposedResizeCapabilities()
+        {
+            var item = new ItemNode();
+            Assert.AreEqual(HandleScaleMode.Uniform, SelectionTransformHandles.ModeFor(item));
+            Assert.AreEqual(HandleScaleMode.Footprint, SelectionTransformHandles.ModeFor(item.AddPart(new PlatformPart())));
+            Assert.AreEqual(HandleScaleMode.Footprint, SelectionTransformHandles.ModeFor(new ItemNode().AddPart(new PoolPart())));
+            Assert.AreEqual(HandleScaleMode.Volume, SelectionTransformHandles.ModeFor(new HouseBlockNode()));
+            Assert.AreEqual(HandleScaleMode.Wall, SelectionTransformHandles.ModeFor(item, true));
+        }
+
+        [Test]
+        public void RotationDialUsesPivotAndPreservesFreeAngle()
+        {
+            var preview = new PreviewRenderUtility();
+            try
+            {
+                var pivot = new GameObject("Pivot");
+                preview.AddSingleGO(pivot);
+                var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                preview.AddSingleGO(cube);
+                cube.transform.SetParent(pivot.transform, false);
+                cube.transform.localPosition = Vector3.right * 3;
+                var handles = pivot.AddComponent<SelectionTransformHandles>();
+                var camera = preview.camera;
+                camera.pixelRect = new Rect(0, 0, 1200, 800);
+                camera.fieldOfView = 50;
+                camera.transform.position = new Vector3(0, 10, -13);
+                camera.transform.LookAt(Vector3.zero);
+                var root = pivot.transform;
+                root.rotation = Quaternion.Euler(0, 350, 0);
+                handles.Refresh(camera, root, enableRotation: true);
+                Vector2 center = camera.WorldToScreenPoint(root.position);
+                float radius = camera.ScreenToWorldPoint(camera.WorldToScreenPoint(root.position) + Vector3.right * 88f).magnitude;
+                Vector2 At(float degrees) => camera.WorldToScreenPoint(root.position +
+                    Quaternion.AngleAxis(degrees, Vector3.up) * Vector3.forward * radius);
+                void Check(float expected) => Assert.Less(Mathf.Abs(Mathf.DeltaAngle(expected, root.eulerAngles.y)), .01f);
+                Assert.IsTrue(handles.Begin(At(0)) && handles.IsRotating);
+                handles.Drag(At(22));
+                Check(12);
+                handles.Drag(At(22), true);
+                Check(5);
+                handles.Drag(At(22));
+                Check(12);
+                handles.Drag(At(90));
+                handles.Drag(At(178));
+                handles.Drag(At(182));
+                Check(172);
+                handles.Drag(center);
+                handles.Drag(At(2));
+                Check(172);
+                handles.Drag(At(182));
+                Check(172);
+                handles.Drag(At(172));
+                Check(162);
+                Assert.AreEqual(Vector3.zero, root.position);
+                handles.Cancel();
+                Check(350);
+            }
+            finally { preview.Cleanup(); }
+        }
+
+        [TestCase(HandleScaleMode.Footprint, false)]
+        [TestCase(HandleScaleMode.Volume, false)]
+        [TestCase(HandleScaleMode.Volume, true)]
+        [TestCase(HandleScaleMode.Wall, false)]
+        [TestCase(HandleScaleMode.Uniform, false)]
+        public void SelectionEdgesKeepOppositeSideFixed(HandleScaleMode mode, bool upper)
+        {
+            var preview = new PreviewRenderUtility();
+            try
+            {
+                var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                preview.AddSingleGO(cube);
+                var handles = cube.AddComponent<SelectionTransformHandles>();
+                var root = cube.transform;
+                root.rotation = Quaternion.Euler(0, 26, 0);
+                var size = root.localScale = new Vector3(6, 3, 4);
+                var camera = preview.camera;
+                camera.pixelRect = new Rect(0, 0, 1200, 800);
+                camera.fieldOfView = 50;
+                camera.transform.position = root.rotation * new Vector3(4, 10, -13);
+                camera.transform.LookAt(Vector3.zero);
+                bool wall = mode == HandleScaleMode.Wall;
+                float y = mode == HandleScaleMode.Volume ? (upper ? 1.5f : -1.5f) : wall ? 0 : .08f;
+                foreach (int axis in new[] { 0, wall ? 1 : 2 })
+                foreach (int sign in new[] { -1, 1 })
+                {
+                    handles.Refresh(camera, root, mode, enableRotation: !wall, revealOnApproach: true);
+                    var unit = Vector3.zero;
+                    unit[axis] = 1;
+                    var outward = root.rotation * unit * sign;
+                    var midpoint = Vector3.up * y + outward * (size[axis] * .5f);
+                    bool hit = handles.Begin(camera.WorldToScreenPoint(midpoint));
+                    Assert.AreEqual(mode != HandleScaleMode.Uniform, hit);
+                    if (!hit) continue;
+                    Assert.IsTrue(handles.Drag(camera.WorldToScreenPoint(midpoint + outward)));
+                    Assert.Less(Vector3.Distance(size + unit, root.localScale), .001f);
+                    Assert.Less(Vector3.Distance(outward * .5f, root.position), .001f);
+                    handles.Cancel();
+                    Assert.AreEqual(size, root.localScale);
+                    Assert.AreEqual(Vector3.zero, root.position);
+                }
+            }
+            finally { preview.Cleanup(); }
+        }
+
         [TestCase("BlueBayLagoon")]
         [TestCase("CrescentEnvironment")]
         [TestCase("FireflyCoveEnvironment")]

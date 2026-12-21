@@ -16092,7 +16092,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.IslandGameSession
   flow: {fileID: 1468919025}
   interfacePrefab: {fileID: 8899841437029373541, guid: 68c22fa23a1081749b23014f9f3f7f7e, type: 3}
-  guidance: {fileID: 2101253632}
+  guidance: {fileID: 0}
   walk: {fileID: 1387921088}
   localMap: {fileID: 1930428357}
 --- !u!1 &1394174672
@@ -24798,7 +24798,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fb24eda05f93d2a4a9d83fc5b1dbce28, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CoralBayNext.Director::CoralBayNext.Director.ArrivalDirector
-  thoughtPrefab: {fileID: 2013979688039836993, guid: 06e109eb19308ce47a8b82a3adadc808, type: 3}
+  thoughtPrefab: {fileID: 0}
 --- !u!114 &2101253633
 MonoBehaviour:
   m_ObjectHideFlags: 0

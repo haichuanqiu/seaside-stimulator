@@ -51,15 +51,36 @@ namespace CoralBayNext.Presentation
 
         public override bool Supports(BuildingNode node) => node is BoardwalkNode;
         public override string Create(BuildingSession session, string definitionId, string parentId, Vector3 position)
+            => CreateDeck(session, (BoardwalkDefinition)Owner.FindDefinition(definitionId), parentId, position, 0f, null);
+
+        internal static bool CanStartAtSocket(BuildingDefinition choice) =>
+            choice is BoardwalkDefinition path && path.CanPlaceFromHandbook &&
+            !(path.placementDeck ? path.placementDeck : path).flagstoneMaterial;
+
+        internal string CreateFromSocket(BoardwalkDefinition requested, PathAnchorReference socket)
         {
-            var requested = (BoardwalkDefinition)Owner.FindDefinition(definitionId);
+            var doc = Owner.Session.Document;
+            var host = doc.Require(socket.targetId);
+            // Independent paths live outside the house, in the same build area if applicable.
+            var parent = doc.Find(host.parentId);
+            while (parent != null && parent is not AreaLayerNode) parent = doc.Find(parent.parentId);
+            var position = Owner.Anchors.SocketPoint(socket) - Vector3.up * BoardwalkViewCurrent.DeckHeight;
+            var forward = Owner.Anchors.SocketForward(socket);
+            float yaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+            return CreateDeck(Owner.Session, requested, parent?.id ?? "", position, yaw, socket);
+        }
+
+        string CreateDeck(BuildingSession session, BoardwalkDefinition requested, string parentId,
+            Vector3 position, float yaw, PathAnchorReference socket)
+        {
             var definition = requested.placementDeck ? requested.placementDeck : requested;
             var id = Guid.NewGuid().ToString("N");
             var deck = new BoardwalkNode
             {
                 id = id, parentId = parentId, definitionId = definition.id,
-                curve = BezierPath.Create(definition.curveKind), transform = new NodeTransform { position = position }
+                curve = BezierPath.Create(definition.curveKind), transform = new NodeTransform { position = position, yaw = yaw }
             };
+            deck.points[0].target = socket;
             session.Execute(GameText.Get("BoardwalkBuildingHandler.Create"), doc =>
             {
                 doc.nodes.Add(deck);

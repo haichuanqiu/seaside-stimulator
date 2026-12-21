@@ -208,8 +208,15 @@ namespace CoralBayNext.Presentation
                 returnPath = default;
             }
             SelectedId = target;
-            if (Session.Document.Find(target) is HouseFloorNode)
+            if (Session.Document.Find(target) is HouseFloorNode floor)
             {
+                // Refreshing a handbook page or restoring selection must never move the camera.
+                // Navigation still holds the previous floor until Refresh runs.
+                if (IsEditing && !placing && !HandbookOpen && floor.index >= 0 &&
+                    GetComponent<HouseBuildingHandler>()?.houseNavigation?.ActiveFloorId != target &&
+                    TryFloorBounds(floor,out var bounds) && sceneCamera &&
+                    sceneCamera.TryGetComponent<IslandOrbitCamera>(out var orbit))
+                    orbit.FrameFloor(bounds);
                 if (placing)
                 {
                     placementHouseScope=null;
@@ -405,7 +412,7 @@ namespace CoralBayNext.Presentation
             }
         }
 
-        public void CloseIsland(){ClearAreaContext();ClearSelectedOffsetGuide();ResetBookNavigation();ResetItemShape();GetComponent<BoardwalkBuildingHandler>()?.boardwalkEditor?.ClearHouseEndpoints();negativeSpaces.Clear();Editors.Release();ordinaryProperties.Present(this);CancelDrag();ClearSelectionHandles();ClearGroupHandle();placing=false;editing=false;if(navigation&&navigation.isActiveAndEnabled)navigation.Show(IslandUINavigation.Section.Browse);if(Session!=null)Session.Changed-=Sync;Mounts=null;Layout=null;Session=null;Store=null;savedDocument=null;currentIslandId=null;Anchors=null;SelectedId=null;content=null;objects.Clear();anchorCells.Clear();anchorOwnership.Clear();hiddenForConstruction.Clear();}
+        public void CloseIsland(){ClearAreaContext();ClearSelectedOffsetGuide();ResetBookNavigation();ResetItemShape();GetComponent<BoardwalkBuildingHandler>()?.boardwalkEditor?.ClearHouseEndpoints();negativeSpaces.Clear();Editors.Release();ordinaryProperties.Present(this);CancelDrag();ClearSelectionHandles();ClearGroupHandle();placing=false;editing=false;if(navigation&&navigation.isActiveAndEnabled)navigation.Show(IslandUINavigation.Section.Browse);if(Session!=null)Session.Changed-=Sync;Mounts=null;Layout=null;Session=null;Store=null;savedDocument=null;currentIslandId=null;Anchors=null;SelectedId=null;content=null;objects.Clear();borderPlants.Clear();anchorCells.Clear();anchorOwnership.Clear();hiddenForConstruction.Clear();}
         void ClearSelectionHandles()
         {
             EndHeldTurn(false);
@@ -625,6 +632,64 @@ namespace CoralBayNext.Presentation
                 if (!string.IsNullOrWhiteSpace(socket.anchorId) && socket.GetComponentInParent<NodeView>()?.Id==node.id)
                     Add(new PathAnchorReference {targetId=node.id,anchor="socket",pointId=socket.anchorId},socket.transform.position,socket.transform);
         }
+        bool SelectedEntrance(out PathAnchorReference reference, out Vector3 position)
+        {
+            reference = null;
+            position = default;
+            if (SelectedId == null || !anchorOwnership.TryGetValue(SelectedId, out var cells)) return false;
+            foreach (var cell in cells)
+            foreach (var entry in anchorCells[cell])
+            {
+                if (entry.owner != SelectedId || entry.anchor.anchor != "socket" || entry.anchor.pointId != "entrance" ||
+                    !entry.socket || !entry.socket.GetComponent<IslandAnchorSocket>().isActiveAndEnabled) continue;
+                reference = entry.anchor;
+                position = entry.socket.position;
+                return true;
+            }
+            return false;
+        }
+
+        void DrawConnectionPoints()
+        {
+            if (Event.current.type != EventType.Repaint || !editing || placing || !sceneCamera || Editors.IsEditing) return;
+            DrawPassageLandings();
+            if (SelectedEntrance(out _, out var position)) DrawConnectionPoint(position);
+        }
+
+        void DrawConnectionPoint(Vector3 position) =>
+            CurveScreenHandles.Draw(sceneCamera, position, new Color(.2f,1f,.8f), 8, true);
+
+        bool PickConnectionPoint()
+        {
+            var mouse = Mouse.current;
+            if (!sceneCamera || mouse == null || !mouse.leftButton.wasPressedThisFrame ||
+                (EventSystem.current && EventSystem.current.IsPointerOverGameObject())) return false;
+            var pointer = mouse.position.ReadValue();
+            if (!SelectedEntrance(out var socket, out var position) ||
+                CurveScreenHandles.Distance(sceneCamera, position, pointer) > 12f)
+                return PickPassageLanding(pointer);
+
+            OpenConnectionChoices(BoardwalkBuildingHandler.CanStartAtSocket, choice =>
+            {
+                if (!SelectedEntrance(out var current, out _) || current.targetId != socket.targetId ||
+                    current.pointId != socket.pointId) return;
+                var handler = (BoardwalkBuildingHandler)HandlerFor(choice.id);
+                var id = handler.CreateFromSocket((BoardwalkDefinition)choice, current.Copy());
+                CloseInventoryPanels();
+                RememberPlacedItem(choice.id);
+                SelectNode(id);
+                handler.BeginPlacedItemEdit(choice);
+            });
+            return true;
+        }
+
+        void OpenConnectionChoices(Func<BuildingDefinition,bool> filter, Action<BuildingDefinition> choose)
+        {
+            CloseInventoryPanels();
+            inventoryPanel.SetActive(true);
+            ShowInventoryChoices(filter, choice => Run(() => choose(choice)));
+        }
+
         public bool TryFindAnchor(Vector3 position,string excludeId,out PathAnchorReference reference,out Vector3 snapped)
         {
             reference=null; snapped=position;
@@ -742,7 +807,7 @@ namespace CoralBayNext.Presentation
             }
             if(transformHandlesDragging)
             {
-                if(mouse.leftButton.isPressed)
+                if(mouse.leftButton.isPressed || mouse.leftButton.wasReleasedThisFrame)
                 {
                     var previousPose = SelectedObject.localToWorldMatrix;
                     if(transformHandles.Drag(mouse.position.ReadValue(),keyboard?.shiftKey.isPressed==true,
@@ -760,7 +825,7 @@ namespace CoralBayNext.Presentation
             if(dragging){if(mouse.leftButton.isPressed)PreviewDrag(mouse.position.ReadValue());if(mouse.leftButton.wasReleasedThisFrame)FinishDrag();return;}
             // The scene Update can precede the EventSystem's first hover update over a card.
             if (mouse.leftButton.wasPressedThisFrame && PointerInsideHandbook(mouse.position.ReadValue())) return;
-            if(!placing && (EditWaterLevel() || EditPlatformAir() || PickPassageLanding() || UpdateItemShape()))return;
+            if(!placing && (EditWaterLevel() || EditPlatformAir() || PickConnectionPoint() || UpdateItemShape()))return;
             if(!mouse.leftButton.wasPressedThisFrame||(EventSystem.current&&EventSystem.current.IsPointerOverGameObject()))return;
             var events = EventSystem.current;
             if (events && events.currentSelectedGameObject &&
@@ -788,13 +853,14 @@ namespace CoralBayNext.Presentation
             }
             var ray=sceneCamera.ScreenPointToRay(mouse.position.ReadValue());
             bool hasHit=TryPlacementHit(ray,out var hit,ignoreWater:true);
-            var view=hasHit?hit.collider.GetComponentInParent<NodeView>():null;
+            var plant=PickBorderPlant(ray,hasHit?hit.distance:2000f);
+            var view=plant?plant:hasHit?hit.collider.GetComponentInParent<NodeView>():null;
             if (HandbookOpen && view && Session.Document.Find(view.Id) is BoardwalkNode { IsRailing:true })
             {
                 SelectNode(view.Id);
                 return;
             }
-            if(hasHit && Session.Document.Find(SelectedId) is HouseNode house &&
+            if(!plant && hasHit && Session.Document.Find(SelectedId) is HouseNode house &&
                 (hit.collider.GetComponentInParent<HouseVisualPart>() is {kind:HouseVisualPartKind.Wall} ||
                  hit.collider.GetComponentInParent<HouseRoomConnectivity>()?.IsGeneratedWall(hit.collider.gameObject)==true) &&
                 Session.Document.Find(Layout.ParentForSurface(hit.collider.transform,hit)) is HouseFloorNode floor && floor.parentId==house.id)
@@ -802,8 +868,9 @@ namespace CoralBayNext.Presentation
                 SelectNode(floor.id);
                 return;
             }
-            CloseInventoryPanels();
             var sceneSelection=view?SelectableNodeId(view.Id):null;
+            if (TryStepOutOfHouseSelection(sceneSelection)) return;
+            CloseInventoryPanels();
             SelectedId=areaIndoors && sceneSelection==activeAreaId ? null : sceneSelection;Refresh();if(SelectedId!=null&&!AnchorsOnly(Session.Document.Find(SelectedId))&&!Editors.IsEditing)BeginDrag(SelectedId,mouse.position.ReadValue());
         }
         void ReleasePlacementDrag(Vector2 pointer)
@@ -1000,7 +1067,7 @@ namespace CoralBayNext.Presentation
             {
                 Session.Execute(GameText.Get("IslandBuildingEditor.FinishTransformHandles"),doc=>{
                     var node=doc.Require(id);
-                    if(node is ItemNode fixture && (IsWallMounted(node)||fixture.Has<IFootprintHandles>()||fixture.Has<IVolumeHandles>()))
+                    if(node is ItemNode fixture && SelectionTransformHandles.ModeFor(node, IsWallMounted(node)) != HandleScaleMode.Uniform)
                     {
                         void Resize()
                         {
@@ -1498,9 +1565,7 @@ namespace CoralBayNext.Presentation
             if (transformHandles)
             {
                 bool wall = IsWallMounted(node);
-                var mode = wall ? HandleScaleMode.Wall :
-                    node?.HasPart<IFootprintHandles>() == true ? HandleScaleMode.Footprint :
-                    node?.HasPart<IVolumeHandles>() == true ? HandleScaleMode.Volume : HandleScaleMode.Uniform;
+                var mode = SelectionTransformHandles.ModeFor(node, wall);
                 bool show = !placing && !ordinaryProperties.OutlineEditorOpen && node is SpatialNode &&
                     !UsesAnchors(node) && (HandlerFor(node)?.ShowTransformHandles(node) ?? true) && !Editors.IsEditing;
                 var handles = show && SelectedObject ? SelectedObject.GetComponent<NodeView>()?.FixedProfiles : null;

@@ -12,6 +12,18 @@ namespace CoralBayNext.Director.Tests
     public sealed class ArrivalDockTests
     {
         [Test]
+        public void OnlySlowLargeLayoutsUseTheVoyage()
+        {
+            Assert.IsFalse(ArrivalPolicy.ShouldSail(0, 1, 0));
+            Assert.IsFalse(ArrivalPolicy.ShouldSail(199, 1, .1f));
+            Assert.IsFalse(ArrivalPolicy.ShouldSail(1000, .1, .01f));
+            Assert.IsFalse(ArrivalPolicy.ShouldSail(1000, .3, .4f));
+            Assert.IsTrue(ArrivalPolicy.ShouldSail(200, .3, .1f));
+            Assert.IsTrue(ArrivalPolicy.ShouldSail(1600, .4, .2f));
+            Assert.IsFalse(ArrivalPolicy.ShouldSail(1600, 2, .75f));
+        }
+
+        [Test]
         public void DefaultKeepsPlacementOrderThroughRepackingAndDeletion()
         {
             var data = new IslandMetadata();

@@ -23,6 +23,7 @@ Shader "Coral Bay/House Finish"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _FORWARD_PLUS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "RoomLight.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
                 float _Pattern, _Smoothness, _Metallic, _SplitGrain;
@@ -249,7 +250,7 @@ Shader "Coral Bay/House Finish"
                 #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
                     input.shadowCoord=ComputeScreenPos(TransformWorldToHClip(i.world));
                 #endif
-                input.bakedGI=SampleSH(input.normalWS);
+                input.bakedGI=RoomIndirect(i.world,input.normalWS,SampleSH(input.normalWS));
                 input.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.clip);
                 input.shadowMask=half4(1,1,1,1);
                 SurfaceData surface=(SurfaceData)0;

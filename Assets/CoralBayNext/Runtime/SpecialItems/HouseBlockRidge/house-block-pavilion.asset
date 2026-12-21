@@ -1,0 +1,81 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 890fa14acd1407e4b89b49a13fb09728, type: 3}
+  m_Name: house-block-pavilion
+  m_EditorClassIdentifier: CoralBayNext.Runtime::CoralBayNext.Presentation.HouseBlockDefinition
+  id: house-block-pavilion
+  displayNameKey: item.house-block-pavilion
+  constructionPrice: 50
+  requiresConstruction: 1
+  icon: {fileID: 21300000, guid: 6610e6ca692442b49ea38a0246a75c9e, type: 3}
+  edgeProvider: {fileID: 0}
+  itemType: house-block
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 5667538311364146962, guid: 8f859365b68cc9e4e8176674643456f2, type: 3}
+  editorFactoryPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 3760078503402422653, guid: bdc79ab9106f9da46b5cc5e3b9eb8a6c, type: 3}
+  tags:
+  - house
+  - structure
+  shortcutTags:
+  - room
+  width: 6
+  depth: 4.5
+  openPavilion: 1
+  pavilionRise: 1.65
+  wallHeight: 3.2
+  roofShape: 2
+  frameSections: []
+  frameRoofs: []
+  editableEaves: 1
+  defaultEave: 0
+  roofMaterials:
+  - id: thatch
+    displayNameKey: finish.thatch
+    material: {fileID: 2100000, guid: 61312591f29743d9922949af36ed8b40, type: 2}
+    generatorId: thatch
+  - id: clay
+    displayNameKey: finish.clay
+    material: {fileID: 2100000, guid: f8c2862d84324ab79792b69e8c981573, type: 2}
+    generatorId: laid-clay
+  - id: shingle
+    displayNameKey: finish.shingle
+    material: {fileID: 2100000, guid: 33ed0668a45a4f3a9ec5c63f37ab3d94, type: 2}
+    generatorId: split-wood
+  - id: slate
+    displayNameKey: finish.slate
+    material: {fileID: 2100000, guid: aa0fcb2a9dc54acd9be82947757dfafd, type: 2}
+    generatorId: cut-slate
+  - id: metal
+    displayNameKey: finish.metal
+    material: {fileID: 2100000, guid: 155607e9089f4744be8272cd4b569256, type: 2}
+    generatorId: folded-metal
+  - id: brick
+    displayNameKey: finish.brick
+    material: {fileID: 2100000, guid: 522e201833f1448cafbcbae566699b64, type: 2}
+    generatorId: flat-clay
+  - id: plaster
+    displayNameKey: finish.plaster
+    material: {fileID: 2100000, guid: d4e27d28e7464af09c4c9c1bc2ca0091, type: 2}
+    generatorId: 
+  - id: limestone
+    displayNameKey: finish.limestone
+    material: {fileID: 2100000, guid: 28bff693b1404d68af93be7076bcdb10, type: 2}
+    generatorId: 
+  - id: wood
+    displayNameKey: finish.wood
+    material: {fileID: 2100000, guid: 8fabf4c40ed44badad6901facc03bc8e, type: 2}
+    generatorId: 
+  roofSlotNameKey: slot.roof
+  defaultBalconyRail: {fileID: 0}
+  finishes: {fileID: 11400000, guid: 488f328585fe4aa688c597b085c2d446, type: 2}
+  surfaceSlots: []

@@ -31,7 +31,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         public CeilingSurface Ceiling;
         public Vector2[] Footprint;
         public Vector3 Center;
-        public float Length, Width, RidgeHeight, WallLength, WallWidth;
+        public float SupportHeight, Length, Width, RidgeHeight, WallLength, WallWidth;
         public float LeftExtension,RightExtension,FrontExtension,BackExtension;
         public float RidgeFrontInset, RidgeBackInset;
         public float ConeRadiusScale=1f;
@@ -75,7 +75,8 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         public readonly CeilingSurface Ceiling;
         public readonly Vector3 Center, AxisX, AxisY, AxisZ;
         public readonly Vector2[] WallOutline;
-        public readonly float Length, Width, RidgeHeight, WallLength, WallWidth;
+        public bool IsRoomRoof=>SupportHeight==0 && Kind is (BuildingPartKind.GableCover or BuildingPartKind.AdjustableRidgeRoof or BuildingPartKind.ConeRoof);
+        public readonly float SupportHeight, Length, Width, RidgeHeight, WallLength, WallWidth;
         public readonly float LeftExtension,RightExtension,FrontExtension,BackExtension;
         public readonly float RidgeFrontInset, RidgeBackInset, ConeRadiusScale;
         public BuildingPart(BuildingPartParameters p, Matrix4x4 matrix, string id)
@@ -96,6 +97,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 }
             }
             AxisX=x.normalized;AxisY=y.normalized;AxisZ=z.normalized;
+            SupportHeight=p.SupportHeight*y.magnitude;
             Length=p.Length*z.magnitude;Width=p.Width*x.magnitude;RidgeHeight=p.RidgeHeight*y.magnitude;
             WallLength=p.WallLength*z.magnitude;WallWidth=p.WallWidth*x.magnitude;
             FrontExtension=p.FrontExtension*z.magnitude;BackExtension=p.BackExtension*z.magnitude;
@@ -103,7 +105,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             RidgeFrontInset=p.RidgeFrontInset*z.magnitude;RidgeBackInset=p.RidgeBackInset*z.magnitude;
         }
         public bool SameParameters(BuildingPart p) => SameExceptConeDimensions(p) && RidgeHeight==p.RidgeHeight && ConeRadiusScale==p.ConeRadiusScale;
-        public bool SameExceptConeDimensions(BuildingPart p) => p != null && (WallOutline==p.WallOutline || WallOutline!=null && p.WallOutline!=null && WallOutline.SequenceEqual(p.WallOutline)) && Id==p.Id && FloorIndex==p.FloorIndex && Kind==p.Kind && Ceiling==p.Ceiling && AxisX.Equals(p.AxisX) && AxisY.Equals(p.AxisY) && AxisZ.Equals(p.AxisZ) && Center.Equals(p.Center) && Length==p.Length && Width==p.Width && WallLength==p.WallLength && WallWidth==p.WallWidth && FrontExtension==p.FrontExtension && BackExtension==p.BackExtension && LeftExtension==p.LeftExtension && RightExtension==p.RightExtension && RidgeFrontInset==p.RidgeFrontInset && RidgeBackInset==p.RidgeBackInset;
+        public bool SameExceptConeDimensions(BuildingPart p) => p != null && (WallOutline==p.WallOutline || WallOutline!=null && p.WallOutline!=null && WallOutline.SequenceEqual(p.WallOutline)) && Id==p.Id && FloorIndex==p.FloorIndex && Kind==p.Kind && Ceiling==p.Ceiling && AxisX.Equals(p.AxisX) && AxisY.Equals(p.AxisY) && AxisZ.Equals(p.AxisZ) && Center.Equals(p.Center) && SupportHeight==p.SupportHeight && Length==p.Length && Width==p.Width && WallLength==p.WallLength && WallWidth==p.WallWidth && FrontExtension==p.FrontExtension && BackExtension==p.BackExtension && LeftExtension==p.LeftExtension && RightExtension==p.RightExtension && RidgeFrontInset==p.RidgeFrontInset && RidgeBackInset==p.RidgeBackInset;
     }
     internal sealed class ResolvedBuildingData
     {
@@ -177,7 +179,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         { SourceVolumes=sources; Floors=floors.AsReadOnly(); WallThickness=thickness; Frames=frames??Array.Empty<BuildingPart>(); Query=new CoreOccupancyQuery(Floors,Frames,thickness);
             Roofs=roofs??Array.Empty<BuildingPart>(); Interiors=new RoomInteriorSections(sources,Frames,Roofs,thickness); }
     }
-    internal enum SurfaceKind { ExteriorWall, InteriorWall, OpeningReveal, Floor, Ceiling, Roof, Detail, RoofDecoration }
+    internal enum SurfaceKind { ExteriorWall, InteriorWall, OpeningReveal, Floor, Ceiling, Roof, Detail, RoofDecoration, PavilionPost }
     internal sealed class PlanarSurface
     {
         public readonly PlaneData Plane;
@@ -185,6 +187,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         public readonly string MaterialId, GroupId;
         public readonly int FloorIndex;
         public readonly SurfaceKind Kind;
+        public bool IsRoofAssembly => Kind is SurfaceKind.Roof or SurfaceKind.PavilionPost;
         public readonly System.Func<Vector3,Color> VertexColor;
         // In the wall plane before material ownership splits. Empty means no jambs.
         public readonly PolygonSet2D OpeningCuts;

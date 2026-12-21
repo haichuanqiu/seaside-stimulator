@@ -29,7 +29,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 layoutChanged=true;
                 resolved=InstanceResolver.Resolve(instances);previousInstances=Snapshot(instances);
                 frames=resolved.Parts.Where(p=>p.Kind==BuildingPartKind.TaperedRoom).ToArray();
-                roofs=resolved.Parts.Where(p=>p.Kind==BuildingPartKind.GableCover || p.Kind==BuildingPartKind.AdjustableRidgeRoof || p.Kind==BuildingPartKind.ConeRoof).ToArray();
+                roofs=resolved.Parts.Where(p=>p.IsRoomRoof).ToArray();
                 interiorsChanged=core==null || frames.Length!=core.Frames.Count || frames.Where((part,i)=>!part.SameParameters(core.Frames[i])).Any()
                     || roofs.Length!=core.Roofs.Count || roofs.Where((part,i)=>!part.SameParameters(core.Roofs[i])).Any();
             }
@@ -128,7 +128,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 source.Objects.ToList(),source.RadialEaves,new RoofFootprint(source.Roof.Authored,visible));
         }
 
-        static IReadOnlyList<BuildingInstance> Snapshot(IReadOnlyList<BuildingInstance> inputs)
+        internal static IReadOnlyList<BuildingInstance> Snapshot(IReadOnlyList<BuildingInstance> inputs)
         {
             var copy=new List<BuildingInstance>();
             foreach(var input in inputs)
@@ -137,7 +137,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 for(int i=0;i<instance.CoreVolumes.Length;i++)
                 {var p=input.CoreVolumes[i];instance.CoreVolumes[i]=new CoreVolumeParameters{FloorIndex=p.FloorIndex,Center=p.Center,Size=p.Size,Footprint=(UnityEngine.Vector2[])p.Footprint?.Clone()};}
                 for(int i=0;i<instance.Parts.Length;i++)
-                {var p=input.Parts[i];instance.Parts[i]=new BuildingPartParameters{Id=p.Id,Kind=p.Kind,Ceiling=p.Ceiling,Footprint=(UnityEngine.Vector2[])p.Footprint?.Clone(),FloorIndex=p.FloorIndex,Center=p.Center,Length=p.Length,Width=p.Width,RidgeHeight=p.RidgeHeight,ConeRadiusScale=p.ConeRadiusScale,WallLength=p.WallLength,WallWidth=p.WallWidth,FrontExtension=p.FrontExtension,BackExtension=p.BackExtension,LeftExtension=p.LeftExtension,RightExtension=p.RightExtension,RidgeFrontInset=p.RidgeFrontInset,RidgeBackInset=p.RidgeBackInset};}
+                {var p=input.Parts[i];instance.Parts[i]=new BuildingPartParameters{Id=p.Id,Kind=p.Kind,Ceiling=p.Ceiling,Footprint=(UnityEngine.Vector2[])p.Footprint?.Clone(),FloorIndex=p.FloorIndex,Center=p.Center,SupportHeight=p.SupportHeight,Length=p.Length,Width=p.Width,RidgeHeight=p.RidgeHeight,ConeRadiusScale=p.ConeRadiusScale,WallLength=p.WallLength,WallWidth=p.WallWidth,FrontExtension=p.FrontExtension,BackExtension=p.BackExtension,LeftExtension=p.LeftExtension,RightExtension=p.RightExtension,RidgeFrontInset=p.RidgeFrontInset,RidgeBackInset=p.RidgeBackInset};}
                 copy.Add(instance);
             }
             return copy.AsReadOnly();
@@ -158,7 +158,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
             for(int i=0;i<a.Count;i++)if(!(a[i].WindowBand==b[i].WindowBand || a[i].WindowBand!=null && b[i].WindowBand!=null && a[i].WindowBand.SequenceEqual(b[i].WindowBand))||a[i].HasSill!=b[i].HasSill||a[i].HasLintel!=b[i].HasLintel||a[i].Id!=b[i].Id||a[i].StairFloor!=b[i].StairFloor||!a[i].LocalToWorld.Equals(b[i].LocalToWorld)||!a[i].Center.Equals(b[i].Center)||!a[i].Size.Equals(b[i].Size))return false;
             return true;
         }
-        static bool SameInstances(IReadOnlyList<BuildingInstance> a,IReadOnlyList<BuildingInstance> b)
+        internal static bool SameInstances(IReadOnlyList<BuildingInstance> a,IReadOnlyList<BuildingInstance> b)
         {
             if(a==null||a.Count!=b.Count)return false;
             for(int i=0;i<a.Count;i++)
@@ -168,7 +168,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 for(int j=0;j<x.CoreVolumes.Length;j++)
                 {var u=x.CoreVolumes[j];var v=y.CoreVolumes[j];if(u.FloorIndex!=v.FloorIndex||!u.Center.Equals(v.Center)||!u.Size.Equals(v.Size)||!(u.Footprint==v.Footprint || u.Footprint!=null && v.Footprint!=null && u.Footprint.SequenceEqual(v.Footprint)))return false;}
                 for(int j=0;j<x.Parts.Length;j++)
-                {var u=x.Parts[j];var v=y.Parts[j];if(u.Id!=v.Id||u.Kind!=v.Kind||u.Ceiling!=v.Ceiling||u.FloorIndex!=v.FloorIndex||!u.Center.Equals(v.Center)||u.Length!=v.Length||u.Width!=v.Width||u.RidgeHeight!=v.RidgeHeight||u.ConeRadiusScale!=v.ConeRadiusScale||u.WallLength!=v.WallLength||u.WallWidth!=v.WallWidth||u.LeftExtension!=v.LeftExtension||u.RightExtension!=v.RightExtension||u.RidgeFrontInset!=v.RidgeFrontInset||u.RidgeBackInset!=v.RidgeBackInset||!(u.Footprint==v.Footprint || u.Footprint!=null && v.Footprint!=null && u.Footprint.SequenceEqual(v.Footprint)))return false;}
+                {var u=x.Parts[j];var v=y.Parts[j];if(u.Id!=v.Id||u.Kind!=v.Kind||u.Ceiling!=v.Ceiling||u.FloorIndex!=v.FloorIndex||!u.Center.Equals(v.Center)||u.SupportHeight!=v.SupportHeight||u.FrontExtension!=v.FrontExtension||u.BackExtension!=v.BackExtension||u.Length!=v.Length||u.Width!=v.Width||u.RidgeHeight!=v.RidgeHeight||u.ConeRadiusScale!=v.ConeRadiusScale||u.WallLength!=v.WallLength||u.WallWidth!=v.WallWidth||u.LeftExtension!=v.LeftExtension||u.RightExtension!=v.RightExtension||u.RidgeFrontInset!=v.RidgeFrontInset||u.RidgeBackInset!=v.RidgeBackInset||!(u.Footprint==v.Footprint || u.Footprint!=null && v.Footprint!=null && u.Footprint.SequenceEqual(v.Footprint)))return false;}
             }
             return true;
         }

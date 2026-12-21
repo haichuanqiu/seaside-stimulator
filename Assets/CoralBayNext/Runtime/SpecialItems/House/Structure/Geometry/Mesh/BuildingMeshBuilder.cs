@@ -599,7 +599,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
                 roofGroups[part.PartId] = groups = new HashSet<string>();
             groups.Clear();
             foreach (var surface in part.Surfaces)
-                if (surface.Kind is SurfaceKind.Roof or SurfaceKind.RoofDecoration) groups.Add(surface.GroupId);
+                if (surface.IsRoofAssembly || surface.Kind == SurfaceKind.RoofDecoration) groups.Add(surface.GroupId);
         }
 
         public Matrix4x4 RoofPreviewMatrix(string partId)

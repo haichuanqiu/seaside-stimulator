@@ -40,9 +40,10 @@ namespace CoralBayNext.Editor
                     Quad(lower+i,upper+i,upper+j,lower+j);
                 }
             }
-            public Mesh Finish(string name, bool canopy=false)
+            public Mesh Finish(string name, bool canopy=false, Mesh target=null)
             {
-                var mesh=new Mesh { name=name };
+                var mesh=target ? target : new Mesh { name=name };
+                mesh.Clear();
                 mesh.SetVertices(positions); mesh.SetColors(colors); mesh.SetTriangles(indices,0);
                 if (canopy) { mesh.SetUVs(0,blade); mesh.SetUVs(1,spans); mesh.SetUVs(2,flex); mesh.SetTangents(widthAxes); }
                 mesh.RecalculateNormals();
@@ -56,6 +57,88 @@ namespace CoralBayNext.Editor
             Crown.y*t,Crown.z*t+.055f*Mathf.Sin(Mathf.PI*t));
         static float Radius(float t) => .102f+.063f*(1-t)+.057f*Mathf.Exp(-18*t)+.032f*Mathf.Pow(t,9);
         static Vector3 Radial(float a) => new(Mathf.Cos(a),0,Mathf.Sin(a));
+
+        static Vector3 YoungStem(Geometry g)
+        {
+            const int sides=10;
+            int previous=-1;
+            var center=Vector3.zero;
+            for(int ring=0;ring<=12;ring++)
+            {
+                float t=ring/12f;
+                center=Vector3.up*Mathf.Lerp(-.04f,.68f,t)+Vector3.right*(.09f*t*t);
+                float radius=Mathf.Lerp(.088f,.049f,t)+.024f*Mathf.Exp(-12*t);
+                bool scar=ring%2==1;
+                var tone=Color.Lerp(new Color(.55f,.36f,.19f),new Color(.52f,.64f,.23f),
+                    Mathf.SmoothStep(0,1,Mathf.InverseLerp(.68f,1,t)));
+                int first=-1;
+                for(int j=0;j<sides;j++)
+                {
+                    var n=Radial(j*2*Mathf.PI/sides);
+                    int v=g.Vertex(center+n*(radius+(scar?.006f:0)),tone*(scar?.81f:1f));
+                    if(j==0)first=v;
+                }
+                if(previous>=0)g.Join(previous,first,sides);
+                previous=first;
+            }
+            int cap=g.Vertex(center+Vector3.up*.045f,new Color(.52f,.64f,.23f));
+            for(int j=0;j<sides;j++)g.Tri(cap,previous+(j+1)%sides,previous+j);
+            return center;
+        }
+
+        // Juvenile palms open split fans before developing pinnate fronds.
+        internal static void YoungPalm(Mesh mesh,bool sprout)
+        {
+            var g=new Geometry();
+            var up=Vector3.up;
+            var root=sprout?up*.13f:YoungStem(g);
+            if(sprout)
+            {
+                Ellipsoid(g,up*.075f-Vector3.right*.055f,new Vector3(.17f,.125f,.132f),
+                    new Color(.54f,.35f,.16f),12,7);
+                Ellipsoid(g,root,new Vector3(.069f,.119f,.067f),new Color(.47f,.57f,.18f),8,5);
+            }
+            var cuts=new System.Random(702);
+            int count=sprout?3:5;
+            for(int i=0;i<count;i++)
+            {
+                float tier=(float)i/(count-1), phase=(sprout?1.28f:.84f)+i*2.4f;
+                var d=Radial(phase);
+                var side=Vector3.Cross(up,d);
+                var green=Color.Lerp(new Color(.19f,.51f,.22f),new Color(.68f,.81f,.23f),tier);
+                float length=sprout?.36f:1f-.29f*tier;
+                Vector3 Spine(float t)=>sprout
+                    ? root+length*t*(d*(.83f-.72f*tier)+up*(1.18f+.24f*tier-t*(.94f-.65f*tier)))
+                    : root+length*t*(d*(.99f-.52f*tier*tier)+up*(.98f+.32f*tier-t*(1.22f-.72f*tier)));
+                int prev=-1;
+                bool fan=sprout;
+                int steps=fan?4:10;
+                for(int j=0;j<=steps;j++)
+                {
+                    float t=(float)j/steps*(fan?.43f:1f);
+                    var p=Spine(t);
+                    var width=side*Mathf.Lerp(.014f,.003f,t);
+                    int a=g.Vertex(p-width,green,movement:new Vector2(t,phase));
+                    g.Vertex(p+width,green,movement:new Vector2(t,phase));
+                    if(prev>=0)g.Quad(prev,prev+1,a+1,a);
+                    prev=a;
+                    if(fan && j==steps)
+                    {
+                        for(int k=-1;k<=1;k++)
+                            Blade(g,p,(up*(.56f+tier*.43f)+d*(.86f-.75f*tier)+side*(k*.18f))*length,
+                                side,.109f*length,.34f*length,t,phase,green,cuts,true);
+                    }
+                    else if(!fan && j>=3)
+                    {
+                        var tangent=(Spine(t+.01f)-p).normalized;
+                        for(int k=-1;k<=1;k+=2)
+                            Blade(g,p,length*(side*k*(.41f-.31f*t)+tangent*(.18f+.15f*t)+up*.06f),
+                                tangent,.075f*length,.21f*length,t,phase,green,cuts);
+                    }
+                }
+            }
+            g.Finish(mesh.name,true,mesh);
+        }
 
         public override void OnImportAsset(AssetImportContext ctx)
         {
@@ -171,7 +254,7 @@ namespace CoralBayNext.Editor
         }
 
         static void Blade(Geometry mesh,Vector3 root,Vector3 span,Vector3 across,float width,float drop,float t,float phase,
-            Color color,System.Random tipCuts)
+            Color color,System.Random tipCuts,bool spear=false)
         {
             // A narrow rest strip supplies a conservative pickable silhouette. UV0 carries the
             // coordinates across/along the blade and the dimensions for its final folded profile.
@@ -182,6 +265,7 @@ namespace CoralBayNext.Editor
             float tipHalfWidth=width*(1-cutAt)*(1+.45f*cutAt);
             float slant=Mathf.Min(.07f,Mathf.Tan(cutAngle)*tipHalfWidth/span.magnitude);
             if(tipCuts.Next(2)==0)slant=-slant;
+            if(spear) { cutAt=.975f; slant=0; }
             int previous=-1;
             for(int row=0;row<4;row++)
             {
@@ -191,8 +275,9 @@ namespace CoralBayNext.Editor
                     float edge=j-1;
                     float u=row switch { 0=>0, 1=>.31f, 2=>(.31f+cutAt)*.5f, _=>cutAt+edge*slant };
                     var center=root+span*u;
-                    int index=mesh.Vertex(center+across*(edge*width*.24f),color,
-                        new Vector4(u,edge,width,drop),span,new Vector2(t,phase),across);
+                    float w=spear && row==0 ? width*.10f : width;
+                    int index=mesh.Vertex(center+across*(edge*w*.24f),color,
+                        new Vector4(u,edge,w,drop),span,new Vector2(t,phase),across);
                     if(j==0)start=index;
                 }
                 if(previous>=0){mesh.Quad(previous,start,start+1,previous+1);mesh.Quad(previous+1,start+1,start+2,previous+2);}

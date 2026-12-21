@@ -86,6 +86,7 @@ namespace CoralBayNext.Presentation
 
             localMap.CanOpen=()=>ready&&Expanded&&!Modal&&!photos.Busy&&!build.IsEditing;
             flow.EntryStarted += Departing;
+            flow.VoyageStarted += HideForVoyage;
             flow.EntryFinished+=Entered;photos.Submitted+=Submitted;
             photos.EditRequested+=OpenBuild;
             flow.islandController.IslandClosed+=Leaving;
@@ -168,6 +169,9 @@ namespace CoralBayNext.Presentation
             // Voyage.Prepare snapshots the editor pose, cursor and orbit state.
             // Release walk mode before that snapshot, not later on IslandClosed.
             if (walk.IsWalking) walk.Exit();
+        }
+        void HideForVoyage()
+        {
             atlas.Hide();
             view.gameObject.SetActive(false);
         }
@@ -409,7 +413,7 @@ namespace CoralBayNext.Presentation
         public void Notify(string line,string title){view.Banner(line,title);bannerUntil=Time.unscaledTime+3.5f;}
         void OnDestroy()
         {
-            if(flow){flow.EntryStarted-=Departing;flow.EntryFinished-=Entered;if(flow.islandController)flow.islandController.IslandClosed-=Leaving;}
+            if(flow){flow.EntryStarted-=Departing;flow.VoyageStarted-=HideForVoyage;flow.EntryFinished-=Entered;if(flow.islandController)flow.islandController.IslandClosed-=Leaving;}
             if(photos){photos.Submitted-=Submitted;photos.EditRequested-=OpenBuild;}
             if(build && build.navigation)build.navigation.SectionChanged-=SectionChanged;
             if(localMap)localMap.CanOpen=null;

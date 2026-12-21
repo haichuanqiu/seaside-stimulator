@@ -18,19 +18,19 @@ namespace CoralBayNext.Presentation
             float startY, unitsPerPixel, amount;
             public bool Active { get; private set; }
 
-            bool HitsArrow(Camera camera, Vector3 point, Vector2 pointer)
+            internal bool HitsArrow(Camera camera, Vector3 point, Vector2 pointer)
             {
                 var screen = camera.WorldToScreenPoint(point);
                 var delta = pointer - (Vector2)screen;
                 delta.y -= ArrowLift;
                 float scale = Mathf.Lerp(.45f,1f,amount);
-                return screen.z > 0 && Mathf.Abs(delta.x) <= 12*scale &&
+                return amount > .05f && screen.z > 0 && Mathf.Abs(delta.x) <= 12*scale &&
                     delta.y >= Mathf.Max(12,13*scale) && delta.y <= 49*scale;
             }
 
             public bool Begin(Camera camera, Vector3 point, Vector2 pointer, bool force = false)
             {
-                Active = force || (amount > .05f && HitsArrow(camera,point,pointer));
+                Active = force || HitsArrow(camera,point,pointer);
                 if (!Active) return false;
                 startY = pointer.y;
                 var screen = camera.WorldToScreenPoint(point);

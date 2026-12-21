@@ -50,7 +50,9 @@ namespace CoralBayNext.Presentation
         // Sections are consecutive storeys; widths are fractions of the footprint.
         public HouseFrameSection[] frameSections=System.Array.Empty<HouseFrameSection>();
         public HouseFrameRoof[] frameRoofs=System.Array.Empty<HouseFrameRoof>();
-        public bool SupportsCeilingShape=>roofShape is BuildingPartKind.ConeRoof or BuildingPartKind.AdjustableRidgeRoof;
+        public bool openPavilion;
+        [Min(0)] public float pavilionRise=1.8f;
+        public bool SupportsCeilingShape=>!openPavilion && roofShape is (BuildingPartKind.ConeRoof or BuildingPartKind.AdjustableRidgeRoof);
         public bool FollowsRoof(HouseBlockNode node)=>SupportsCeilingShape && (node?.followRoofCeiling ?? true);
         public bool IsFrame=>frameSections.Length>0;
         public float SectionBase(int index)=>frameSections.Take(index).Sum(s=>s.height)*wallHeight;
@@ -91,6 +93,7 @@ namespace CoralBayNext.Presentation
 
         public void AddBlock(BuildingDocument document,HouseBlockNode block)
         {
+            if(openPavilion && pavilionRise>0)block.leftExtension=block.rightExtension=1.6f;
             var house=document.Find(block.parentId) as HouseNode;
             if(house!=null)
             {
@@ -132,7 +135,7 @@ namespace CoralBayNext.Presentation
         public IEnumerable<HouseMaterialSlot> MaterialSlots()
         {
             if(roofMaterials.Length>0)yield return new HouseMaterialSlot{id=HouseBlockNode.RoofSlot,displayName=roofSlotName,scopeLabel=roofShape==BuildingPartKind.Balcony?GameText.Get("HouseEditorUI.Materials.PresentSurfaceTabs.2"):GameText.Get("HouseEditorUI.Materials.PresentSurfaceTabs.3"),options=roofMaterials};
-            if(finishes)
+            if(finishes && !openPavilion)
             {
                 yield return finishes.Slot(HouseBlockNode.WallSlot,GameText.Get("HouseBlockDefinition.MaterialSlots"),"plaster",scopeLabel:GameText.Get("HouseBlockDefinition.MaterialSlots.2"));
                 yield return finishes.Slot(HouseBlockNode.InteriorWallSlot,GameText.Get("HouseBlockDefinition.MaterialSlots.3"),"plaster",interior:true);

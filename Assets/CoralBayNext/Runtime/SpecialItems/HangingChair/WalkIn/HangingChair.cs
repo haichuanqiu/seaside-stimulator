@@ -15,7 +15,7 @@ namespace CoralBayNext.Presentation
         string IBuildingPlacementTool.Hint => GameText.Get("HangingChair.Hint");
         int IBuildingPlacementTool.RequiredSupports => 1;
         void IBuildingPlacementTool.Preview(IslandBuildingEditor editor,Vector2 pointer) => editor.PreviewChair(pointer);
-        void IBuildingPlacementTool.Place(IslandBuildingEditor editor,Vector2 pointer,bool repeat) => editor.PlaceChair(pointer,repeat);
+        void IBuildingPlacementTool.Place(IslandBuildingEditor editor,Vector2 pointer,bool repeat) => editor.PlaceSingleMount(pointer,repeat);
         public Transform basket, rope;
         public const float Crown = 1.4f;
         public const float MinimumDrop = Crown + .12f;

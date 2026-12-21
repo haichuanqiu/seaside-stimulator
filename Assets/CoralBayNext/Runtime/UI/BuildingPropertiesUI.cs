@@ -37,7 +37,7 @@ namespace CoralBayNext.Presentation
             bool hasCurtains = window?.Has<CurtainPart>() == true;
             curtainState.gameObject.SetActive(hasCurtains);
             if (hasCurtains) IslandBuildingEditor.Caption(curtainState, window.RequirePart<CurtainPart>().open ? GameText.Get("BuildingPropertiesUI.PresentActions") : GameText.Get("BuildingPropertiesUI.PresentActions.2"));
-            IslandBuildingEditor.Caption(shape, shaping ? GameText.Get("HouseEditorUI.BuildBuildingMode.8") : GameText.Get("HouseEditorUI.BuildBuildingMode.9"));
+            IslandBuildingEditor.Caption(shape, window?.Has<FurniturePathPart>()==true ? GameText.Get(shaping?"Furniture.done":"Furniture.path") : shaping ? GameText.Get("HouseEditorUI.BuildBuildingMode.8") : GameText.Get("HouseEditorUI.BuildBuildingMode.9"));
             IslandBuildingEditor.Caption(more, expandedActions ? GameText.Get("IslandBuildingEditor.Handbook.SetBuildOptions") : GameText.Get("BuildingPropertiesUI.PresentActions.3"));
             int brushX = hasCurtains ? 168 : hasOutline ? (shaping ? 160 : 112) : 64;
             PresentFinishEntry(brushX);

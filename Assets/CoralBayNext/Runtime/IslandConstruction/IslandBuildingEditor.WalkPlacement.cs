@@ -40,7 +40,7 @@ namespace CoralBayNext.Presentation
                 }
                 else
                 {
-                    if (!TryChairDrop(anchor,out var drop)) return GameText.Get("IslandBuildingEditor.WalkPlacement.Place.5");
+                    if (!TrySingleDrop(tool,anchor,out var drop)) return tool is RattanPendant ? tool.Hint : GameText.Get("IslandBuildingEditor.WalkPlacement.Place.5");
                     point = anchor - Vector3.up*drop;
                     yaw = FacingPlayer(actor, point);
                     var end = Mounts.DescribeEnd(support,anchor,point);
@@ -73,8 +73,9 @@ namespace CoralBayNext.Presentation
             name = null;
             if (!actor || editing || Session == null) return null;
 
-            if (!TryPlacementHit(ray,out var hit,actor) || hit.distance > 12f) return null;
-            var view = hit.collider.GetComponentInParent<NodeView>();
+            bool solid=TryPlacementHit(ray,out var hit,actor) && hit.distance<=12f;
+            var view=PickBorderPlant(ray,solid?hit.distance:12f);
+            if(!view && solid) view=hit.collider.GetComponentInParent<NodeView>();
             if (!view || !content || !view.transform.IsChildOf(content)) return null;
             var id = SelectableNodeId(view.Id);
             if (Session.Document.Find(id) is not SpatialNode target) return null;

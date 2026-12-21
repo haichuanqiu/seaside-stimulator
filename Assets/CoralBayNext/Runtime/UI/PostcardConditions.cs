@@ -271,6 +271,7 @@ namespace CoralBayNext.Presentation
 
         static bool InsideRoom(Vector3 point, HouseBlockView block)
         {
+            if(block.openPavilion)return false;
             var p = block.transform.InverseTransformPoint(point);
             return Mathf.Abs(p.x) < block.width * .5f && Mathf.Abs(p.z) < block.depth * .5f &&
                 p.y > block.wallBase && p.y < block.wallBase + block.wallHeight;

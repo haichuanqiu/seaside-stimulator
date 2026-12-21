@@ -27,6 +27,7 @@ Shader "CoralBayNext/ThatchRoof"
 
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "RoomLight.hlsl"
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
     #include "IslandWind.hlsl"
 
@@ -207,7 +208,7 @@ Shader "CoralBayNext/ThatchRoof"
 
         diffuse = diffuse * 0.72 + 0.28;
 
-        half3 ambient = SampleSH(n);
+        half3 ambient = RoomIndirect(i.positionWS,n,SampleSH(n));
 
         half3 lighting =
             ambient +

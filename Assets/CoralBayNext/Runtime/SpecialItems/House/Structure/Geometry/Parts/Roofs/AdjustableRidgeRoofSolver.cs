@@ -9,7 +9,7 @@ namespace CoralBayNext.Presentation.BuildingGeometry
         static BuildingPartResult AdjustableRidge(BuildingPart part,CoreOccupancyData core,bool clip,float previewWallThickness=0f,bool slopesOnly=false)
         {
             if(part.Kind!=BuildingPartKind.GableCover &&
-                (part.FrontExtension!=0 || part.BackExtension!=0 || part.RidgeFrontInset<0 || part.RidgeBackInset<0 ||
+                (part.SupportHeight>0 || part.FrontExtension!=0 || part.BackExtension!=0 || part.RidgeFrontInset<0 || part.RidgeBackInset<0 ||
                 part.WallOutline!=null || part.LeftExtension!=0 || part.RightExtension!=0))
                 return PolygonRidge(part,core,clip,clip?core.WallThickness:previewWallThickness,slopesOnly);
             var surfaces=new List<PlanarSurface>();float x=part.Width*.5f,z=part.Length*.5f;

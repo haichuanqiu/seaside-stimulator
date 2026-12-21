@@ -25,6 +25,7 @@ Shader "Resort/Stylized Timber"
 
 // 额外光源阴影
 #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
 
 // 软阴影
 #pragma multi_compile_fragment _ _SHADOWS_SOFT
@@ -32,6 +33,7 @@ Shader "Resort/Stylized Timber"
 // Forward+（如果项目使用）
 #pragma multi_compile _ _FORWARD_PLUS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "RoomLight.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
@@ -78,7 +80,9 @@ Shader "Resort/Stylized Timber"
                 float crossGrain = metres.y + .006*sin(along*3.1) + .009*sin(along*1.7 + metres.y*9);
                 float bands = crossGrain*132 + seed;
                 float fine = sin(bands*2.71 + .8*sin(bands*.67));
-                return .045*sin(bands)*saturate(1-acrossPixel*40)
+                float broad=sin(crossGrain*32+seed+1.4*sin(along*1.6+seed));
+                return .047*broad*saturate(1-acrossPixel*8)
+                    + .045*sin(bands)*saturate(1-acrossPixel*40)
                     + .023*fine*saturate(1-acrossPixel*100);
             }
 
@@ -132,7 +136,7 @@ Shader "Resort/Stylized Timber"
                     float2 seamMask = (1-smoothstep(.001,.004 + footprint*.5,distanceToSeam))
                         * saturate(.008/footprint);
                     seam = .50*max(seamMask.x,seamMask.y);
-                    timber += (seed-.5)*.20 + TimberGrain(float2(along,i.deckXZ.x),seed*90,footprint.x);
+                    timber += (seed-.5)*.28 + TimberGrain(float2(along,i.deckXZ.x),seed*90,footprint.x);
                 }
                 else if (i.boardUV.z >= 1)
                 {
@@ -153,15 +157,19 @@ Shader "Resort/Stylized Timber"
                     input.shadowCoord = TransformWorldToShadowCoord(i.positionWS);
                 #endif
                 input.bakedGI = SampleSH(input.normalWS);
-                // Open eaves pick up skylight reflected from the deck and lagoon.
-                if (i.boardUV.z < -.5)
-                    input.bakedGI += max(0, SampleSH(half3(0,1,0))) * half3(.48,.39,.30);
+                input.bakedGI = RoomIndirect(input.positionWS,input.normalWS,input.bakedGI);
                 input.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
                 input.shadowMask = half4(1,1,1,1);
                 SurfaceData surface = (SurfaceData)0;
                 surface.albedo = albedo;
-                surface.smoothness = _Smoothness;
+                surface.smoothness = min(.32h,_Smoothness*.82h);
                 surface.occlusion = 1;
+                #if defined(_SCREEN_SPACE_OCCLUSION)
+                    // Reuse the renderer's contact mask. Weight only indirect light,
+                    // so a sunlit board still reads as a single plane.
+                    half contact = GetScreenSpaceAmbientOcclusion(input.normalizedScreenSpaceUV).indirectAmbientOcclusion;
+                    surface.occlusion = contact * lerp(1,contact,saturate(input.normalWS.y)*.75h);
+                #endif
                 surface.alpha = 1;
                 half4 color = UniversalFragmentPBR(input, surface);
                 color.rgb = MixFog(color.rgb, i.fog);

@@ -2,8 +2,6 @@ using System.Linq;
 using CoralBayNext.Model;
 using CoralBayNext.Model.Buildings;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 
 namespace CoralBayNext.Presentation
 {
@@ -18,37 +16,28 @@ namespace CoralBayNext.Presentation
 
         void DrawPassageLandings()
         {
-            if (Event.current.type != EventType.Repaint || !sceneCamera) return;
             var anchors = SelectedPassage(out var host);
             if (!anchors) return;
             foreach (var key in PassageLandings.Keys)
-                CurveScreenHandles.Draw(sceneCamera,anchors.Position(host,key),new Color(.2f,1f,.8f),8,true);
+                DrawConnectionPoint(anchors.Position(host,key));
         }
 
-        bool PickPassageLanding()
+        bool PickPassageLanding(Vector2 pointer)
         {
-            var mouse = Mouse.current;
-            if (mouse == null || !mouse.leftButton.wasPressedThisFrame || transformHandlesDragging ||
-                (EventSystem.current && EventSystem.current.IsPointerOverGameObject())) return false;
             var anchors = SelectedPassage(out var host);
             if (!anchors) return false;
-            var pointer = mouse.position.ReadValue();
             var key = PassageLandings.Keys.OrderBy(k=>CurveScreenHandles.Distance(sceneCamera,anchors.Position(host,k),pointer)).First();
             if (CurveScreenHandles.Distance(sceneCamera,anchors.Position(host,key),pointer)>12f) return false;
             if(key=="upper")
             {
-                CloseInventoryPanels();
-                inventoryPanel.SetActive(true);
-                ShowInventoryChoices(IsPassageCurve,d=>Run(()=>InstallPassageCurve(host.id,d)));
+                OpenConnectionChoices(IsPassageCurve,d=>InstallPassageCurve(host.id,d));
                 status.text=GameText.Get("IslandBuildingEditor.Passage.PickPassageLanding");
                 return true;
             }
             var occupied = PassagePart.Occupant(Session.Document,host.id,key);
             if (occupied != null) { SelectNode(occupied.id); return true; }
-            CloseInventoryPanels();
-            inventoryPanel.SetActive(true);
-            ShowInventoryChoices(d=>d is UnderwaterBuildingDefinition && d.HasTag("underwater-buildings"),
-                d=>Run(()=>AttachAtLanding(host.id,key,(UnderwaterBuildingDefinition)d)));
+            OpenConnectionChoices(d=>d is UnderwaterBuildingDefinition && d.HasTag("underwater-buildings"),
+                d=>AttachAtLanding(host.id,key,(UnderwaterBuildingDefinition)d));
             status.text = (key=="upper" ? GameText.Get("IslandBuildingEditor.Passage.PickPassageLanding.2") : GameText.Get("IslandBuildingEditor.Passage.PickPassageLanding.3"))+GameText.Get("IslandBuildingEditor.Passage.PickPassageLanding.4");
             return true;
         }

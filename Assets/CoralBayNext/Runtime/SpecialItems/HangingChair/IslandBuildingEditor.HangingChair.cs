@@ -90,14 +90,20 @@ namespace CoralBayNext.Presentation
             }));
         }
 
-        bool ChairPose(Vector2 pointer, out Transform support, out Vector3 anchor, out float drop)
+        bool SingleMountPose(Vector2 pointer, out Transform support, out Vector3 anchor, out float drop)
         {
             drop = 2.3f;
-            return PickSurface(pointer, out support, out anchor) && TryChairDrop(anchor,out drop);
+            return PickSurface(pointer, out support, out anchor) && TrySingleDrop(HeldItemDefinition.PlacementTool,anchor,out drop);
         }
 
-        static bool TryChairDrop(Vector3 anchor, out float drop)
+        static bool TrySingleDrop(IBuildingPlacementTool tool,Vector3 anchor, out float drop)
         {
+            if(tool is RattanPendant)
+            {
+                drop=RattanPendant.Drop;
+                return !Physics.Raycast(anchor-Vector3.up*.03f,Vector3.down,drop+.21f,
+                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            }
             drop = 2.3f;
             // Probe just clear of the support surface so short branches also see the ground.
             var origin = anchor - Vector3.up * .03f;
@@ -110,11 +116,11 @@ namespace CoralBayNext.Presentation
             return true;
         }
 
-        internal void PlaceChair(Vector2 pointer, bool repeat)
+        internal void PlaceSingleMount(Vector2 pointer, bool repeat)
         {
-            if (!ChairPose(pointer, out var support, out var anchor, out float drop))
+            if (!SingleMountPose(pointer, out var support, out var anchor, out float drop))
             {
-                status.text = GameText.Get("IslandBuildingEditor.HangingChair.PlaceChair");
+                status.text = HeldItemDefinition.PlacementTool is RattanPendant lamp ? lamp.Hint : GameText.Get("IslandBuildingEditor.HangingChair.PlaceChair");
                 return;
             }
             var seat = anchor - Vector3.up * drop;
@@ -128,7 +134,7 @@ namespace CoralBayNext.Presentation
 
         internal void PreviewChair(Vector2 pointer)
         {
-            if (!PointerInWorld(pointer) || !ChairPose(pointer, out _, out var anchor, out float drop))
+            if (!PointerInWorld(pointer) || !SingleMountPose(pointer, out _, out var anchor, out float drop))
             {
                 if (suspensionPreview) suspensionPreview.SetActive(false);
                 return;

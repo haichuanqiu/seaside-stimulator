@@ -834,7 +834,7 @@ namespace CoralBayNext.Presentation
                 var pointer=mouse.position.ReadValue();var handles=owner.transformHandles;var current=selectedNode as HouseBlockNode;var view=selectedRoot.GetComponentInChildren<HouseBlockView>();
                 if (handleDragging)
                 {
-                    if (mouse.leftButton.isPressed && handles.Drag(pointer, keyboard?.shiftKey.isPressed == true, pos => {
+                    if ((mouse.leftButton.isPressed || mouse.leftButton.wasReleasedThisFrame) && handles.Drag(pointer, keyboard?.shiftKey.isPressed == true, pos => {
                         var grounded=owner.AlignOnGround(SnapPosition(pos),selectedStructureId,true);
                         handles.SnapMatched=owner.HasAlignmentMatch;
                         return current==null?grounded:HouseStructureOperations.SnapRoom(owner,houseId,current.floorIndex,current.id,
@@ -1101,7 +1101,13 @@ namespace CoralBayNext.Presentation
             if(!owner||!BuildingMode||entrySteps!=null)return;
             if(refreshRequested){refreshRequested=false;BuildBuildingMode();}
             if(!owner.transformHandles||!BuildingMode)return;
-            if(outlineHost==null&&pendingDefinition==null&&activeTab==ActionTab.Edit&&owner.Session.Document.Find(selectedStructureId) is SpatialNode selected&&owner.TryGetNodeObject(selectedStructureId,out var root))owner.transformHandles.Refresh(owner.sceneCamera,root.transform,selected is HouseBlockNode?HandleScaleMode.Volume:HandleScaleMode.Horizontal,selected is HouseBlockNode,selected is HouseBlockNode?IsWallRenderer:(Func<Renderer,bool>)null, enableRotation:true, revealOnApproach:true);
+            if(outlineHost==null&&pendingDefinition==null&&activeTab==ActionTab.Edit&&owner.Session.Document.Find(selectedStructureId) is SpatialNode selected&&owner.TryGetNodeObject(selectedStructureId,out var root))
+            {
+                bool room = selected is HouseBlockNode;
+                owner.transformHandles.Refresh(owner.sceneCamera, root.transform, SelectionTransformHandles.ModeFor(selected),
+                    useWallBounds: room, rendererFilter: room ? IsWallRenderer : (Func<Renderer,bool>)null,
+                    enableRotation: true, revealOnApproach: true);
+            }
             else owner.transformHandles.Refresh(null,null);
         }
         static bool IsWallRenderer(Renderer renderer){var part=renderer.GetComponent<HouseVisualPart>();return part&&(part.kind==HouseVisualPartKind.Wall||part.kind==HouseVisualPartKind.Support);}
@@ -1123,10 +1129,11 @@ namespace CoralBayNext.Presentation
             else node.backEave=value;
         }
 
+        static readonly int[] flatPavilionHandles={HouseBlockView.LeftEdgeHandle,HouseBlockView.RightEdgeHandle,HouseBlockView.FrontEdgeHandle,HouseBlockView.BackEdgeHandle};
         static readonly int[] ridgeHandles={HouseBlockView.RiseHandle,HouseBlockView.LeftEdgeHandle,HouseBlockView.RightEdgeHandle,HouseBlockView.FrontEdgeHandle,HouseBlockView.BackEdgeHandle,-1,1};
         static readonly int[] endHandles={-1,1}, balconyHandles={-1,1,HouseBlockView.LeftEdgeHandle,HouseBlockView.RightEdgeHandle};
         static readonly int[] frameHandles={HouseBlockView.DropHandle,HouseBlockView.FrontEdgeHandle,HouseBlockView.BackEdgeHandle,-1,1};
-        static int[] RoofHandles(HouseBlockView view)=>view.Definition.IsFrame ? frameHandles : view.RoofShape==BuildingPartKind.AdjustableRidgeRoof ? ridgeHandles :
+        static int[] RoofHandles(HouseBlockView view)=>view.openPavilion && view.roofHeight==0 ? flatPavilionHandles : view.Definition.IsFrame ? frameHandles : view.RoofShape==BuildingPartKind.AdjustableRidgeRoof ? ridgeHandles :
             view.RoofShape==BuildingPartKind.Balcony ? balconyHandles : endHandles;
         static Vector3 HandleAxis(HouseBlockView view,int handle)
         {
@@ -1142,7 +1149,7 @@ namespace CoralBayNext.Presentation
         }
         static bool IsDraggableEdge(HouseBlockView view,int side)=>view.RoofShape==BuildingPartKind.Balcony || side==HouseBlockView.LeftEdgeHandle || side==HouseBlockView.RightEdgeHandle || side==HouseBlockView.FrontEdgeHandle || side==HouseBlockView.BackEdgeHandle;
         static bool IsGableEdge(HouseBlockView view,int side) =>
-            (side==HouseBlockView.FrontEdgeHandle || side==HouseBlockView.BackEdgeHandle) &&
+            view.roofHeight>0 && (side==HouseBlockView.FrontEdgeHandle || side==HouseBlockView.BackEdgeHandle) &&
             (view.RoofShape==BuildingPartKind.AdjustableRidgeRoof || view.Definition.IsFrame);
 
         static void EdgeSegment(HouseBlockView view,HouseBlockNode node,int side,int segment,out Vector3 a,out Vector3 b)
@@ -1150,6 +1157,7 @@ namespace CoralBayNext.Presentation
             if(!IsGableEdge(view,side)){view.HandleEdge(side,node,out a,out b);return;}
             view.HandleEdge(side,node,out var left,out var right);
             a=segment==0?left:right;
+            if(view.openPavilion)a.x=Mathf.Clamp(a.x,-view.width*.5f,view.width*.5f);
             b=view.Handle(side==HouseBlockView.FrontEdgeHandle?1:-1,node);
         }
 
