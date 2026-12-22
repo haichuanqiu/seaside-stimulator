@@ -1,0 +1,1 @@
+{"name":"Tidelight.Editor","references":["CoralBayNext.Model","CoralBayNext.Persistence","CoralBayNext.BuildingEditor","CoralBayNext.Runtime","GoodWater.Runtime","Tidelight","Unity.RenderPipelines.Universal.Runtime","Unity.RenderPipelines.Core.Runtime"],"includePlatforms":["Editor"],"autoReferenced":false}

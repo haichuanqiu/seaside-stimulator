@@ -1,0 +1,329 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Shore.uss"/>
+    <ui:VisualElement name="screen" picking-mode="Ignore">
+        <ui:VisualElement name="playLayer" picking-mode="Ignore">
+        <ui:Button name="build"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label name="buildLabel" picking-mode="Ignore"/></ui:Button>
+        <ui:VisualElement name="clock" class="row">
+            <ui:Label name="depth"/>
+            <ui:Label name="time"/>
+            <ui:Button name="menu"/>
+            <ui:Label name="budget"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="pinnedTask" picking-mode="Ignore">
+            <ui:Label name="pinnedTitle" picking-mode="Ignore"/>
+            <ui:Label name="pinnedSteps" picking-mode="Ignore"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="interactions" picking-mode="Ignore">
+            <ui:VisualElement name="interaction0" class="interaction" picking-mode="Ignore">
+                <ui:Label class="interactionKey" text="F" picking-mode="Ignore"/>
+                <ui:VisualElement class="toolArt" picking-mode="Ignore"/>
+                <ui:Label class="interactionName" picking-mode="Ignore"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="interaction1" class="interaction" picking-mode="Ignore">
+                <ui:Label class="interactionKey" text="F" picking-mode="Ignore"/>
+                <ui:VisualElement class="toolArt" picking-mode="Ignore"/>
+                <ui:Label class="interactionName" picking-mode="Ignore"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="interaction2" class="interaction" picking-mode="Ignore">
+                <ui:Label class="interactionKey" text="F" picking-mode="Ignore"/>
+                <ui:VisualElement class="toolArt" picking-mode="Ignore"/>
+                <ui:Label class="interactionName" picking-mode="Ignore"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="interaction3" class="interaction" picking-mode="Ignore">
+                <ui:Label class="interactionKey" text="F" picking-mode="Ignore"/>
+                <ui:VisualElement class="toolArt" picking-mode="Ignore"/>
+                <ui:Label class="interactionName" picking-mode="Ignore"/>
+            </ui:VisualElement>
+            <ui:Label name="interactionWheel" picking-mode="Ignore"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="coralMarks" picking-mode="Ignore"/>
+        <ui:VisualElement name="actionRing" picking-mode="Ignore"/>
+        <ui:Label name="coralHint" picking-mode="Ignore"/>
+        <ui:VisualElement name="reticle" picking-mode="Ignore"/>
+        <ui:VisualElement name="plantPoint" picking-mode="Ignore"/>
+        <ui:Label name="marker" picking-mode="Ignore"/>
+            <ui:VisualElement name="echoGain" class="pickup row" picking-mode="Ignore">
+                <ui:VisualElement class="gainArt" picking-mode="Ignore"/>
+                <ui:Label class="gainName" picking-mode="Ignore"/>
+                <ui:Label class="gainAmount" picking-mode="Ignore"/>
+            </ui:VisualElement>
+        <ui:VisualElement name="pickups" picking-mode="Ignore">
+            <ui:VisualElement class="pickup row" picking-mode="Ignore">
+                <ui:VisualElement class="gainArt" picking-mode="Ignore"/>
+                <ui:Label class="gainName" picking-mode="Ignore"/>
+                <ui:Label class="gainAmount" picking-mode="Ignore"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="pickup row" picking-mode="Ignore">
+                <ui:VisualElement class="gainArt" picking-mode="Ignore"/>
+                <ui:Label class="gainName" picking-mode="Ignore"/>
+                <ui:Label class="gainAmount" picking-mode="Ignore"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="pickup row" picking-mode="Ignore">
+                <ui:VisualElement class="gainArt" picking-mode="Ignore"/>
+                <ui:Label class="gainName" picking-mode="Ignore"/>
+                <ui:Label class="gainAmount" picking-mode="Ignore"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="pickup row" picking-mode="Ignore">
+                <ui:VisualElement class="gainArt" picking-mode="Ignore"/>
+                <ui:Label class="gainName" picking-mode="Ignore"/>
+                <ui:Label class="gainAmount" picking-mode="Ignore"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="actionArea" picking-mode="Ignore">
+            <ui:Label name="notice" class="float"/>
+            <ui:Button name="act" class="primary"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="foot" picking-mode="Ignore">
+            <ui:VisualElement name="tools" class="float row">
+                <ui:Button name="slot0"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/><ui:Label class="index" text="1" picking-mode="Ignore"/></ui:Button>
+                <ui:Button name="slot1"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/><ui:Label class="index" text="2" picking-mode="Ignore"/></ui:Button>
+                <ui:Button name="slot2"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/><ui:Label class="index" text="3" picking-mode="Ignore"/></ui:Button>
+                <ui:Button name="slot3"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/><ui:Label class="index" text="4" picking-mode="Ignore"/></ui:Button>
+                <ui:Button name="slot4"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/><ui:Label class="index" text="5" picking-mode="Ignore"/></ui:Button>
+                <ui:Button name="slot5"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/><ui:Label class="index" text="6" picking-mode="Ignore"/></ui:Button>
+                <ui:Button name="slot6"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/><ui:Label class="index" text="7" picking-mode="Ignore"/></ui:Button>
+                <ui:Button name="slot7"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/><ui:Label class="index" text="8" picking-mode="Ignore"/></ui:Button>
+                <ui:Button name="slot8"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/><ui:Label class="index" text="9" picking-mode="Ignore"/></ui:Button>
+
+            </ui:VisualElement>
+            <ui:VisualElement name="strip" class="float">
+                <ui:VisualElement class="row" name="buildBar">
+                    <ui:Button name="landTab"/>
+                    <ui:Button name="seaTab"/>
+                    <ui:VisualElement class="row" name="buildPages">
+                        <ui:Button name="prevBuild" text="‹"/><ui:Label name="buildIndex"/><ui:Button name="nextBuild" text="›"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-grow:1;"/>
+                    <ui:Button name="snapBuild"/>
+                    <ui:Button name="moveBuild"/>
+                    <ui:Button name="rotate" text="旋转"/>
+                    <ui:Button name="remove" text="拆除"/>
+                    <ui:Button name="end" text="完成" class="primary"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="items" class="row">
+                    <ui:Button name="design0" class="card"><ui:VisualElement class="picture" picking-mode="Ignore"/><ui:Label class="designName" picking-mode="Ignore"/><ui:Label class="price" picking-mode="Ignore"/></ui:Button>
+                    <ui:Button name="design1" class="card"><ui:VisualElement class="picture" picking-mode="Ignore"/><ui:Label class="designName" picking-mode="Ignore"/><ui:Label class="price" picking-mode="Ignore"/></ui:Button>
+                    <ui:Button name="design2" class="card"><ui:VisualElement class="picture" picking-mode="Ignore"/><ui:Label class="designName" picking-mode="Ignore"/><ui:Label class="price" picking-mode="Ignore"/></ui:Button>
+                    <ui:Button name="design3" class="card"><ui:VisualElement class="picture" picking-mode="Ignore"/><ui:Label class="designName" picking-mode="Ignore"/><ui:Label class="price" picking-mode="Ignore"/></ui:Button>
+                    <ui:Button name="design4" class="card"><ui:VisualElement class="picture" picking-mode="Ignore"/><ui:Label class="designName" picking-mode="Ignore"/><ui:Label class="price" picking-mode="Ignore"/></ui:Button>
+                    <ui:Button name="design5" class="card"><ui:VisualElement class="picture" picking-mode="Ignore"/><ui:Label class="designName" picking-mode="Ignore"/><ui:Label class="price" picking-mode="Ignore"/></ui:Button>
+                    <ui:Button name="design6" class="card"><ui:VisualElement class="picture" picking-mode="Ignore"/><ui:Label class="designName" picking-mode="Ignore"/><ui:Label class="price" picking-mode="Ignore"/></ui:Button>
+                    <ui:Button name="design7" class="card"><ui:VisualElement class="picture" picking-mode="Ignore"/><ui:Label class="designName" picking-mode="Ignore"/><ui:Label class="price" picking-mode="Ignore"/></ui:Button>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="hint" picking-mode="Ignore"/>
+        </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="pack">
+            <ui:VisualElement name="satchel">
+                <ui:VisualElement class="row">
+                    <ui:Label name="packTitle"/>
+                    <ui:Button name="sellCatch"/>
+                    <ui:Button name="prevPage" text="‹"/>
+                    <ui:Label name="pageNum"/>
+                    <ui:Button name="nextPage" text="›"/>
+                    <ui:Button name="packClose" text="×"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="storage">
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/></ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label name="itemDetail"/>
+                <ui:VisualElement name="bindings" class="row">
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/><ui:Label class="index" text="1" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/><ui:Label class="index" text="2" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/><ui:Label class="index" text="3" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/><ui:Label class="index" text="4" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/><ui:Label class="index" text="5" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/><ui:Label class="index" text="6" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/><ui:Label class="index" text="7" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/><ui:Label class="index" text="8" picking-mode="Ignore"/></ui:VisualElement>
+                    <ui:VisualElement class="cell"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label class="stack" picking-mode="Ignore"/><ui:Label class="index" text="9" picking-mode="Ignore"/></ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="dragArt" picking-mode="Ignore"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="deskBackdrop"/>
+        <ui:VisualElement name="deskFrame">
+            <ui:VisualElement name="nav">
+                <ui:Button name="hotel"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label name="hotelLabel" picking-mode="Ignore"/></ui:Button>
+                <ui:Button name="journal"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label name="journalLabel" picking-mode="Ignore"/></ui:Button>
+                <ui:Button name="tasks"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label name="tasksLabel" picking-mode="Ignore"/></ui:Button>
+                <ui:Button name="island"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label name="islandLabel" picking-mode="Ignore"/></ui:Button>
+            </ui:VisualElement>
+            <ui:VisualElement name="desk">
+                <ui:VisualElement name="deskHeader" class="row">
+                    <ui:Label name="deskTitle" class="inkTitle"/>
+                    <ui:VisualElement name="tabs" class="row">
+                        <ui:Button name="mixTab"/>
+                        <ui:Button name="giantTab"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="headerSpace" picking-mode="Ignore"/>
+                    <ui:Label name="researchTotal"/>
+
+                </ui:VisualElement>
+                <ui:ScrollView name="islandScroll" mode="Vertical">
+                    <ui:VisualElement name="islandPanel">
+                        <ui:VisualElement name="perks" class="folio">
+                            <ui:VisualElement class="row islandHeading">
+                                <ui:Label name="isleName" class="inkTitle"/>
+                                <ui:Label name="isleLevel" class="inkTag"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="milestone" name="privateStage">
+                                <ui:Label class="seal" name="privateNumber"/>
+                                <ui:VisualElement class="chapter">
+                                    <ui:Label name="privateLevel" class="stageTitle"/>
+                                    <ui:Label name="privatePerks" class="stageText"/>
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="milestone" name="hotelStage">
+                                <ui:Label class="seal" name="hotelNumber"/>
+                                <ui:VisualElement class="chapter">
+                                    <ui:Label name="hotelLevel" class="stageTitle"/>
+                                    <ui:Label name="hotelPerks" class="stageText"/>
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="hotelPage" class="folio">
+                            <ui:VisualElement class="row islandHeading">
+                                <ui:Label name="hotelTitle" class="inkTitle"/>
+                                <ui:Label name="hotelStatus" class="inkTag"/>
+                            </ui:VisualElement>
+                    <ui:VisualElement name="summary" class="row">
+                        <ui:VisualElement name="sun" class="icon"/>
+                        <ui:Label name="date"/>
+                        <ui:VisualElement name="coin" class="icon"/>
+                        <ui:Label name="wallet"/>
+                    </ui:VisualElement>
+                            <ui:Label name="occupancy" class="stageText"/>
+                            <ui:ScrollView name="roomLedger" mode="Vertical"><ui:VisualElement name="roomList"/></ui:ScrollView>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="taskPage" class="folio">
+                            <ui:VisualElement class="row islandHeading"><ui:Label name="taskTitle" class="inkTitle"/></ui:VisualElement>
+                    <ui:VisualElement name="guide">
+                        <ui:VisualElement name="goalHeader" class="row"><ui:Label name="guideSection"/></ui:VisualElement>
+                        <ui:VisualElement name="goalLine" class="row"><ui:Label name="objective"/><ui:Label name="goalCount"/></ui:VisualElement>
+                        <ui:Label name="tip"/>
+                        <ui:Button name="next"/>
+                    </ui:VisualElement>
+                            <ui:Label name="onLand" class="stageText"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="guestPage" class="folio">
+                            <ui:VisualElement class="row islandHeading"><ui:Label name="guestTitle" class="inkTitle"/></ui:VisualElement>
+                            <ui:Label name="deskLead"/>
+                            <ui:VisualElement name="deskList"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="requirements" class="folio">
+                            <ui:VisualElement class="row islandHeading">
+                                <ui:Label name="nextHeading" class="inkTitle"/>
+                                <ui:Label name="questState" class="inkTag"/><ui:Button name="tracking" class="deskAction"/>
+                            </ui:VisualElement>
+                            <ui:Label name="questSummary" class="stageText"/>
+                            <ui:Label name="islandBalance" class="stageTitle"/>
+                            <ui:Label name="pointsHint" class="stageText"/>
+                            <ui:VisualElement name="upgradeProgress">
+                            <ui:VisualElement class="row">
+                                <ui:Label name="pointsNeed" class="stageTitle"/>
+                                <ui:Label name="pointsProgress"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement name="tideTrack"><ui:VisualElement name="tideFill"><ui:VisualElement name="reflection"/></ui:VisualElement></ui:VisualElement>
+
+                                <ui:Label name="mandatory" class="stageTitle"/>
+                                <ui:Button name="openingLink" class="facility"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement name="checklist">
+                            <ui:VisualElement class="row" name="facilityHeading">
+                                <ui:Label name="facilityTitle" class="stageTitle"/>
+                                <ui:Label name="facilityCount"/>
+                            </ui:VisualElement>
+                            <ui:Button name="pierBuild" class="facility">
+                                <ui:VisualElement class="tickBox" picking-mode="Ignore"/>
+                                <ui:Label name="pierNeed" class="needName" picking-mode="Ignore"/>
+                                <ui:Label name="pierProgress" class="costInk" picking-mode="Ignore"/>
+                            </ui:Button>
+                            <ui:Button name="lobbyBuild" class="facility">
+                                <ui:VisualElement class="tickBox" picking-mode="Ignore"/>
+                                <ui:Label name="lobbyNeed" class="needName" picking-mode="Ignore"/>
+                                <ui:Label name="lobbyProgress" class="costInk" picking-mode="Ignore"/>
+                            </ui:Button>
+                            <ui:Button name="roomBuild" class="facility">
+                                <ui:VisualElement class="tickBox" picking-mode="Ignore"/>
+                                <ui:Label name="roomNeed" class="needName" picking-mode="Ignore"/>
+                                <ui:Label name="roomProgress" class="costInk" picking-mode="Ignore"/>
+                            </ui:Button>
+                            </ui:VisualElement>
+                            <ui:Button name="acceptOpening" class="questAction"/>
+                            <ui:Button name="confirmOpening" class="questAction"/>
+                            <ui:Button name="upgradeIsland" class="questAction"/>
+                            <ui:Button name="islandNext"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:ScrollView>
+                <ui:VisualElement name="notebook">
+                    <ui:VisualElement name="speciesFilters" class="row">
+                        <ui:Button name="filter0" class="speciesChoice"/>
+                        <ui:Button name="filter1" class="speciesChoice"/>
+                        <ui:Button name="filter2" class="speciesChoice"/>
+                        <ui:Button name="filter3" class="speciesChoice"/>
+                        <ui:Button name="filter4" class="speciesChoice"/>
+                        <ui:Button name="filter5" class="speciesChoice"/>
+                        <ui:Button name="filter6" class="speciesChoice"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="recipeGrid"/>
+                </ui:VisualElement>
+                <ui:Button name="dismiss" text="×"/>
+                <ui:VisualElement name="pager" class="row"><ui:Button name="backPage" text="‹"/><ui:Label name="pageIndex"/><ui:Button name="morePage" text="›"/></ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="shade">
+            <ui:VisualElement name="sheet">
+                <ui:VisualElement class="row">
+                    <ui:Label name="heading"/>
+                    <ui:Button text="关闭" name="close"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="nursery">
+                    <ui:VisualElement class="row plugRow">
+                        <ui:Button name="plug0" class="plug"/>
+                        <ui:Button name="plug1" class="plug"/>
+                        <ui:Button name="plug2" class="plug"/>
+                        <ui:Button name="plug3" class="plug"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="row plugRow">
+                        <ui:Button name="plug4" class="plug"/>
+                        <ui:Button name="plug5" class="plug"/>
+                        <ui:Button name="plug6" class="plug"/>
+                        <ui:Button name="plug7" class="plug"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label name="speech" picking-mode="Ignore"/>
+                <ui:VisualElement name="content"/>
+                <ui:Button name="confirm" class="primary"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

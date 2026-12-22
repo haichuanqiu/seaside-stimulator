@@ -375,17 +375,18 @@ Shader "GoodWater/Physical Lagoon"
                 // Measure the actual world-space path. Eye-Z divided by a reversed camera axis
                 // previously exaggerated absorption, hiding the seabed even in shallow water.
                 float travel=min(200,distance(bottom,i.world));
-                // A distant coral or seabed sample is still a real receiver. Substitute the
-                // shore estimate only for clear depth or geometry above the waterline.
+                // Clear depth looks past the terrain edge into open water. Only use
+                // local sand under a shore obstruction, never behind the last dune.
                 float skyDepth=raw==UNITY_RAW_FAR_CLIP_VALUE ? 1.0 : 0.0;
-                float missedFloor=i.coast.x*max(skyDepth,
-                    smoothstep(0.03,0.35,bottom.y-i.world.y));
+                float missedFloor=i.coast.x*(1-skyDepth)*smoothstep(0.03,0.35,bottom.y-i.world.y);
                 float3 through=refract(-view,n,0.75);
                 travel=lerp(travel,shelfDepth/max(0.24,-through.y),missedFloor);
-                shallowOptics=lerp(shallowOptics,smoothstep(0.015,0.24,shelfDepth),missedFloor);
+                shallowOptics=max(skyDepth,lerp(shallowOptics,smoothstep(0.015,0.24,shelfDepth),missedFloor));
                 float bottomDepth=max(0,i.world.y-bottom.y);
                 float3 extinction=_Absorption.rgb/max(1.0,_ClarityDistanceScale);
-                float3 transmission=exp(-extinction*travel);
+                // Ease distant receivers into the same scattering limit as open water.
+                float opticalDepth=travel*min(extinction.g,extinction.b);
+                float3 transmission=exp(-extinction*travel)*(1-skyDepth)*(1-smoothstep(1.5,3.5,opticalDepth));
                 Light sun=GetMainLight(TransformWorldToShadowCoord(i.world));
                 float daylight=saturate(sun.direction.y*3+0.15);
                 // The main directional light becomes the moon at night. Use solar time for caustics and foam.
@@ -414,7 +415,7 @@ Shader "GoodWater/Physical Lagoon"
                 float3 sceneBehindWater=SampleSceneColor(refractUV);
                 float3 seabed=sceneBehindWater;
                 seabed=lerp(seabed,float3(0.53,0.52,0.39)*(0.24*ambientScale+0.76*daylight),missedFloor);
-                seabed *= max(.25,1 + SeabedCaustics(bottom,bottomDepth,missedFloor,sun));
+                seabed *= max(.25,1 + SeabedCaustics(bottom,bottomDepth,max(skyDepth,missedFloor),sun));
                 float3 transmitted=seabed*transmission+scatter*(1-transmission)*(1+0.065*lakeSheen*daylight);
                 float lipLight=daylight*sun.shadowAttenuation;
                 float nv=saturate(dot(n,view));
