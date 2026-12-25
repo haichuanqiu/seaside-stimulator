@@ -1,0 +1,6 @@
+{
+  "name": "PearlWater.Runtime",
+  "rootNamespace": "PearlWater",
+  "references": ["Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime", "Unity.InputSystem", "PearlTide.Runtime"],
+  "autoReferenced": false
+}

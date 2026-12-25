@@ -1,0 +1,7 @@
+{
+  "name": "PearlTide.Simulation",
+  "rootNamespace": "PearlTide.Simulation",
+  "references": [],
+  "noEngineReferences": true,
+  "autoReferenced": false
+}

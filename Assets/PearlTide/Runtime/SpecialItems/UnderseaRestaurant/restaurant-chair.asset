@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45ccf0b95d374dcaadadc8a6acb8ad51, type: 3}
+  m_Name: restaurant-chair
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.BuildingItemDefinition
+  id: restaurant-chair
+  displayNameKey: item.restaurant-chair
+  constructionPrice: 25
+  requiresConstruction: 1
+  icon: {fileID: 21300000, guid: 15839d3a48dc415991bd48962780430a, type: 3}
+  edgeProvider: {fileID: 0}
+  itemType: restaurant-chair
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
+  tags:
+  - indoor-furniture
+  shortcutTags:
+  - room
+  initialParts: []
+  prefab: {fileID: 9190543654772719613, guid: e14327466fec44079b15a8811fe83c0d, type: 3}
+  walkPlacementYawOffset: 0
+  supportsStructuralPlacement: 0
+  prefabFootprint: {x: 0.718, y: 0.701}
+  defaultFootprint: {x: 0.49, y: 0.46}

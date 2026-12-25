@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45ccf0b95d374dcaadadc8a6acb8ad51, type: 3}
+  m_Name: tide-8
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.BuildingItemDefinition
+  id: tide-8
+  displayNameKey: item.tide-8
+  constructionPrice: 0
+  requiresConstruction: 1
+  icon: {fileID: 21300000, guid: 08100ba022f8c824e8e584a3c359a37d, type: 3}
+  edgeProvider: {fileID: 0}
+  itemType: reef-rock
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
+  tags:
+  - lighting-and-plants
+  - rock
+  shortcutTags:
+  - garden
+  - terrace
+  initialParts: []
+  prefab: {fileID: 2905493064951771845, guid: 6824d27769355cf44bd2ab27e0dbd9ed, type: 3}
+  walkPlacementYawOffset: 0
+  supportsStructuralPlacement: 0

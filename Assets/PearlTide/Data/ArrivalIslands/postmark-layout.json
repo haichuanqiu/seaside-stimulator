@@ -1,0 +1,412 @@
+{
+  "version": 2,
+  "documentId": "postmark-layout",
+  "nodes": [
+    {
+      "type": "house",
+      "id": "ae2cb1e9caff439d87309cab6e741c2b",
+      "parentId": "",
+      "transform": {
+        "position": {
+          "x": -7.0,
+          "y": 1.0,
+          "z": 6.0
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "definitionId": "sea-house"
+    },
+    {
+      "type": "houseFloor",
+      "id": "feae2729a041464898c9a64e6df6cbd2",
+      "parentId": "ae2cb1e9caff439d87309cab6e741c2b",
+      "index": 0,
+      "elevation": 0.26
+    },
+    {
+      "type": "item",
+      "id": "856f938907994097a3eaa9006150878b",
+      "parentId": "ae2cb1e9caff439d87309cab6e741c2b",
+      "transform": {
+        "position": {
+          "x": -7.0,
+          "y": 1.0,
+          "z": 6.0
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "itemId": "sea-platform",
+      "parts": {
+        "platform": {}
+      }
+    },
+    {
+      "type": "house-block",
+      "id": "07e672e5fa13482292b15ec85e8ae9dc",
+      "parentId": "ae2cb1e9caff439d87309cab6e741c2b",
+      "transform": {
+        "position": {
+          "x": -7.0,
+          "y": 1.0,
+          "z": 6.0
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "surfaceMaterials": {
+        "interiorWall": "plaster"
+      },
+      "definitionId": "house-block-cone",
+      "roofMaterialId": "thatch",
+      "floorIndex": 0,
+      "coreOnly": true,
+      "dimensions": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "frontEave": 0.6,
+      "backEave": 0.6,
+      "coneHeightMultiplier": 3.0,
+      "coneRadiusScale": 1.0,
+      "ridgeRise": 1.0,
+      "leftExtension": 0.0,
+      "rightExtension": 0.0,
+      "ridgeOverhang": 0.5
+    },
+    {
+      "type": "houseFloor",
+      "id": "859fe380bbdf485698cdbdd57063f823",
+      "parentId": "ae2cb1e9caff439d87309cab6e741c2b",
+      "index": -1,
+      "elevation": 0.0
+    },
+    {
+      "type": "item",
+      "id": "e0d582ab042b4bdb845151d75a73c4e8",
+      "parentId": "859fe380bbdf485698cdbdd57063f823",
+      "transform": {
+        "position": {
+          "x": 1.39999962,
+          "y": 1.235,
+          "z": 6.0
+        },
+        "yaw": 270.0,
+        "scale": 1.0
+      },
+      "itemId": "house-entrance",
+      "parts": {
+        "dry-volume": {
+          "height": 2.0
+        }
+      }
+    },
+    {
+      "type": "item",
+      "id": "960451aebff0457cb968deb25f671c86",
+      "parentId": "859fe380bbdf485698cdbdd57063f823",
+      "transform": {
+        "position": {
+          "x": -15.162,
+          "y": 1.25,
+          "z": 8.187
+        },
+        "yaw": 15.0,
+        "scale": 0.8
+      },
+      "itemId": "pool-basin",
+      "parts": {
+        "pool": {
+          "waterLevel": 0.54
+        }
+      }
+    },
+    {
+      "type": "item",
+      "id": "6a2f2e698af441d794f1fb5c22841634",
+      "parentId": "960451aebff0457cb968deb25f671c86",
+      "transform": {
+        "position": {
+          "x": -12.9596891,
+          "y": 1.742,
+          "z": 7.596893
+        },
+        "yaw": 105.0,
+        "scale": 0.8
+      },
+      "itemId": "pool-ladder",
+      "parts": {
+        "pool-ladder": {
+          "start": {
+            "x": 0.0,
+            "y": -1.52,
+            "z": -0.57
+          },
+          "landing": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        }
+      }
+    },
+    {
+      "type": "item",
+      "id": "7b13951ee39247438b6b0408b95c5473",
+      "parentId": "859fe380bbdf485698cdbdd57063f823",
+      "transform": {
+        "position": {
+          "x": -9.109,
+          "y": 1.4,
+          "z": -1.87200022
+        },
+        "yaw": 15.0,
+        "scale": 1.25
+      },
+      "itemId": "overwater-hammock",
+      "parts": {
+        "footprint": {}
+      }
+    },
+    {
+      "type": "item",
+      "id": "0eae8804c1694374ac021bddbeac21ff",
+      "parentId": "859fe380bbdf485698cdbdd57063f823",
+      "transform": {
+        "position": {
+          "x": -2.38,
+          "y": 3.66,
+          "z": 4.61
+        },
+        "yaw": 90.0,
+        "scale": 1.0
+      },
+      "itemId": "wall-lantern"
+    },
+    {
+      "type": "item",
+      "id": "17a5b24945004369978f84d8538b2559",
+      "parentId": "859fe380bbdf485698cdbdd57063f823",
+      "transform": {
+        "position": {
+          "x": -2.38,
+          "y": 3.66,
+          "z": 7.39
+        },
+        "yaw": 90.0,
+        "scale": 1.0
+      },
+      "itemId": "wall-lantern"
+    },
+    {
+      "type": "item",
+      "id": "a7131c4ee3a74f988f60d6f2e5371214",
+      "parentId": "859fe380bbdf485698cdbdd57063f823",
+      "transform": {
+        "position": {
+          "x": -14.059,
+          "y": 1.12,
+          "z": 1.26000023
+        },
+        "yaw": 105.0,
+        "scale": 1.0
+      },
+      "itemId": "sun-lounger"
+    },
+    {
+      "type": "item",
+      "id": "77fb4c35419b4b37a4d1c244b6567f36",
+      "parentId": "859fe380bbdf485698cdbdd57063f823",
+      "transform": {
+        "position": {
+          "x": -13.671,
+          "y": 1.12,
+          "z": 2.709
+        },
+        "yaw": 90.0,
+        "scale": 1.0
+      },
+      "itemId": "sun-lounger"
+    },
+    {
+      "type": "item",
+      "id": "45db279720874720972ef7a7132df30c",
+      "parentId": "859fe380bbdf485698cdbdd57063f823",
+      "transform": {
+        "position": {
+          "x": -12.257,
+          "y": 1.12,
+          "z": 0.260000229
+        },
+        "yaw": 15.0,
+        "scale": 1.0
+      },
+      "itemId": "sun-umbrella"
+    },
+    {
+      "type": "item",
+      "id": "cdf9729881cb4deb9c9fac9d1dde8dbe",
+      "parentId": "859fe380bbdf485698cdbdd57063f823",
+      "transform": {
+        "position": {
+          "x": -12.2129993,
+          "y": 1.12,
+          "z": 10.083
+        },
+        "yaw": 15.0,
+        "scale": 1.0
+      },
+      "itemId": "indoor-plant"
+    },
+    {
+      "type": "item",
+      "id": "a55e4c5c2113436f8e42ee5c631de129",
+      "parentId": "859fe380bbdf485698cdbdd57063f823",
+      "transform": {
+        "position": {
+          "x": -10.859,
+          "y": 1.12,
+          "z": 11.273
+        },
+        "yaw": 15.0,
+        "scale": 1.0
+      },
+      "itemId": "indoor-plant"
+    },
+    {
+      "type": "item",
+      "id": "e94108e53bfa4dbcaa9cd0e116d2d814",
+      "parentId": "feae2729a041464898c9a64e6df6cbd2",
+      "transform": {
+        "position": {
+          "x": -7.0,
+          "y": 1.26,
+          "z": 6.8
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "itemId": "bed"
+    },
+    {
+      "type": "item",
+      "id": "ac6a8bca3521401f9fcb66710d82aaf9",
+      "parentId": "feae2729a041464898c9a64e6df6cbd2",
+      "transform": {
+        "position": {
+          "x": -2.5,
+          "y": 2.46,
+          "z": 6.0
+        },
+        "yaw": 90.0,
+        "scale": 1.0
+      },
+      "itemId": "villa-entry-door"
+    },
+    {
+      "type": "item",
+      "id": "97b8a0bb6dfd40eb947196977950bd53",
+      "parentId": "feae2729a041464898c9a64e6df6cbd2",
+      "transform": {
+        "position": {
+          "x": -11.62,
+          "y": 3.01,
+          "z": 6.0
+        },
+        "yaw": 270.0,
+        "scale": 1.0
+      },
+      "itemId": "villa-glass-door"
+    },
+    {
+      "type": "item",
+      "id": "f7683f3ed6454084818a8d1a0dffb477",
+      "parentId": "feae2729a041464898c9a64e6df6cbd2",
+      "transform": {
+        "position": {
+          "x": -7.0,
+          "y": 3.31,
+          "z": 1.98
+        },
+        "yaw": 180.0,
+        "scale": 1.0
+      },
+      "itemId": "villa-window"
+    },
+    {
+      "type": "item",
+      "id": "fc9e94715a624d1b9327eee5c17331c3",
+      "parentId": "feae2729a041464898c9a64e6df6cbd2",
+      "transform": {
+        "position": {
+          "x": -7.0,
+          "y": 3.31,
+          "z": 10.02
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "itemId": "villa-window"
+    },
+    {
+      "type": "boardwalk",
+      "id": "pier-at-postmark",
+      "parentId": "",
+      "transform": {
+        "position": {
+          "x": 2.6,
+          "y": 0.98,
+          "z": 6.0
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "definitionId": "boardwalk",
+      "curveKind": "Ribbon",
+      "width": 3.0,
+      "points": [
+        {
+          "id": "d167a7e10f5d49a1a8b4683119177df9",
+          "target": {
+            "nodeId": "e0d582ab042b4bdb845151d75a73c4e8",
+            "anchor": "socket",
+            "pointId": "entrance",
+            "offset": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          }
+        },
+        {
+          "id": "df21e31c07794bcba5094713b06ff0d3",
+          "position": {
+            "x": 3.7,
+            "y": 0.0,
+            "z": 2.4
+          }
+        },
+        {
+          "id": "806c1f2b40cc471f83473518884cb6e8",
+          "position": {
+            "x": 3.6,
+            "y": 0.0,
+            "z": 10.0
+          }
+        },
+        {
+          "id": "145e2a5ac7b2451abf0dc38c3e52d553",
+          "position": {
+            "x": -1.0,
+            "y": 0.0,
+            "z": 18.0
+          }
+        }
+      ],
+      "anchorsFromEnd": false,
+      "anchorPhase": 0.5
+    }
+  ]
+}

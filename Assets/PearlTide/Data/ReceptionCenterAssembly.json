@@ -1,0 +1,459 @@
+{
+  "version": 2,
+  "documentId": "reception-center",
+  "nodes": [
+    {
+      "type": "house",
+      "id": "house",
+      "parentId": "",
+      "transform": {
+        "position": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "definitionId": "reception-center"
+    },
+    {
+      "type": "houseFloor",
+      "id": "floor",
+      "parentId": "house",
+      "index": 0,
+      "elevation": 0.26
+    },
+    {
+      "type": "item",
+      "id": "deck",
+      "parentId": "house",
+      "transform": {
+        "position": {
+          "x": 1.011781,
+          "y": 0.0,
+          "z": 0.303316
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "itemId": "sea-platform",
+      "dimensions": {
+        "x": 0.8621428,
+        "y": 1.0,
+        "z": 1.40155053
+      },
+      "parts": {
+        "platform": {}
+      }
+    },
+    {
+      "type": "houseFloor",
+      "id": "outside",
+      "parentId": "house",
+      "index": -1,
+      "elevation": 0.0
+    },
+    {
+      "type": "item",
+      "id": "shore-entry",
+      "parentId": "outside",
+      "transform": {
+        "position": {
+          "x": 6.527456,
+          "y": 0.16803,
+          "z": -0.103405
+        },
+        "yaw": 270.0,
+        "scale": 1.0
+      },
+      "itemId": "house-entrance",
+      "parts": {
+        "dry-volume": {
+          "height": 2.0
+        }
+      }
+    },
+    {
+      "type": "house-block",
+      "id": "pavilion",
+      "parentId": "house",
+      "transform": {
+        "position": {
+          "x": 0.0,
+          "y": -0.011517,
+          "z": 0.0
+        },
+        "yaw": 270.0,
+        "scale": 1.0
+      },
+      "surfaceMaterials": {
+        "interiorWall": "plaster"
+      },
+      "definitionId": "house-block-pavilion",
+      "roofMaterialId": "thatch",
+      "floorIndex": 0,
+      "coreOnly": true,
+      "dimensions": {
+        "x": 1.3,
+        "y": 1.044295,
+        "z": 2.0
+      },
+      "frontEave": 0.0,
+      "backEave": 0.0,
+      "coneHeightMultiplier": 3.0,
+      "coneRadiusScale": 1.0,
+      "ridgeRise": 1.0,
+      "leftExtension": 3.24372745,
+      "rightExtension": 2.43742418,
+      "ridgeOverhang": 0.5
+    },
+    {
+      "type": "item",
+      "id": "sofa",
+      "parentId": "floor",
+      "transform": {
+        "position": {
+          "x": -3.081397,
+          "y": 0.24,
+          "z": 6.977792
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "itemId": "ivory-sofa",
+      "parts": {
+        "furniture-path": {
+          "shape": [
+            [
+              [
+                -0.332642317,
+                -2.11826253,
+                0.0,
+                0.0,
+                -0.283386916,
+                0.6051511,
+                false,
+                false,
+                0.0,
+                false
+              ],
+              [
+                0.181414366,
+                -0.451233268,
+                -0.57498163,
+                -0.340458572,
+                0.618103862,
+                0.365992159,
+                false,
+                false,
+                0.5,
+                false
+              ],
+              [
+                1.96137726,
+                -0.9102497,
+                -0.364026338,
+                0.6192636,
+                0.0,
+                0.0,
+                false,
+                false,
+                1.0,
+                false
+              ]
+            ]
+          ],
+          "width": 1.0735538
+        }
+      }
+    },
+    {
+      "type": "item",
+      "id": "lounger-1",
+      "parentId": "floor",
+      "transform": {
+        "position": {
+          "x": 1.790378,
+          "y": 0.24,
+          "z": 6.337099
+        },
+        "yaw": 20.649598,
+        "scale": 1.0
+      },
+      "itemId": "sun-lounger"
+    },
+    {
+      "type": "item",
+      "id": "lounger-2",
+      "parentId": "floor",
+      "transform": {
+        "position": {
+          "x": 3.323608,
+          "y": 0.24,
+          "z": 5.59093
+        },
+        "yaw": 41.713044,
+        "scale": 1.0
+      },
+      "itemId": "sun-lounger"
+    },
+    {
+      "type": "item",
+      "id": "side-table-1",
+      "parentId": "floor",
+      "transform": {
+        "position": {
+          "x": 1.033571,
+          "y": 0.24,
+          "z": 4.000352
+        },
+        "yaw": 24.470726,
+        "scale": 1.0
+      },
+      "itemId": "restaurant-table"
+    },
+    {
+      "type": "item",
+      "id": "counter",
+      "parentId": "floor",
+      "transform": {
+        "position": {
+          "x": 2.842049,
+          "y": 0.24,
+          "z": -0.954242
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "itemId": "curved-slatted-table",
+      "parts": {
+        "furniture-path": {
+          "shape": [
+            [
+              [
+                -3.48484921,
+                -4.87560654,
+                0.0,
+                0.0,
+                -0.167233571,
+                0.453510523,
+                false,
+                false,
+                0.0,
+                false
+              ],
+              [
+                -3.42672658,
+                -3.48255825,
+                -0.204430521,
+                -0.438003451,
+                0.286815882,
+                0.6145186,
+                false,
+                false,
+                0.25,
+                false
+              ],
+              [
+                -1.85628092,
+                -2.438486,
+                -0.416455179,
+                -0.487010568,
+                0.432931453,
+                0.5062783,
+                false,
+                false,
+                0.5,
+                false
+              ],
+              [
+                -1.05800724,
+                -0.6512103,
+                -0.6192608,
+                -0.365230471,
+                0.420017421,
+                0.2477198,
+                false,
+                false,
+                0.75,
+                false
+              ],
+              [
+                0.3314736,
+                -0.502638459,
+                -0.4628983,
+                0.153313011,
+                0.0,
+                0.0,
+                false,
+                false,
+                1.0,
+                false
+              ]
+            ]
+          ],
+          "width": 0.84
+        }
+      }
+    },
+    {
+      "type": "item",
+      "id": "chair-1",
+      "parentId": "floor",
+      "transform": {
+        "position": {
+          "x": 2.389399,
+          "y": 0.24,
+          "z": -2.435402
+        },
+        "yaw": 319.324067,
+        "scale": 1.0
+      },
+      "itemId": "restaurant-chair"
+    },
+    {
+      "type": "item",
+      "id": "chair-2",
+      "parentId": "floor",
+      "transform": {
+        "position": {
+          "x": 0.199073,
+          "y": 0.240001,
+          "z": -4.901088
+        },
+        "yaw": 302.640198,
+        "scale": 1.0
+      },
+      "itemId": "restaurant-chair"
+    },
+    {
+      "type": "item",
+      "id": "side-table-2",
+      "parentId": "floor",
+      "transform": {
+        "position": {
+          "x": -2.067093,
+          "y": 0.24,
+          "z": 4.34941
+        },
+        "yaw": 0.0,
+        "scale": 1.0
+      },
+      "itemId": "restaurant-table"
+    },
+    {
+      "type": "item",
+      "id": "main-entry",
+      "parentId": "outside",
+      "transform": {
+        "position": {
+          "x": -5.194611,
+          "y": 0.089316,
+          "z": 0.570993
+        },
+        "yaw": 90.824946,
+        "scale": 1.0
+      },
+      "itemId": "house-entrance",
+      "parts": {
+        "dry-volume": {
+          "height": 2.0
+        }
+      }
+    },
+    {
+      "type": "item",
+      "id": "lamp-1",
+      "parentId": "outside",
+      "transform": {
+        "position": {
+          "x": 2.872618,
+          "y": 4.446709,
+          "z": 0.007167
+        },
+        "yaw": 295.338105,
+        "scale": 1.0
+      },
+      "itemId": "rattan-pendant",
+      "parts": {
+        "suspension": {
+          "ends": [
+            {
+              "node": "house",
+              "environment": null,
+              "point": {
+                "x": 2.872616,
+                "y": 5.226709,
+                "z": 0.00716912746
+              },
+              "fallback": {
+                "x": 0,
+                "y": 0.78,
+                "z": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "item",
+      "id": "lamp-2",
+      "parentId": "outside",
+      "transform": {
+        "position": {
+          "x": -3.768772,
+          "y": 4.445829,
+          "z": 0.009256
+        },
+        "yaw": 103.116848,
+        "scale": 1.0
+      },
+      "itemId": "rattan-pendant",
+      "parts": {
+        "suspension": {
+          "ends": [
+            {
+              "node": "house",
+              "environment": null,
+              "point": {
+                "x": -3.768772,
+                "y": 5.22582865,
+                "z": 0.0092561245
+              },
+              "fallback": {
+                "x": 0,
+                "y": 0.78,
+                "z": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "item",
+      "id": "backdrop",
+      "parentId": "floor",
+      "transform": {
+        "position": {
+          "x": 2.726499,
+          "y": 0.24,
+          "z": -5.179108
+        },
+        "yaw": 312.141846,
+        "scale": 1.0
+      },
+      "itemId": "reception-backdrop",
+      "dimensions": {
+        "x": 1.46008277,
+        "y": 1.0,
+        "z": 1.9453764
+      },
+      "parts": {
+        "volume-handles": {}
+      }
+    }
+  ]
+}

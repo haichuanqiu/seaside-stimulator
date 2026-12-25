@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45ccf0b95d374dcaadadc8a6acb8ad51, type: 3}
+  m_Name: villa-entry-door
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.BuildingItemDefinition
+  id: villa-entry-door
+  displayNameKey: item.villa-entry-door
+  constructionPrice: 100
+  requiresConstruction: 1
+  icon: {fileID: 21300000, guid: 3eb1fa61feac405c9cf03925450d7937, type: 3}
+  edgeProvider: {fileID: 0}
+  itemType: door
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
+  tags:
+  - doors-windows-and-stairs
+  - door
+  - show-walls-while-placing
+  - wall-mounted
+  shortcutTags:
+  - room
+  initialParts: []
+  prefab: {fileID: 7887946079364977886, guid: beda327a194b4bd492ffc6de5cc67257, type: 3}
+  walkPlacementYawOffset: 0
+  supportsStructuralPlacement: 0

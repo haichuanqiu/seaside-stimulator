@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 219d3f5012cd4291843b440dca4e2590, type: 3}
+  m_Name: sea-house
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.HouseDefinition
+  id: sea-house
+  displayNameKey: item.sea-house
+  constructionPrice: 100
+  requiresConstruction: 1
+  icon: {fileID: 21300000, guid: be6991e2cc9640ba8b9470f84da3bb88, type: 3}
+  edgeProvider: {fileID: 0}
+  itemType: house
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 5863681649422867112, guid: 1e2d1a9456bb41ddb040ed6fc10c6617, type: 3}
+  editorFactoryPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
+  tags:
+  - residence
+  - buildings-and-platforms
+  - water
+  - house
+  shortcutTags:
+  - architecture
+  assembly: {fileID: 4900000, guid: 04991afcd23d447ca0d150e1b30abfff, type: 3}
+  contentPrefab: {fileID: 2145360718640381158, guid: df250967ab4547c8a029be508158e9e3, type: 3}
+  foundation: {fileID: 11400000, guid: 63827d26b4974a1db1d07e2280640cb9, type: 2}
+  firstFloorElevation: 0.26
+  defaultBlock: {fileID: 11400000, guid: 716b4ed5af3c427b822d26e485e73836, type: 2}
+  roofElevation: 5.21
+  incomePerMinute: 100

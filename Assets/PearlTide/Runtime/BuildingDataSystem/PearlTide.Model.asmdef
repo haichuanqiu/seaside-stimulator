@@ -1,0 +1,6 @@
+{
+  "name": "PearlTide.Model",
+  "rootNamespace": "PearlTide",
+  "references": ["Unity.Newtonsoft.Json", "PearlTide.Simulation"],
+  "autoReferenced": false
+}

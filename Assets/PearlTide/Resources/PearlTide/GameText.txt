@@ -1,0 +1,1133 @@
+# UTF-8 · key<TAB>text · \n = line break · {0} = argument
+
+# ArrivalChapter
+ArrivalChapter.Load.message	开篇进度无法读取。
+
+# ArrivalDirector
+ArrivalDirector.BookClosed	新的工具
+ArrivalDirector.BookClosed.2	可以搭建第一间水屋了
+ArrivalDirector.ReportClosed	心里想
+ArrivalDirector.ReportClosed.2	嗯，这间水屋看起来真不错。要是再添点什么就好了……
+ArrivalDirector.ReportClosed.3	手记添了新页
+ArrivalDirector.ReportClosed.4	伞下的落日   ·   一扇海景窗
+ArrivalDirector.UpdateArrival	新的灵感
+
+# ArrivalDockDefinition
+ArrivalDockDefinition.CheckSite	请把接驳码头放在开阔海面上。
+ArrivalDockDefinition.CheckSite.2	栈桥、泊位和进港航道都需要至少 {0:0.#} 米水深。请向外海移动或旋转码头。
+
+# ArrivalStationery
+ArrivalStationery.PaymentFailed	作品已保存。经营结算还未写入，请重试。
+ArrivalStationery.PaymentFailed.2	重试结算
+ArrivalStationery.Report	曝光  
+ArrivalStationery.Report.2	 次\n新增预订  
+ArrivalStationery.Report.3	 位\n营业收入  +
+ArrivalStationery.Report.4	滑行记录已收录
+ArrivalStationery.Report.5	照片已收录
+ArrivalStationery.Report.6	正在发表…   0%
+ArrivalStationery.UpdatePublication	正在发表…   
+
+# ArrivalThought
+ArrivalThought.Present	沿着栈道走过去，就到我的第一间水屋了。拍张照留个纪念吧。
+ArrivalThought.Present.2	打开建造工具，先挑一段{0}。
+ArrivalThought.Present.3	小屋接上了！把这次建造保存下来，再去拍张照片吧。
+ArrivalThought.Present.4	这一头留在岸上，另一头往海里伸一点……就在这里落脚吧。
+ArrivalThought.Present.5	这间小屋正合适，从栈道尽头就能走进去。
+ArrivalThought.Present.6	栈道通到海上了。嗯，就把水屋接在这一头吧。
+ArrivalThought.Present.7	先选栈道靠海的那个端点，小屋就有入口了。
+ArrivalThought.Present.8	从沙滩上迈出第一步吧。在岸边点一下，定下栈道的起点。
+ArrivalThought.Present.9	先铺一条{0}，从沙滩一直走到水屋。
+ArrivalThought.PresentScenery	沙滩上一个，海面上一个。找个能同时看见它们的角度，拍张照片。
+ArrivalThought.PresentScenery.10	再从栈道边缘拉出另一条支路。
+ArrivalThought.PresentScenery.11	选中栈道端点，接上水屋。让这组栈道通到三间屋子。
+ArrivalThought.PresentScenery.2	退远一点，从能看见三间水屋的方向取景。
+ArrivalThought.PresentScenery.3	去岸边布置个玩水的地方吧。
+ArrivalThought.PresentScenery.4	去建造里看看，现有的栈道还能通向哪里？
+ArrivalThought.PresentScenery.5	保存这次布置，去看看它们在镜头里是什么样。
+ArrivalThought.PresentScenery.6	挑个泳圈，放在露出水面的沙滩上。
+ArrivalThought.PresentScenery.7	再挑个泳圈，放到海面上。
+ArrivalThought.PresentScenery.8	先从沙滩铺一段通向海面的主栈道。
+ArrivalThought.PresentScenery.9	选中主栈道，从边缘拉出第一条支路。
+ArrivalThought.PresentSlide	刚才一下就滑到底了。回建造里，把那条滑道往海上延一段吧。
+ArrivalThought.PresentSlide.10	保存滑道，回到岛上。去梯顶亲自试一趟吧。
+ArrivalThought.PresentSlide.2	海边还缺点好玩的。去建造里搭个水滑梯吧。
+ArrivalThought.PresentSlide.3	滑梯还在施工。等它建好，再爬上梯顶试一趟。
+ArrivalThought.PresentSlide.4	打开「滑向大海」开始录像，再爬上梯顶，沿滑道滑进海里。
+ArrivalThought.PresentSlide.5	梯脚就在指针这里。把它放在能走到的地方，让出口朝着海。
+ArrivalThought.PresentSlide.6	从建造手册的「泳池与设施」里挑一个水滑梯。
+ArrivalThought.PresentSlide.7	点一下刚才滑过的那座滑梯。
+ArrivalThought.PresentSlide.8	打开「编辑滑道」，看看末端能往哪里延伸。
+ArrivalThought.PresentSlide.9	拖动末端控制点，把出口往海上延伸。看着面板里的长度，试试留出 {0:0.#} 米滑道。
+ArrivalThought.PresentSunset	点一下拍照按钮，开始取景吧。
+ArrivalThought.PresentSunset.2	打开灵感手记，选「伞下的落日」。
+ArrivalThought.PresentSunset.3	想在伞下看日落。先合上手记，到沙滩上撑一把伞吧。
+ArrivalThought.PresentSunset.4	打开建造工具，找一把沙滩遮阳伞。
+ArrivalThought.PresentSunset.5	确认伞立在露出水面的沙滩上，然后完成编辑并保存。
+ArrivalThought.PresentSunset.6	按 Esc 清除房屋选择，切回岛上的户外家具。
+ArrivalThought.PresentSunset.7	选一片露出水面的沙滩，把遮阳伞放在那里。
+ArrivalThought.PresentSunset.8	在「户外家具」里选一把遮阳伞。
+ArrivalThought.PresentWindow	沿栈道走进装好窗的房间。打开「一扇海景窗」，从屋里透过窗户拍到海面。
+ArrivalThought.PresentWindow.2	想在屋里看看海。先合上手记，去给水屋装一扇窗吧。
+ArrivalThought.PresentWindow.3	窗装好了。完成编辑，保存下来，再走进屋里看看海。
+ArrivalThought.PresentWindow.4	打开建造工具，给水屋装窗。
+ArrivalThought.PresentWindow.5	先在场景里点一下水屋。
+ArrivalThought.PresentWindow.6	点楼层按钮，切换到一层。
+ArrivalThought.PresentWindow.7	把窗移到一层的墙上，出现放置预览后点击。
+ArrivalThought.PresentWindow.8	在「门窗与楼梯」里选一扇窗。
+ArrivalThought.PromptBookClose	嗯，我想好了。先合上手记，去岸边搭一间水屋吧。
+ArrivalThought.PromptPhoto	完成编辑，回到岛上取景。
+ArrivalThought.PromptPhoto.2	切回漫游，到现场找个好角度。
+
+# ArrivalVoyage
+ArrivalVoyage.Board	可自由走动
+ArrivalVoyage.LateUpdate	驶向岛屿
+ArrivalVoyage.LateUpdate.2	正在靠泊
+ArrivalVoyage.LateUpdate.3	近岸抛锚
+ArrivalVoyage.Prepare	正在离港
+ArrivalVoyage.Warm	珊瑚号 · 接驳航班
+
+# ArrivalWalletDebugButton
+ArrivalWalletDebugButton.OnGUI	+1,000 金币
+
+# BeachBallPlay
+BeachBallPlay.PlayerCatch	空手瞄准球，点击接住
+BeachBallPlay.PlayerCatch.2	瞄准我，点击回传
+BeachBallPlay.PlayerCatch.3	先歇会儿吧。把球放我旁边，我来收。
+BeachBallPlay.PlayerCatch.4	差一点！下次我们再试试。
+BeachBallPlay.PlayerCatch.5	我去捡球
+
+# BezierStairDefinition
+BezierStairDefinition.Hint	点击楼层放置室内楼梯，或点击室外表面确定楼梯起点。
+
+# BezierStairHandler
+BezierStairHandler.Create	添加曲线楼梯
+BezierStairHandler.Pick	移动鼠标选择楼梯终点，靠近平台边缘可吸附。点击确认，Esc 取消。
+BezierStairHandler.Pick.2	请将终点移离起点。
+BezierStairHandler.PickWalkPoint	请瞄准可放置的表面。
+BezierStairHandler.PickWalkPoint.2	距离太远，请靠近一些。
+BezierStairHandler.PickWalkPoint.3	已放置。
+BezierStairHandler.PickWalkPoint.4	瞄准楼梯终点，再点击一次。
+
+# BezierStairPathTool
+BezierStairPathTool.DetachPoint	解除楼梯节点绑定
+BezierStairPathTool.EditHint	左键曲线点 · 右键直角点
+BezierStairPathTool.FinishDrag	插入楼梯节点
+BezierStairPathTool.FinishDrag.2	移动楼梯节点
+BezierStairPathTool.Refresh	所选路径宽度
+BezierStairPathTool.RemovePoint	删除楼梯节点
+BezierStairPathTool.TryInsertRightAngle	插入楼梯直角点
+
+# BoardwalkBuildingHandler
+BoardwalkBuildingHandler.Create	放置栈道
+BoardwalkBuildingHandler.TryResolvePlacement	请在岛上选择一块地面铺设石板小径。
+
+# BoardwalkPathEditor
+BoardwalkPathEditor.BeginInsertDrag	最多 24 个节点。
+BoardwalkPathEditor.CancelDrag	打开栈道分支入口
+BoardwalkPathEditor.CancelPointerDrag	已取消这段栏杆。
+BoardwalkPathEditor.CreateEndpointBuilding	已连接到栈道。
+BoardwalkPathEditor.Detach	解除沿边吸附
+BoardwalkPathEditor.Detach.2	解除节点绑定
+BoardwalkPathEditor.EditHeightHandle	调整栏板高度
+BoardwalkPathEditor.EditPath	调整吸附区间
+BoardwalkPathEditor.EditPath.2	请把末端移离起点后再确认。
+BoardwalkPathEditor.FinishDrag	放置栏杆
+BoardwalkPathEditor.FinishDrag.2	放置绳栏木栈道
+BoardwalkPathEditor.FinishDrag.3	更新栈道路径
+BoardwalkPathEditor.FinishInsert	插入栈道节点
+BoardwalkPathEditor.PlaceBranch	创建栈道分支
+BoardwalkPathEditor.Refresh	小径宽度
+BoardwalkPathEditor.Refresh.2	栏杆偏移
+BoardwalkPathEditor.Refresh.3	所选栈道宽度
+BoardwalkPathEditor.Remove	删除栈道节点
+BoardwalkPathEditor.Run	路径已更新。
+
+# BuildingLayoutCommands
+BuildingLayoutCommands.Place	放置物品
+BuildingLayoutCommands.Place.2	放置建筑
+BuildingLayoutCommands.Place.3	设置朝向
+BuildingLayoutCommands.Remove	删除物品
+
+# BuildingPropertiesUI
+BuildingPropertiesUI.Bind	改池形
+BuildingPropertiesUI.Bind.2	切换窗帘默认开合
+BuildingPropertiesUI.Finishes.BindFinishPanel	材质原色
+BuildingPropertiesUI.Finishes.ChangeFinish	调整部位颜色
+BuildingPropertiesUI.Finishes.ChangeFinish.2	更换部位材质
+BuildingPropertiesUI.Finishes.PresentFinishEntry	原装
+BuildingPropertiesUI.PresentActions	窗帘默认开
+BuildingPropertiesUI.PresentActions.2	窗帘默认关
+BuildingPropertiesUI.PresentActions.3	更多
+BuildingPropertiesUI.ShowActions	建造价  {0:N0}
+BuildingPropertiesUI.ShowActions.2	物品组
+
+# ConstructionListPanel
+ConstructionListPanel.Refresh	暂时无法读取待建清单
+ConstructionListPanel.Refresh.2	待建 
+ConstructionListPanel.Refresh.3	 项
+ConstructionListPanel.UpdatePause	继续建造
+
+# CurvePathBuildingHandler
+CurvePathBuildingHandler.PausePointEditing	布置
+
+# CurvePathEditorUI
+CurvePathEditorUI.Bind	删除所选节点
+CurvePathEditorUI.Bind.2	端点建造
+CurvePathEditorUI.Hint	点终点 · Esc 取消
+CurvePathEditorUI.Hint.2	点选栏杆
+CurvePathEditorUI.Hint.3	拖节点 · 柱上 ＋ 接分支
+CurvePathEditorUI.Present	拆除整段
+
+# CurvePathTool
+CurvePathTool.CommitWidth	调整栏杆偏移
+CurvePathTool.CommitWidth.2	调整路径宽度
+CurvePathTool.DeletePath	已拆除这段栏杆 · 可撤销
+CurvePathTool.DeletePath.2	已拆除这段路径 · 可撤销
+CurvePathTool.Present	节点 {0} / {1}
+CurvePathTool.Present.2	 · 已连接
+
+# EconomyManager
+EconomyManager.CommitLayout.message	岛屿尚未拥有。
+EconomyManager.EconomyManager.message	无法读取岛屿收益，保留上次收益：
+EconomyManager.EnsureAvailable.message	建筑交易尚未恢复，请重启游戏。
+
+# FloatSeat
+FloatSeat.Controls	WASD 划水　F / 空格 离开
+FloatSeat.SeatName	游泳圈
+FloatSeat.SeatName.2	浮床
+FloatSeat.UseAction	套上
+
+# HangingChair
+HangingChair.Hint	点击树干或木立柱，挂上秋千。
+HangingChair.SeatName	秋千
+
+# HeldBeachBall
+HeldBeachBall.InventoryName	沙滩球 · 实体
+HeldBeachBall.UseFrame	点击抛出　Q 放下
+HeldBeachBall.UseFrame.2	前方空间不足
+
+# HeldBuildingPreset
+HeldBuildingPreset.UseFrame	点击放置
+
+# HeldHammer
+HeldHammer.UseFrame	拆除 {0}   {1}%
+HeldHammer.UseFrame.2	长按左键拆除
+
+# HouseBlockBuildingHandler
+HouseBlockBuildingHandler.CreateBlock	创建房间
+
+# HouseBlockDefinition
+HouseBlockDefinition.AddBlock.message	楼层之间的空间不足以放置这个房间。
+HouseBlockDefinition.MaterialSlots	墙面
+HouseBlockDefinition.MaterialSlots.2	外墙
+HouseBlockDefinition.MaterialSlots.3	内墙
+HouseBlockDefinition.MaterialSlots.4	地板
+
+# HouseBlockEditorUI
+HouseBlockEditorUI.Apply	调整屋檐延伸
+HouseBlockEditorUI.Present	前侧延伸  
+HouseBlockEditorUI.Present.2	后侧延伸  
+
+# HouseBuildingHandler
+HouseBuildingHandler.Create	放置房屋
+HouseBuildingHandler.PreparePlacement	房屋楼层不能嵌套房屋。
+HouseBuildingHandler.TryResolvePlacement	请点击当前房屋楼层的地板放置物品。
+HouseBuildingHandler.Update	移除被房间裁切的门窗
+HouseBuildingHandler.Update.2	已移除被房间裁切的门窗，请保存布局。
+
+# HouseEditorUI
+HouseEditorUI.AddChildPlatform	新建子平台
+HouseEditorUI.AddUpperFloor	已选中第 {0} 层
+HouseEditorUI.AddUpperFloor.2	已加建第 {0} 层
+HouseEditorUI.ApplyBlockEdit	已更新房间，请保存布局。
+HouseEditorUI.ApplyBlockEdit.message	尺寸必须在默认尺寸的 0.1 到 10 倍之间。
+HouseEditorUI.ApplyPlatformEdit	调整海上平台
+HouseEditorUI.ApplyPlatformEdit.2	已更新海上平台，请保存布局。
+HouseEditorUI.ApplyPlatformEdit.message	请输入有效坐标，缩放范围为 0.01 到 100。
+HouseEditorUI.ApplyPlatformEdit.message2	宽度和深度倍率须在 0.1 到 10 之间。
+HouseEditorUI.BeginBuildingMode	正在准备房屋结构…
+HouseEditorUI.Bind	返回当前构件
+HouseEditorUI.Bind.2	房屋结构
+HouseEditorUI.Bind.3	扩建子平台
+HouseEditorUI.Bind.4	新增房间
+HouseEditorUI.Bind.5	选择房间类型，然后点击平台或现有房间顶部放置。Esc 返回选择。
+HouseEditorUI.Bind.6	天花板
+HouseEditorUI.Bind.7	删除节点
+HouseEditorUI.Bind.8	同尺寸加层
+HouseEditorUI.BuildBuildingMode	 · 房屋结构 ▾
+HouseEditorUI.BuildBuildingMode.10	房间转向 90°
+HouseEditorUI.BuildBuildingMode.11	天花板 · 随屋面
+HouseEditorUI.BuildBuildingMode.12	天花板 · 平顶
+HouseEditorUI.BuildBuildingMode.13	 · 新增房间
+HouseEditorUI.BuildBuildingMode.14	放在当前房屋的平台或露台上。
+HouseEditorUI.BuildBuildingMode.15	{0}层 · 
+HouseEditorUI.BuildBuildingMode.16	 · 轮廓
+HouseEditorUI.BuildBuildingMode.17	深度（米）
+HouseEditorUI.BuildBuildingMode.18	已替换房屋结构，请保存布局。
+HouseEditorUI.BuildBuildingMode.2	收起数值
+HouseEditorUI.BuildBuildingMode.3	精确调整
+HouseEditorUI.BuildBuildingMode.4	取消替换
+HouseEditorUI.BuildBuildingMode.5	 · 房屋结构
+HouseEditorUI.BuildBuildingMode.6	房间
+HouseEditorUI.BuildBuildingMode.7	{0}层 · {1}
+HouseEditorUI.BuildBuildingMode.8	完成轮廓
+HouseEditorUI.BuildBuildingMode.9	改轮廓
+HouseEditorUI.CycleHighlight	高亮：未选中
+HouseEditorUI.CycleHighlight.2	高亮：关闭
+HouseEditorUI.DeleteSelectedBlock	已
+HouseEditorUI.DeleteSelectedBlock.2	 · 可撤销
+HouseEditorUI.FinishRoofHandle	调整屋顶
+HouseEditorUI.Materials.ApplyColor	调整材质颜色
+HouseEditorUI.Materials.BindMaterialPicker	材质与配色
+HouseEditorUI.Materials.BindMaterialPicker.2	画笔
+HouseEditorUI.Materials.BindMaterialPicker.3	明度
+HouseEditorUI.Materials.BindMaterialPicker.4	恢复材质原色
+HouseEditorUI.Materials.BindMaterialPicker.5	自定义颜色
+HouseEditorUI.Materials.HouseEditorUI	贝壳白
+HouseEditorUI.Materials.HouseEditorUI.2	沙金
+HouseEditorUI.Materials.HouseEditorUI.3	珊瑚红
+HouseEditorUI.Materials.HouseEditorUI.4	棕榈绿
+HouseEditorUI.Materials.HouseEditorUI.5	潟湖青
+HouseEditorUI.Materials.HouseEditorUI.6	海蓝
+HouseEditorUI.Materials.HouseEditorUI.7	炭灰
+HouseEditorUI.Materials.PresentSample	样片
+HouseEditorUI.Materials.PresentSample.2	更换
+HouseEditorUI.Materials.PresentSurfaceTabs	部位
+HouseEditorUI.Materials.PresentSurfaceTabs.2	露台
+HouseEditorUI.Materials.PresentSurfaceTabs.3	屋顶
+HouseEditorUI.PlatformOutline.ToggleOutline	菱形是屋顶中心，拖动 ＋ 加角。
+HouseEditorUI.PlatformOutline.ToggleOutline.2	调整平台轮廓
+HouseEditorUI.PrepareStructure	右击构件可打开操作菜单。
+HouseEditorUI.RemoveCaption	删除平台及附属
+HouseEditorUI.RemoveCaption.2	删除平台
+HouseEditorUI.ReturnToWholeHouse	整屋
+HouseEditorUI.ScopeFinishes.ApplyScope	应用材质与颜色
+HouseEditorUI.ScopeFinishes.RefreshScopePicker	  ·  右键环看  滚轮缩放  补光中
+HouseEditorUI.ScopeFinishes.RefreshScopePicker.2	  ·  本层暂无可预览的天花板
+HouseEditorUI.ToggleCeilingShape	切换天花板形状
+HouseEditorUI.ToggleEaveControlPoints	拖动控制点调整形状；Esc 返回房间调整。
+HouseEditorUI.ToggleEaveControlPoints.2	已返回房间调整。
+HouseEditorUI.TurnOrientation	转向后尺寸超出房间范围。
+HouseEditorUI.TurnOrientation.2	转向 90°
+HouseEditorUI.TurnOrientation.3	已转向 90°，占地保持原样。
+HouseEditorUI.Update	已取消调整。
+HouseEditorUI.Update.2	已取消控制点调整。
+HouseEditorUI.Update.3	已取消新增，回到原构件。
+HouseEditorUI.Update.4	已返回选择。
+HouseEditorUI.Update.5	新建房间
+HouseEditorUI.Update.6	已放置 · Ctrl+Z 撤销 · 右击可操作
+HouseEditorUI.Update.7	请点击当前别墅的平台或露台上表面。
+HouseEditorUI.UpdateSnapLabel	吸附 {0:0.##} 米
+HouseEditorUI.UpdateSnapLabel.2	吸附：关
+HouseEditorUI.UpperCaption	选中上层
+
+# HouseFixtureEditCache
+HouseFixtureEditCache.RestoreBlocks	更新墙上物品
+
+# HouseFloorNavigation
+HouseFloorNavigation.RefreshContext	无楼层
+HouseFloorNavigation.RefreshWallButton	进入楼层后可切换墙体
+HouseFloorNavigation.RefreshWallButton.2	显示完整墙体
+HouseFloorNavigation.RefreshWallButton.3	隐藏遮挡的墙
+
+# HouseOutlinePresetIcon
+HouseOutlinePresetIcon.HouseOutlinePreset	矩形
+HouseOutlinePresetIcon.HouseOutlinePreset.2	三角形
+HouseOutlinePresetIcon.HouseOutlinePreset.3	五边形
+HouseOutlinePresetIcon.HouseOutlinePreset.4	六边形
+HouseOutlinePresetIcon.HouseOutlinePreset.5	八边形
+HouseOutlinePresetIcon.HouseOutlinePreset.6	L 形
+
+# HouseOutlineTool
+HouseOutlineTool.ApplyPreset	轮廓太窄，放宽后再应用这个形状。
+HouseOutlineTool.Commit	编辑房屋轮廓
+HouseOutlineTool.DeleteSelected	删去这个角会让边交叉或重叠。
+
+# HouseStructureOperations
+HouseStructureOperations.AddUpperFloor	向上新增一层
+HouseStructureOperations.AddUpperFloor.message	所选房间的顶部不能新增楼层。
+HouseStructureOperations.AddUpperFloor.message2	该位置已经有上层房间。
+HouseStructureOperations.ApplyTransform	调整房间与门窗
+HouseStructureOperations.ApplyTransform.2	调整房间
+
+# HouseWallPlacement
+HouseWallPlacement.TryResolve	请点击当前楼层的墙面放置门窗。
+HouseWallPlacement.TryResolve.2	无法确定墙面方向。
+HouseWallPlacement.TryResolve.3	门窗缺少可计算的放置范围。
+HouseWallPlacement.TryResolve.4	点击的位置没有可用墙面。
+
+# IIslandItemWriter
+IIslandItemWriter.SaveItem	保存岛屿物品
+
+# InspirationBookView
+InspirationBookView.Open	这座岛暂时没有灵感
+InspirationBookView.Select	已收录
+InspirationBookView.Select.2	发表收入   +
+InspirationBookView.Select.3	保存建造后可拍摄
+InspirationBookView.Select.4	  ·  保存建造后可拍摄
+InspirationBookView.Select.5	再次拍摄
+InspirationBookView.Select.6	再次录像
+InspirationBookView.Select.7	录像
+
+# InspirationPanel
+InspirationPanel.BeginTask	拍摄任务缺少条件面板
+InspirationPanel.BeginTask.2	录像任务缺少条件面板
+InspirationPanel.BeginTask.3	开始录像
+InspirationPanel.BeginTask.4	Enter 拍摄 · Esc 返回
+InspirationPanel.BeginTask.5	Enter 开始录像 · Esc 返回
+InspirationPanel.Capture	没有可用相机
+InspirationPanel.Capture.2	 · 条件已满足
+InspirationPanel.Capture.3	 · 条件未满足
+InspirationPanel.Complete	保存失败，请重试
+InspirationPanel.Complete.2	任务已完成：
+InspirationPanel.Retake	调整画面后按 Enter 拍摄
+InspirationPanel.SetCameraDrawn	按 Enter 重新开始录像
+InspirationPanel.ToggleRecording	请先进入 Walk In
+InspirationPanel.ToggleRecording.2	结束录像
+InspirationPanel.ToggleRecording.3	 · 符合要求
+InspirationPanel.ToggleRecording.4	 · 尚未完成
+
+# IslandBuildingEditor
+IslandBuildingEditor.AreaContext.BindAreaBar	布置此处
+IslandBuildingEditor.AreaContext.PresentAreaContext	室内
+IslandBuildingEditor.BeginHierarchyDrag	拖到普通层级或根目录。
+IslandBuildingEditor.BeginPlacement	连续摆放
+IslandBuildingEditor.CommitProperty	缩放需要大于零。
+IslandBuildingEditor.CommitProperty.2	请输入有效数字。
+IslandBuildingEditor.CommitProperty.3	编辑变换
+IslandBuildingEditor.Delete	已删除水屋，可从原端点继续建造。
+IslandBuildingEditor.Delete.2	已删除，请保存布局。
+IslandBuildingEditor.Duplicate	已复制，请保存布局。
+IslandBuildingEditor.FinishDrag	移动物品
+IslandBuildingEditor.FinishDrag.2	已移动。
+IslandBuildingEditor.FinishTransformHandles	调整物品
+IslandBuildingEditor.Hammock.PickHammockEnd	第一个挂点已选。点击另一处可挂载表面挂起吊床，Esc 取消。
+IslandBuildingEditor.Hammock.PickHammockEnd.2	两个挂点太近了，请把第二个挂点放远一点。
+IslandBuildingEditor.Hammock.PickHammockEnd.3	点击第一个挂点。
+IslandBuildingEditor.Hammock.UpdateHammockAnchor	移动吊床挂点
+IslandBuildingEditor.Handbook.BindHandbook	返回整屋
+IslandBuildingEditor.Handbook.BindHandbook.2	建造选项
+IslandBuildingEditor.Handbook.BindHandbook.3	分类目录
+IslandBuildingEditor.Handbook.BindHandbook.4	最近使用
+IslandBuildingEditor.Handbook.BindHandbook.5	合上
+IslandBuildingEditor.Handbook.PresentHandbook	返回布置
+IslandBuildingEditor.Handbook.PresentHandbook.2	合上手册
+IslandBuildingEditor.Handbook.PresentHandbook.3	连续沿边 ✓
+IslandBuildingEditor.Handbook.PresentHandbook.4	连续沿边
+IslandBuildingEditor.Handbook.PresentHandbook.5	自由画线 ✓
+IslandBuildingEditor.Handbook.PresentHandbook.6	自由画线
+IslandBuildingEditor.Handbook.QuickTab	快捷分类
+IslandBuildingEditor.Handbook.SetBuildOptions	收起
+IslandBuildingEditor.Handbook.SetBuildOptions.2	选项
+IslandBuildingEditor.Handbook.SetBuildOptions.3	撤销
+IslandBuildingEditor.Handbook.SetBuildOptions.4	重做
+IslandBuildingEditor.Handbook.SetBuildOptions.5	恢复上次提交
+IslandBuildingEditor.Handbook.SetBuildOptions.6	提交布局
+IslandBuildingEditor.HangingChair.PlaceChair	请选择下方留有空间的可挂载表面。
+IslandBuildingEditor.HangingChair.UpdateChairAnchor	移动秋千挂点
+IslandBuildingEditor.ItemShapes.EditWaterLevel	调整泳池水位
+IslandBuildingEditor.ItemShapes.UpdateItemShape	编辑窗户轮廓
+IslandBuildingEditor.ItemShapes.UpdateItemShape.2	  Shift + 单击两角之间的边切换溢水。
+IslandBuildingEditor.ItemShapes.UpdateItemShape.3	调整泳池轮廓
+IslandBuildingEditor.ItemShapes.UpdateItemShape.4	编辑平台轮廓
+IslandBuildingEditor.ItemShapes.UpdateItemShape.5	拖动端点移动，拖动箭头升降
+IslandBuildingEditor.ItemShapes.UpdateItemShape.6	调整梯子端点
+IslandBuildingEditor.LoadIslandAsync.message	岛屿布局未加载。
+IslandBuildingEditor.LoadIslandAsync.message2	接驳码头需要保持原尺寸。
+IslandBuildingEditor.MoveHierarchyNode.message	此层级不允许添加该类型的子节点。
+IslandBuildingEditor.MoveHierarchyNode.message2	调整归属
+IslandBuildingEditor.MoveHierarchyNode.message3	已调整归属，请保存布局。
+IslandBuildingEditor.Passage.AttachAtLanding	连接水下建筑
+IslandBuildingEditor.Passage.AttachAtLanding.message	这个端点已有水下建筑。
+IslandBuildingEditor.Passage.InstallPassageCurve	设置廊道通行面
+IslandBuildingEditor.Passage.PickPassageLanding	选择连接廊道上下端的曲线物品（替换现有通行面）
+IslandBuildingEditor.Passage.PickPassageLanding.2	上端
+IslandBuildingEditor.Passage.PickPassageLanding.3	下端
+IslandBuildingEditor.Passage.PickPassageLanding.4	 · 选择要连接的水下建筑
+IslandBuildingEditor.PlaceFromPointer	移到空边，亮起后点击。
+IslandBuildingEditor.PlatformAir.EditPlatformAir	调整平台排水高度
+IslandBuildingEditor.PrepareCatalogPlacement	此物品不能直接放置。
+IslandBuildingEditor.RailingPlacement.EndCatalogRailDrag	拖到栈道或露台边缘，亮起后松开。
+IslandBuildingEditor.RailingPlacement.PlaceRailingOnEdge	沿边放置栏杆
+IslandBuildingEditor.RailingPlacement.PlaceRailingOnEdge.2	这段已有同款栏杆。
+IslandBuildingEditor.RailingPlacement.RailingHint	{0} · 点击空边，或拖到空边松开 · Esc 收起
+IslandBuildingEditor.RailingPlacement.RailingHint.2	点击起点，再点击终点 · Esc 取消
+IslandBuildingEditor.RailingPlacement.RailingHint.3	点亮起的边铺一段，点地面自由画线
+IslandBuildingEditor.Refresh	添加
+IslandBuildingEditor.RefreshHierarchy	岛上
+IslandBuildingEditor.Reload.message	尚无保存的布局。
+IslandBuildingEditor.Reload.message2	已恢复布局。
+IslandBuildingEditor.Replace	已替换，请保存布局。
+IslandBuildingEditor.ReplaceNode	更换栏杆
+IslandBuildingEditor.ReplaceNode.message	只能替换为同类型、可新建的物品。
+IslandBuildingEditor.Run.message	请先进入岛屿。
+IslandBuildingEditor.Save	已保存，本岛有 
+IslandBuildingEditor.Save.2	 项建筑等待建造。
+IslandBuildingEditor.Save.3	已保存当前岛屿布局。
+IslandBuildingEditor.Save.message	原存档读取失败，禁止覆盖。
+IslandBuildingEditor.Save.message2	经济系统未就绪，无法保存建筑。
+IslandBuildingEditor.StartDragPlane	请先将门窗放到墙面上。
+IslandBuildingEditor.Tools.CancelBuildOperation	已取消重载。
+IslandBuildingEditor.Tools.PaintOption	 · 开
+IslandBuildingEditor.Tools.PaintOption.2	 · 关
+IslandBuildingEditor.Tools.PresentToolBar	拖出放置 · 点击拿起
+IslandBuildingEditor.Tools.PresentToolBar.2	{0}   ·   松开放置   ·   Esc 取消
+IslandBuildingEditor.Tools.PresentToolBar.3	{0}   ·   左键放置   ·   Esc 收起工具
+IslandBuildingEditor.Tools.PresentToolBar.4	拖节点 · Shift + 单击边切换溢水 · Esc 退出
+IslandBuildingEditor.Tools.PresentToolBar.5	拖节点 · 点边插点 · Esc 完成
+IslandBuildingEditor.Tools.PresentToolBar.6	右键 / R 对齐 · 按住 T 旋转 · E 同款 · Esc 取消
+IslandBuildingEditor.Tools.PresentToolBar.7	右键 / R 对齐 · 按住 T 旋转 · Esc 取消
+IslandBuildingEditor.Tools.PresentToolBar.8	Esc 取消选择
+IslandBuildingEditor.Tools.PresentToolBar.9	点选物品 · 右键环视 · 滚轮缩放
+IslandBuildingEditor.Tools.RefreshToolControls	1 · 门窗与楼梯
+IslandBuildingEditor.Tools.RefreshToolControls.2	1 · 建筑与平台
+IslandBuildingEditor.Tools.RefreshToolControls.3	3 · 室内家具
+IslandBuildingEditor.Tools.RefreshToolControls.4	3 · 户外家具
+IslandBuildingEditor.Tools.RefreshToolControls.5	2 · 码头与道路
+IslandBuildingEditor.Tools.RefreshToolControls.6	4 · 灯光与绿植
+IslandBuildingEditor.Tools.ReportDetailReturn	已返回
+IslandBuildingEditor.Tools.ReportDetailReturn.2	修改已保留，完成布置时提交。
+IslandBuildingEditor.Tools.RequestReload	有未保存修改。再次点击重载将放弃修改，按 Esc 取消。
+IslandBuildingEditor.TryPlacementPose	请选择可放置的地面、平台或水面。
+IslandBuildingEditor.TryPlacementPose.2	接驳码头只能放在海面上。
+IslandBuildingEditor.UpdateConstructionBudget	资金信息不可用
+IslandBuildingEditor.UpdateConstructionBudget.2	完成布置 · {0:N0}
+IslandBuildingEditor.UpdateConstructionBudget.3	完成布置
+IslandBuildingEditor.UpdateConstructionBudget.4	余额 {0:N0}\n预计剩余 {1:N0}
+IslandBuildingEditor.UpdateConstructionBudget.5	本次{0}  {1:N0}
+IslandBuildingEditor.UpdateConstructionBudget.6	返还
+IslandBuildingEditor.UpdateConstructionBudget.message	无法计算建造费用
+IslandBuildingEditor.WalkPlacement.Demolish	目标已改变
+IslandBuildingEditor.WalkPlacement.Demolish.2	已拆除 
+IslandBuildingEditor.WalkPlacement.Place	当前无法摆放
+IslandBuildingEditor.WalkPlacement.Place.2	请瞄准附近的树干或木立柱
+IslandBuildingEditor.WalkPlacement.Place.3	点击第二个挂点
+IslandBuildingEditor.WalkPlacement.Place.4	两个挂点太近
+IslandBuildingEditor.WalkPlacement.Place.5	挂点下方空间不足
+IslandBuildingEditor.WalkPlacement.Place.6	请瞄准可摆放的表面
+IslandBuildingEditor.WalkPlacement.Place.7	距离太远，请靠近一些
+IslandBuildingEditor.WalkPlacement.Place.8	已摆放
+
+# IslandChartView
+IslandChartView.Refresh	贝币   
+IslandChartView.Refresh.2	已拥有    ·    累计预订 
+IslandChartView.Refresh.3	  贝币
+IslandChartView.Refresh.4	前往岛屿
+IslandChartView.Refresh.5	购买并登岛
+IslandChartView.Refresh.6	贝币不足
+IslandChartView.Refresh.7	尚未开放
+IslandChartView.SetBusy	正在前往岛屿…
+
+# IslandGameSession
+IslandGameSession.AnnounceExpansion	一封来自群岛的邀请
+IslandGameSession.AnnounceExpansion.2	可以去挑下一座岛了
+IslandGameSession.Entered	靠岸失败，可以再次登岛
+IslandGameSession.Start	无法打开开篇存档\n
+IslandGameSession.Start.message	经营存档读取失败
+
+# IslandMapPanel
+IslandMapPanel.Rebuild	海岛 · 浅海
+IslandMapPanel.Rebuild.2	已发现  
+IslandMapPanel.Rebuild.3	\n已发现
+IslandMapPanel.Rebuild.4	未知生态
+IslandMapPanel.Update	发现  
+
+# IslandMetadataSession
+IslandMetadataSession.IslandMetadataSession.message	无法读取岛屿信息，本次仅在内存中恢复码头引用。
+
+# IslandNatureManager
+IslandNatureManager.Read.message	自然资源发现记录无效，未覆盖原文件。
+
+# IslandWalkMode
+IslandWalkMode.ConfigurePerspectiveSetting	视角
+IslandWalkMode.ConfigureQualitySettings	画质设置
+IslandWalkMode.ConfigureQualitySettings.2	画质
+IslandWalkMode.IslandWalkMode	低
+IslandWalkMode.IslandWalkMode.2	中
+IslandWalkMode.IslandWalkMode.3	极高
+IslandWalkMode.RefreshPerspectiveLabel	视角 · 第三人称
+IslandWalkMode.RefreshPerspectiveLabel.2	视角 · 第一人称
+
+# ItemFinishView
+ItemFinishView.ItemFinishView	整体
+ItemFinishView.ItemFinishView.2	框料
+ItemFinishView.ItemFinishView.3	池底
+ItemFinishView.ItemFinishView.4	内壁
+ItemFinishView.ItemFinishView.5	外立面
+ItemFinishView.ItemFinishView.6	压顶
+
+# LinenWindowCurtains
+LinenWindowCurtains.Action	拉开
+
+# OutlineEditTool
+OutlineEditTool.DeleteSelected	闭合轮廓至少需要三个点。
+OutlineEditTool.DeleteSelected.2	删除后轮廓会相交或退化。
+OutlineEditTool.DeleteSelected.3	删除后曲线会超出墙面。
+OutlineEditTool.OutlineEditTool	左键加曲线点，右键加直线点。拖动节点调整轮廓。
+OutlineEditTool.StraightClick	这条边的节点已满。
+OutlineEditTool.StraightClick.2	直线会使轮廓相交。
+OutlineEditTool.UpdateOutline	已设为溢水边
+OutlineEditTool.UpdateOutline.2	已恢复普通池边
+
+# PostcardConditions
+PostcardConditions.Inspect	拍到放在沙滩上的水上物品
+PostcardConditions.Inspect.10	小屋的墙上装好了窗户
+PostcardConditions.Inspect.11	站在房间里，透过窗户拍到海面
+PostcardConditions.Inspect.2	拍到漂在水面上的水上物品
+PostcardConditions.Inspect.3	同一条栈道网络至少有两条分支
+PostcardConditions.Inspect.4	拍到这组栈道连通的三间水屋
+PostcardConditions.Inspect.5	岸边的栈道通到入口
+PostcardConditions.Inspect.6	小屋和栈道同框
+PostcardConditions.Inspect.7	在海面建起一间小屋
+PostcardConditions.Inspect.8	拍到沙滩上的遮阳伞
+PostcardConditions.Inspect.9	落日入镜
+
+# PresetBookView
+PresetBookView.Open	新解锁的预设
+PresetBookView.Open.2	预设手册    {0} / {1}
+
+# RecordingTask
+RecordingTask.RetakeCaption	重新录制
+
+# RefreshmentTray
+RefreshmentTray.Controls	F / 空格 放回
+RefreshmentTray.UseAction	喝
+RefreshmentTray.UseAction.2	吃
+RefreshmentTray.UseName	饮料盘
+RefreshmentTray.UseName.2	果盘
+
+# ResidentCatchGame
+ResidentCatchGame.End	那就先玩到这儿吧，下次见！
+ResidentCatchGame.LateUpdate	这里放不下球，往空处挪一步吧。
+ResidentCatchGame.LateUpdate.2	接着！
+ResidentCatchGame.LateUpdate.3	接球  {0}/3\n{1}
+ResidentCatchGame.LateUpdate.4	[{0}]  传球
+ResidentCatchGame.Score	三次都接住啦！下次还找你玩。\n+{0} 金币
+
+# SlideTaskPanel
+SlideTaskPanel.BeginRecording	录制中，沿滑梯滑入海中
+SlideTaskPanel.EndRide	滑行了 {0:0.0} 米，距离不足
+SlideTaskPanel.EndRide.2	滑行完成，等待入海
+SlideTaskPanel.RetakeCaption	去调整滑梯
+SlideTaskPanel.Show	滑行距离 
+SlideTaskPanel.Show.2	 米
+SlideTaskPanel.StartRide	录制中，正在滑行
+SlideTaskPanel.Summary	刚才滑了 {0:0.0} 米。去建造模式选中滑梯，打开「编辑」拉长末端，再试一次。目标 {1:0.#} 米。
+SlideTaskPanel.Summary.2	{0} 滑行距离 {1:0.0} / {2:0.0} 米
+SlideTaskPanel.Summary.3	从滑梯顶部开始，录下一次滑行。
+SlideTaskPanel.Summary.4	\n✓ 进入海中
+SlideTaskPanel.Summary.5	\n× 进入海中
+SlideTaskPanel.Tick	未在滑行后及时入海，请重新滑行
+SlideTaskPanel.Tick.2	拍摄要求已满足
+
+# SunrisePhotoChecker
+SunrisePhotoChecker.EvaluateView	沙滩入镜\n
+SunrisePhotoChecker.EvaluateView.2	画面中没有树和房子
+SunrisePhotoChecker.EvaluateView.3	初升的太阳入镜（4:30–7:30）
+
+# SuspendedSeat
+SuspendedSeat.Controls	WASD 摇动    F / 空格 离开
+
+# WalkBackpack
+WalkBackpack.Grid.AssignBagSlot	任务相机占用第 5 格，请选其他格
+WalkBackpack.Grid.AssignBagSlot.2	附近没有放下物品的空间
+WalkBackpack.Grid.Describe	任务相机
+WalkBackpack.Grid.Describe.2	空手
+WalkBackpack.Grid.HandLabel	左右
+WalkBackpack.Grid.HandLabel.2	左
+WalkBackpack.Grid.HandLabel.3	右
+WalkBackpack.Grid.PaintGrid	拖入快捷格 · 1–5 右手 · Shift + 1–5 左手
+WalkBackpack.Grid.PaintGrid.2	  ·  选择快捷格
+WalkBackpack.RefreshSlots	5 收起相机
+WalkBackpack.RefreshSlots.2	5 拿起相机
+
+# WalkBeachBall
+WalkBeachBall.TryPickup	快捷栏已满
+WalkBeachBall.TryPickup.2	点击拿起
+
+# WalkFacility
+WalkFacility.Controls	F / 空格 离开
+WalkFacility.UseAction	使用
+
+# WalkHammock
+WalkHammock.Hint	点击树干或木立柱，选定第一个挂点。
+
+# WalkSeat
+WalkSeat.UseAction	躺
+WalkSeat.UseAction.2	坐
+
+# WalkWindowOpening
+WalkWindowOpening.Action	推开
+WalkWindowOpening.Action.2	关上
+
+# YachtBuildingHandler
+YachtBuildingHandler.Create	放置帆船码头
+
+# YachtRouteEditor
+YachtRouteEditor.Apply	编辑航点
+YachtRouteEditor.Insert.message	最多 100 个航点。
+YachtRouteEditor.Refresh	航点 
+YachtRouteEditor.Remove.message	不能删除码头起点。
+YachtRouteEditor.Remove.message2	至少保留两个航点。
+YachtRouteEditor.Run	航线已更新，请保存布局。
+YachtRouteEditor.Update	移动航点
+
+# YachtView
+YachtView.Update	航行中\n站立 1 秒停止
+YachtView.Update.2	已停靠\n站立 1 秒启航
+
+# finish
+finish.ash-vault	浅木圆梁
+finish.batten	象牙竖条板
+finish.brick	红砖
+finish.brick.wall	陶土砖墙
+finish.cedar	雪松木瓦
+finish.clay	赤陶筒瓦
+finish.lap	海风横搭板
+finish.limestone	石灰岩
+finish.limestone.wall	珊瑚石砌墙
+finish.metal	立缝金属板
+finish.palm-vault	棕编木梁
+finish.plaster	石灰抹面
+finish.pool-tile	海蓝池砖
+finish.scallop	鱼鳞挂瓦
+finish.shingle	木瓦
+finish.slate	板岩瓦
+finish.teak-vault	柚木宽板
+finish.thatch	棕榈茅草
+finish.travertine	暖白洞石
+finish.wood	木板
+
+# frame
+frame.deckInfo	房屋下方的木平台与支撑柱
+frame.original	原有房间
+frame.roomInfo	房间墙壁与屋顶
+
+# hierarchy
+hierarchy.area	区域
+hierarchy.exterior	室外软装
+hierarchy.group	普通层级
+hierarchy.interior	室内软装
+hierarchy.level	{0}层
+hierarchy.shell	硬装
+
+# island
+island.blue-bay	蓝湾岛
+island.blue-bay.note	更宽的沙洲向泻湖伸展开，水屋之外，还有空间规划整片度假村。
+island.crescent	月牙岛
+island.crescent.note	从一片沙洲开始，种出椰林和花丛，亲手开办度假岛。
+island.firefly-cove	荧光岛
+island.firefly-cove.note	入夜后沿双湾的潮线漫步，浅水里的浮游生物会随脚步发光。
+island.palm	棕榈岛
+island.palm.note	从一片沙洲开始，种出椰林和花丛，亲手开办度假岛。
+island.postmark	邮戳小岛
+island.postmark.note	一角白沙，一圈浅水。退潮时，岸边刚好够搭起通往第一间小屋的栈道。
+island.reef	礁石岛
+island.reef.note	从一片沙洲开始，种出椰林和花丛，亲手开办度假岛。
+island.sea-breeze	海风岛
+island.sea-breeze.note	从一片沙洲开始，种出椰林和花丛，亲手开办度假岛。
+island.sunset	落日岛
+island.sunset.note	从一片沙洲开始，种出椰林和花丛，亲手开办度假岛。
+
+# item
+item.arrival-dock	接驳码头
+item.beach-ball	沙滩球
+item.bed	原木双人床
+item.bed-blue	海蓝双人床
+item.bezier-stairs	弧形楼梯
+item.blue-swim-ring	海蓝泳圈
+item.boardwalk	绳栏木栈道
+item.boardwalk-open	开放式木栈道
+item.coral-swim-ring	珊瑚粉泳圈
+item.corner-stairs	转角楼梯
+item.crescent-palm	椰子树
+item.double-float	双人浮床
+item.drink-tray	椰饮浮盘
+item.flagstone-path	石板小径
+item.floor-space	楼板开口
+item.fruit-tray	水果浮盘
+item.glass-floor	玻璃地板
+item.hammock	吊床
+item.hanging-chair	吊篮秋千
+item.house-block-aframe-1	单层尖顶房
+item.house-block-aframe-2	双层尖顶房
+item.house-block-balcony	露台房
+item.house-block-cone	圆锥顶房
+item.house-block-plain	平顶房
+item.house-block-ridge	双坡顶房
+item.house-block-pergola	平顶木亭
+item.house-block-pavilion	双坡茅草亭
+item.house-entrance	房屋入口
+item.indoor-plant	室内绿植
+item.climbing-bougainvillea	攀爬三角梅
+item.ladder	木梯
+item.lagoon-dining-nook	环形餐座
+item.overwater-hammock	悬空网床
+item.palm-tree	椰子树
+item.rain-tree	雨树
+item.frangipani	鸡蛋花树
+item.sea-grape	海葡萄灌木
+item.croton	金红变叶木
+item.hibiscus	红花朱槿
+item.heliconia	橙红鹤蕉
+item.pool-basin	简约泳池
+item.pool-ladder	泳池扶梯
+item.private-pool	扶梯泳池
+item.railing	绳索栏杆
+item.reef-rock-06	长脊礁石
+item.reef-rock-10	平顶礁石
+item.reef-rock-12	矮坡礁石
+item.reef-rock-15	斜峰礁石
+item.reef-rock-16	棱柱礁石
+item.reef-rock-21	尖顶礁石
+item.restaurant-chair	餐椅
+item.restaurant-deck	水下连廊
+item.restaurant-table	餐桌
+item.restaurant-vault	水下观景舱
+item.sea-house	水上别墅
+item.sea-house-open	平顶水屋
+item.reception-center	接待中心
+item.sea-platform	海上平台
+item.slatted-wood-table	条板木桌
+item.curved-slatted-table	曲线条板桌
+item.ivory-sofa	奶油白组合沙发
+item.reception-backdrop	木格栅接待背景板
+item.palm-tree-sprout	椰子树芽
+item.palm-tree-seedling	椰子树苗
+item.rain-tree-sprout	雨树嫩芽
+item.rain-tree-seedling	雨树苗
+item.frangipani-sprout	鸡蛋花树芽
+item.frangipani-seedling	鸡蛋花树苗
+item.sea-grape-seedling	海葡萄幼苗
+item.croton-seedling	变叶木幼苗
+item.hibiscus-seedling	朱槿幼苗
+item.heliconia-seedling	鹤蕉幼苗
+item.lagoon-sofa	海蓝组合沙发
+Furniture.edit	拖动端点改长度，蓝点改宽度。在线上左键加曲线点，右键加转角点。
+Furniture.path	改曲线
+Furniture.done	完成曲线
+Furniture.change	调整家具曲线
+Furniture.width	宽度 {0:0.00} 米
+item.slide-chute	滑道
+item.solid-timber-railing	木板围栏
+item.starter-cottage	栈桥小屋
+item.stepped-dive-passage	阶梯连廊
+item.straight-stairs	直跑楼梯
+item.sun-lounger	日光躺椅
+item.sun-umbrella	遮阳伞
+item.sunrise-landmark	沙滩日出
+item.timber-railing	木扶手护栏
+item.triangle-window	三角窗
+item.undersea-dining-preset	水下餐厅
+item.undersea-platform	水下平台
+item.villa-entry-door	入口木门
+item.villa-glass-door	玻璃推拉门
+item.villa-glass-door-curtain	推拉门帘
+item.villa-glass-door-set	带帘推拉门
+item.villa-glazed-leaf	单扇玻璃露台门
+item.villa-linen-window	高窗
+item.villa-linen-window-curtain	高窗帘
+item.villa-linen-window-set	带帘高窗
+item.villa-louver-pair	双扇木百叶窗
+item.villa-open-casement	外开木格窗
+item.villa-vent-light	百叶通风窗
+item.villa-window	全景窗
+item.villa-window-curtain	全景窗帘
+item.villa-window-set	带帘全景窗
+item.wall-lantern	暖光壁灯
+item.rattan-pendant	椰湾藤编吊灯
+RattanPendant.hint	瞄准横梁或屋顶下方，点击悬挂，灯下需留出空间。
+item.water-slide	水滑梯
+item.wood-pole	木立柱
+item.yacht-marina	帆船码头
+
+# nature
+nature.FishV1	浅海鱼群
+nature.FishV2	礁区鱼群
+nature.FishV3	海湾鱼群
+nature.FishV4	热带鱼群
+nature.SharkV1	鲨鱼
+
+# path
+path.drag	拖动节点调整路径
+path.end	点击放置终点
+path.insert	拖动路径插点
+path.pick	点选路径
+path.shape	拖动节点调整路径，点按中线插入节点，从边缘拉出分支
+
+# photo
+photo.bed	画面中包含床
+photo.houses	至少拍到三间房屋
+photo.noPlant	画面中没有室内绿植
+photo.without	不包含
+
+# quality
+quality.high	高
+
+# seat
+seat.lounger	躺椅
+
+# slot
+slot.flat	平屋顶
+slot.roof	屋面
+slot.terrace	露台铺面
+
+# task
+task.beach-sunrise.description	清早，找一个看得见沙滩和初升太阳的角度。让树和房子留在画外。把照片收进手册，这里就成了大家看日出的地方。
+task.beach-sunrise.title	沙滩日出
+task.bed-no-plant.description	拍一张卧室照片，把床留在画面里，避开室内绿植。
+task.bed-no-plant.title	舒适卧室
+task.branch-houses.description	沿栈道散步，到了岔口可以往哪边走？想拍下两条支路连着三间水屋的样子。
+task.branch-houses.title	栈道岔口
+task.first-cottage.description	如果从沙滩伸出一段栈道，尽头就是自己的海上小屋……真想把它们一起拍下来。
+task.first-cottage.title	第一间水屋
+task.long-slide.description	要是能从岸边一头滑进海里就好了。想把那一趟录下来。
+task.long-slide.title	滑向大海
+task.parasol-sunset.description	想坐在沙滩的遮阳伞下，看夕阳慢慢落到伞边，给这一刻留张照片。
+task.parasol-sunset.title	伞下的落日
+task.sea-window.description	从水屋里推窗望出去，窗框刚好圈住一片海。这样的风景值得一张照片。
+task.sea-window.title	一扇海景窗
+task.shore-and-water.description	一只泳圈搁在沙滩上，另一只漂在海面。要是把这两件玩水的东西一起拍下来，就有一张夏日明信片了。
+task.shore-and-water.title	岸上与水上
+task.slide-to-sea.description	沿水滑梯滑行至少 2 米并进入海中。
+task.slide-to-sea.title	滑向大海
+task.three-houses.description	把至少三间房屋拍进同一张照片里。
+task.three-houses.title	海岛建筑群
+
+# terrain
+terrain.island	海岛
+terrain.shallows	浅海
+
+# tool
+tool.hammer	锤子
+tool.watch	怀表
+
+# toolbar
+toolbar.build	建筑与平台  ·  打开建造手册
+toolbar.indoor	室内家具  ·  打开建造手册
+toolbar.lighting	灯光与绿植  ·  打开建造手册
+toolbar.move	选择与移动  ·  点击拾取，拖动调整位置
+toolbar.paths	码头与道路  ·  打开建造手册
+toolbar.recent	最近使用  ·  再次放置物品
+
+# ui
+ui.add	新增
+ui.addFloor	＋ 加建同尺寸楼层
+ui.addPoint	加节点
+ui.addWaypoint	添加航点
+ui.adjust	调整
+ui.align	自动对齐
+ui.allIslands	全部岛屿 [N]
+ui.axes	位置 X / Y / Z
+ui.back	返回
+ui.backItems	返回物品编辑
+ui.backParts	返回部位
+ui.backToItems	Esc 返回物品编辑
+ui.backToMap	返回海图
+ui.bag	随身背包
+ui.bagKey	E   背包
+ui.blocks	房间
+ui.brand	P E A R L   T I D E
+ui.budget	建造预算
+ui.budgetInitial	0  − 0 = 0
+ui.build	建造
+ui.buildShort	建
+ui.building	建筑
+ui.capture	灵感拍摄
+ui.categories	建造分类
+ui.chart	群岛海图
+ui.chartHelp	拖动平移   ·   滚轮缩放   ·   点击岛屿
+ui.chartKey	群岛海图 [N]
+ui.chooseMap	群岛海图
+ui.chuteEdit	编辑滑道
+ui.clockHelp	滚轮调时   ·   E 背包
+ui.close	×
+ui.closeBag	E / Esc 关闭
+ui.collect	收进灵感手记
+ui.conditions	条件
+ui.connect	连接建筑
+ui.construction	施工清单
+ui.continue	出发去海边
+ui.copy	复制
+ui.degrees	朝向（度）
+ui.delete	删除
+ui.deleteBlock	删除房间
+ui.deletePath	拆除这段路径
+ui.deleteWaypoint	删除航点
+ui.departure	码头起点
+ui.depth	7.8
+ui.depthFactor	深度倍率
+ui.depthLabel	深
+ui.detach	解除连接
+ui.discovery	已发现  0 / 0
+ui.dockAxes	相对码头 X / Z（米）
+ui.done	完成
+ui.down	▼
+ui.dragEaves	拖动前后圆点调屋檐
+ui.dragShape	可直接拖动形状控制点
+ui.eaveRange	延伸范围 0–5 米
+ui.eaves	调整屋檐
+ui.ecology	已知海洋生态
+ui.editRoute	进入航线编辑
+ui.emptyQueue	暂无待建建筑
+ui.emptySearch	没有匹配的结果
+ui.endDay	24:00
+ui.enterSea	进入海中
+ui.exclude	排除
+ui.finish	材质
+ui.finishEaves	完成屋檐编辑
+ui.finishEditing	完成编辑
+ui.five	5
+ui.floats	水上游具
+ui.four	4
+ui.frontEave	前侧延伸
+ui.furnishFloor	布置本层
+ui.gameTitle	拾光群岛
+ui.go	前往
+ui.goSlide	前往水滑梯
+ui.godView	返回上帝视角
+ui.group	创建层级
+ui.handbook	建造手册
+ui.height	4.95
+ui.heightLabel	高
+ui.helm	HELM\nSTAND HERE FOR 1s
+ui.help	?
+ui.hierarchy	层级
+ui.hierarchyView	查看层级
+ui.highlight	高亮：选中
+ui.hours	观景时间   04:30–07:30
+ui.houseEdit	编辑房屋
+ui.houseTitle	房屋编辑
+ui.inProgress	建造中
+ui.indoor	室内家具
+ui.insert	插入节点
+ui.islandItems	岛上物件
+ui.islandName	岛名
+ui.journal	灵感手记
+ui.keyB	B
+ui.keyI	I
+ui.keyJ	J
+ui.keyM	M
+ui.keyV	V
+ui.letter	孩子，\n\n五十万创业金已经汇给你了。你总说，想盖一间推开门就能跳进海里的屋子。这一回，自己去选一座岛吧。\n\n等第一位客人寄来照片，记得也给家里看一眼。要是折腾不出名堂，就回来继承公司。
+ui.letterSign	惦记你的爸爸
+ui.letterTitle	家里寄来的一封信
+ui.lights	灯光与绿植
+ui.localAxes	局部坐标   X  /  Y  /  Z
+ui.localMap	本岛地图 [M]
+ui.map	地图
+ui.mapHelp	拖动平移 · 滚轮缩放
+ui.mapMarker	点击标记查看信息
+ui.marina	CORAL MARINA
+ui.midnight	00:00
+ui.morning	09:00
+ui.movePoint	调节点
+ui.name	名称
+ui.next	›
+ui.nextPoint	下一点
+ui.nine	9
+ui.noSelection	未选择物品
+ui.noon	12:00
+ui.north	↑  北
+ui.one	1
+ui.oneHalf	1.5
+ui.openings	门窗与楼梯
+ui.originalColor	原色
+ui.outdoor	户外家具
+ui.outside	室外
+ui.overview	岛屿概况
+ui.pathEdit	编辑路径
+ui.pathEditing	路径编辑
+ui.pathTools	路径工具
+ui.pathWidth	栈道宽度
+ui.paths	码头与道路
+ui.pause	暂停建造
+ui.photo	拍摄
+ui.photoKeys	Enter 拍摄 · Tab 鼠标 · Esc 返回
+ui.photoReview	查看照片
+ui.placeSame	放置同款
+ui.platforms	建筑与平台
+ui.plus	+
+ui.pools	泳池设施
+ui.posX	位置 X
+ui.posY	位置 Y
+ui.posZ	位置 Z
+ui.precision	精确编辑
+ui.presets	建造预设手册
+ui.prev	‹
+ui.preview	预览
+ui.previousPoint	上一点
+ui.price	100
+ui.queue	待建清单
+ui.queueCount	待建 0 项
+ui.queueHelp	资金充足时按顺序自动建造
+ui.queueItem	岛屿 · 排队中
+ui.railings	栏杆
+ui.rearEave	后侧延伸
+ui.redo	重做\nCtrl+Y
+ui.reload	重载
+ui.remaining	资金 0  − 0 = 0   可全部建成
+ui.removePoint	移除节点
+ui.replace	替换
+ui.requirements	拍摄要求
+ui.resume	继续漫游
+ui.retake	重新拍摄
+ui.roofFinish	屋顶材质
+ui.rotateRidge	屋脊转向 90°
+ui.route	帆船航线
+ui.routeHelp	拖动航点调路线
+ui.routeIntro	从码头出发，原路返回。
+ui.row	分组
+ui.save	保存
+ui.scale	统一缩放
+ui.search	搜索物品
+ui.select	选择
+ui.selectPath	选路径
+ui.selection	选择码头
+ui.slideDistance	滑行距离
+ui.slideEdit	调整滑道
+ui.slideHelp	拖节点 · 沿滑行方向下降
+ui.slideTask	滑向大海 · 任务要求
+ui.snap	网格吸附 · 0.5 米
+ui.speed	航速（米 / 秒）
+ui.structure	房屋结构
+ui.submit	确认提交
+ui.sunsetHelp	按 Shift + 1 用左手拿起怀表\n滚动滚轮，调到 17:30 左右
+ui.takeLetter	收好信，展开海图
+ui.target	目标
+ui.terrain	地形特色
+ui.three	3
+ui.tick	✓
+ui.time	时间
+ui.tools	工具
+ui.two	2
+ui.underwater	水下建筑
+ui.undo	撤销\nCtrl+Z
+ui.ungroup	解散层级
+ui.up	▲
+ui.viewLegend	<color=#FFCC7E>内圈</color>　居民观景范围\n<color=#6CE6D7>外圈</color>　设施吸引范围
+ui.voyageBrand	P E A R L   T I D E      /      I S L A N D   T R A N S F E R
+ui.walk	漫步
+ui.walls	遮挡墙面：隐藏
+ui.width	3.0 m
+ui.widthFactor	宽度倍率
+ui.widthLabel	宽
+ui.widthMeters	宽度（米）
+ui.x	X
+ui.y	Y
+ui.yaw	朝向
+ui.z	Z
+ui.zero	0
+ui.zeroPercent	0%
+
+# Pearl Tide
+item.tide-0	绯枝珊瑚
+item.tide-1	碧冠珊瑚
+item.tide-2	金阶珊瑚
+item.tide-3	夜卷珊瑚
+item.tide-4	潮林珊瑚
+item.tide-5	玫瑰珊瑚
+item.tide-6	迷宫珊瑚
+item.tide-7	金鹿角珊瑚
+item.tide-8	紫瀑珊瑚
+item.tide-9	桃花珊瑚

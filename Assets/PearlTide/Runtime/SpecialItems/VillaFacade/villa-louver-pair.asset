@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ce2d252b79e4263b87fb96c10dde98e, type: 3}
+  m_Name: villa-louver-pair
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.CurtainFixtureDefinition
+  id: villa-louver-pair
+  displayNameKey: item.villa-louver-pair
+  constructionPrice: 100
+  requiresConstruction: 1
+  icon: {fileID: 21300000, guid: 87dd2a2a4d7b4e7faa5dfd01bfa083cd, type: 3}
+  edgeProvider: {fileID: 0}
+  itemType: window
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
+  tags:
+  - doors-windows-and-stairs
+  - window
+  - show-walls-while-placing
+  - wall-mounted
+  shortcutTags:
+  - room
+  initialParts: []
+  prefab: {fileID: 296742716183394294, guid: 104561d8628043309d14bf9b12b5727d, type: 3}
+  walkPlacementYawOffset: 0
+  supportsStructuralPlacement: 0
+  pairedWindow: {fileID: 0}
+  pairedCurtain: {fileID: 0}
+  curtainRailCenter: {x: 0, y: 1.3, z: -0.21}
+  curtainRailWidth: 1.67
+  curtainDrop: 2.57

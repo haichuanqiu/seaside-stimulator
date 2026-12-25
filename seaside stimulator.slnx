@@ -1,21 +1,31 @@
 ﻿<Solution>
+  <Project Path="PearlTide.Runtime.csproj" />
   <Project Path="CoralBayNext.WalkInLab.Editor.csproj" />
   <Project Path="CoralBayNext.Runtime.csproj" />
+  <Project Path="PearlTide.Model.csproj" />
   <Project Path="CoralBayNext.Model.csproj" />
-  <Project Path="Tidelight.csproj" />
-  <Project Path="Tidelight.Editor.csproj" />
+  <Project Path="PearlResort.csproj" />
   <Project Path="GoodWater.Editor.csproj" />
   <Project Path="CoralBayNext.Editor.csproj" />
   <Project Path="CoralBayNext.Director.Tests.csproj" />
+  <Project Path="PearlTide.IslandNavigation.csproj" />
   <Project Path="CoralBayNext.Persistence.csproj" />
+  <Project Path="PearlWater.Runtime.csproj" />
   <Project Path="GoodWater.Runtime.csproj" />
   <Project Path="Clipper2.csproj" />
   <Project Path="Seaside.ReefIsles.csproj" />
+  <Project Path="PearlTide.Persistence.csproj" />
+  <Project Path="PearlTide.Simulation.csproj" />
+  <Project Path="PearlClipper.csproj" />
+  <Project Path="PearlTide.Editor.csproj" />
   <Project Path="Assembly-CSharp.csproj" />
   <Project Path="CoralBayNext.Director.csproj" />
   <Project Path="CoralBayNext.Simulation.csproj" />
   <Project Path="Postmark.Surf.csproj" />
+  <Project Path="PearlTide.Life.csproj" />
   <Project Path="sc.skyboxes.demo.runtime.csproj" />
+  <Project Path="PearlTide.BuildingEditor.csproj" />
+  <Project Path="PearlTide.Director.csproj" />
   <Project Path="CoralBayNext.BuildingEditor.csproj" />
   <Project Path="CoralBay.IslandNavigation.csproj" />
 </Solution>

@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Island Meadow Ground
+  m_Shader: {fileID: 4800000, guid: 974318c8584240928f46d0780e768f16, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _MeadowPerlin:
+        m_Texture: {fileID: 2800000, guid: 80f660a3f5c74569b458ab30595bf4f6, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DensityMap:
+        m_Texture: {fileID: 2800000, guid: bed61c10f71149c7a0cfb2d505e67ed1, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Edge:
+        m_Texture: {fileID: 2800000, guid: b36798e3d5a444b2a87d2c8b5423a37b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FiberMap:
+        m_Texture: {fileID: 2800000, guid: 6ef6dbc65cfa428f9dd12b43d62df80c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _PaintGroups:
+        m_Texture: {fileID: 2800000, guid: 4ace231a5be84c7da603ac4c812619d2, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats: []
+    m_Colors:
+    - _Color: {r: 0.43999997, g: 0.53999996, b: 0.24999997, a: 1}
+    - _RootColor: {r: 0.258824, g: 0.419608, b: 0.223529, a: 1}
+    - _TipColor: {r: 0.662745, g: 0.749020, b: 0.439216, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

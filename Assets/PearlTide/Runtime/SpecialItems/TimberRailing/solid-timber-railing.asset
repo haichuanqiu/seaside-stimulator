@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d28722a388a64a5a9d253b78b398ec09, type: 3}
+  m_Name: solid-timber-railing
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.BoardwalkDefinition
+  id: solid-timber-railing
+  displayNameKey: item.solid-timber-railing
+  constructionPrice: 200
+  requiresConstruction: 1
+  icon: {fileID: 21300000, guid: 4c78557850454559b5642e43a3d2e098, type: 3}
+  edgeProvider: {fileID: 0}
+  itemType: boardwalk
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 6075118292588457849, guid: e9fa38466b7e4601981b50d8469b2316, type: 3}
+  editorFactoryPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
+  tags:
+  - docks-and-paths
+  - railings
+  - water
+  shortcutTags:
+  - railing
+  curveKind: 1
+  heightMode: 1
+  flagstoneMaterial: {fileID: 0}
+  placementDeck: {fileID: 0}
+  placementRailing: {fileID: 0}
+  rigidRail: 1
+  solidWoodRail: 1
+  basePrefab: {fileID: 1005, guid: a266c486acfe48e093439a29a2f6377c, type: 3}
+  incomePerMinute: 0

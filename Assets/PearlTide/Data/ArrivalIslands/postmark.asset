@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b2fd981c5034e89a0e56c45260bb38b, type: 3}
+  m_Name: postmark
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.ArrivalIslandDefinition
+  islandId: postmark
+  displayNameKey: island.postmark
+  mapIcon: {fileID: 0}
+  chartPreview: {fileID: 2800000, guid: 86620888408b471c959d8e797a1642be, type: 3}
+  mapPosition: {x: 415, y: -398}
+  chartRadius: 22
+  chartNoteKey: island.postmark.note
+  purchasePrice: 1800
+  initialIncome: 96
+  initialUncollected: 640
+  initiallyOwned: 0
+  environmentPrefab: {fileID: 6741385642268969600, guid: bcce76a2839240669444ad9ee711dde5, type: 3}
+  environmentSettings:
+    windDirection: {x: 0.92, y: 0.392}
+    windStrength: 1
+    windSpeed: 1
+    waveHeight: 1
+    waveSpeed: 1
+  inspirations:
+  - {fileID: 11400000, guid: 48ca8113530d473bb79f2240669ce693, type: 2}
+  - {fileID: 11400000, guid: 7e7576f2168642a4a3d3d6d8e33ed34d, type: 2}
+  - {fileID: 11400000, guid: 6b951595e29d4d968114145d979cd9b4, type: 2}
+  - {fileID: 11400000, guid: afce261b92c34de79b408494634f5ccb, type: 2}
+  - {fileID: 11400000, guid: 8def1d0343b540a198528aef409cffdf, type: 2}
+  - {fileID: 11400000, guid: 709ce64f008744b88138a666b77d2dfe, type: 2}
+  layoutSave: {fileID: 4900000, guid: 39881dbc59b34297a4b7f662d9e28109, type: 3}
+  viewTarget: {x: -3.66, y: 0, z: 33.62}
+  viewDistance: 78
+  viewYaw: -35
+  viewPitch: 40
+  useWalkArrival: 1
+  walkArrivalPoint: {x: -3, y: 0, z: 26}
+  walkArrivalYaw: 183
+  terrainFeatureKeys:
+  - terrain.island
+  - terrain.shallows
+  natureSites:
+  - id: school-1
+    displayNameKey: nature.FishV1
+    fishPrefab: {fileID: 104517609856167801, guid: b31836d9a2974035bac833153c7902db, type: 3}
+    position: {x: 32.34, y: -2, z: 53.62}
+    fishScale: 1.5
+    discoveryDistance: 11
+  - id: school-2
+    displayNameKey: nature.FishV2
+    fishPrefab: {fileID: 7770584863604633872, guid: 615e1aff8b7d4ace9169263e6fb662ab, type: 3}
+    position: {x: 18.34, y: -2, z: -8.380001}
+    fishScale: 1.5
+    discoveryDistance: 11
+  - id: school-3
+    displayNameKey: nature.FishV3
+    fishPrefab: {fileID: 2206852426022253465, guid: a1eee9a7f41843df8fb5237583242298, type: 3}
+    position: {x: 41.34, y: -2, z: 15.619999}
+    fishScale: 1.5
+    discoveryDistance: 11
+  localMapSprite: {fileID: 21300000, guid: 269d3aa3eff1443d91fa3a81c40a253d, type: 3}
+  mapHalfSize: 62

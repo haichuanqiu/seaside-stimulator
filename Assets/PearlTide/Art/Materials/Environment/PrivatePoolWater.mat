@@ -1,0 +1,145 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: PrivatePoolWater
+  m_Shader: {fileID: 4800000, guid: 726690c8188f44529bb44afe25f58f89, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 2
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 3000
+  stringTagMap: {}
+  disabledShaderPasses:
+  - MOTIONVECTORS
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - Texture2D_28de85506601443d82b6148f21ccc69c:
+        m_Texture: {fileID: 8400000, guid: 4ea4ee4f86b04ed8a0cd79c666cea73b, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - Texture2D_6d0f902902b04ba687ee00a51db7ba6d:
+        m_Texture: {fileID: 2800000, guid: 7c0077591f594974991b2ff635eceb90, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - Texture2D_786b67b3efe14204b2f06f9afb9d8cf1:
+        m_Texture: {fileID: 2800000, guid: 3769982495d34da0adeeb681dc99ec9b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMap:
+        m_Texture: {fileID: 2800000, guid: 7c0077591f594974991b2ff635eceb90, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Texture2DAsset_a7c025c2aba147adbdae5627d7dffcc2_Out_0:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - Boolean_d3c978b0d14a4f66be175a9b89855be0: 0
+    - Vector1_55003dfa023448c3bffa42f3ca4a99a4: 0.055
+    - Vector1_6269b1025b26473ca8bc61634f34b537: 0.94
+    - Vector1_687f54e8c371429f86b9eaab0e7dfe3e: 0.24
+    - Vector1_6c82dffdd68049bcb019d3a9c64c92a0: 0.11
+    - Vector1_6f56a0970372485390c6587863c2374e: -5.5
+    - Vector1_7273530c27a34c9f8ee5723b84f96baa: 0.085
+    - Vector1_dada42ebfac44076897b6de67441ba32: 0.48
+    - _ColorDepth: 1.43
+    - _DistantNormalMinimum: 0.08
+    - _DistantWaveMinimum: 0.18
+    - _FadeDepth: 2.2
+    - _HorizonDarkness: 0.25
+    - _InfiniteOcean: 0
+    - _LargeWaveFadeEnd: 1800
+    - _LargeWaveFadeStart: 200
+    - _LargeWaveScale: 0.018
+    - _LargeWaveSpeed: 0.12
+    - _LargeWaveStrength: 0.045
+    - _MediumWaveFadeEnd: 500
+    - _MediumWaveFadeStart: 80
+    - _MediumWaveStrength: 0.025
+    - _MinAlpha: 0.05
+    - _NearDetailMinimum: 0.72
+    - _NearSmoothEnd: 100
+    - _NearSmoothStart: 15
+    - _NormalStrength: 0.24
+    - _OceanHorizonEnd: 30000
+    - _OceanHorizonStart: 10000
+    - _OpacityCurve: 1.5
+    - _QueueControl: 0
+    - _QueueOffset: 0
+    - _ReflectionRoughness: 0.18
+    - _ReflectionStrength: 1
+    - _RefractionStrength: 0.03
+    - _RegularWaveStrength: 0.055
+    - _ShoreFadeDistance: 0.1
+    - _ShoreFadePower: 1
+    - _SkyVariation: 0.35
+    - _SunColumnBreakup: 0.9
+    - _SunColumnDistortion: 0.65
+    - _SunColumnEdgeSoftness: 10
+    - _SunColumnFadeLength: 0.65
+    - _SunColumnFadeOutEnd: 20
+    - _SunColumnFadeOutStart: 8
+    - _SunColumnFadePower: 1.5
+    - _SunColumnFlowSpeed: 0.35
+    - _SunColumnHalfWidth: 16
+    - _SunColumnIntensity: 3
+    - _SunColumnStreakDensity: 36
+    - _SunColumnStreakSharpness: 4
+    - _SunColumnWaveVariation: 0.75
+    - _SunColumnWhiteStrength: 0.8
+    - _SunGlitterBreakup: 0.55
+    - _SunGlitterDensity: 0.55
+    - _SunGlitterHDR: 2
+    - _SunGlitterIntensity: 3.5
+    - _SunGlitterSharpness: 1
+    - _SunGlitterWidth: 1
+    - _SunsetArcColorStrength: 0.85
+    - _SunsetArcGrowthEnd: 12
+    - _SunsetArcGrowthStart: -2
+    - _SunsetArcMaxHeight: 1.4
+    - _SunsetArcMaxWidth: 1.1
+    - _SunsetArcMinHeight: 0.2
+    - _SunsetArcMinWidth: 0.25
+    - _SunsetArcSoftness: 1.4
+    - _SunsetArcWaveStrength: 0.4
+    - _SunsetReflectionStrength: 0.38
+    - _SunsetReflectionWidth: 5
+    - _TwilightEndElevation: 20
+    - _TwilightHorizonSpread: 0.45
+    - _TwilightStartElevation: -16
+    - _TwilightWarmStrength: 0.85
+    m_Colors:
+    - Color_36218622185947c6a5ae36366d8e21d8: {r: 0.025, g: 0.28, b: 0.37, a: 0.92}
+    - Color_93e06cd551a5449091bcde90b46765a0: {r: 0.3, g: 0.72, b: 0.64, a: 0}
+    - Vector2_4351ac2be1d74054986ec5378db9d578: {r: 11, g: 11, b: 0, a: 0}
+    - _DeepColor: {r: 0.02, g: 0.21999997, b: 0.31999996, a: 1}
+    - _ShallowColor: {r: 0.11999995, g: 0.65, b: 0.59, a: 1}
+    - _SunsetArcCenterColor: {r: 1, g: 0.76, b: 0.33999997, a: 1}
+    - _SunsetArcOuterColor: {r: 1, g: 0.39999998, b: 0.16999996, a: 1}
+    - _TimeOfDayTint: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

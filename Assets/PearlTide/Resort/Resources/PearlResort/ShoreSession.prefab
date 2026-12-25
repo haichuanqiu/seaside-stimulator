@@ -1,0 +1,332 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &737131282
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 737131285}
+  - component: {fileID: 737131284}
+  - component: {fileID: 737131283}
+  - component: {fileID: 737131291}
+  - component: {fileID: 737131292}
+  - component: {fileID: 737131293}
+  - component: {fileID: 737131294}
+  - component: {fileID: 737131295}
+  - component: {fileID: 737131296}
+  - component: {fileID: 737131297}
+  m_Layer: 0
+  m_Name: ShoreSession
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &737131285
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 737131282}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &737131284
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 737131282}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 85551186766e51f9a29a800bc1daf3fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlResort::PearlResort.IslandPlay
+  designs:
+  - label: "\u79C1\u4EBA\u4F4F\u5B85"
+    cost: 1200
+    width: 4
+    depth: 4
+    scale: 0.49
+    icon: {fileID: 2800000, guid: be6991e2cc9640ba8b9470f84da3bb88, type: 3}
+    model: {fileID: 8629905381958479236, guid: 18d4540e60565f2e9cd05eb2767a3f4c, type: 3}
+  - label: "\u5BA2\u8FD0\u7801\u5934"
+    cost: 800
+    width: 2
+    depth: 3
+    scale: 1
+    icon: {fileID: 2800000, guid: 87f526669c784617a6f69a97e556a32c, type: 3}
+    model: {fileID: 0}
+  - label: "\u6B22\u8FCE\u5927\u5385"
+    cost: 1400
+    width: 4
+    depth: 4
+    scale: 1
+    icon: {fileID: 2800000, guid: 8e9696b2a4584ae9982f76920e1fa6a1, type: 3}
+    model: {fileID: 0}
+  - label: "\u6D77\u666F\u5BA2\u623F"
+    cost: 1600
+    width: 4
+    depth: 4
+    scale: 0.49
+    icon: {fileID: 2800000, guid: 254e15baa712470fb4533a9ae3ca3b96, type: 3}
+    model: {fileID: 8629905381958479236, guid: 18d4540e60565f2e9cd05eb2767a3f4c, type: 3}
+  - label: "\u906E\u9633\u4F1E"
+    cost: 180
+    width: 1
+    depth: 1
+    scale: 1
+    icon: {fileID: 2800000, guid: dbbca0251a9549a684a9cdf273e251c9, type: 3}
+    model: {fileID: 575405507155682388, guid: 1032ae7ea7355a2e9cfb02af113b673a, type: 3}
+  - label: "\u8EBA\u6905"
+    cost: 120
+    width: 1
+    depth: 1
+    scale: 1
+    icon: {fileID: 2800000, guid: 998b1a09b3d6471ca903ac9ab45ae171, type: 3}
+    model: {fileID: 2669685811560370055, guid: a85898accfa9578aa2d1796b9011fb01, type: 3}
+  - label: "\u6731\u69FF"
+    cost: 0
+    width: 1
+    depth: 1
+    scale: 1
+    icon: {fileID: 2800000, guid: fb569663c32847b787833e29079e229e, type: 3}
+    model: {fileID: 853369142168025549, guid: ef4f87c063605682bab7903d1daf0793, type: 3}
+  - label: "\u8D1D\u58F3"
+    cost: 0
+    width: 1
+    depth: 1
+    scale: 1
+    icon: {fileID: 0}
+    model: {fileID: 0}
+  - label: "\u6930\u6811"
+    cost: 0
+    width: 2
+    depth: 2
+    scale: 1
+    icon: {fileID: 2800000, guid: bfdc85a1a78f4eb8a250ee2c8407db2d, type: 3}
+    model: {fileID: 3102500942546166629, guid: 599e9a52a40e53988dc7ad84f69b49dd, type: 3}
+  player: {fileID: 799039950413617404, guid: a6e105987b3beba4c979823ca413fda7, type: 3}
+  visitor: {fileID: 6315684582194368402, guid: dfaddb8915f25e998f5076226d268b66, type: 3}
+  sprout: {fileID: 231231394499421617, guid: 093d9cb10958511b8339a446e3172fa9, type: 3}
+  eye: {fileID: 0}
+  beach: {fileID: 0}
+  sun: {fileID: 0}
+  ocean: {fileID: 0}
+  shoreline: {fileID: 2800000, guid: 1644ddf1e8fb4362a6553d9715ab18bd, type: 2}
+  solid: {fileID: 2100000, guid: 2eb494a7c4a259148367d0320c4a6ca6, type: 2}
+  copy: {fileID: 4900000, guid: 92c8d826cfbd5fe1a22461d664f41625, type: 3}
+  reefMeshes:
+  - {fileID: 4300000, guid: 0a9f55ba15665576a778da8067f0bcfc, type: 2}
+  - {fileID: 4300000, guid: 22e548474e5e5c5fa91dc819e9e29d70, type: 2}
+  - {fileID: 4300000, guid: c57178c0aa675219966482f5e8ca3a01, type: 2}
+  - {fileID: 4300000, guid: 48e86d88e4fa55e2ab5cafdb53a3d745, type: 2}
+  - {fileID: 4300000, guid: e828b2571754534184758783ac2056ae, type: 2}
+  - {fileID: 4300000, guid: b3c306f1959558318e0f171e0b91c870, type: 2}
+  - {fileID: 4300000, guid: bb4075b4e12e54b48b9f35dccb5b0876, type: 2}
+  - {fileID: 4300000, guid: ec232ca0482154aabc216ec262f95a3d, type: 2}
+  - {fileID: 4300000, guid: a15e76f9d2f55fafa52dafc74d616755, type: 2}
+  - {fileID: 4300000, guid: 4dd3d13aa300599ba43dcbefd7d43ab1, type: 2}
+  - {fileID: 4300000, guid: 76357ec34d805496a2760c10b574b546, type: 2}
+  - {fileID: 4300000, guid: f7266fd5d5be5682aed2c58b347609b4, type: 2}
+  - {fileID: 4300000, guid: dab68b879371500f850a73665fcb6d8e, type: 2}
+  reefMaterials:
+  - {fileID: 2100000, guid: 630b84704b1b5efbaafaf1528c6f89f7, type: 2}
+  - {fileID: 2100000, guid: 66eaa20467645354bc33ebb1a6ee5f98, type: 2}
+  - {fileID: 2100000, guid: d70e55744fd15a809f5fafbe72b5eebc, type: 2}
+  - {fileID: 2100000, guid: 58a6d347c2b251c3b53af79ff30b040e, type: 2}
+  - {fileID: 2100000, guid: 2da918e032ad5faaa93d54240cde2c6a, type: 2}
+  coralIcons:
+  - {fileID: 21300000, guid: cfd01327ae635677b48d7051c341b186, type: 3}
+  - {fileID: 21300000, guid: 3a632d83ee9c5efb847801ed37cf1f17, type: 3}
+  - {fileID: 21300000, guid: 7a518e99147d578497a481f9ae71b2c3, type: 3}
+  - {fileID: 21300000, guid: 07f7fc25482759569f3eb04cb24f2a9d, type: 3}
+  - {fileID: 21300000, guid: ba717d74adab50cca3f045e417209e98, type: 3}
+  - {fileID: 21300000, guid: aa413630c4b95a089f5e500690fc83cb, type: 3}
+  - {fileID: 21300000, guid: 11fa0730d244570697d40385ab79ac6f, type: 3}
+  - {fileID: 21300000, guid: 73dada2c7acc545a9b8a15ca6028f74d, type: 3}
+  - {fileID: 21300000, guid: cc051162d9be5bf582f951fc02768088, type: 3}
+  - {fileID: 21300000, guid: f01d714b3a775b74bff9da2ee33ac03f, type: 3}
+  - {fileID: 21300000, guid: 218411b6a47d515f89decf1225808c40, type: 3}
+  - {fileID: 21300000, guid: a7975e81513b531d9ee9420670ae099c, type: 3}
+  - {fileID: 21300000, guid: 9912122190745192be7d73ea319a52e5, type: 3}
+  - {fileID: 21300000, guid: e55f572050cd5ed7a62d2027fbf05452, type: 3}
+  - {fileID: 21300000, guid: 36ffae8ef1845f58b032dae488858395, type: 3}
+  - {fileID: 21300000, guid: ade0898be29f507b85cb7aef49620a59, type: 3}
+  - {fileID: 21300000, guid: e82fbb1c31f659a1a324dfb73601a67a, type: 3}
+  - {fileID: 21300000, guid: 829c52ff4fd85d8e85c6d4a75c9004da, type: 3}
+  - {fileID: 21300000, guid: 1013cf2b9d55524988015494edb46136, type: 3}
+  - {fileID: 21300000, guid: d5b55222d6f35078aa8a953ece82a8e3, type: 3}
+  - {fileID: 21300000, guid: 99f9f0f9d4a15e17afcb3e35b8d3aa49, type: 3}
+  - {fileID: 21300000, guid: 7c3a0731db115633895ca5f39137497d, type: 3}
+  - {fileID: 21300000, guid: e4c42dbed59c5b4a9b453f79de163c49, type: 3}
+  - {fileID: 21300000, guid: 6109c2b733485db881adf25b0135b737, type: 3}
+  - {fileID: 21300000, guid: e888a810c4e25d2fabbb9e7ff524f2ba, type: 3}
+  - {fileID: 21300000, guid: 1f024b420a565344a2832cbbef48dce4, type: 3}
+  - {fileID: 21300000, guid: bb18e9367e565393b1c9d31fe82a3a93, type: 3}
+  - {fileID: 21300000, guid: e0d2cfb0a01c50179d3ff515929fc2a2, type: 3}
+  - {fileID: 21300000, guid: 48eb5cf3acc053ecabffaef1308471fb, type: 3}
+  - {fileID: 21300000, guid: 2c229dcbb2235ef49350dea43cf35f84, type: 3}
+  - {fileID: 21300000, guid: 1134c51505515e33b75e31f164a140b3, type: 3}
+  - {fileID: 21300000, guid: 0d778fab9a0259978b8ae3affe644950, type: 3}
+  - {fileID: 21300000, guid: cf27354bfaca521a8eb147485b0aa41c, type: 3}
+  - {fileID: 21300000, guid: 54bc1c21e0c3550887b9a12fae2fc7f6, type: 3}
+  - {fileID: 21300000, guid: c58bee7831ed56b4962f514374c13a04, type: 3}
+  - {fileID: 21300000, guid: 860805197cb95770b88dc0398092578b, type: 3}
+  - {fileID: 21300000, guid: a74ad53e776859f594ca4d67aa0ed2ac, type: 3}
+  - {fileID: 21300000, guid: ff4c201c5333544a8f7cae2ccef62ebc, type: 3}
+  - {fileID: 21300000, guid: adaa3e4c66a152ad924f890b6bf2e9da, type: 3}
+  - {fileID: 21300000, guid: dd8cc5d4e1dc583aa53145280a9dae7a, type: 3}
+  - {fileID: 21300000, guid: 2f24792fa11a5d0c9a40564711824df8, type: 3}
+  - {fileID: 21300000, guid: 7bceeded429358d0b6f72c50752379c5, type: 3}
+  - {fileID: 21300000, guid: 97ab94803aa85086b23133deb8e40d82, type: 3}
+  - {fileID: 21300000, guid: 9adedb3681045d2d9d49ba7bda608da7, type: 3}
+  - {fileID: 21300000, guid: 24b17cece5dc579fa1b6d52ce144d111, type: 3}
+  - {fileID: 21300000, guid: 9cef8756faae52d6b0f68b0f7e7581a0, type: 3}
+  - {fileID: 21300000, guid: c40b46d160b05584a75755ddb71eb1d6, type: 3}
+  - {fileID: 21300000, guid: 6de62727ef0d53109792f1978f4d5b35, type: 3}
+  - {fileID: 21300000, guid: 5c49f86f1e7d5cf88e88207d8cef73c6, type: 3}
+  - {fileID: 21300000, guid: b569eb93134f50a9b83adf84904f8fdc, type: 3}
+  - {fileID: 21300000, guid: 165dccb7daa25449bfaec851cee14866, type: 3}
+  - {fileID: 21300000, guid: 037400acac2150beb7d8ded983f2589e, type: 3}
+  - {fileID: 21300000, guid: f2dbffe0bdbb5f75907e420f7255aff6, type: 3}
+  - {fileID: 21300000, guid: 524640b72bc8519cb76d25d5a25cb871, type: 3}
+  - {fileID: 21300000, guid: 964de20ab1fc53148f0c40ef94bf466f, type: 3}
+  - {fileID: 21300000, guid: 6e93b1fab2f65f08b96c984a6291827c, type: 3}
+  - {fileID: 21300000, guid: 952ca02412e15a99a3f85852f8655572, type: 3}
+  - {fileID: 21300000, guid: 5f0a7c5362db56668d146c56f93b148d, type: 3}
+  - {fileID: 21300000, guid: 6626c758e72152eeaf52ea859416c973, type: 3}
+  - {fileID: 21300000, guid: 9807ce53f36e52578a63632e9374feb2, type: 3}
+  - {fileID: 21300000, guid: 3233a5b4e70f52d7b381834084b6862b, type: 3}
+  - {fileID: 21300000, guid: bdc0d7caf5eb5fa090d01669855c0d54, type: 3}
+  slideIcon: {fileID: 2800000, guid: 22819f202f20418eaa6cfcddf7ec1b08, type: 3}
+  icons:
+  - {fileID: 2800000, guid: b969edd01aa24dfc95a7c82fa3d34c53, type: 3}
+  - {fileID: 2800000, guid: 11cbd42e7e9549a5a01184b10cf02882, type: 3}
+  - {fileID: 2800000, guid: c20642c2f6794b8a98970c7a51b2d6ba, type: 3}
+  - {fileID: 2800000, guid: 23730d44b9c74140a286f287d9f8a221, type: 3}
+  - {fileID: 2800000, guid: 42e0fd56dfe34a62b98c0a20d228d779, type: 3}
+  - {fileID: 2800000, guid: 6ec31fa9e21d437e9c066dce443a922d, type: 3}
+  - {fileID: 2800000, guid: d9d0e58423f249c182df12d410c53bd6, type: 3}
+  echoChance: 0.25
+  testSession: 0
+--- !u!114 &737131283
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 737131282}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: b64d81b289ab5469b87006f998c7ca92, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 9197481963319205126, guid: 62c0d836a75a5408a3fc425eecd926b8, type: 3}
+  m_SortingOrder: 0
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+--- !u!114 &737131291
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 737131282}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7926602b7695c06aa7cc3eb4f553a37, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlResort::PearlResort.IslandClock
+  hoursPerSecond: 0.04
+--- !u!114 &737131292
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 737131282}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d2eb1b4af505097b9cbd42a0d56725f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlResort::PearlResort.GuestController
+--- !u!114 &737131293
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 737131282}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c8edcb20d945fc4ba344afbc8a40d88, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlResort::PearlResort.LagoonRenderer
+--- !u!114 &737131294
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 737131282}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f293d0658345219acc7569eb3e27fe4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlResort::PearlResort.IslandControls
+--- !u!114 &737131295
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 737131282}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 898b7f27f5b353da9602b643b465a76b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlResort::PearlResort.BrushAction
+  duration: 1.25
+  liftDuration: 1.6
+--- !u!114 &737131296
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 737131282}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfb3c07756da5dbfacc421d24af41acd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlResort::PearlResort.IslandHud
+--- !u!114 &737131297
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 737131282}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a4ac07d89ea5b0b895d98c780fb9f52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlResort::PearlResort.SwimAnimator

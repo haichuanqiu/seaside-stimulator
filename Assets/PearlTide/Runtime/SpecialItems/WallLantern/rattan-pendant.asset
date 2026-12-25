@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45ccf0b95d374dcaadadc8a6acb8ad51, type: 3}
+  m_Name: rattan-pendant
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.BuildingItemDefinition
+  id: rattan-pendant
+  displayNameKey: item.rattan-pendant
+  constructionPrice: 100
+  requiresConstruction: 1
+  icon: {fileID: 21300000, guid: c8b574b382bc4d4ca8b139ca5ad92d2d, type: 3}
+  edgeProvider: {fileID: 0}
+  itemType: rattan-pendant
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
+  tags:
+  - lighting-and-plants
+  - indoor-furniture
+  - outdoor-furniture
+  shortcutTags:
+  - interior
+  - terrace
+  - room
+  - garden
+  initialParts: []
+  prefab: {fileID: 8166746343903255447, guid: a749c1bac55543d19058459c19fe0345, type: 3}
+  walkPlacementYawOffset: 0
+  supportsStructuralPlacement: 0

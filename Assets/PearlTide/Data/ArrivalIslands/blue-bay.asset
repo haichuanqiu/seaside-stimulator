@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b2fd981c5034e89a0e56c45260bb38b, type: 3}
+  m_Name: blue-bay
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.ArrivalIslandDefinition
+  islandId: blue-bay
+  displayNameKey: island.blue-bay
+  mapIcon: {fileID: 0}
+  chartPreview: {fileID: 2800000, guid: ac820fe911f4450d8a377e37796dbb78, type: 3}
+  mapPosition: {x: 600, y: -190}
+  chartRadius: 47
+  chartNoteKey: island.blue-bay.note
+  purchasePrice: 1200
+  initialIncome: 164
+  initialUncollected: 2180
+  initiallyOwned: 1
+  environmentPrefab: {fileID: 4341340812202388271, guid: 1dea6b440c984022b0987543429be89c, type: 3}
+  environmentSettings:
+    windDirection: {x: 0.92, y: 0.392}
+    windStrength: 1
+    windSpeed: 1
+    waveHeight: 1
+    waveSpeed: 1
+  inspirations: []
+  layoutSave: {fileID: 4900000, guid: 80be8843771149ad9565f4159c7affd3, type: 3}
+  viewTarget: {x: -3.66, y: 0, z: 33.62}
+  viewDistance: 125
+  viewYaw: -35
+  viewPitch: 40
+  useWalkArrival: 1
+  walkArrivalPoint: {x: 0, y: 0, z: 21}
+  walkArrivalYaw: 192
+  terrainFeatureKeys:
+  - terrain.island
+  - terrain.shallows
+  natureSites:
+  - id: school-1
+    displayNameKey: nature.FishV2
+    fishPrefab: {fileID: 7770584863604633872, guid: 615e1aff8b7d4ace9169263e6fb662ab, type: 3}
+    position: {x: -41.66, y: -2, z: 56.62}
+    fishScale: 1.5
+    discoveryDistance: 11
+  - id: school-2
+    displayNameKey: nature.FishV3
+    fishPrefab: {fileID: 2206852426022253465, guid: a1eee9a7f41843df8fb5237583242298, type: 3}
+    position: {x: -31.66, y: -2, z: -1.3800011}
+    fishScale: 1.5
+    discoveryDistance: 11
+  - id: school-3
+    displayNameKey: nature.FishV4
+    fishPrefab: {fileID: 1937588542411740048, guid: 65b5c208cde14f0f81a2902fc12af1af, type: 3}
+    position: {x: -51.66, y: -2, z: 38.62}
+    fishScale: 1.5
+    discoveryDistance: 11
+  localMapSprite: {fileID: 21300000, guid: 34067b83be3740489321f1447db2715f, type: 3}
+  mapHalfSize: 95

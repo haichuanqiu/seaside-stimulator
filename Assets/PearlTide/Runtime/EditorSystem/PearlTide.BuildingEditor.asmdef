@@ -1,0 +1,8 @@
+{
+  "name": "PearlTide.BuildingEditor",
+  "rootNamespace": "PearlTide",
+  "references": [
+    "PearlTide.Model"
+  ],
+  "autoReferenced": false
+}

@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b2fd981c5034e89a0e56c45260bb38b, type: 3}
+  m_Name: firefly-cove
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.ArrivalIslandDefinition
+  islandId: firefly-cove
+  displayNameKey: island.firefly-cove
+  mapIcon: {fileID: 0}
+  chartPreview: {fileID: 2800000, guid: 29c09bc19ed74a288c4b54c8879d4324, type: 3}
+  mapPosition: {x: 760, y: -548}
+  chartRadius: 35
+  chartNoteKey: island.firefly-cove.note
+  purchasePrice: 2500
+  initialIncome: 0
+  initialUncollected: 0
+  initiallyOwned: 1
+  environmentPrefab: {fileID: 249458490, guid: bb3f42e331e84a9199519973b3df1acc, type: 3}
+  environmentSettings:
+    windDirection: {x: 0.92, y: 0.392}
+    windStrength: 1
+    windSpeed: 1
+    waveHeight: 1
+    waveSpeed: 1
+  inspirations: []
+  layoutSave: {fileID: 4900000, guid: 80d85e52b3aa42c7bbcd156b2c15f0b7, type: 3}
+  viewTarget: {x: -17, y: 0, z: -17}
+  viewDistance: 220
+  viewYaw: -35
+  viewPitch: 40
+  useWalkArrival: 0
+  walkArrivalPoint: {x: 0, y: 0, z: 0}
+  walkArrivalYaw: 0
+  terrainFeatureKeys:
+  - terrain.island
+  - terrain.shallows
+  natureSites: []
+  localMapSprite: {fileID: 21300000, guid: 29c09bc19ed74a288c4b54c8879d4324, type: 3}
+  mapHalfSize: 240

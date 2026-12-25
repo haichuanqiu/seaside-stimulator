@@ -1,0 +1,419 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc74b4d8e76555e9a5f3750d98782c77, type: 3}
+  m_Name: Catalog
+  m_EditorClassIdentifier: PearlResort::PearlResort.FacilityCatalog
+  lounge:
+  - kind: 25
+    offset: {x: -2.08, y: 0.14, z: 4.71}
+    yaw: 0
+  - kind: 26
+    offset: {x: 1.69, y: 0.14, z: 4.46}
+    yaw: 90
+  - kind: 26
+    offset: {x: 1.69, y: 0.14, z: 5.46}
+    yaw: 90
+  - kind: 27
+    offset: {x: 3.9, y: 0.14, z: 4.45}
+    yaw: 24.470726
+  - kind: 28
+    offset: {x: 1.1, y: 0.14, z: -1.25}
+    yaw: 0
+  - kind: 28
+    offset: {x: -1.1, y: 0.14, z: -1.25}
+    yaw: 0
+  - kind: 27
+    offset: {x: -1.84, y: 0.14, z: 4.22}
+    yaw: 0
+  - kind: 29
+    offset: {x: 0, y: 0.14, z: -2.55}
+    yaw: 0
+  boardwalk:
+    label: "\u6728\u6808\u9053"
+    cost: 80
+    width: 1
+    depth: 3
+    scale: 1
+    icon: {fileID: 2800000, guid: 501759f107c5458eb52cefb737d038d2, type: 3}
+    model: {fileID: 2592735320028039795, guid: 51ca8e7938185dffa3af724567e5e00e, type: 3}
+  items:
+  - kind: 9
+    design:
+      label: "\u6728\u5236\u524D\u53F0"
+      cost: 180
+      width: 0
+      depth: 0
+      scale: 1
+      icon: {fileID: 2800000, guid: b1bf5f44251a5715aa85627d79f35e16, type: 3}
+      model: {fileID: 5582899678006902180, guid: 8edfc011ae3f500fa31a8c91fc940e50, type: 3}
+    tags:
+    - Table.Counter
+    - Wood.Oak
+    size: {x: 5, y: 1.12, z: 1}
+    modelScale: {x: 1, y: 1, z: 1}
+    sit: 0
+  - kind: 10
+    design:
+      label: "\u77F3\u5236\u524D\u53F0"
+      cost: 220
+      width: 0
+      depth: 0
+      scale: 1
+      icon: {fileID: 2800000, guid: d60200c6a0c7596caa5e37dd08011ead, type: 3}
+      model: {fileID: 4221637805082244911, guid: a0ac30486f615ba5a39e6726e610da56, type: 3}
+    tags:
+    - Table.Counter
+    - Stone.Marble
+    size: {x: 5, y: 1.12, z: 1}
+    modelScale: {x: 1, y: 1, z: 1}
+    sit: 0
+  - kind: 11
+    design:
+      label: "\u6D77\u98CE\u9910\u684C"
+      cost: 120
+      width: 0
+      depth: 0
+      scale: 1
+      icon: {fileID: 2800000, guid: 1e442bf2f2325d89964d530dec0b80df, type: 3}
+      model: {fileID: 7173324291941897740, guid: aef8b73ee6d850139bf6116d8a29749b, type: 3}
+    tags:
+    - Table.Dining
+    - Wood
+    size: {x: 1.55, y: 0.8, z: 1.55}
+    modelScale: {x: 1, y: 1, z: 1}
+    sit: 0
+  - kind: 12
+    design:
+      label: "\u9752\u6728\u6905"
+      cost: 50
+      width: 0
+      depth: 0
+      scale: 1
+      icon: {fileID: 2800000, guid: 938a1d1a1b0259ad99246f3d2479233a, type: 3}
+      model: {fileID: 2716352421324558075, guid: 96bbb1ea36be5239b6060981c7120313, type: 3}
+    tags:
+    - Chair.Dining
+    - Wood
+    - Color.Teal
+    size: {x: 0.62, y: 0.48, z: 0.62}
+    modelScale: {x: 1, y: 1, z: 1}
+    sit: 1
+  - kind: 13
+    design:
+      label: "\u85E4\u7F16\u6905"
+      cost: 60
+      width: 0
+      depth: 0
+      scale: 1
+      icon: {fileID: 2800000, guid: 59a25c62c28a5692baef09b55d503297, type: 3}
+      model: {fileID: 837954524210046272, guid: a900004bb60a5f79bd3ddbafe1182e60, type: 3}
+    tags:
+    - Chair.Rattan
+    - Rattan
+    - Color.Amber
+    size: {x: 0.62, y: 0.5, z: 0.62}
+    modelScale: {x: 1, y: 1, z: 1}
+    sit: 1
+  - kind: 14
+    design:
+      label: "\u9AD8\u811A\u51F3"
+      cost: 45
+      width: 0
+      depth: 0
+      scale: 1
+      icon: {fileID: 2800000, guid: dec8df7368565d96a2de00b04db58085, type: 3}
+      model: {fileID: 6494900322076892116, guid: 4971af1179995c32bc03bac15297dc8d, type: 3}
+    tags:
+    - Chair.Stool
+    - Wood
+    size: {x: 0.62, y: 0.75, z: 0.62}
+    modelScale: {x: 1, y: 1, z: 1}
+    sit: 1
+  - kind: 15
+    design:
+      label: "\u8D1D\u58F3\u70DB\u53F0"
+      cost: 30
+      width: 0
+      depth: 0
+      scale: 1
+      icon: {fileID: 2800000, guid: aa356c5d1d775fcda788efde6b87f580, type: 3}
+      model: {fileID: 1112891450921687379, guid: b45bb665c9bf5ff0902e2665a5443964, type: 3}
+    tags:
+    - Light.Candle
+    size: {x: 0.34, y: 0.38, z: 0.34}
+    modelScale: {x: 1, y: 1, z: 1}
+    sit: 0
+  - kind: 16
+    design:
+      label: "\u665A\u9910\u84DD\u56FE"
+      cost: 0
+      width: 0
+      depth: 0
+      scale: 1
+      icon: {fileID: 2800000, guid: 8e027f265d7b57489ed9f477485fcfdc, type: 3}
+      model: {fileID: 6854499652066760002, guid: 3abc6c5ba7f35a418c2b979ecaf36ef1, type: 3}
+    tags:
+    - Plan
+    size: {x: 4, y: 0.1, z: 3}
+    modelScale: {x: 1, y: 1, z: 1}
+    sit: 0
+  - kind: 17
+    design:
+      label: "\u6D77\u98CE\u5E8A"
+      cost: 180
+      width: 0
+      depth: 0
+      scale: 1
+      icon: {fileID: 2800000, guid: ab09d773d8cf4b81af72018484f69406, type: 3}
+      model: {fileID: 7819289674079500691, guid: f83cf5f6368846b7ab8cab2038e981ba, type: 3}
+    tags:
+    - Bed.Double
+    - Wood
+    size: {x: 1.73, y: 0.75, z: 2.02}
+    modelScale: {x: 0.72, y: 0.72, z: 0.72}
+    sit: 0
+  - kind: 18
+    design:
+      label: "\u84DD\u8272\u53CC\u4EBA\u5E8A"
+      cost: 210
+      width: 0
+      depth: 0
+      scale: 1
+      icon: {fileID: 2800000, guid: 9fb2639f81a949c7830f28cc929914a7, type: 3}
+      model: {fileID: 1360623212773229312, guid: 1d4d12f84fb74fbeb019910ff9a58487, type: 3}
+    tags:
+    - Bed.Double
+    - Wood
+    - Blue
+    size: {x: 1.73, y: 0.75, z: 2.02}
+    modelScale: {x: 0.72, y: 0.72, z: 0.72}
+    sit: 0
+  - kind: 19
+    design:
+      label: "\u58C1\u706F"
+      cost: 40
+      width: 0
+      depth: 0
+      scale: 1
+      icon: {fileID: 2800000, guid: 0d84b64998a24ed794d3f245ba529633, type: 3}
+      model: {fileID: 8850112352883402453, guid: df94cc8a8fb04107abc68aa80ed1ee41, type: 3}
+    tags:
+    - Light.Wall
+    size: {x: 0.32, y: 0.6, z: 0.35}
+    modelScale: {x: 1.5, y: 1.5, z: 1.5}
+    sit: 0
+  - kind: 20
+    design:
+      label: "\u77ED\u67DC\u53F0 \xB7 2 \u7C73"
+      cost: 75
+      width: 0
+      depth: 0
+      scale: 1
+      icon: {fileID: 2800000, guid: b1bf5f44251a5715aa85627d79f35e16, type: 3}
+      model: {fileID: 91070009316357484, guid: c66cc954354253628aee944f648f4c04, type: 3}
+    tags:
+    - Table.Counter
+    - Wood
+    size: {x: 2, y: 1.12, z: 1}
+    modelScale: {x: 0.4, y: 1, z: 1}
+    sit: 0
+  - kind: 21
+    design:
+      label: "\u957F\u67DC\u53F0 \xB7 3 \u7C73"
+      cost: 105
+      width: 0
+      depth: 0
+      scale: 1
+      icon: {fileID: 2800000, guid: d60200c6a0c7596caa5e37dd08011ead, type: 3}
+      model: {fileID: 4221637805082244911, guid: a0ac30486f615ba5a39e6726e610da56, type: 3}
+    tags:
+    - Table.Counter
+    - Stone
+    size: {x: 3, y: 1.12, z: 1}
+    modelScale: {x: 0.6, y: 1, z: 1}
+    sit: 0
+  - kind: 22
+    design:
+      label: "\u77EE\u9910\u684C"
+      cost: 90
+      width: 0
+      depth: 0
+      scale: 1
+      icon: {fileID: 2800000, guid: 1e442bf2f2325d89964d530dec0b80df, type: 3}
+      model: {fileID: 7173324291941897740, guid: aef8b73ee6d850139bf6116d8a29749b, type: 3}
+    tags:
+    - Table.Dining
+    - Wood
+    size: {x: 1.55, y: 0.35, z: 1.55}
+    modelScale: {x: 1, y: 0.4375, z: 1}
+    sit: 0
+  - kind: 23
+    design:
+      label: "\u9AD8\u9910\u684C"
+      cost: 135
+      width: 0
+      depth: 0
+      scale: 1
+      icon: {fileID: 2800000, guid: 1e442bf2f2325d89964d530dec0b80df, type: 3}
+      model: {fileID: 7173324291941897740, guid: aef8b73ee6d850139bf6116d8a29749b, type: 3}
+    tags:
+    - Table.Dining
+    - Wood
+    size: {x: 1.55, y: 1.05, z: 1.55}
+    modelScale: {x: 1, y: 1.3125, z: 1}
+    sit: 0
+  - kind: 24
+    design:
+      label: "\u8F6F\u5750\u57AB"
+      cost: 30
+      width: 0
+      depth: 0
+      scale: 1
+      icon: {fileID: 2800000, guid: dec8df7368565d96a2de00b04db58085, type: 3}
+      model: {fileID: 6494900322076892116, guid: 4971af1179995c32bc03bac15297dc8d, type: 3}
+    tags:
+    - Chair.Cushion
+    - Cloth
+    size: {x: 0.62, y: 0.05, z: 0.62}
+    modelScale: {x: 1, y: 0.067, z: 1}
+    sit: 1
+  - kind: 25
+    design:
+      label: "\u5F27\u5F62\u6C99\u53D1"
+      cost: 0
+      width: 0
+      depth: 0
+      scale: 1
+      icon: {fileID: 0}
+      model: {fileID: 1802816243428700017, guid: e587ae2dd851527fa4990e06bb8b9e7f, type: 3}
+    tags:
+    - Decoration.Lounge
+    size: {x: 3.0955124, y: 0.896621, z: 2.3580596}
+    modelScale: {x: 1, y: 1, z: 1}
+    sit: 0
+  - kind: 26
+    design:
+      label: "\u65E5\u5149\u8EBA\u6905"
+      cost: 0
+      width: 0
+      depth: 0
+      scale: 1
+      icon: {fileID: 0}
+      model: {fileID: 1228779542138993395, guid: bcccb6611ff452f7b3cdb8902d9c9955, type: 3}
+    tags:
+    - Decoration.Lounge
+    size: {x: 0.80999994, y: 0.9056624, z: 2.1349902}
+    modelScale: {x: 1, y: 1, z: 1}
+    sit: 0
+  - kind: 27
+    design:
+      label: "\u4F11\u606F\u533A\u5C0F\u684C"
+      cost: 0
+      width: 0
+      depth: 0
+      scale: 1
+      icon: {fileID: 0}
+      model: {fileID: 1585439226718912133, guid: d801a0e076ec575196318a2a5de99754, type: 3}
+    tags:
+    - Decoration.Lounge
+    size: {x: 1.2078, y: 0.78952503, z: 1.1880004}
+    modelScale: {x: 1, y: 1, z: 1}
+    sit: 0
+  - kind: 28
+    design:
+      label: "\u63A5\u5F85\u6905"
+      cost: 0
+      width: 0
+      depth: 0
+      scale: 1
+      icon: {fileID: 0}
+      model: {fileID: 6551352223948779858, guid: 3bee6e15a041568fa0c308b8a8de6091, type: 3}
+    tags:
+    - Decoration.Lounge
+    size: {x: 0.64620316, y: 0.9693927, z: 0.6312119}
+    modelScale: {x: 1, y: 1, z: 1}
+    sit: 0
+  - kind: 29
+    design:
+      label: "\u63A5\u5F85\u5C4F\u98CE"
+      cost: 0
+      width: 0
+      depth: 0
+      scale: 1
+      icon: {fileID: 0}
+      model: {fileID: 8966692736032249884, guid: cd0025ab58c552febf69045d6febe28e, type: 3}
+    tags:
+    - Decoration.Lounge
+    size: {x: 4.380248, y: 1.8, z: 0.35016775}
+    modelScale: {x: 1, y: 1, z: 1}
+    sit: 0
+  reception:
+    example: 9
+    exact: 0
+    sit: 0
+    all:
+    - Table
+    any:
+    - Wood
+    - Stone
+    none: []
+    minLength: 5
+  table:
+    example: 11
+    exact: 0
+    sit: 0
+    all:
+    - Table.Dining
+    any: []
+    none: []
+    minLength: 0
+  seat:
+    example: 12
+    exact: 0
+    sit: 1
+    all:
+    - Chair
+    any: []
+    none: []
+    minLength: 0
+  candle:
+    example: 15
+    exact: 1
+    sit: 0
+    all:
+    - Light
+    any: []
+    none: []
+    minLength: 0
+  bed:
+    example: 17
+    exact: 0
+    sit: 0
+    all:
+    - Bed
+    any: []
+    none: []
+    minLength: 0
+  lamp:
+    example: 19
+    exact: 0
+    sit: 0
+    all:
+    - Light.Wall
+    any: []
+    none: []
+    minLength: 0
+  ghost: {fileID: 2100000, guid: 447055a041c652c0b40e8e3f9438e60c, type: 2}
+  seatDistance: 1.25
+  tolerance: 0.44
+  minDrop: 0.25
+  maxDrop: 0.35

@@ -1,0 +1,12 @@
+{
+  "name": "PearlTide.Director",
+  "rootNamespace": "PearlTide.Director",
+  "references": [
+    "PearlTide.Runtime",
+    "PearlTide.Persistence",
+    "Unity.InputSystem",
+    "Unity.ugui",
+    "Unity.TextMeshPro"
+  ],
+  "autoReferenced": false
+}

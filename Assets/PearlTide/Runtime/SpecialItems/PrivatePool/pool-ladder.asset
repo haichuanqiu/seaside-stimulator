@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45ccf0b95d374dcaadadc8a6acb8ad51, type: 3}
+  m_Name: pool-ladder
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.BuildingItemDefinition
+  id: pool-ladder
+  displayNameKey: item.pool-ladder
+  constructionPrice: 25
+  requiresConstruction: 1
+  icon: {fileID: 21300000, guid: dde00986d007442f8209934d211c50cf, type: 3}
+  edgeProvider: {fileID: 0}
+  itemType: ladder
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
+  tags:
+  - doors-windows-and-stairs
+  - docks-and-paths
+  - pools-and-facilities
+  - outdoor-furniture
+  - water-surface
+  shortcutTags:
+  - connections
+  - poolside
+  - terrace
+  initialParts:
+  - pool-ladder
+  prefab: {fileID: 3875548919645784188, guid: 787815d8831145b7bd7f2b0e495128ca, type: 3}
+  walkPlacementYawOffset: 0
+  supportsStructuralPlacement: 0

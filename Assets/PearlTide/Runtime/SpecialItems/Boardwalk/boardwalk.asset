@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d28722a388a64a5a9d253b78b398ec09, type: 3}
+  m_Name: boardwalk
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.BoardwalkDefinition
+  id: boardwalk
+  displayNameKey: item.boardwalk
+  constructionPrice: 1200
+  requiresConstruction: 1
+  icon: {fileID: 21300000, guid: 501759f107c5458eb52cefb737d038d2, type: 3}
+  edgeProvider: {fileID: 11400000, guid: 92243dd448064bd58062da69ee953c3e, type: 2}
+  itemType: boardwalk
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 6075118292588457849, guid: e9fa38466b7e4601981b50d8469b2316, type: 3}
+  editorFactoryPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
+  tags:
+  - docks-and-paths
+  - water
+  - passage
+  shortcutTags:
+  - walkway
+  - edging
+  - architecture
+  curveKind: 0
+  heightMode: 0
+  flagstoneMaterial: {fileID: 0}
+  placementDeck: {fileID: 11400000, guid: a0fafcdd72ce48a495a913e734540919, type: 2}
+  placementRailing: {fileID: 11400000, guid: 6aeafa24d9d248328907c5a669c84fb7, type: 2}
+  rigidRail: 0
+  solidWoodRail: 0
+  basePrefab: {fileID: 1005, guid: a266c486acfe48e093439a29a2f6377c, type: 3}
+  incomePerMinute: 0
