@@ -214,6 +214,8 @@ namespace PearlTide.Presentation
             catch (InvalidOperationException error) { owner.status.text = error.Message; }
         }
 
+        internal abstract bool CapturesDrag(Vector2 pixel);
+        internal abstract bool ContextCorner(Vector2 press,Vector2 release);
         protected virtual void BeforeInput() { }
         protected virtual bool EditHeightHandle(IslandPointer mouse,Vector2 pointer,bool overUI)=>false;
         protected abstract void EditPath(IslandPointer mouse, Vector2 pointer, Ray ray, bool overUI);

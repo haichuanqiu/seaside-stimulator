@@ -40,7 +40,7 @@ namespace PearlTide.Presentation
             ref Vector3 position,ref float yaw,ref Vector3 dimensions,out string reason)
         {
             reason = null;
-            if (definition is not BoardwalkDefinition road || !road.flagstoneMaterial) return true;
+            if (definition is not BoardwalkDefinition {curveKind:BezierPathKind.Ribbon, SupportsEntrance:false}) return true;
             var island = IslandController.Instance?.world?.EnvironmentTransform;
             if (island && hit.transform.IsChildOf(island) && hit.normal.y > .2f &&
                 hit.point.y >= WalkWater.MeanSeaLevel && !hit.collider.GetComponentInParent<WalkWater>() &&
@@ -54,17 +54,17 @@ namespace PearlTide.Presentation
             => CreateDeck(session, (BoardwalkDefinition)Owner.FindDefinition(definitionId), parentId, position, 0f, null);
 
         internal static bool CanStartAtSocket(BuildingDefinition choice) =>
-            choice is BoardwalkDefinition path && path.CanPlaceFromHandbook &&
-            !(path.placementDeck ? path.placementDeck : path).flagstoneMaterial;
+            choice is BoardwalkDefinition { CanPlaceFromHandbook: true, SupportsEntrance: true };
 
         internal string CreateFromSocket(BoardwalkDefinition requested, PathAnchorReference socket)
         {
+            if (!CanStartAtSocket(requested)) throw new InvalidOperationException("该物品不能连接到入口。");
             var doc = Owner.Session.Document;
             var host = doc.Require(socket.targetId);
             // Independent paths live outside the house, in the same build area if applicable.
             var parent = doc.Find(host.parentId);
             while (parent != null && parent is not AreaLayerNode) parent = doc.Find(parent.parentId);
-            var position = Owner.Anchors.SocketPoint(socket) - Vector3.up * BoardwalkViewCurrent.DeckHeight;
+            var position = Owner.Anchors.SocketPoint(socket) - Vector3.up * requested.Deck.TopHeight;
             var forward = Owner.Anchors.SocketForward(socket);
             float yaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
             return CreateDeck(Owner.Session, requested, parent?.id ?? "", position, yaw, socket);
@@ -73,13 +73,14 @@ namespace PearlTide.Presentation
         string CreateDeck(BuildingSession session, BoardwalkDefinition requested, string parentId,
             Vector3 position, float yaw, PathAnchorReference socket)
         {
-            var definition = requested.placementDeck ? requested.placementDeck : requested;
+            var definition = requested.Deck;
             var id = Guid.NewGuid().ToString("N");
             var deck = new BoardwalkNode
             {
                 id = id, parentId = parentId, definitionId = definition.id,
                 curve = BezierPath.Create(definition.curveKind), transform = new NodeTransform { position = position, yaw = yaw }
             };
+            if(definition.steppingSlabs)deck.PathAdjustment=2f;
             deck.points[0].target = socket;
             session.Execute(GameText.Get("BoardwalkBuildingHandler.Create"), doc =>
             {

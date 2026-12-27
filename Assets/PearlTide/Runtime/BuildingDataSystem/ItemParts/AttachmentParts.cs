@@ -74,12 +74,14 @@ namespace PearlTide.Model.Buildings
     {
         public bool open = true;
         public string windowId;
+        public int baySide = -1;
         public Vector3 freeDimensions = Vector3.one;
         public override IEnumerable<string> References { get { if (windowId != null) yield return windowId; } }
         public void Release(ItemNode item)
         {
             item.dimensions = freeDimensions;
             windowId = null;
+            baySide = -1;
         }
         public override bool Detach(ItemNode owner,ISet<string> removed)
         {
@@ -99,12 +101,14 @@ namespace PearlTide.Model.Buildings
             if (windowId == null) return;
             writer.WritePropertyName("window");
             writer.WriteValue(windowId);
+            if (baySide >= 0) { writer.WritePropertyName("baySide"); writer.WriteValue(baySide); }
             writer.WritePropertyName("freeDimensions");
             SpecialNodeCodec.WriteVector(writer,freeDimensions);
         }
         public override void Read(JObject data)
         {
-            Fields(data,"open","window","freeDimensions");
+            Fields(data,"open","window","freeDimensions","baySide");
+            baySide = (int?)data["baySide"] ?? -1;
             open = (bool)data["open"];
             windowId = (string)data["window"];
             if (windowId != null) freeDimensions = SpecialNodeCodec.ReadVector(data["freeDimensions"]);

@@ -55,6 +55,13 @@ namespace PearlTide.Presentation
             if(dragging&&owner.SelectedId==editingId&&View&&Current!=null)View.Sync(Current);
             dragging=false;editingId=null;if(eavePanel)eavePanel.SetActive(false);
         }
+        internal bool CapturesDrag(Vector2 pointer)=>dragging || (View && PickHandle(pointer)!=0);
+        int PickHandle(Vector2 pointer)
+        {
+            int best=0;float near=24;
+            foreach(int direction in new[]{-1,1}){float distance=CurveScreenHandles.Distance(owner.sceneCamera,View.transform.TransformPoint(View.Handle(direction,Current)),pointer);if(distance<near){near=distance;best=direction;}}
+            return best;
+        }
         void OnDisable()=>End();
         void Update()
         {
@@ -63,6 +70,7 @@ namespace PearlTide.Presentation
             var mouse=IslandPointer.current;if(mouse==null)return;var pointer=mouse.position.ReadValue();var ray=owner.sceneCamera.ScreenPointToRay(pointer);
             if(dragging)
             {
+                if(IslandPointer.Mobile && mouse.canceled){dragging=false;View.Sync(Current);Refresh();return;}
                 if(mouse.leftButton.isPressed&&dragPlane.Raycast(ray,out float distance))
                 {
                     preview=Mathf.Clamp(startEave+Vector3.Dot(ray.GetPoint(distance)-hitStart,axis)/View.transform.lossyScale.z,0,5);
@@ -71,8 +79,7 @@ namespace PearlTide.Presentation
                 if(mouse.leftButton.wasReleasedThisFrame){dragging=false;Apply(side,preview);}return;
             }
             if(!mouse.leftButton.wasPressedThisFrame||(IslandPointer.OverUI))return;
-            int best=0;float near=24;
-            foreach(int direction in new[]{-1,1}){float distance=CurveScreenHandles.Distance(owner.sceneCamera,View.transform.TransformPoint(View.Handle(direction,Current)),pointer);if(distance<near){near=distance;best=direction;}}
+            int best=PickHandle(pointer);
             if(best==0)return;side=best;axis=View.transform.forward*side;
             var normal=Vector3.Cross(axis,Vector3.Cross(owner.sceneCamera.transform.forward,axis));if(normal.sqrMagnitude<.001f)normal=View.transform.up;
             dragPlane=new Plane(normal.normalized,View.transform.TransformPoint(View.Handle(side,Current)));

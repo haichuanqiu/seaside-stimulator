@@ -44,7 +44,7 @@
         "z": 1.40155053
       },
       "parts": {
-        "platform": {}
+        "platform": { "thickness": 0.24 }
       }
     },
     {

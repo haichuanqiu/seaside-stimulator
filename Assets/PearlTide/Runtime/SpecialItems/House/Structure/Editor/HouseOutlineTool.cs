@@ -47,18 +47,25 @@ namespace PearlTide.Presentation
             return true;
         }
 
+        internal bool Hits(Vector2 pointer)
+        {
+            if(!Bind())return false;
+            Pick(Node.footprint??HouseFootprint.Rectangle,pointer);
+            return hovered>=0;
+        }
+
         void Pick(Vector2[] shape,Vector2 pointer)
         {
             hovered=-1;edge=false;
             var camera=owner.sceneCamera;
-            float nearest=12;
+            float nearest=IslandPointer.HitRadius(12);
             for(int i=0;i<shape.Length;i++)
             {
                 float distance=CurveScreenHandles.Distance(camera,World(shape[i]),pointer);
                 if(distance<nearest){hovered=i;nearest=distance;}
             }
             if(hovered>=0)return;
-            nearest=14*14;
+            nearest=Mathf.Pow(IslandPointer.HitRadius(14),2);
             for(int i=0;i<shape.Length;i++)
             {
                 var a=camera.WorldToScreenPoint(World(shape[i]));

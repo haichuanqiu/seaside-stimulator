@@ -21,7 +21,7 @@ namespace PearlResort
             ring.generateVisualContent+=DrawRing;
         }
 
-        public void Present(Camera camera,MeshCollider floor,Vector3 diver,ReefGarden garden,
+        public void Present(Camera camera,ShoreTerrain floor,Vector3 diver,ReefGarden garden,
             Plug selected,bool tongs,bool brushing,bool busy,float elapsed,string caption)
         {
             ring.style.display=busy?DisplayStyle.Flex:DisplayStyle.None;

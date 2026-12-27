@@ -48,6 +48,31 @@ namespace PearlTide.Presentation
         public GameObject title, field, task, bubble, bench, shelf, full, detail, nursery;
         public Text taskName, taskHint, place, funds, bubbleLabel, cost, focus, summary, fullTip, nextHint;
         public Button returnToBeach, workTickets, resume, map, minimize, undo, redo, cabinet, commit, advancedBack, prompt, quitTask;
+        public Button normalMode, creativeMode;
+        internal void BindModes(ArrivalFlow flow)
+        {
+            if(!normalMode || !creativeMode)return;
+            void Select(bool creative)
+            {
+                if(!title.activeInHierarchy || flow.IsEntering || flow.islandController.CurrentIsland ||
+                    title.GetComponent<TitleSaveReset>().dialog.activeSelf)return;
+                flow.SelectMode(creative);
+                Refresh();
+            }
+            void Refresh()
+            {
+                PaintMode(normalMode,!flow.IsCreative);
+                PaintMode(creativeMode,flow.IsCreative);
+            }
+            void PaintMode(Button tab,bool active)
+            {
+                tab.image.color=active ? new Color32(21,83,80,255) : new Color32(255,245,217,255);
+                tab.GetComponentInChildren<Text>(true).color=active ? new Color32(255,245,217,255) : new Color32(21,83,80,255);
+            }
+            normalMode.onClick.AddListener(()=>Select(false));
+            creativeMode.onClick.AddListener(()=>Select(true));
+            Refresh();
+        }
         public Button[] actions, belt, samples;
         public Text[] verbs;
         public RawImage[] drawings;

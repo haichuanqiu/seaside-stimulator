@@ -4,7 +4,7 @@ using UnityEngine;
 namespace PearlTide.Presentation
 {
     [DefaultExecutionOrder(-100)]
-    public sealed class YachtView : MonoBehaviour, IIslandInteraction
+    public sealed class YachtView : MonoBehaviour, IIslandInteraction, IMovingDeck
     {
         [SerializeField] Transform helm;
         [SerializeField] TextMesh sign;
@@ -76,17 +76,20 @@ namespace PearlTide.Presentation
             if (approachDuration > 0) { AdvanceApproach(); return; }
             if(!vessel||route.Count<2||!editor||editor.IsEditing)return;
             var player=IslandWalkPlayer.Active;bool paused=player&&(player.Paused||player.MenuOpen);
-            if(player&&helm&&!paused)
+            var feet=player?(Vector3?)player.transform.position:editor.ShoreHelm?.Invoke();
+            if(feet.HasValue && helm && !paused)
             {
-                var p=helm.InverseTransformPoint(player.transform.position);bool inside=Mathf.Abs(p.x)<.75f&&Mathf.Abs(p.z)<.75f&&Mathf.Abs(p.y)<.55f;
+                var p=helm.InverseTransformPoint(feet.Value);bool inside=Mathf.Abs(p.x)<.75f&&Mathf.Abs(p.z)<.75f&&Mathf.Abs(p.y)<.55f;
                 if(!inside){helmTime=0;helmArmed=true;}
-                else if(helmArmed&&player.IsGrounded){helmTime+=Time.deltaTime;if(helmTime>=1){sailing=!sailing;helmArmed=false;helmTime=0;}}
+                else if(helmArmed&&(!player||player.IsGrounded)){helmTime+=Time.deltaTime;if(helmTime>=1){sailing=!sailing;helmArmed=false;helmTime=0;}}
             }
-            else helmTime=0;
+            else {helmTime=0;if(!feet.HasValue)helmArmed=true;}
             if(sign)sign.text=sailing?GameText.Get("YachtView.Update"):GameText.Get("YachtView.Update.2");
             if(sailing&&!paused)
             {
-                var current=vessel.position;var goal=Target(leg);goal.y=current.y;var delta=goal-current;
+                var current=vessel.position;var goal=Target(leg);
+                if(editor.ShoreLimit!=null)goal=editor.ShoreLimit(goal);
+                goal.y=current.y;var delta=goal-current;
                 if(delta.sqrMagnitude>.001f)vessel.rotation=Quaternion.RotateTowards(vessel.rotation,Quaternion.LookRotation(delta),35*Time.deltaTime);
                 vessel.position=Vector3.MoveTowards(current,goal,speed*Time.deltaTime);
                 if((vessel.position-goal).sqrMagnitude<.0004f){if(leg==0){sailing=false;leg=1;}else leg=leg+1<route.Count?leg+1:0;}

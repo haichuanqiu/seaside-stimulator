@@ -29,9 +29,9 @@ namespace PearlTide.Model.Buildings
         public static PlatformOutline OpenPath()
         {
             var path = new PlatformOutline(1);
-            path.sides[0].Add(new Knot { point = Vector2.left * .72f });
-            path.sides[0].Add(new Knot { point = Vector2.right * .72f, station = 1 });
-            path.FitSide(0, Vector2.one);
+            path.sides[0].Add(new Knot { corner=true, point = Vector2.left * .72f });
+            path.sides[0].Add(new Knot { corner=true, point = Vector2.right * .72f, station = 1 });
+            path.Refit(Vector2.one);
             return path;
         }
         public static PlatformOutline Rectangle()
@@ -43,8 +43,8 @@ namespace PearlTide.Model.Buildings
         {
             var shape=new PlatformOutline(corners.Length);
             for (int i=0;i<corners.Length;i++)
-                shape.sides[i].Add(new Knot { point=corners[i], incoming=(corners[(i+corners.Length-1)%corners.Length]-corners[i])/3,
-                    outgoing=(corners[(i+1)%corners.Length]-corners[i])/3 });
+                shape.sides[i].Add(new Knot { point=corners[i],corner=true });
+            shape.Refit(Vector2.one);
             return shape;
         }
         public static bool SameShape(PlatformOutline a, PlatformOutline b)
@@ -114,53 +114,24 @@ namespace PearlTide.Model.Buildings
             float u=1-t;
             return u*u*u*a.point+3*u*u*t*(a.point+a.outgoing)+3*u*t*t*(b.point+b.incoming)+t*t*t*b.point;
         }
-        public int Split(int side,int span,float t,bool straight=false)
+        public int Split(int side,int span,float t,bool straight=false,Vector2? size=null)
         {
-            var a=At(side,span); var b=At(side,span+1);
-            var p=Vector2.Lerp(a.point,a.point+a.outgoing,t);
-            var q=Vector2.Lerp(a.point+a.outgoing,b.point+b.incoming,t);
-            var r=Vector2.Lerp(b.point+b.incoming,b.point,t);
-            var left=Vector2.Lerp(p,q,t); var right=Vector2.Lerp(q,r,t);
-            var middle=Vector2.Lerp(left,right,t);
-            var inserted=new Knot { point=middle,incoming=left-middle,outgoing=right-middle,straightToNext=straight,
-                overflow=a.overflow, corner=straight, station=a.station+(Station(side,span+1)-a.station)*t };
-            a.straightToNext=straight;
-            a.outgoing=p-a.point; b.incoming=r-b.point;
-            sides[side][span]=a;
-            if(span+1==sides[side].Count) sides[NextSide(side)][0]=b;
-            else sides[side][span+1]=b;
+            var a=At(side,span);
+            var inserted=new Knot { point=Evaluate(side,span,t),overflow=a.overflow,corner=straight,
+                station=a.station+(Station(side,span+1)-a.station)*t };
             sides[side].Insert(span+1,inserted);
-            if(straight) Straighten(side,span+1);
+            Refit(size??Vector2.one);
             return span+1;
         }
 
-        // Both right-click insertion and touch conversion use the same two spans.
-        public void Straighten(int side,int index)
+        public void ToggleCorner(int side,int index,Vector2 size)
         {
             var knot=sides[side][index];
-            knot.corner=true;
-            if(index>0 || !IsOpen)
-            {
-                var previous=index>0?sides[side]:sides[PreviousSide(side)];
-                int i=index>0?index-1:previous.Count-1;
-                var a=previous[i];
-                a.straightToNext=true;
-                a.outgoing=(knot.point-a.point)/3f;
-                knot.incoming=-a.outgoing;
-                previous[i]=a;
-            }
-            if(index<SpanCount(side))
-            {
-                var next=index+1<sides[side].Count?sides[side]:sides[NextSide(side)];
-                int i=index+1<sides[side].Count?index+1:0;
-                var b=next[i];
-                knot.straightToNext=true;
-                knot.outgoing=(b.point-knot.point)/3f;
-                b.incoming=-knot.outgoing;
-                next[i]=b;
-            }
+            knot.corner=!knot.corner;
             sides[side][index]=knot;
+            Refit(size);
         }
+
         public bool TryRemove(int side,int index,Vector2 size)
         {
             if(side<0 || side>=sides.Length || index<0 || index>=sides[side].Count || KnotCount<=MinimumKnots) return false;
@@ -171,9 +142,9 @@ namespace PearlTide.Model.Buildings
                 var first=candidate.sides[side][0];
                 first.station=0;
                 candidate.sides[side][0]=first;
-                candidate.FitSide(side,size);
+
             }
-            if(!IsOpen && index==0)candidate.FitSide(candidate.PreviousSide(side),size);
+            candidate.Refit(size);
             if(!candidate.Valid()) return false;
             foreach(int s in Enumerable.Range(0,sides.Length)){sides[s].Clear();sides[s].AddRange(candidate.sides[s]);}
             return true;
@@ -184,67 +155,63 @@ namespace PearlTide.Model.Buildings
             var knot=sides[side][index];
             knot.point=point;
             sides[side][index]=knot;
-            FitSide(side,deckSize);
-            if(!IsOpen && index==0) FitSide(PreviousSide(side),deckSize);
+            Refit(deckSize);
         }
 
-        // Fit in deck metres so non-uniform platform dimensions still produce round arcs.
-        void FitSide(int side,Vector2 size)
+        // Side boundaries identify snap anchors only. Fit the same neighbours across
+        // them as within a side, including the closing span and any empty sides.
+        public void Refit(Vector2 size)
         {
-            int spans=SpanCount(side);
-            if(IsOpen)
+            size=Vector2.Max(new Vector2(.0001f,.0001f),size);
+            int count=KnotCount;
+            if(count<MinimumKnots)return;
+            var knots=new Knot[count];
+            int at=0;
+            foreach(var list in sides) { list.CopyTo(knots,at);at+=list.Count; }
+            int spans=IsOpen?count-1:count;
+            Vector2 Position(int i)=>Vector2.Scale(knots[(i+count)%count].point,size);
+            bool Corner(int i)=>knots[i%count].corner || IsOpen && (i==0 || i==count-1);
+            var tangents=new Vector2[count];
+            for(int i=0;i<count;i++)
             {
-                for(int i=0;i<=spans;i++)
-                {
-                    var knot=sides[side][i];
-                    knot.station=(double)i/spans;
-                    sides[side][i]=knot;
-                }
-            }
-            var tangents=new Vector2[spans+1];
-            Vector2 Position(int i)=>Vector2.Scale(At(side,i).point,size);
-            Vector2 Direction(int i,int j)=>(Position(j)-Position(i)).normalized;
-            for(int i=1;i<spans;i++)
-            {
-                if(At(side,i).corner || At(side,i-1).straightToNext || At(side,i).straightToNext)continue;
-                var chord=Direction(i-1,i+1);
-                var incoming=Direction(i-1,i);
-                var outgoing=Direction(i,i+1);
-                // Inscribed-angle theorem: rotate the incoming chord through the angle
-                // between the outer chord and the outgoing chord to get the circle tangent.
+                if(IsOpen)knots[i].station=(double)i/spans;
+                knots[i].incoming=knots[i].outgoing=Vector2.zero;
+                knots[i].straightToNext=i<spans && Corner(i) && Corner(i+1);
+                if(Corner(i))continue;
+                var a=Position(i-1);var b=Position(i);var c=Position(i+1);
+                var chord=(c-a).normalized;
+                var incoming=(b-a).normalized;
+                var outgoing=(c-b).normalized;
+                // Inscribed angle gives the tangent of the circle through A, B, C.
                 float cos=Vector2.Dot(chord,outgoing);
                 float sin=chord.x*outgoing.y-chord.y*outgoing.x;
                 tangents[i]=new Vector2(incoming.x*cos-incoming.y*sin,incoming.x*sin+incoming.y*cos);
             }
             for(int i=0;i<spans;i++)
             {
-                var a=At(side,i); var b=At(side,i+1);
-                var chord=Position(i+1)-Position(i);
-                float length=chord.magnitude;
+                int j=(i+1)%count;
+                var chord=Position(j)-Position(i);
                 var direction=chord.normalized;
                 Vector2 Handle(Vector2 tangent)
                 {
-                    // Cubic circular-arc handle length, bounded for nearly folded-back knots.
                     float factor=2f/(3f*Mathf.Max(.5f,1+Vector2.Dot(direction,tangent)));
-                    return new Vector2(tangent.x/size.x,tangent.y/size.y)*(length*factor);
+                    return (tangent/size)*(chord.magnitude*factor);
                 }
-                if(a.straightToNext)
+                Vector2 Reflect(Vector2 tangent)=>2*Vector2.Dot(direction,tangent)*direction-tangent;
+                if(knots[i].straightToNext)
                 {
-                    a.outgoing=(b.point-a.point)/3f;
-                    b.incoming=-a.outgoing;
+                    knots[i].outgoing=(knots[j].point-knots[i].point)/3f;
+                    knots[j].incoming=-knots[i].outgoing;
                 }
                 else
                 {
-                    bool start=i==0 || a.corner || At(side,i-1).straightToNext;
-                    bool end=i+1==spans || b.corner || b.straightToNext;
-                    Vector2 Reflect(Vector2 tangent)=>2*Vector2.Dot(direction,tangent)*direction-tangent;
-                    a.outgoing=Handle(start ? (end ? direction : Reflect(tangents[i+1])) : tangents[i]);
-                    b.incoming=-Handle(end ? (start ? direction : Reflect(tangents[i])) : tangents[i+1]);
+                    knots[i].outgoing=Handle(Corner(i)?Reflect(tangents[j]):tangents[i]);
+                    knots[j].incoming=-Handle(Corner(j)?Reflect(tangents[i]):tangents[j]);
                 }
-                sides[side][i]=a;
-                if(!IsOpen && i+1==spans) sides[NextSide(side)][0]=b;
-                else sides[side][i+1]=b;
             }
+            at=0;
+            foreach(var list in sides)
+                for(int i=0;i<list.Count;i++)list[i]=knots[at++];
         }
 
         public List<Vector2> Sample()

@@ -1,5 +1,49 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &8234012340123401
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8234012340123402}
+  - component: {fileID: 8234012340123403}
+  m_Layer: 0
+  m_Name: Platform dry volume
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &8234012340123402
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8234012340123401}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4038998663098310252}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8234012340123403
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8234012340123401}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: acbdf807da5a4883a63bd67d861b5c88, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &716904896559387937
 GameObject:
   m_ObjectHideFlags: 0
@@ -502,6 +546,35 @@ MonoBehaviour:
   m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.RuntimeCutSurface
   axis: 1
   acceptsFloorInsets: 1
+--- !u!114 &7449083057402871064
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5790589902285359356}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c95f317c83d4a82be87b0e6e351531f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ageInterest:
+    child: 1
+    youth: 1
+    adult: 1
+--- !u!114 &8234012340123404
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5790589902285359356}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5121f3dd07ff40dbb6152169c15674b6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  volume: {fileID: 8234012340123403}
 --- !u!1 &8249847349437278875
 GameObject:
   m_ObjectHideFlags: 0
@@ -622,8 +695,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 734593460375901008}
   - component: {fileID: 6993174025386245465}
+  - component: {fileID: 734593460375901008}
+  - component: {fileID: 4324278118350197777}
   m_Layer: 0
   m_Name: SeaPlatform
   m_TagString: Untagged
@@ -647,19 +721,6 @@ Transform:
   - {fileID: 4508775613394078070}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7449083057402871064
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5790589902285359356}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7c95f317c83d4a82be87b0e6e351531f, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  ageInterest: {child: 1, youth: 1, adult: 1}
 --- !u!114 &734593460375901008
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -674,60 +735,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.GroundSupportPattern
   fromFoot: 0
   meshName: Stilt
---- !u!114 &8234012340123404
+--- !u!114 &4324278118350197777
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5790589902285359356}
+  m_GameObject: {fileID: 8453154682257561742}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5121f3dd07ff40dbb6152169c15674b6, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  volume: {fileID: 8234012340123403}
---- !u!1 &8234012340123401
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8234012340123402}
-  - component: {fileID: 8234012340123403}
-  m_Layer: 0
-  m_Name: Platform dry volume
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 0
---- !u!4 &8234012340123402
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8234012340123401}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.5, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 4038998663098310252}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &8234012340123403
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8234012340123401}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: acbdf807da5a4883a63bd67d861b5c88, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Script: {fileID: 11500000, guid: 1396c5512f0620642b4f989bec85d8c1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.DeckFinishView
+  finishes: {fileID: 11400000, guid: 10985579e5814ec3b467b01f9dbc14fa, type: 2}

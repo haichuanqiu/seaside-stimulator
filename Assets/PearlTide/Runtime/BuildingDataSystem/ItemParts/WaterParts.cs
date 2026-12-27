@@ -87,8 +87,31 @@ namespace PearlTide.Model.Buildings
     [Preserve, ItemPartKey("platform")]
     public sealed class PlatformPart : DeckPart
     {
+        public float thickness=.24f;
+        public string finish, tint;
+        public override void Write(JsonWriter writer)
+        {
+            base.Write(writer);
+            writer.WritePropertyName("thickness"); writer.WriteValue(thickness);
+            if(finish!=null){writer.WritePropertyName("finish");writer.WriteValue(finish);}
+            if(tint!=null){writer.WritePropertyName("tint");writer.WriteValue(tint);}
+        }
+        public override void Read(JObject data)
+        {
+            thickness=(float)data["thickness"];
+            finish=(string)data["finish"];tint=(string)data["tint"];
+            data.Remove("thickness");data.Remove("finish");data.Remove("tint");
+            base.Read(data);
+        }
+        public override void Validate(ItemNode item,BuildingDocument document)
+        {
+            base.Validate(item,document);
+            if(!(thickness>=.08f && thickness<=1.5f))throw new InvalidOperationException("平台厚度超出范围");
+        }
+
         public override bool Accepts(BuildingNode child) =>
-            base.Accepts(child) || child is ItemNode item && item.Has<PlatformPart>();
+            base.Accepts(child) || child is BezierStairNode ||
+            child is ItemNode item && (item.Has<PlatformPart>() || !item.Has<DeckPart>());
     }
 
     [Preserve, ItemPartKey("window-outline")]
@@ -96,6 +119,9 @@ namespace PearlTide.Model.Buildings
     {
         protected override int Sides => 3;
     }
+
+    [Preserve, ItemPartKey("bath")]
+    public sealed class BathPart : OutlinePart { }
 
     [Preserve, ItemPartKey("pool")]
     public sealed class PoolPart : DeckPart, IShapeAssembly

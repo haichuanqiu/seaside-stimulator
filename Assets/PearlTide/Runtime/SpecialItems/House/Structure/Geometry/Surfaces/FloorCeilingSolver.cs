@@ -127,6 +127,18 @@ namespace PearlTide.Presentation.BuildingGeometry
             var cuts=new Paths64();
             foreach(var opening in openings)
             {
+                if(opening.Profile!=null)
+                {
+                    var contour=new Path64();
+                    foreach(var p in opening.Profile.At(opening.LocalToWorld,top))
+                        contour.Add(GeometryMath.Point(new Vector2(p.x,p.z)));
+                    if(contour.Count>=3)
+                    {
+                        if(!Clipper.IsPositive(contour))contour.Reverse();
+                        cuts.Add(contour);
+                    }
+                    continue;
+                }
                 var corners=GeometryMath.BoxCorners(opening.LocalToWorld,opening.Center,opening.Size);
                 float min=float.PositiveInfinity,max=float.NegativeInfinity;
                 foreach(var corner in corners){min=Mathf.Min(min,corner.y);max=Mathf.Max(max,corner.y);}

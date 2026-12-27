@@ -110,8 +110,26 @@ namespace PearlTide.Presentation
             }
         }
 
-        internal string Place(BuildingDefinition definition, string parent, Vector3 position, float placementYaw, SuspensionAnchor[] ends,Vector3? dimensions=null,PlacementCopy template=null)
+        internal string Place(BuildingDefinition definition, string parent, Vector3 position, float placementYaw, SuspensionAnchor[] ends,Vector3? dimensions=null,PlacementCopy template=null,WorkshopForm form=WorkshopForm.Default)
         {
+            if(WorkshopForms.IsCourt(form))
+            {
+                if(session.Document.Find(parent) is not ItemNode deck || !deck.Has<PlatformPart>())
+                    throw new InvalidOperationException("请放在海上平台上");
+                string terrace=null;
+                session.Execute(WorkshopForms.Label(form),doc=>
+                    terrace=SunkenTerrace.Add(doc,definitionFor,form,parent,position,placementYaw));
+                return terrace;
+            }
+            if(form!=WorkshopForm.Default)
+            {
+                string root=null;
+                session.Transaction(WorkshopForms.Label(form),()=>{
+                    root=Place(definition,parent,position,placementYaw,ends,dimensions,template);
+                    session.Execute(WorkshopForms.Label(form),doc=>WorkshopForms.Apply(doc,root,form));
+                });
+                return root;
+            }
             PreparePlacement(definition,parent, ref position, ends);
             if(definition is CurtainFixtureDefinition pair && pair.pairedWindow && pair.pairedCurtain)
             {
@@ -148,7 +166,7 @@ namespace PearlTide.Presentation
                 }
                 var node = CreateItem(item,parent,position,placementYaw,ends);
                 node.dimensions=dimensions ?? item.PlacementDimensions;
-                if (item.Includes<CurtainPart>()) Curtains.SnapCurtain(session.Document,node,Vector3.one);
+                if (item.Includes<CurtainPart>()) Curtains.SnapCurtain(session.Document,node,item.PlacementDimensions);
                 if (session.CanEditLeaf && !node.Has<PoolPart>())
                 {
                     session.EditLeaf(node,true);
@@ -198,7 +216,7 @@ namespace PearlTide.Presentation
             PreparePlacement(definition,parent,ref position,ends);
             var node = CreateItem(item,parent,position,yaw,ends);
             node.dimensions=dimensions ?? item.PlacementDimensions;
-            if (item.Includes<CurtainPart>()) Curtains.SnapCurtain(session.Document,node,Vector3.one);
+            if (item.Includes<CurtainPart>()) Curtains.SnapCurtain(session.Document,node,item.PlacementDimensions);
             session.AppendForSave(node);
         }
 
@@ -207,25 +225,39 @@ namespace PearlTide.Presentation
         void PreparePlacement(BuildingDefinition definition,string parent, ref Vector3 position, SuspensionAnchor[] ends)
         {
             if(!available(definition)||!definition.canCreateDirectly)throw new InvalidOperationException("Item cannot be created: "+definition?.id);
-            if (definition is ArrivalDockDefinition)
-            {
-                position.y = WalkWater.MeanSeaLevel;
-                return;
-            }
             var tool = definition.PlacementTool;
             if (tool == null)
             {
-                if(!definition.SubmergedPlacement && !IsWallFixture(definition,parent)) position.y=PlacementHeight(position,0f);
+                position.y=PlacementHeight(definition,parent,position);
             }
             else if ((ends?.Length ?? 0) != tool.RequiredSupports) throw new InvalidOperationException(tool.Hint);
         }
 
-        internal float PlacementHeight(Vector3 point, float minimum)
+        internal const float PlatformThickness=.24f;
+        internal static bool HasRaisedDeck(BuildingDefinition definition) =>
+            definition is HouseDefinition or BoardwalkDefinition {SupportsEntrance:true} ||
+            definition && definition.itemType=="sea-platform" && !definition.SubmergedPlacement;
+
+        // Resolve the same world-space base for the cursor, the committed node
+        // and the showroom. Only independent structures need ocean clearance.
+        internal float PlacementHeight(BuildingDefinition definition,string parent,Vector3 point)
         {
-            if (point.y >= minimum) return point.y;
-            // A dry floor inside submerged glazing is a valid furniture surface.
-            return content && WalkDryVolume.Contains(content.gameObject.scene,point + Vector3.up*.05f)
-                ? point.y : minimum;
+            float sea=WalkWater.MeanSeaLevel;
+            if(definition is ArrivalDockDefinition)return sea;
+            if(!definition || definition.SubmergedPlacement || definition.PlacementTool!=null ||
+                IsWallFixture(definition,parent))return point.y;
+            if(point.y<sea && content && WalkDryVolume.Contains(content.gameObject.scene,point+Vector3.up*.05f))
+                return point.y;
+            if(string.IsNullOrEmpty(parent))
+            {
+                if(HasRaisedDeck(definition))
+                {
+                    float surface=definition is BoardwalkDefinition path ? path.Deck.TopHeight : PlatformThickness;
+                    return Mathf.Max(point.y,sea+WalkWater.DeckFreeboard-surface);
+                }
+                if(definition.itemType=="pool")return Mathf.Max(point.y,sea+WalkWater.DeckFreeboard);
+            }
+            return Mathf.Max(point.y,sea);
         }
 
         static ItemNode CreateItem(BuildingItemDefinition definition,string parent,Vector3 position,float yaw,SuspensionAnchor[] ends)

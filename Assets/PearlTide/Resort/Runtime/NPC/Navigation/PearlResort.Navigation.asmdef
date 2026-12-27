@@ -1,0 +1,8 @@
+{
+  "name": "PearlResort.Navigation",
+  "rootNamespace": "PearlResort",
+  "references": [
+    "PearlResort.Contracts"
+  ],
+  "autoReferenced": false
+}

@@ -42,6 +42,7 @@ Shader "PearlTide/GoodWater/Physical Lagoon"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile _ PEARL_WEB_LITE
             #pragma target 3.5
             #pragma multi_compile_fog
             #pragma multi_compile_fragment _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
@@ -300,6 +301,34 @@ Shader "PearlTide/GoodWater/Physical Lagoon"
 
             half4 Frag(Varyings i):SV_Target
             {
+                #if defined(PEARL_WEB_LITE)
+                // One depth lookup and one opaque-color lookup. Keep boat/room cutouts,
+                // depth tint, moving normals, sky reflection and a soft edge at shore.
+                clip(WaterCutEdgeDistance(i.world, .1) - .0001);
+                float2 pixel = GetNormalizedScreenSpaceUV(i.positionCS);
+                float3 eyeDir = GetWorldSpaceNormalizeViewDir(i.world);
+                float2 drift = float2(sin(_GWTime * .17), cos(_GWTime * .13)) * .013;
+                float2 waves = SAMPLE_TEXTURE2D(_Spectrum,sampler_Spectrum,i.rest / 32 + drift).xy;
+                float3 normal = normalize(i.normal - float3(waves.x,0,waves.y)*_DetailStrength);
+                float facing = dot(normal,eyeDir);
+                float3 bounce = reflect(-eyeDir,normal);
+                float3 skyColor = LagoonSky(facing < 0 ? -eyeDir : bounce, .29);
+                if (dot(i.normal,eyeDir) < 0) return half4(lerp(_ScatterColor.rgb, skyColor, .62),1);
+                float rawDepth = SampleSceneDepth(pixel);
+                float metres = min(60, distance(i.world,WorldAt(pixel,rawDepth)));
+                float shore = smoothstep(0,.16,metres);
+                float3 transmittance = exp(-_Absorption.rgb * metres / max(1,_ClarityDistanceScale));
+                Light direct = GetMainLight(TransformWorldToShadowCoord(i.world));
+                float3 light = max(.035, SampleSH(float3(0,1,0))) +
+                    direct.color * direct.shadowAttenuation * saturate(direct.direction.y);
+                float3 tint = _ScatterColor.rgb * light + NightWaterAmbient();
+                float3 throughColor = lerp(tint, SampleSceneColor(pixel), transmittance);
+                float weight = .035 + .94 * pow(1-saturate(facing),5);
+                float3 waterColor = lerp(throughColor,skyColor,weight*shore);
+                float crest = saturate((.27 + waves.x*.64 - metres) * 5) * shore;
+                waterColor = lerp(waterColor, light*.86, crest * saturate(_FoamStrength));
+                return half4(MixFog(waterColor,i.fog),1);
+                #else
                 const float contactBand = 0.34;
                 float gap = WaterCutEdgeDistance(i.world, contactBand);
                 if (gap <= 0) discard;
@@ -473,6 +502,7 @@ Shader "PearlTide/GoodWater/Physical Lagoon"
                 if (_FoamRelief>0)
                     color=lerp(color,MixFog(foamColor*foamLight,i.fog),coverage);
                 return half4(color,1);
+                #endif
             }
             ENDHLSL
         }
@@ -486,6 +516,7 @@ Shader "PearlTide/GoodWater/Physical Lagoon"
             #pragma target 3.5
             #pragma vertex DiveVertex
             #pragma fragment DiveFragment
+            #pragma multi_compile _ PEARL_WEB_LITE
             #pragma multi_compile_fragment _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #include "GoodWaterWaves.hlsl"
@@ -571,6 +602,7 @@ Shader "PearlTide/GoodWater/Physical Lagoon"
                     float night = saturate(_PearlTideDaylight.y * _PearlTideDaylight.w);
                     float peak = max(scene.r,max(scene.g,scene.b));
                     lighting *= lerp(1,rcp(1 + 1.8 * peak),night);
+                    #if !defined(PEARL_WEB_LITE)
                     if (distanceInWater < 40)
                     {
                         lighting *= max(.25, 1 + SeabedCaustics(receiver, below, 0, sun));
@@ -584,6 +616,7 @@ Shader "PearlTide/GoodWater/Physical Lagoon"
                                 * smoothstep(.02,.38,directSun.y) * fallback * _Caustics;
                         }
                     }
+                    #endif
                 }
                 float3 transmission = DiveTransmit(1,0,distanceInWater);
                 float3 shafts = DiveLightShafts(eye,ray,distanceInWater,sun);

@@ -151,7 +151,10 @@ namespace PearlTide.Presentation
             {
                 if(to-from<.001f)return;
                 var tri=faces[material];
-                int count=soft?16:8;
+                // Insert a welt at the front of each seat and the crest of each back.
+                // It follows the same stations and end taper as its cushion.
+                int count=soft?18:8;
+                int welt=material==1?12:16;
                 float end=soft?Min(.066f,(to-from)*.21f):0;
                 var stations=new List<float>{from};
                 if(soft){stations.Add(from+end*.23f);stations.Add(from+end);}
@@ -166,22 +169,43 @@ namespace PearlTide.Presentation
                     float k=!soft?1:edge<end*.1f?.71f:edge<end*.6f?.9f:1f+.045f*Sin(PI*t);
                     for(int j=0;j<count;j++)
                     {
-                        float angle=2*PI*(j+.5f)/count;
+                        int sample=soft && j>=welt+2?j-2:j;
+                        float angle=2*PI*(sample+.5f)/(soft?16:8);
                         float Profile(float v)=>Sign(v)*Pow(Abs(v),soft?.54f:.16f);
                         float y=ry*k*Profile(Cos(angle)),side=rz*k*Profile(Sin(angle));
+                        if(soft && (j==welt || j==welt+1))
+                        {
+                            float offset=(j==welt?-1:1)*.006f;
+                            if(material==1){side=-(rz+.004f)*k;y=offset*k;}
+                            else {y=(ry+.004f)*k;side=offset*k;}
+                        }
                         vertices.Add(At(d+rake*y,height+y,z+side+lean*y));
                         uv.Add(new Vector2(d,j/(float)count));
                         int a=start+row*count+j,b=start+row*count+(j+1)%count;
                         if(row==0)continue;
-                        tri.Add(a-count);tri.Add(b-count);tri.Add(b);
-                        tri.Add(a-count);tri.Add(b);tri.Add(a);
+                        var strip=soft && j==welt ? faces[material==1?2:1] : tri;
+                        strip.Add(a-count);strip.Add(b-count);strip.Add(b);
+                        strip.Add(a-count);strip.Add(b);strip.Add(a);
                     }
                 }
+                // Separate end grain from the lengthwise normals. On a long
+                // straight section an averaged end normal shades the whole plank.
                 int last=vertices.Count-count;
-                for(int j=1;j<count-1;j++)
+                for(int capIndex=0;capIndex<2;capIndex++)
                 {
-                    tri.Add(start);tri.Add(start+j+1);tri.Add(start+j);
-                    tri.Add(last);tri.Add(last+j);tri.Add(last+j+1);
+                    int cap=vertices.Count;
+                    int source=capIndex==0?start:last;
+                    for(int j=0;j<count;j++)
+                    {
+                        vertices.Add(vertices[source+j]);
+                        uv.Add(uv[source+j]);
+                    }
+                    for(int j=1;j<count-1;j++)
+                    {
+                        tri.Add(cap);
+                        tri.Add(cap+j+1-capIndex);
+                        tri.Add(cap+j+capIndex);
+                    }
                 }
             }
 
@@ -260,10 +284,14 @@ namespace PearlTide.Presentation
                         Sweep(0,d-.035f,d+.035f,baseY*.51f,sign*(half-.078f),baseY*.515f,.035f,
                             rake:rake,lean:-sign*.105f);
                     if(sofa)Sweep(0,d-.024f,d+.024f,.545f,half-.055f,.286f,.024f,lean:.17f);
+                    else Sweep(1,d-.028f,d+.028f,.247f,0,.029f,half-.038f);
                 }
 
                 if(!sofa)
                 {
+                    Sweep(0,inset,length-inset,.257f,0,.032f,.031f);
+                    foreach(int side in new[]{-1,1})
+                        Sweep(1,0,length,.637f,side*(half-.073f),.009f,.036f);
                     int slats=Max(4,RoundToInt(half*2/.125f));
                     float step=half*2/slats;
                     for(int j=0;j<slats;j++)
@@ -273,7 +301,13 @@ namespace PearlTide.Presentation
                 {
                     Sweep(0,0,length,.303f,0,.026f,half-.019f);
                     Sweep(0,0,length,.82f,half-.008f,.034f,.027f);
-                    Sweep(0,0,length,.55f,half-.053f,.02f,.023f);
+                    Sweep(0,0,length,.47f,half-.068f,.022f,.023f);
+                    int rods=Max(1,RoundToInt((length-2*inset)/.096f));
+                    for(int i=1;i<rods;i++)
+                    {
+                        float d=Lerp(inset,length-inset,i/(float)rods);
+                        Sweep(0,d-.009f,d+.009f,.645f,half-.038f,.173f,.009f,lean:.17f);
+                    }
                     LayoutCushions();
                     foreach(var pad in cushions)
                     {
@@ -287,6 +321,9 @@ namespace PearlTide.Presentation
                 mesh.indexFormat=vertices.Count>65535?UnityEngine.Rendering.IndexFormat.UInt32:UnityEngine.Rendering.IndexFormat.UInt16;
                 mesh.SetVertices(vertices);
                 mesh.SetUVs(0,uv);
+                // MetricTimber reads plank seams from TEXCOORD3. Without it Unity
+                // can feed the distance UVs into the seam mask beyond metre one.
+                mesh.SetUVs(3,new Vector2[vertices.Count]);
                 mesh.subMeshCount=sofa?4:2;
                 for(int i=0;i<mesh.subMeshCount;i++)mesh.SetTriangles(faces[i],i,false);
                 mesh.RecalculateNormals();

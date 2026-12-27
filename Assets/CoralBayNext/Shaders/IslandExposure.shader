@@ -58,13 +58,36 @@ Shader "Hidden/CoralBay/IslandExposure"
         }
         Pass
         {
+            Name "Expose"
             HLSLPROGRAM
             #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Expose
+            #pragma multi_compile _ PEARL_WEB_LITE
+
+            #if defined(PEARL_WEB_LITE)
+            // Recover mid-contrast detail before the final upscale in the existing exposure pass.
+            // Keep each channel inside the neighbourhood range to avoid halos along silhouettes.
+            half3 RecoverDetail(float2 uv, half3 center)
+            {
+                float2 d = _BlitTexture_TexelSize.xy;
+                half3 l = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture,sampler_LinearClamp,uv-float2(d.x,0),0).rgb;
+                half3 r = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture,sampler_LinearClamp,uv+float2(d.x,0),0).rgb;
+                half3 t = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture,sampler_LinearClamp,uv+float2(0,d.y),0).rgb;
+                half3 b = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture,sampler_LinearClamp,uv-float2(0,d.y),0).rgb;
+                half3 lo = min(center,min(min(l,r),min(t,b)));
+                half3 hi = max(center,max(max(l,r),max(t,b)));
+                half rangeY = Luma(hi-lo);
+                half weight = 0.65h * smoothstep(0.003h,0.018h,rangeY) * (1.0h-smoothstep(0.22h,0.65h,rangeY));
+                return clamp(center + weight*(center-(l+r+t+b)*0.25h),lo,hi);
+            }
+            #endif
             half4 Expose(Varyings i):SV_Target
             {
                 half4 c=SAMPLE_TEXTURE2D_X_LOD(_BlitTexture,sampler_LinearClamp,i.texcoord,0);
+                #if defined(PEARL_WEB_LITE)
+                c.rgb=RecoverDetail(i.texcoord,c.rgb);
+                #endif
                 float ev=LOAD_TEXTURE2D(_BayCurrentEV,uint2(0,0)).r;
                 // Ease the gain out of bright water and sky without flattening shadows.
                 float gain=exp2(ev);

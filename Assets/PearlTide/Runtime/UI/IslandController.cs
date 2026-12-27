@@ -3,7 +3,6 @@ namespace PearlTide.Presentation
 {
     public sealed class IslandController : MonoBehaviour
     {
-        const string LastIslandKey="PearlTide.LastIslandId";
         public static IslandController Instance { get; private set; }
         public ArrivalIslandWorld world;
         public PearlTide.Simulation.IslandMetadata Metadata => islandScope ? islandScope.Metadata : null;
@@ -13,7 +12,7 @@ namespace PearlTide.Presentation
         public ArrivalIslandDefinition CurrentIsland => world ? world.CurrentIsland : null;
         public IslandEnvironmentManager EnvironmentManager=>world&&world.EnvironmentTransform?world.EnvironmentTransform.GetComponent<IslandEnvironmentManager>():null;
         public IIslandDayNightController DayNight => islandScope ? islandScope.DayNight : null;
-        public string LastIslandId => PlayerPrefs.GetString(IslandSaveSlot.PreferenceKey(LastIslandKey), "");
+        public string LastIslandId => PlayerPrefs.GetString(IslandSaveSlot.LastIslandPreference, "");
         void Awake()
         {
             if(Instance && Instance!=this){Debug.LogError("Duplicate IslandController",this);enabled=false;return;}
@@ -35,7 +34,7 @@ namespace PearlTide.Presentation
                 }, progress, preparedLayout);
             }
             catch { IslandClosed?.Invoke(); throw; }
-            PlayerPrefs.SetString(IslandSaveSlot.PreferenceKey(LastIslandKey),definition.islandId);PlayerPrefs.Save();
+            PlayerPrefs.SetString(IslandSaveSlot.LastIslandPreference,definition.islandId);PlayerPrefs.Save();
         }
         public void Close(){if(world&&world.CurrentIsland){try{IslandClosed?.Invoke();}finally{islandScope.Clear();}}}
     }

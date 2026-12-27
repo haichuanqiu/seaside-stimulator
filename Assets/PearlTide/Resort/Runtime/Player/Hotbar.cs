@@ -2,9 +2,6 @@ using System;
 
 namespace PearlResort
 {
-    // Stable save IDs. Each coral range holds six shapes in four colours.
-    public enum Item { Empty, Brush, Rod, Can, Tongs, Rack, Rock, Shell, Fish, Seed, Coconut, Watch, Branch=12, Young=36, Reef=60, End=60+15*ReefStack.Forms }
-
     [Serializable]
     public sealed class Hotbar
     {
@@ -13,10 +10,9 @@ namespace PearlResort
         public const int PageSize=27;
         public const int Pages=((int)Item.End+PageSize-1)/PageSize;
         public Item[] pack=new Item[PageSize*Pages];
-        public bool paletteKeys;
         public int active;
 
-        // Addresses 0..8 are the original save's quick slots. All other addresses
+        // Addresses 0..8 are quick slots. All other addresses
         // belong to the backpack. Counts remain in Island and ReefGarden.
         public Item At(int address)=>address<Size?slots[address]:pack[address-Size];
         void Set(int address,Item item)
@@ -47,10 +43,8 @@ namespace PearlResort
         }
         public void Sync(Func<Item,int> quantity)
         {
-            if(slots==null||slots.Length!=Size)Array.Resize(ref slots,Size);
-            if(pack==null||pack.Length!=PageSize*Pages)Array.Resize(ref pack,PageSize*Pages);
             if(active< -1||active>=Size)active=0;
-            // Visit quick slots first so a legacy binding wins over any duplicate.
+            // Prioritize quick slots when removing duplicates.
             var seen=new bool[(int)Item.End];
             for(int i=0;i<Size+pack.Length;i++)
             {

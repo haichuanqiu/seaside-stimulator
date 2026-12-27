@@ -271,6 +271,8 @@ namespace PearlTide.Presentation
 
                HandleMouse();
                HandleKeyboard();
+               var editor=controller.world.buildingEditor;
+               if(editor && editor.IsEditing && editor.ShoreLimit!=null)target=editor.ShoreLimit(target);
 
                Apply();
           }
@@ -331,7 +333,7 @@ namespace PearlTide.Presentation
                     if (rightHeld && !rightDragged && !rightScrolled && !overUI && (position-rightStart).sqrMagnitude <= dragThreshold*dragThreshold)
                     {
                          var editor = controller.world.buildingEditor;
-                         if (!editor || (!editor.TryDismissVineBrush() && !editor.TryInsertStairCorner(rightStart,position) && !editor.TrySnapRotation()))
+                         if (!editor || (!editor.TryDismissVineBrush() && !editor.TryEditPathCorner(rightStart,position) && !editor.TrySnapRotation()))
                               SceneContextClicked?.Invoke(position);
                     }
                     rightHeld = false;
@@ -355,10 +357,36 @@ namespace PearlTide.Presentation
                return editor && editor.TryGetOrbitPivot(out var pivot) ? pivot : (Vector3?)null;
           }
 
+          internal void FrameExhibit(Bounds bounds, float angle, float elevation, float coveredLeft=0f)
+          {
+               EndCeiling();
+               returning = false;
+               minDistance = .28f;
+               yaw = angle;
+               pitch = elevation;
+               rightHeld = rightDragged = cameraReady = false;
+               selectionPivot = null;
+               active = true;
+               FitBounds(bounds, 0f);
+               if(coveredLeft>0)
+               {
+                    var camera=GetComponent<Camera>();
+                    distance=Mathf.Min(maxDistance,distance/(1-coveredLeft));
+                    float halfWidth=distance*Mathf.Tan(camera.fieldOfView*.5f*Mathf.Deg2Rad)*camera.aspect;
+                    target-=Quaternion.Euler(pitch,yaw,0)*Vector3.right*(halfWidth*coveredLeft);
+               }
+               Apply();
+          }
+
           internal void FrameFloor(Bounds bounds,bool showcase=false)
           {
-               var camera = GetComponent<Camera>();
                pitch = showcase ? 53f : Mathf.Clamp(pitch, 35f, 65f);
+               FitBounds(bounds, .062f);
+          }
+
+          void FitBounds(Bounds bounds,float offset)
+          {
+               var camera = GetComponent<Camera>();
                var inverse = Quaternion.Inverse(Quaternion.Euler(pitch, yaw, 0f));
                float vertical = Mathf.Tan(camera.fieldOfView * .5f * Mathf.Deg2Rad);
                float horizontal = vertical * camera.aspect;
@@ -370,7 +398,7 @@ namespace PearlTide.Presentation
                     float fit = Mathf.Max(Mathf.Abs(corner.x) / horizontal, Mathf.Abs(corner.y) / vertical);
                     required = Mathf.Max(required, 1.25f * fit - corner.z, camera.nearClipPlane - corner.z);
                }
-               target = bounds.center - Quaternion.Euler(pitch,yaw,0)*Vector3.up*(required*.062f);
+               target = bounds.center - Quaternion.Euler(pitch,yaw,0)*Vector3.up*(required*offset);
                distance = Mathf.Clamp(required, minDistance, maxDistance);
           }
 

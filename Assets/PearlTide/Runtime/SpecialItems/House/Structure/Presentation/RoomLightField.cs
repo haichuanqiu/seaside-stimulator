@@ -94,7 +94,7 @@ namespace PearlTide.Presentation
             dirty=false;
             var snapshot=buildings.ToArray();
             var lights=lamps.ToArray();
-            pending=Task.Run(()=>new Grid(snapshot,lights));
+            pending=PearlTide.Simulation.PlayerWork.Run(()=>new Grid(snapshot,lights));
         }
 
         static void Publish(Grid g)

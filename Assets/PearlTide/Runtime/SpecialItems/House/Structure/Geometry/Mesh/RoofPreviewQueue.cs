@@ -58,7 +58,7 @@ namespace PearlTide.Presentation.BuildingGeometry
             var roof=new Roof{Source=source,Generator=generator,Matrix=Matrix4x4.identity};
             try
             {
-                var groups=await Task.Run(()=>Prepare(roof,input));
+                var groups=await PearlTide.Simulation.PlayerWork.Run(()=>Prepare(roof,input));
                 foreach(var group in groups)
                 {
                     await Awaitable.NextFrameAsync();
@@ -119,7 +119,7 @@ namespace PearlTide.Presentation.BuildingGeometry
                         var request = new Roof { Source=source, Generator=generator, Matrix=matrix };
                         var input = inputs[id];
                         pending = request;
-                        work = Task.Run(() => Prepare(request,input));
+                        work = PearlTide.Simulation.PlayerWork.Run(() => Prepare(request,input));
                         uploaded = 0;
                     }
                     if (Matches(pending,source,generator,matrix))

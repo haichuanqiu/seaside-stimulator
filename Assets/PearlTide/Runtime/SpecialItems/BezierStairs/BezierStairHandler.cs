@@ -98,7 +98,7 @@ namespace PearlTide.Presentation
                 startParent = parent;
                 startAnchor = anchor;
                 hasStart = true;
-                Owner.status.text = GameText.Get("BezierStairHandler.Pick");
+                Owner.status.text=string.Empty;
                 return;
             }
             if (Vector3.ProjectOnPlane(point - start, Vector3.up).sqrMagnitude < .04f)

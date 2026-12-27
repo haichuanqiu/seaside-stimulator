@@ -9,15 +9,16 @@ namespace PearlTide.Presentation
 {
     internal sealed class HouseOutlinePreset
     {
-        internal static readonly HouseOutlinePreset[] Shapes =
+        internal static readonly HouseOutlinePreset[] Shapes = Enumerable.Range(0,CurveTemplates.ClosedCount)
+            .Select(i=>new HouseOutlinePreset(NameFor(i),CurveTemplates.Polygon(i))).ToArray();
+
+        static string NameFor(int index)
         {
-            new(GameText.Get("HouseOutlinePresetIcon.HouseOutlinePreset"),HouseFootprint.Rectangle),
-            new(GameText.Get("HouseOutlinePresetIcon.HouseOutlinePreset.2"),Regular(3,90)),
-            new(GameText.Get("HouseOutlinePresetIcon.HouseOutlinePreset.3"),Regular(5,90)),
-            new(GameText.Get("HouseOutlinePresetIcon.HouseOutlinePreset.4"),Regular(6,0)),
-            new(GameText.Get("HouseOutlinePresetIcon.HouseOutlinePreset.5"),Regular(8,22.5f)),
-            new(GameText.Get("HouseOutlinePresetIcon.HouseOutlinePreset.6"),new Vector2[]{new(0,0),new(1,0),new(1,.42f),new(.42f,.42f),new(.42f,1),new(0,1)})
-        };
+            if(index==0)return "圆形";
+            if(index==3)return "圆角矩形";
+            int number=index<=2?index:index-1;
+            return GameText.Get("HouseOutlinePresetIcon.HouseOutlinePreset"+(number==1?"":"."+number));
+        }
 
         internal readonly string Name;
         readonly Vector2[] unitPoints;
@@ -30,17 +31,6 @@ namespace PearlTide.Presentation
             unitPoints=points.Select(p=>new Vector2((p.x-min.x)/(max.x-min.x),(p.y-min.y)/(max.y-min.y))).ToArray();
             var path=new Path64(unitPoints.Select(GeometryMath.Point));
             IconTriangles=GeometryMath.Triangulate(GeometryMath.Region(path)).SelectMany(t=>t.Select(GeometryMath.Vector)).ToArray();
-        }
-
-        static Vector2[] Regular(int count,float startDegrees)
-        {
-            var points=new Vector2[count];
-            for(int i=0;i<count;i++)
-            {
-                float angle=(startDegrees+i*360f/count)*Mathf.Deg2Rad;
-                points[i]=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle));
-            }
-            return points;
         }
 
         static void BoundsOf(Vector2[] points,out Vector2 min,out Vector2 max)

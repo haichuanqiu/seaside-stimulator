@@ -5,7 +5,7 @@ namespace PearlTide.Presentation
     // Anchor the visual waterline to the waves in both camera modes.
     // The parent placement anchor is never moved or written back to the layout.
     [DefaultExecutionOrder(-20)]
-    public sealed class WalkFloatingProp : ResidentAttraction, IIslandInteraction
+    public sealed class WalkFloatingProp : ResidentAttraction, IIslandInteraction, IMovingSurface
     {
         [Tooltip("Fraction of the visual height submerged at rest.")]
         [Range(0f,1f)] public float submergedFraction = .38f;

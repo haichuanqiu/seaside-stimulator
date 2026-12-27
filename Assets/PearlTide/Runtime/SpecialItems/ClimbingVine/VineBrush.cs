@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using PearlTide.Model.Buildings;
@@ -22,6 +23,7 @@ namespace PearlTide.Presentation
         public float VisibleWeight(Vector3 p)=>Contains(p)?Weight(p):0;
         public bool Trim(ClimbingVinePart plant)
         {
+            BeginQuery();
             // Bound the world sphere in pot space even under non-uniform scale.
             var inv=pot.worldToLocalMatrix;
             float Extent(int i)=>((Vector3)inv.GetRow(i)).magnitude*(Radius+.001f);
@@ -38,10 +40,30 @@ namespace PearlTide.Presentation
             scene=pot.gameObject.scene.GetPhysicsScene();
         }
 
-        internal bool Support(Collider c)=>c && !c.transform.IsChildOf(pot) && (!c.attachedRigidbody || c.attachedRigidbody.isKinematic)
-            && !(c is CharacterController) && !c.GetComponentInParent<ClimbingVine>();
+        // Many rays and clearance tests touch the same colliders during a single stroke.
+        // Never retain a classification across pointer updates or scene changes.
+        enum Surface { Ignore, Obstacle, Fixed }
+        readonly Dictionary<Collider, Surface> surfaces = new();
+        internal void BeginQuery() => surfaces.Clear();
 
-        internal bool Probe(Vector3 p,Vector3 dir,float range,out RaycastHit result)
+        Surface Classify(Collider c)
+        {
+            if (!c) return Surface.Ignore;
+            if (surfaces.TryGetValue(c, out var cached)) return cached;
+            if (c.isTrigger || c is CharacterController || c.transform.IsChildOf(pot) ||
+                c.GetComponentInParent<ClimbingVine>(true))
+                return surfaces[c] = Surface.Ignore;
+            return surfaces[c] = MovingSurface.CanMove(c) ? Surface.Obstacle : Surface.Fixed;
+        }
+
+        internal bool Blocks(Collider c) => Classify(c) != Surface.Ignore;
+        internal bool Support(Collider c) => Classify(c) == Surface.Fixed;
+
+        // A moving object hides the wall behind it, even though it cannot host a shoot.
+        internal bool Probe(Vector3 p,Vector3 dir,float range,out RaycastHit result) =>
+            Trace(p,dir,range,out result) && Support(result.collider);
+
+        bool Trace(Vector3 p,Vector3 dir,float range,out RaycastHit result)
         {
             result=default;
             int count=scene.Raycast(p,dir,hits,range,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
@@ -49,7 +71,7 @@ namespace PearlTide.Presentation
             for(int i=0;i<count;i++)
             {
                 var hit=hits[i];
-                if(hit.distance>=best || !Support(hit.collider))continue;
+                if(hit.distance>=best || !Blocks(hit.collider))continue;
                 result=hit;best=hit.distance;
             }
             return best<float.PositiveInfinity;
@@ -62,7 +84,7 @@ namespace PearlTide.Presentation
             float length=v.magnitude;
             if(length<.002f)return true;
             var dir=v/length;
-            return !Probe(a,dir,length-.001f,out _) && !Probe(b,-dir,length-.001f,out _);
+            return !Trace(a,dir,length-.001f,out _) && !Trace(b,-dir,length-.001f,out _);
         }
 
         public void Set(Vector3 p,Vector3 normal,bool feed,float radius=0,float strength=1)
@@ -74,9 +96,11 @@ namespace PearlTide.Presentation
 
         public bool Aim(Camera camera,Vector2 pointer,ClimbingVinePart data,bool feed,float radius=0,float strength=1)
         {
+            BeginQuery();
             var ray=camera.ScreenPointToRay(pointer);
-            bool surface=Probe(ray.origin,ray.direction,camera.farClipPlane,out var hit);
-            float depth=surface?hit.distance:camera.farClipPlane;
+            bool blocked=Trace(ray.origin,ray.direction,camera.farClipPlane,out var hit);
+            float depth=blocked?hit.distance:camera.farClipPlane;
+            bool surface=blocked && Support(hit.collider);
             var target=hit.point+hit.normal*.085f;
             if(surface && hit.normal.y>.25f && hit.collider.TryGetComponent<HouseVisualPart>(out var part)
                 && part.kind==HouseVisualPartKind.Roof)

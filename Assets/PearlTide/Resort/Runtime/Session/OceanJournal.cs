@@ -13,6 +13,14 @@ namespace PearlResort
         [NonSerialized] HashSet<int> recipes;
         [NonSerialized] string path;
         [NonSerialized] bool dirty;
+        [NonSerialized] Action reward;
+
+        void OnDiscovered(int id)
+        {
+            dirty = true;
+            if (recipes.Add(id / 16)) reward?.Invoke();
+        }
+
         public int Available=>Math.Max(0,recipes.Count-assigned.Count);
 
         public static OceanJournal Connect(Island island,string slot,Action reward)
@@ -22,19 +30,10 @@ namespace PearlResort
             book.path=file;
             book.recipes=new HashSet<int>();
             foreach(int id in book.discoveries)book.recipes.Add(id/16);
-            if(island.reef.discoveries!=null)
-                foreach(int id in island.reef.discoveries)
-                    if(!book.discoveries.Contains(id))
-                    {
-                        book.discoveries.Add(id);
-                        book.recipes.Add(id/16);
-                        book.dirty=true;
-                    }
             island.reef.discoveries=book.discoveries;
-            island.reef.onDiscovery=id=>{
-                book.dirty=true;
-                if(book.recipes.Add(id/16))reward?.Invoke();
-            };
+            if (island.journal != null) island.reef.Discovered -= island.journal.OnDiscovered;
+            book.reward = reward;
+            island.reef.Discovered += book.OnDiscovered;
             island.journal=book;
             island.assignedConches=book.assigned.FindAll(x=>x==island.islandId).Count;
             return book;

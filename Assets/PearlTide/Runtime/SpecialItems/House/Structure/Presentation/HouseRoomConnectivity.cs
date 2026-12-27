@@ -93,10 +93,11 @@ namespace PearlTide.Presentation
             if(!valid() || structure==null || meshBuilder.Current==null)return;
             var owner=finishOwner;
             bool Wanted()=>valid() && !editingStructure && owner==finishOwner && roofRefresh==null;
-            var choices=rooms.Where(r=>r && r.Definition).SelectMany(r=>r.Definition.MaterialSlots())
+            var choices=rooms.Where(r=>r && r.Definition).SelectMany(r=>r.Definition.MaterialSlots()
                 .Where(s=>s.id==HouseBlockNode.WallSlot || s.id==HouseBlockNode.RoofSlot)
-                .SelectMany(s=>s.Choices.Select(c=>(slot:s.id,choice:c))).GroupBy(x=>(x.slot,x.choice.id))
-                .Select(g=>g.First()).OrderBy(x=>FinishPreviewCache.Rank(x.slot,x.choice.id)).ThenByDescending(x=>x.slot==activeSlot).ToArray();
+                .SelectMany(s=>s.Choices.Select(c=>(slot:s.id,key:r.Definition.FinishDefaultKey(s.id),choice:c))))
+                .GroupBy(x=>(x.key,x.choice.id)).Select(g=>g.First())
+                .OrderByDescending(x=>x.key==activeSlot).ThenBy(x=>FinishPreviewCache.Rank(x.slot,x.choice.id)).ToArray();
             foreach(var item in choices)
             {
                 if(!Wanted())return;
@@ -113,7 +114,7 @@ namespace PearlTide.Presentation
                 var selection=new Dictionary<string,string>(appliedGenerators);
                 foreach(var room in rooms)
                 {
-                    if(!room || !room.Definition || room.Definition.FinishDefaultKey(item.slot)!=item.slot)continue;
+                    if(!room || !room.Definition || room.Definition.FinishDefaultKey(item.slot)!=item.key)continue;
                     var option=room.Definition.MaterialSlots().FirstOrDefault(s=>s.id==item.slot)?.Choices.FirstOrDefault(c=>c.id==item.choice.id);
                     if(option==null)continue;
                     var node=room.GetComponentInParent<NodeView>();
@@ -129,7 +130,7 @@ namespace PearlTide.Presentation
                     var inputs=pipeline.Resolved.Parts.ToArray();
                     var core=pipeline.Core;
                     var source=structure;
-                    var decorated=await System.Threading.Tasks.Task.Run(()=>materials.Apply(source,selection,inputs,core));
+                    var decorated=await PearlTide.Simulation.PlayerWork.Run(()=>materials.Apply(source,selection,inputs,core));
                     if(!Wanted())return;
                     await next.BuildInitialAsync(decorated,Matrix4x4.identity,destroyCancellationToken);
                     if(!Wanted())return;
@@ -445,6 +446,7 @@ namespace PearlTide.Presentation
                 var kind=room.RoofShape;
                 var option=room.SelectedRoofMaterial;
                 partMaterials["timber:"+id+"/roof"]=room.timberMaterial;
+                if(room.openPavilion)partMaterials["post:"+id+"/roof"]=room.Finish("post",room.timberMaterial);
                 instance.Parts=room.Definition && room.Definition.IsFrame ? room.FrameParts(room.MaterialState) : new[]{room.RoofParameters()};
                 if(kind==BuildingPartKind.ConeRoof&&!coneThatchMaterial)
                     coneThatchMaterial=Resources.Load<Material>("PearlTide/Materials/ConeThatchRoof");
@@ -530,7 +532,7 @@ namespace PearlTide.Presentation
             var matrix=Matrix4x4.identity;
             var generators=new Dictionary<string,string>(partGenerators);
             appliedGenerators=generators;
-            var geometry=await System.Threading.Tasks.Task.Run(()=>
+            var geometry=await PearlTide.Simulation.PlayerWork.Run(()=>
             {
                 var structure=pipeline.Update(instances,cuts,thickness,floorCuts);
                 return (structure,decorated:surfaceMaterials.Apply(structure,generators,pipeline.Resolved.Parts,pipeline.Core));
@@ -631,7 +633,7 @@ namespace PearlTide.Presentation
             try
             {
                 await Awaitable.NextFrameAsync(token);
-                var decorated=await System.Threading.Tasks.Task.Run(()=>finishes.Apply(geometry,selection,inputs,core),token);
+                var decorated=await PearlTide.Simulation.PlayerWork.Run(()=>finishes.Apply(geometry,selection,inputs,core),token);
                 token.ThrowIfCancellationRequested();
                 var result=await next.BuildInitialAsync(decorated,Matrix4x4.identity,token);
                 token.ThrowIfCancellationRequested();
@@ -663,7 +665,7 @@ namespace PearlTide.Presentation
                 var box=source.volume;
                 if(source.floorOpening)
                 {
-                    floorCuts.Add(new GeometryOpening{StairFloor=source.GetComponentInParent<BezierStairView>()?.FloorIndex,Id=source.GetInstanceID().ToString(),LocalToWorld=ToHouse(box.transform),Center=box.center,Size=box.size});
+                    floorCuts.Add(new GeometryOpening{Profile=source.Profile,StairFloor=source.GetComponentInParent<BezierStairView>()?.FloorIndex,Id=source.GetInstanceID().ToString(),LocalToWorld=ToHouse(box.transform),Center=box.center,Size=box.size});
                     continue;
                 }
                 if(Mathf.Abs(Vector3.Dot(box.transform.forward,Vector3.up))>.5f)continue;

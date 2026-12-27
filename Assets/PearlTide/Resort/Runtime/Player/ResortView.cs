@@ -53,8 +53,7 @@ namespace PearlResort
 
         float Progress=>blendSeconds<=0?1:Mathf.SmoothStep(0,1,(Time.time-blendStart)/blendSeconds);
 
-        public Vector3 Follow(ref Vector3 anchor,ref Quaternion rotation,float length,float interior,bool snap,
-            MeshCollider terrain,System.Collections.Generic.List<Plot> plots,Cabin inside)
+        public Vector3 Follow(ref Vector3 anchor,ref Quaternion rotation,float length,bool snap,ShoreTerrain terrain)
         {
             // Blend the pivot and heading before testing camera clearance around furniture.
             if(!snap && fromFollow && Progress<1)
@@ -64,19 +63,10 @@ namespace PearlResort
             }
             lastAnchor=anchor;
             if(FirstPerson)return anchor;
-            var offset=rotation*new Vector3(.46f*(1-interior),.15f,-length);
+            var offset=rotation*new Vector3(.46f,.15f,-length);
             var ray=new Ray(anchor,offset);
             float reach=offset.magnitude;
             if(terrain.Raycast(ray,out var hit,reach))reach=Mathf.Max(0,hit.distance-.18f);
-            foreach(var plot in plots)
-            {
-                if(plot.cabin==null||plot.cabin==inside)continue;
-                var box=new Bounds(new Vector3(0,1.4f,0),new Vector3(4.8f,2.8f,4.22f));
-                var local=new Ray(plot.Local(anchor),Quaternion.Inverse(plot.Rotation)*ray.direction);
-                if(!box.Contains(local.origin)&&box.IntersectRay(local,out float entry))
-                    reach=Mathf.Min(reach,Mathf.Max(0,entry-.16f));
-            }
-            // Native walls and moving door panels have no legacy cabin bounds.
             int hits=Physics.SphereCastNonAlloc(anchor,.14f,ray.direction,sight,reach,
                 Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
             for(int i=0;i<hits;i++)

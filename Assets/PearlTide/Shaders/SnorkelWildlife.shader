@@ -17,10 +17,11 @@ Shader "PearlTide/Snorkel wildlife"
         CBUFFER_START(UnityPerMaterial)
             float _Species, _BodyScale, _SwimPhase;
         CBUFFER_END
-        struct Attributes { float4 pos:POSITION; float3 normal:NORMAL; half4 color:COLOR; float2 part:TEXCOORD0; };
+        struct Attributes { float4 pos:POSITION; float3 normal:NORMAL; half4 color:COLOR; float2 part:TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
         struct Varyings { float4 pos:SV_POSITION; float3 model:TEXCOORD0; half3 normal:TEXCOORD1; half4 color:COLOR; float2 part:TEXCOORD2; half fog:TEXCOORD3; };
         Varyings vert(Attributes v)
         {
+            UNITY_SETUP_INSTANCE_ID(v);
             Varyings o;
             float3 p=v.pos.xyz/max(.001,_BodyScale);
             o.model=p;
@@ -59,6 +60,7 @@ Shader "PearlTide/Snorkel wildlife"
             Tags { "LightMode"="UniversalForwardOnly" }
             HLSLPROGRAM
             #pragma vertex vert
+            #pragma multi_compile_instancing
             #pragma fragment frag
             #pragma multi_compile_fog
             half4 frag(Varyings i):SV_Target
@@ -101,6 +103,7 @@ Shader "PearlTide/Snorkel wildlife"
             ColorMask R
             HLSLPROGRAM
             #pragma vertex vert
+            #pragma multi_compile_instancing
             #pragma fragment WildlifeDepth
             float WildlifeDepth(Varyings i) : SV_Target { return i.pos.z; }
             ENDHLSL
@@ -110,6 +113,7 @@ Shader "PearlTide/Snorkel wildlife"
             Tags { "LightMode"="DepthNormalsOnly" }
             HLSLPROGRAM
             #pragma vertex vert
+            #pragma multi_compile_instancing
             #pragma fragment WildlifeNormals
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             #include "ReefDepthNormals.hlsl"

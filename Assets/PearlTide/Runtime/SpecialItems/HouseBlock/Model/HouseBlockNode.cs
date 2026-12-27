@@ -52,8 +52,8 @@ namespace PearlTide.Model.Buildings
             ValidateGeometry((HouseBlockNode)node,exists);
         }
         public override string Type => HouseBlockNode.Kind;
-        public override string[] Fields => new[]{"definitionId","roofMaterialId","surfaceMaterials","surfaceColors","frontEave","backEave","floorIndex","dimensions","coreOnly","coneHeightMultiplier","coneRadiusScale","footprint","ridgeRise","ridgeOverhang","leftExtension","rightExtension","frontExtension","backExtension","frameEaveOffset","followRoofCeiling"};
-        public override string[] OptionalFields => new[]{"surfaceMaterials","surfaceColors","footprint","frontExtension","backExtension","frameEaveOffset","followRoofCeiling"};
+        public override string[] Fields => new[]{"definitionId","roofMaterialId","surfaceMaterials","surfaceColors","frontEave","backEave","floorIndex","dimensions","coreOnly","coneHeightMultiplier","coneRadiusScale","footprint","ridgeRise","ridgeOverhang","leftExtension","rightExtension","frontExtension","backExtension","frameEaveOffset","followRoofCeiling","wallReturns"};
+        public override string[] OptionalFields => new[]{"surfaceMaterials","surfaceColors","footprint","frontExtension","backExtension","frameEaveOffset","followRoofCeiling","wallReturns"};
         public override BuildingNode Create() => new HouseBlockNode();
         public override bool AcceptsChild(BuildingNode parent,BuildingNode child)=>child is BoardwalkNode {IsRailing:true};
         public override void Validate(BuildingNode node, BuildingDocument document, Func<string,bool> definitionExists)
@@ -130,7 +130,8 @@ namespace PearlTide.Model.Buildings
             if(data["surfaceMaterials"] is JObject surfaces)
                 foreach(var pair in surfaces.Properties())((HouseBlockNode)node).surfaceMaterials[pair.Name]=(string)pair.Value;
             var n=(HouseBlockNode)node;
-            n.definitionId=(string)data["definitionId"];n.roofMaterialId=(string)data["roofMaterialId"];n.floorIndex=(int)data["floorIndex"];n.coreOnly=(bool)data["coreOnly"];n.dimensions=ReadVector(data["dimensions"]);n.frontEave=(float)data["frontEave"];n.backEave=(float)data["backEave"];n.coneHeightMultiplier=(float)data["coneHeightMultiplier"];
+            n.definitionId=(string)data["definitionId"];n.roofMaterialId=(string)data["roofMaterialId"];
+            n.floorIndex=(int)data["floorIndex"];n.coreOnly=(bool)data["coreOnly"];n.dimensions=ReadVector(data["dimensions"]);n.frontEave=(float)data["frontEave"];n.backEave=(float)data["backEave"];n.coneHeightMultiplier=(float)data["coneHeightMultiplier"];
             n.ridgeRise=(float)data["ridgeRise"];
             n.followRoofCeiling=(bool?)data["followRoofCeiling"];
             n.frameEaveOffset=(float?)data["frameEaveOffset"] ?? 0;

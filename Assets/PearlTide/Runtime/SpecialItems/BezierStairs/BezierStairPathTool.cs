@@ -248,10 +248,39 @@ namespace PearlTide.Presentation
             return true;
         }
 
-        internal bool TryInsertRightAngle(Vector2 press,Vector2 pointer)
+        int PickHandle(Vector2 pixel,out float threshold)
+        {
+            int nearest=-1;
+            threshold=IslandPointer.HitRadius(24f);
+            var controls=Points;
+            for(int i=0;i<controls.Length;i++)
+            {
+                if(!VisibleControl(i) || addingPoints && i%3!=0)continue;
+                float distance=CurveScreenHandles.Distance(owner.sceneCamera,owner.SelectedObject.TransformPoint(controls[i]),pixel);
+                if(distance<threshold){nearest=i;threshold=distance;}
+            }
+            return nearest;
+        }
+
+        internal override bool CapturesDrag(Vector2 pixel)
+        {
+            if(dragging || adjustingWidth || !owner.SelectedObject || !Editing)return true;
+            if(selectingPath)return false;
+            if(PickHandle(pixel,out _)>=0 || (!addingPoints && CanRaiseKnot &&
+                endpointHeight.HitsArrow(owner.sceneCamera,owner.SelectedObject.TransformPoint(Points[index]),pixel)))return true;
+            var hit=owner.PickCurvePath(owner.sceneCamera.ScreenPointToRay(pixel),out var surface);
+            FindInsertion(owner.SelectedObject,pixel,hit?.id==editingId ? surface : (RaycastHit?)null);
+            return hoverSpan>=0;
+        }
+
+        internal override bool ContextCorner(Vector2 press,Vector2 pointer)
         {
             if(!Editing || selectingPath || dragging || adjustingWidth || owner.SelectedId!=editingId ||
                 !owner.SelectedObject || owner.PointerInsideHandbook(pointer))return false;
+            int handle=PickHandle(press,out float distance);
+            if(handle>=0 && distance<14f)
+                return handle>0 && handle<Last && handle%3==0 && PickHandle(pointer,out _)==handle &&
+                    ChangeCorner(handle/3,false);
             int Pick(Vector2 pixel)
             {
                 var hit=owner.PickCurvePath(owner.sceneCamera.ScreenPointToRay(pixel),out var surface);
@@ -261,18 +290,24 @@ namespace PearlTide.Presentation
             }
             int span=Pick(press);
             if(span<0 || Pick(pointer)!=span)return false;
+            return ChangeCorner(span+1,true);
+        }
+
+        bool ChangeCorner(int knot,bool insert)
+        {
+            int span=knot-1;
             var path=(RibbonBezierPath)Current.path.Copy();
             path.SetControlPoints(Points);
-            SplitFlight(path,span);
-            int knot=span+1;
+            if(insert)SplitFlight(path,span);
             var point=path.Points[knot].position;
             var before=Vector3.ProjectOnPlane(point-path.Points[knot-1].position,Vector3.up);
             var after=Vector3.ProjectOnPlane(path.Points[knot+1].position-point,Vector3.up);
             if(before.sqrMagnitude<.0025f || after.sqrMagnitude<.0025f)return false;
-            path.Points[knot].rightAngleTurn=Vector3.Cross(before,after).y<0 ? -1 : 1;
+            bool straighten=insert || path.Points[knot].rightAngleTurn==0;
+            path.Points[knot].rightAngleTurn=straighten ? (Vector3.Cross(before,after).y<0 ? -1 : 1) : 0;
             var controls=path.GetControlPoints();
             BezierStairNode.SimplifyControls(controls,path,true,true);
-            if(Current is not SlideNode)
+            if(insert && Current is not SlideNode)
             {
                 var layout=new StairLandingLayout(controls,path.Points.Select(p=>p.rightAngleTurn).ToArray(),Current.width);
                 float incoming=layout.FlightLength(span), outgoing=layout.FlightLength(span+1);
@@ -282,7 +317,7 @@ namespace PearlTide.Presentation
                 BezierStairNode.SimplifyControls(controls,path,true,true);
             }
             path.SetControlPoints(controls);
-            owner.Session.Execute(GameText.Get("BezierStairPathTool.TryInsertRightAngle"),doc=>((BezierStairNode)doc.Require(editingId)).path=path);
+            owner.Session.Execute(insert?GameText.Get("BezierStairPathTool.TryInsertRightAngle"):"切换路径节点",doc=>((BezierStairNode)doc.Require(editingId)).path=path);
             index=3*knot;
             resolvedFrame=hoverSpan=-1;
             Refresh();
@@ -294,11 +329,14 @@ namespace PearlTide.Presentation
             var root = owner.SelectedObject;
             if (dragging)
             {
-                if (inserting && mouse.HoldingCorner(out bool complete))
+                if (!raisingEndpoint && (inserting || index>0 && index<Last && index%3==0) &&
+                    mouse.HoldingCorner(out bool complete))
                 {
                     if (!complete) return;
+                    bool insert=inserting;
+                    int knot=index/3;
                     CancelGesture();
-                    if (!TryInsertRightAngle(pressPointer,pressPointer)) { index=-1; Refresh(); }
+                    if (!(insert ? ContextCorner(pressPointer,pressPointer) : ChangeCorner(knot,false))) Refresh();
                     return;
                 }
                 if (mouse.leftButton.wasReleasedThisFrame) FinishDrag();
@@ -315,20 +353,13 @@ namespace PearlTide.Presentation
             var hitPath = owner.PickCurvePath(ray,out var surface);
             FindInsertion(root,pointer,hitPath?.id == editingId ? surface : (RaycastHit?)null);
             if (!mouse.leftButton.wasPressedThisFrame) return;
-            int nearest = -1;
-            float threshold = 24f;
-            for (int i = 0; i < Points.Length; i++)
-            {
-                if (!VisibleControl(i) || addingPoints && i%3!=0) continue;
-                float distance = CurveScreenHandles.Distance(owner.sceneCamera,root.TransformPoint(Points[i]),pointer);
-                if (distance < threshold) { nearest = i; threshold = distance; }
-            }
+            int nearest=PickHandle(pointer,out float threshold);
             if (nearest < 0 && hitPath != null && hitPath.id != editingId)
             {
                 owner.SelectNode(hitPath.id);
                 return;
             }
-            if (hoverSpan >= 0 && (nearest < 0 || threshold > 14f))
+            if (hoverSpan >= 0 && (nearest < 0 || threshold > IslandPointer.HitRadius(14f)))
             {
                 var path = (RibbonBezierPath)Current.path.Copy();
                 path.SetControlPoints(Points);

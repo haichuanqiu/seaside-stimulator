@@ -34,6 +34,8 @@ MonoBehaviour:
   prefab: {fileID: 7045156877298966041, guid: c2af70bb237c4706968a5a5ad1ba41bc, type: 3}
   walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0
+  prefabFootprint: {x: 0, y: 0}
+  defaultFootprint: {x: 0, y: 0}
   pairedWindow: {fileID: 0}
   pairedCurtain: {fileID: 0}
   curtainRailCenter: {x: 0, y: 0.84, z: -0.21}

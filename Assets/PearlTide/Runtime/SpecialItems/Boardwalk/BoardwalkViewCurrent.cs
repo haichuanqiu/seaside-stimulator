@@ -218,6 +218,8 @@ namespace PearlTide.Presentation
                     .Append((document?.Find(endLink.targetId) as BoardwalkNode)?.transform.scale);
             foreach(var knot in (points as BezierPath.ResolvedKnots)?.source ?? node.points)
             {
+                signature.Append("|bound:").Append(knot.target!=null);
+                if (!node.IsRailing && knot.target==null) signature.Append("|grade:").Append(knot.position.y.ToString("R",CultureInfo.InvariantCulture));
                 if(knot.incoming.HasValue)signature.Append("|in:").Append(knot.id).Append(knot.incoming.Value.ToString("R",CultureInfo.InvariantCulture));
                 if(knot.outgoing.HasValue)signature.Append("|out:").Append(knot.id).Append(knot.outgoing.Value.ToString("R",CultureInfo.InvariantCulture));
             }
@@ -232,10 +234,21 @@ namespace PearlTide.Presentation
             lastPose = pose;
             lastEnvironment = environment;
             lastDefinition = definition;
+            var arc=new BoardwalkArcTable(points);
+            if (!node.IsRailing)
+            {
+                if (!walkMarker && !TryGetComponent(out walkMarker)) walkMarker = gameObject.AddComponent<WalkLandmark>();
+                walkMarker.landmarkTag = "boardwalk";
+                walkLaneWidth=node.width*transform.lossyScale.x;
+                int trailCount=Mathf.Clamp(Mathf.CeilToInt(arc.Length*transform.lossyScale.x/.75f),1,1400);
+                walkMarker.scenicTrail=Enumerable.Range(0,trailCount+1).Select(i=>
+                    resolver.SurfacePoint(node,points,arc.Parameter(arc.Length*i/trailCount))+Vector3.up*resolver.SurfaceHeight(node)).ToArray();
+                walkMarker.localPoint = resolver.SurfacePoint(node,points, arc.Parameter(arc.Length * .5f)) + Vector3.up * resolver.SurfaceHeight(node);
+            }
             if (definition && definition.flagstoneMaterial)
             {
                 if (mesh) Destroy(mesh);
-                mesh = FlagstonePathMesh.Build(node,points,resolver,environment,out stoneEdges);
+                mesh = FlagstonePathMesh.Build(node,points,resolver,environment,out stoneEdges,definition.steppingSlabs);
                 var mask = environment ? environment.GetComponent<FlagstoneMeadowMask>() : null;
                 if (environment && !mask) mask = environment.gameObject.AddComponent<FlagstoneMeadowMask>();
                 if (meadowMask && meadowMask!=mask) meadowMask.SetRoad(this,null);
@@ -247,7 +260,7 @@ namespace PearlTide.Presentation
                 return;
             }
             var physicsScene = gameObject.scene.GetPhysicsScene();
-            var samples=new List<Vector3>();const int probeCount=256;var probe=new Vector3[probeCount+1];var distances=new float[probeCount+1];
+            const int probeCount=256;var probe=new Vector3[probeCount+1];var distances=new float[probeCount+1];
             probe[0]=PathAnchorResolver.EvaluatePoints(points,0);for(int i=1;i<=probeCount;i++){probe[i]=PathAnchorResolver.EvaluatePoints(points,i/(float)probeCount);distances[i]=distances[i-1]+Vector3.Distance(probe[i-1],probe[i]);}
             float length=Mathf.Max(.01f,distances[probeCount]);float TAt(float distance){int low=0,high=probeCount;while(low+1<high){int m=(low+high)/2;if(distances[m]<distance)low=m;else high=m;}return (low+Mathf.InverseLerp(distances[low],distances[high],distance))/probeCount;}
             int seed = 104;
@@ -255,11 +268,6 @@ namespace PearlTide.Presentation
             var random = new System.Random(seed);
             float Pick(float min, float max) => Mathf.Lerp(min, max, (float)random.NextDouble());
             int sampleCount = Mathf.Clamp(Mathf.CeilToInt(length / .27f), 2, 1400);
-            for (int i = 0; i <= sampleCount; i++)
-            {
-                float station = i == 0 || i == sampleCount ? i : i + Pick(-.11f, .11f);
-                samples.Add(resolver.SurfacePoint(node,points, TAt(length * station / sampleCount)));
-            }
             var shades=plankShades;int woodCount=shades.Length;var vertices=new List<Vector3>();var uv=new List<Vector3>();var tris=new List<int>[woodCount+1];for(int k=0;k<tris.Length;k++)tris[k]=new List<int>();
             void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int slot, float grainSeed = 0)
             {
@@ -272,11 +280,17 @@ namespace PearlTide.Presentation
                 tris[slot].AddRange(new[]{n,n+1,n+2,n,n+2,n+3});
             }
             void Box(Vector3 center,Vector3 half,int slot){var a=center-half;var b=center+half;Quad(new Vector3(a.x,b.y,a.z),new Vector3(a.x,b.y,b.z),new Vector3(b.x,b.y,b.z),new Vector3(b.x,b.y,a.z),slot);Quad(new Vector3(a.x,a.y,a.z),new Vector3(a.x,b.y,a.z),new Vector3(b.x,b.y,a.z),new Vector3(b.x,a.y,a.z),slot);Quad(new Vector3(b.x,a.y,b.z),new Vector3(b.x,b.y,b.z),new Vector3(a.x,b.y,b.z),new Vector3(a.x,a.y,b.z),slot);Quad(new Vector3(a.x,a.y,b.z),new Vector3(a.x,b.y,b.z),new Vector3(a.x,b.y,a.z),new Vector3(a.x,a.y,a.z),slot);Quad(new Vector3(b.x,a.y,a.z),new Vector3(b.x,b.y,a.z),new Vector3(b.x,b.y,b.z),new Vector3(b.x,a.y,b.z),slot);}
-            var arc=new BoardwalkArcTable(points);
             if (!node.IsRailing)
             {
                 var left=new List<Vector3>();var right=new List<Vector3>();
-                for(int i=0;i<samples.Count;i++){var tangent=samples[Mathf.Min(i+1,samples.Count-1)]-samples[Mathf.Max(0,i-1)];tangent.y=0;if(tangent.sqrMagnitude<.0001f)tangent=Vector3.forward;var side=Vector3.Cross(Vector3.up,tangent.normalized)*node.width*.5f;left.Add(samples[i]-side+Vector3.up*DeckHeight);right.Add(samples[i]+side+Vector3.up*DeckHeight);}
+                for(int i=0;i<=sampleCount;i++)
+                {
+                    float station=i==0 || i==sampleCount?i:i+Pick(-.11f,.11f);
+                    float t=TAt(length*station/sampleCount);
+                    var side=Vector3.Cross(Vector3.up,BezierPath.FlatDirection(points,t).normalized)*node.width*.5f;
+                    left.Add(resolver.DeckEdge(node,points,t,-side)+Vector3.up*DeckHeight);
+                    right.Add(resolver.DeckEdge(node,points,t,side)+Vector3.up*DeckHeight);
+                }
                 // Neighbours share a skewed cut line, so their corners cannot cross on bends.
                 var cutLeft = left.ToArray();
                 var cutRight = right.ToArray();
@@ -321,9 +335,9 @@ namespace PearlTide.Presentation
                     Quad(l+Vector3.down*.24f,nl+Vector3.down*.24f,nl+drop,l+drop,0);
                     Quad(r+drop,nr+drop,nr+Vector3.down*.24f,r+Vector3.down*.24f,0);
                 }
-                if(firstTarget!=null&&firstTarget.anchor=="edge"&&samples.Count>1&&document?.Find(firstTarget.targetId) is BoardwalkNode parent)
+                if(firstTarget!=null&&firstTarget.anchor=="edge"&&document?.Find(firstTarget.targetId) is BoardwalkNode parent)
                 {
-                    int segment=parent.points.FindIndex(p=>p.id==firstTarget.pointId);var direction=samples[1]-samples[0];direction.y=0;
+                    int segment=parent.points.FindIndex(p=>p.id==firstTarget.pointId);var direction=(left[1]+right[1]-left[0]-right[0])*.5f;direction.y=0;
                     if(segment>=0&&direction.sqrMagnitude>.0001f)
                     {
                         direction.Normalize();var worldForward=Quaternion.Euler(0,node.transform.yaw,0)*direction;var outward=resolver.At(parent,segment,firstTarget.t,firstTarget.side).direction;
@@ -332,13 +346,7 @@ namespace PearlTide.Presentation
                         var extension=-direction*overlap;Quad(left[0]+extension,left[0],right[0],right[0]+extension,0);
                     }
                 }
-                if (!walkMarker && !TryGetComponent(out walkMarker)) walkMarker = gameObject.AddComponent<WalkLandmark>();
-                walkMarker.landmarkTag = "boardwalk";
-                walkLaneWidth=node.width*transform.lossyScale.x;
-                int count=Mathf.Clamp(Mathf.CeilToInt(arc.Length*transform.lossyScale.x/.75f),1,1400);
-                walkMarker.scenicTrail=Enumerable.Range(0,count+1).Select(i=>
-                    resolver.SurfacePoint(node,points,arc.Parameter(arc.Length*i/count))+Vector3.up*DeckHeight).ToArray();
-                walkMarker.localPoint = resolver.SurfacePoint(node,points, arc.Parameter(arc.Length * .5f)) + Vector3.up * DeckHeight;
+
             }
             var openings=new List<BoardwalkRailingLayout.Opening>();
             if(document!=null)foreach(var candidate in document.nodes)if(candidate is BoardwalkNode child && !child.IsRailing)foreach(var point in child.points)
@@ -352,9 +360,10 @@ namespace PearlTide.Presentation
             float spacing=postSpacing*inverseScale,minDistance=junctionMinDistance*inverseScale;
             Vector3 Edge(float distance,int side)
             {
-                float t=arc.Parameter(distance);var center=resolver.SurfacePoint(node,points,t);
+                float t=arc.Parameter(distance);
                 var tangent=BezierPath.FlatDirection(points,t);
-                return center+Vector3.Cross(Vector3.up,tangent.normalized)*(node.width*.5f*side)+Vector3.up*(node.IsRailing ? 0f : .27f);
+                var offset=Vector3.Cross(Vector3.up,tangent.normalized)*(node.width*.5f*side);
+                return resolver.DeckEdge(node,points,t,offset)+Vector3.up*DeckHeight;
             }
             void Rope(Vector3 a, Vector3 b)
             {
@@ -529,8 +538,8 @@ namespace PearlTide.Presentation
                 var side = Vector3.Cross(Vector3.up, next - previous).normalized * (.5f * path.width);
                 length += Vector3.Distance(p, previous);
                 int v = i * 2;
-                moveVertices[v] = p + Vector3.up * DeckHeight - side;
-                moveVertices[v+1] = p + Vector3.up * DeckHeight + side;
+                moveVertices[v] = anchors.DeckEdge(path,points,t,-side)+Vector3.up*anchors.SurfaceHeight(path);
+                moveVertices[v+1] = anchors.DeckEdge(path,points,t,side)+Vector3.up*anchors.SurfaceHeight(path);
                 moveUv[v] = new Vector2(0, length);
                 moveUv[v+1] = new Vector2(path.width, length);
                 previous = p;

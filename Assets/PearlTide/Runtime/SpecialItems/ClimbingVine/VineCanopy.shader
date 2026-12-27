@@ -46,7 +46,7 @@ Shader "PearlTide/Bougainvillea"
         // pass. Shading, flutter and veins follow the surviving rib as well.
         void FoldPetal(inout Attributes v)
         {
-            if(v.blade.w!=2)return;
+            if(v.blade.w!=2 || v.collapse.w==0)return;
             uint axis=(uint)abs(v.collapse.w);
             float target=frac(abs(v.collapse.w));
             float weight=target==0?0:saturate(_VineMorph-(v.collapse.w<0?0:1));
@@ -136,6 +136,10 @@ Shader "PearlTide/Bougainvillea"
         Varyings Vert(Attributes v)
         {
             Varyings o;
+            // Negative blade.y is reserved for the ribbed Monstera mesh and
+            // the closed, waxy corolla of Mucuna. Their veins are modelled.
+            bool modelled=v.blade.y<-.5;
+            if(modelled)v.blade.y=-1-v.blade.y;
             o.world=Breeze(v);
             o.pos=TransformWorldToHClip(o.world);
             o.normal=TransformObjectToWorldNormal(v.normal);
@@ -144,6 +148,7 @@ Shader "PearlTide/Bougainvillea"
                 o.color.rgb=SRGBToLinear(o.color.rgb);
             #endif
             o.blade=v.blade.xyw;
+            if(modelled)o.blade.x+=4.h;
             uint uv=(uint)max(0,round(v.endNormal.a*255)-1);
             o.facet=half2(uv&15u,uv>>4)*(1.h/12.h);
             o.fog=ComputeFogFactor(o.pos.z);
@@ -166,6 +171,8 @@ Shader "PearlTide/Bougainvillea"
             half leaf=1.h-saturate(abs(kind-1.h));
             half flower=1.h-saturate(abs(kind-2.h));
             half paper=flower+leaf;
+            half modelled=step(2.h,i.blade.x);
+            i.blade.x-=modelled*4.h;
             half tip=saturate(i.blade.y);
             half x=abs(i.blade.x);
             // The central vein carries the tube. Side veins curve out from it
@@ -183,6 +190,8 @@ Shader "PearlTide/Bougainvillea"
                 vein=fade*saturate(ridge+.57h*sideVein*(1.h-.61h*x))*smoothstep(.04h,.22h,tip)*(1.h-tip*tip);
                 ribLight=fade*(branch-.25h)*.25h;
             }
+            vein*=1.h-modelled;
+            ribLight*=1.h-modelled;
             half3 pigment=i.color.rgb*lerp(1.h,lerp(.69h,1.14h,tip),paper);
             // Preserve the three bracts inside the merged triangle. The
             // interpolated coordinates agree before and after reindexing.
@@ -229,6 +238,20 @@ Shader "PearlTide/Bougainvillea"
             half back=saturate(-nl);
             half transmission=back*(.64h+.64h*opposition*opposition)*lit*exposure;
             half thin=(.30h+.48h*tip+.22h*x)*(1.h-.85h*vein);
+            // A broad waxy highlight follows the folded surface, without
+            // drawing bougainvillea's vein pattern across the keel.
+            UNITY_BRANCH if(modelled>0)
+            {
+                half h=saturate(dot(facing,SafeNormalize(view+sun.direction)));
+                half glint=h*h;
+                glint*=glint;
+                glint*=glint;
+                glint*=glint;
+                color+=sun.color*(lit*glint*saturate(nl)*(.059h+.065h*leaf)*
+                    (1.h-_VineDistanceFade)*(1.h-.65h*under));
+                color+=pigment*sky*(.26h+.12h*flower);
+                thin*=.49h;
+            }
             half3 transmitted=flower*(pigment*half3(1.12h,.82h,1.12h)+half3(.24h,.023h,.069h))
                              +leaf*(pigment*half3(.58h,.87h,.31h)+half3(.067h,.075h,.008h));
             // The folded paper between adjacent ribs is not uniformly thin.

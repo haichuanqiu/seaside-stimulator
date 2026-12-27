@@ -3,54 +3,46 @@ using UnityEngine.UIElements;
 
 namespace PearlResort
 {
-    public partial class IslandPlay
+    internal sealed class ShoreIslandHudController
     {
-        internal bool WatchEquipped => held==Item.Watch && Looking;
-        static bool TouchMode => PearlTide.Presentation.IslandPointer.Mobile;
+        readonly IslandPlay _owner;
+        internal ShoreIslandHudController(IslandPlay _owner) => this._owner = _owner;
+
         VisualElement touchBag, pinnedTask, hudScreen;
 
-        void BindTouchHud()
+        bool CanTapGuide => IslandPlay.TouchMode && _owner.Ready && !_owner.MenuVisible &&
+            (!_owner.Occupied || _owner.NurseryGuide && !_owner.PanelOpen);
+
+        internal void BindTouchHud()
         {
-            hudScreen=ui.Q("screen");
-            pinnedTask=ui.Q("pinnedTask");
-            touchBag=ui.Q("touchBag");
-            Bind("touchBag",()=>{if(CanTapBag)OpenBag();});
-            Bind("watchEarlier",()=>AdjustWatch(-120));
-            Bind("watchLater",()=>AdjustWatch(120));
+            hudScreen=_owner.ui.Q("screen");
+            pinnedTask=_owner.ui.Q("pinnedTask");
+            touchBag=_owner.ui.Q("touchBag");
+            _owner.ShoreUIFeature.Bind("touchBag",()=>{if(_owner.CanTapBag)_owner.OpenBag();});
+            _owner.ShoreUIFeature.Bind("watchEarlier",()=>AdjustWatch(-120));
+            _owner.ShoreUIFeature.Bind("watchLater",()=>AdjustWatch(120));
             pinnedTask.RegisterCallback<ClickEvent>(_=>{
-                if(!TouchMode || !Ready || Occupied || MenuVisible)return;
-                if(data.Level<2)FollowGuide();
-                else Panel(3);
+                if(!CanTapGuide)return;
+                _owner.ShoreUIFeature.Panel(3);
             });
         }
 
-        void UpdateTouchHud()
+        internal void UpdateTouchHud()
         {
-            bool touch=TouchMode;
+            bool touch=IslandPlay.TouchMode;
             hudScreen.EnableInClassList("touch",touch);
-            touchBag.style.display=CanTapBag ? DisplayStyle.Flex : DisplayStyle.None;
-            if(Leading || touch && UsingFacility)Show("pocketWatch",false);
-            var pick=touch && !Occupied && !MenuVisible ? PickingMode.Position : PickingMode.Ignore;
+            touchBag.style.display=_owner.CanTapBag ? DisplayStyle.Flex : DisplayStyle.None;
+            if(_owner.Leading || touch && _owner.UsingFacility)_owner.ShoreUIFeature.Show("pocketWatch",false);
+            var pick=CanTapGuide ? PickingMode.Position : PickingMode.Ignore;
             if(pinnedTask.pickingMode!=pick)pinnedTask.pickingMode=pick;
         }
 
-        bool CanTapBag => !Leading && TouchMode && !building && !modal && !Scrubbing && !UsingFacility && !MenuVisible;
-
-        void AdjustWatch(float wheel)
+        internal void AdjustWatch(float wheel)
         {
-            if(!WatchEquipped || diving || UsingFacility || wheel==0)return;
+            if(!_owner.WatchEquipped || _owner.diving || _owner.UsingFacility || wheel==0)return;
             float steps=Mathf.Abs(wheel)>=120?wheel/120f:Mathf.Sign(wheel);
-            if(steps>0)simulation.AdvanceHours(steps/6f);
-            else data.hour=Mathf.Max(0,data.hour+steps/6f);
-        }
-
-        internal void ReadWatch(in PlayerInputFrame input)
-        {
-            Show("pocketWatch",input.Watch);
-            if(!input.Watch)return;
-            AdjustWatch(input.WatchScroll);
-            ui.Q("watchHour").style.rotate=new Rotate(Angle.Degrees(data.hour*30));
-            ui.Q("watchMinute").style.rotate=new Rotate(Angle.Degrees(data.hour*360));
+            if(steps>0)_owner.simulation.AdvanceHours(steps/6f);
+            else _owner.data.hour=Mathf.Max(0,_owner.data.hour+steps/6f);
         }
     }
 
@@ -75,7 +67,7 @@ namespace PearlResort
 
         void LateUpdate()
         {
-            if (!session || !session.Ready) return;
+            if (!session || !session.Ready || session.OnOuting || session.Paddling) return;
             int now = (int)(data.hour * 60);
             if (now != minute)
             {
@@ -97,9 +89,9 @@ namespace PearlResort
             session.RefreshBelt();
             session.PresentNavigation();
             session.PresentCoralIndicators();
-            if (session.PanelOpen || session.IsBuilding) return;
+            if (session.PanelOpen) return;
             if (session.InWater) session.DiveHud(session.OnDivePlacement);
-            else if (!session.IsBuilding) session.Refresh();
+            else session.Refresh();
         }
     }
 }

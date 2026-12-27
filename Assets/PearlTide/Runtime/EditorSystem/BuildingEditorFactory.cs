@@ -13,6 +13,7 @@ namespace PearlTide.Presentation
     {
         string ContainerKind { get; }
         bool IsEditing { get; }
+        bool CapturesDrag(UnityEngine.Vector2 pixel);
         void UpdateUI(BuildingNode selected, BuildingNode context);
         void ReleaseUI();
         void RefreshContext(BuildingNode selected, BuildingNode context);
@@ -56,6 +57,13 @@ namespace PearlTide.Presentation
             if (kind == null) return null;
             if (handlers.TryGetValue(kind,out var handler)) return handler;
             return deferred.TryGetValue(kind,out var entry) ? entry.Value : null;
+        }
+
+        public bool CapturesDrag(UnityEngine.Vector2 pixel)
+        {
+            foreach(var entry in active)
+                if(entry.handler.IsEditing && entry.handler.CapturesDrag(pixel))return true;
+            return false;
         }
 
         public bool IsEditing

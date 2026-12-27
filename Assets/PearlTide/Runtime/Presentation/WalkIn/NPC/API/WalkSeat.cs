@@ -11,6 +11,7 @@ namespace PearlTide.Presentation
             foreach(var item in Items)
                 if(item is WalkSeat seat && seat && seat.CanSit(rider,feet))results.Add(seat);
         }
+        internal bool Reserved => User;
         public bool CanSit(Component rider, Vector3 feet) =>
             this is not FloatSeat && UseWhenAimed && AvailableTo(rider) &&
             (UsePosition-feet).sqrMagnitude<=Reach*Reach;

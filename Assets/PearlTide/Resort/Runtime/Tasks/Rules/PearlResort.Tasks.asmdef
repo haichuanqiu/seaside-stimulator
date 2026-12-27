@@ -1,0 +1,8 @@
+{
+  "name": "PearlResort.Tasks",
+  "rootNamespace": "PearlResort",
+  "references": [
+    "PearlResort.Contracts"
+  ],
+  "autoReferenced": false
+}

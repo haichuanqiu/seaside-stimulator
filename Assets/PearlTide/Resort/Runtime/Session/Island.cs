@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace PearlResort
 {
-    public enum Kind { Home, Pier, Lobby, Room, Shade, Chair, Flower, Shell, Palm, Counter, Marble, Table, Dining, Rattan, Stool, Candle, Dinner, Bed, BlueBed, Lantern, Counter2, Counter3, LowTable, TallTable, Cushion, LoungeSofa, LoungeRecliner, LoungeTable, DeskChair, DeskScreen, Boardwalk }
     [Serializable] public class Design
     {
         public string label;
@@ -13,8 +12,12 @@ namespace PearlResort
         public Texture2D icon;
         public GameObject model;
     }
-    [Serializable] public class Plot
+    [Serializable] public class Plot : ICrop
     {
+        Kind ICrop.Kind => kind;
+        int ICrop.Growth { get => growth; set => growth = value; }
+        bool ICrop.Wet { get => wet; set => wet = value; }
+        bool ICrop.Harvested { get => harvested; set => harvested = value; }
         public string id;
         public Kind kind;
         public string parentId;
@@ -26,58 +29,28 @@ namespace PearlResort
         public bool Structure=>kind<=Kind.Room||kind==Kind.Boardwalk;
         public bool wet, harvested;
         public Vector3 position;
-        [NonSerialized] public bool service;
+        [NonSerialized] public bool service, authored;
         [NonSerialized] public GameObject model;
-        [NonSerialized] public Cabin cabin;
         [NonSerialized] public bool seated;
         public bool Plant => kind==Kind.Flower || kind==Kind.Palm;
         public bool Mature => growth >= 4;
         public bool Watered(bool rain) => rain || wet;
     }
-    public enum Stay { Empty, Sailing, Arriving, InRoom, Invited, Relaxing, Finished, Leaving }
-
-    [Serializable] public class Booking
-    {
-        public int room, arrival, departure, leg;
-        public string id,roomId;
-        public float diningSeconds;
-        public string usingId, invitedSeat;
-        public bool waitHere;
-        public bool waiting, sleeping, leisure;
-        [NonSerialized] public bool transfer;
-        public string name;
-        public Vector3 position;
-        public Stay phase;
-        public bool request;
-        public Vector3 seaStart;
-        public bool BeforeBoat(Island d)=>phase==Stay.Sailing&&(d.day<arrival||d.day==arrival&&d.hour<13.75f);
-    }
-
-    [Serializable] public class DinnerReward
-    {
-        public string id,name;
-        public bool confirmed;
-    }
-
     [Serializable] public class Island
     {
         [NonSerialized] internal Facilities facilities;
-        internal Island SaveState()
-        {
-            var copy=(Island)MemberwiseClone();
-            copy.plots=plots.FindAll(p=>!p.service);
-            return copy;
-        }
-        public int facilityVersion;
+        public const int FacilityVersion=2;
+        public int facilityVersion=FacilityVersion;
         public ReefGarden reef=new();
         public Hotbar hotbar=new();
         public int day=1, money=6500, coconuts=3, seeds=5, shells, fish, weather, visits;
         public float hour=8;
         public bool foundShell, firstCatch, firstBloom;
         public bool familyRead, shellErrand, familyAlbum, firstCheckIn;
-        public List<Plot> plots = new();
+        [NonSerialized] public List<Plot> plots = new();
         public Vector3 playerPosition;
         public List<Booking> bookings=new();
+        public GuestChat messages=new();
         public int nextGuest;
         public Booking Occupant(int room)=>bookings.Find(b=>b.roomId==facilities.RoomAt(room)?.id&&b.phase!=Stay.Empty);
         public int FreeRoom()
@@ -89,7 +62,9 @@ namespace PearlResort
         // Escort is a live player interaction; never lock input after loading a save.
         [NonSerialized] public Booking escort;
         public Booking Follower=>escort is {phase:Stay.InRoom,request:true} && bookings.Contains(escort)?escort:null;
-        public Booking Current=>Follower??bookings.Find(b=>b.phase==Stay.InRoom&&b.request)
+        public Booking TrackedGuest => string.IsNullOrEmpty(trackedQuest) ? null :
+            bookings.Find(b=>b.id==trackedQuest && b.phase>Stay.Empty && b.phase<Stay.Finished);
+        public Booking Current=>Follower??TrackedGuest??bookings.Find(b=>b.phase==Stay.InRoom&&b.request)
             ??bookings.Find(b=>b.phase==Stay.InRoom)??bookings.Find(b=>b.phase!=Stay.Empty);
         public Stay stay=>Current?.phase??Stay.Empty;
         public bool request=>Current?.request??false;
@@ -97,7 +72,12 @@ namespace PearlResort
         public string trackedQuest;
         public OpeningQuest opening=new();
         public int level=1;
-        public int Level=>Math.Max(1,level);
+        [NonSerialized] GuestIdeas ideas;
+        internal GuestIdeas Ideas => ideas ??= new GuestIdeas(this);
+        public IslandSeason season = new();
+        [NonSerialized] public bool creative;
+        public int Level=>creative ? 8 : Math.Max(1,level);
+        public bool CanAfford(int cost)=>creative || money>=cost;
         public string islandId;
         public int echoes,conches,unplaced;
         [NonSerialized] public int assignedConches;
@@ -113,29 +93,17 @@ namespace PearlResort
             }
         }
         public bool CanReceiveGuests=>Level>=2&&facilities.Available;
-        public int Sale => shells*90+fish*160;
+        public int Sale => ResortPayments.CatchValue(this);
         public void AdvanceDay(int nextWeather)
         {
             unplaced+=echoes;
             echoes=0;
             foreach(var p in plots)
             {
-                if(!p.Plant) continue;
-                p.harvested=false;
-                if(p.Mature) continue;
-                p.growth=Math.Min(4,p.growth+(p.Watered(weather==2)?2:1));
-                p.wet=false;
-                if(p.Mature) firstBloom=true;
+                if(GardenPlant.NewDay(p,weather==2))firstBloom=true;
             }
             day++;
             weather=nextWeather;
-        }
-        public List<DinnerReward> dinnerRewards=new();
-        public bool ClaimDinner(string id)
-        {
-            if(dinnerRewards.RemoveAll(r=>r.id==id&&r.confirmed)==0)return false;
-            money+=1200;
-            return true;
         }
         public void Gather(bool shell)
         {
@@ -150,14 +118,6 @@ namespace PearlResort
                 firstCatch=true;
             }
         }
-        public void FinishRequest(Booking b)
-        {
-            if(b.phase!=Stay.Relaxing)return;
-            b.phase=Stay.Finished;b.usingId=b.invitedSeat=null;
-            b.request=false;
-            dinnerRewards.Add(new DinnerReward{id=b.id,name=b.name});
-            if(trackedQuest==b.id)trackedQuest=null;
-            facilities.Release(b);
-        }
+
     }
 }

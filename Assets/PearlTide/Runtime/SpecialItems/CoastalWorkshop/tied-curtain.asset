@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ce2d252b79e4263b87fb96c10dde98e, type: 3}
+  m_Name: tied-curtain
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.CurtainFixtureDefinition
+  id: tied-curtain
+  displayNameKey: item.tied-curtain
+  constructionPrice: 30
+  requiresConstruction: 1
+  icon: {fileID: 21300000, guid: cf48665c580da38498106e8d497c7f77, type: 3}
+  edgeProvider: {fileID: 0}
+  itemType: window
+  canCreateDirectly: 1
+  editorUIPrefab: {fileID: 0}
+  editorFactoryPrefab: {fileID: 0}
+  adjustmentPanelPrefab: {fileID: 0}
+  tags:
+  - doors-windows-and-stairs
+  - curtain
+  - show-walls-while-placing
+  - wall-mounted
+  shortcutTags:
+  - room
+  initialParts:
+  - curtain
+  prefab: {fileID: 2028839901883517549, guid: 1d67b1610130a9b4a86b612ca95d6326, type: 3}
+  walkPlacementYawOffset: 0
+  supportsStructuralPlacement: 0
+  prefabFootprint: {x: 0, y: 0}
+  defaultFootprint: {x: 0, y: 0}
+  pairedWindow: {fileID: 0}
+  pairedCurtain: {fileID: 0}
+  curtainRailCenter: {x: 0, y: 1.78, z: -0.21}
+  curtainRailWidth: 4.44
+  curtainDrop: 3.49

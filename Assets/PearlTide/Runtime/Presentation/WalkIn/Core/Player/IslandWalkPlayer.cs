@@ -3,17 +3,26 @@ using UnityEngine.InputSystem;
 namespace PearlTide.Presentation
 {
     [RequireComponent(typeof(CharacterController))]
-    public sealed partial class IslandWalkPlayer : MonoBehaviour
+    public sealed class IslandWalkPlayer : MonoBehaviour
     {
+        IslandWalkPlayerSlideController _slideFeature;
+        internal IslandWalkPlayerSlideController SlideFeature => _slideFeature ??= new IslandWalkPlayerSlideController(this);
+        IslandWalkPlayerYachtController _yachtFeature;
+        internal IslandWalkPlayerYachtController YachtFeature => _yachtFeature ??= new IslandWalkPlayerYachtController(this);
+        IslandWalkPlayerClimbController _climbFeature;
+        internal IslandWalkPlayerClimbController ClimbFeature => _climbFeature ??= new IslandWalkPlayerClimbController(this);
+        IslandWalkPlayerFacilitiesController _facilitiesFeature;
+        internal IslandWalkPlayerFacilitiesController FacilitiesFeature => _facilitiesFeature ??= new IslandWalkPlayerFacilitiesController(this);
         public Transform cameraAnchor;
         [SerializeField] GameObject characterPrefab;
         [SerializeField] GameObject[] childModels, youthModels;
         [SerializeField] GameObject[] adultModels;
         [SerializeField] AnimationClip idleClip, walkClip, runClip, jumpClip, fallClip;
         [SerializeField] WalkActionClips actions = new WalkActionClips();
-        WalkBackpack backpack;
+        internal WalkBackpack backpack;
         float idleTime;
         const string PerspectiveKey = "PearlTide.Walk.ThirdPerson";
+        internal static bool PreferredThirdPerson => PlayerPrefs.GetInt(PerspectiveKey,1)!=0;
         public bool ThirdPerson { get; private set; }
         WalkAvatar avatar;
         float cameraDistance = 3.2f;
@@ -48,7 +57,7 @@ namespace PearlTide.Presentation
         public float mouseSensitivity=.12f,fieldOfView=72f,nearClip=.12f;
         public float swimSpeed=2.45f,swimVerticalSpeed=1.65f,waterLevel=0f;
 
-        CharacterController body;Camera view;Vector3 home;float yaw,pitch=10,vertical,ignoreUntil;
+        internal CharacterController body;internal Camera view;Vector3 home;internal float yaw,pitch=10,vertical,ignoreUntil;
         public static IslandWalkPlayer Active {get;private set;}
         public bool IsSwimming {get;private set;}
         internal Animator VisibleRig => ThirdPerson && avatarVisible ? avatar?.Rig : null;
@@ -86,7 +95,7 @@ namespace PearlTide.Presentation
         readonly WalkSwimming swimmingMovement = new();
         float diveHeadingYaw;
         bool avatarVisible = true;
-        void ExitWater()
+        internal void ExitWater()
         {
             IsSwimming = false;
             swimmingMovement.Exit(body);
@@ -109,7 +118,7 @@ namespace PearlTide.Presentation
         }
         public void SetMenuOpen(bool value)
         {
-            if (value) ClearOpeningAim();
+            if (value) FacilitiesFeature.ClearOpeningAim();
             if(MenuOpen&&!value)suppressPauseFrame=Time.frameCount;
             MenuOpen=value;
             RefreshCursor();
@@ -126,25 +135,23 @@ namespace PearlTide.Presentation
         {
             backpack=GetComponentInChildren<WalkBackpack>(true);
             Active=this;body=GetComponent<CharacterController>();swimmingMovement.Initialize(body);body.enabled=false;transform.position=home=spawn;
-            yaw=heading;facing=Quaternion.Euler(0,heading,0);ThirdPerson=PlayerPrefs.GetInt(PerspectiveKey,1)!=0;view=camera;view.fieldOfView=fieldOfView;view.nearClipPlane=nearClip;body.enabled=true;
+            yaw=heading;facing=Quaternion.Euler(0,heading,0);ThirdPerson=PreferredThirdPerson;view=camera;view.fieldOfView=fieldOfView;view.nearClipPlane=nearClip;body.enabled=true;
+            if (arrivalLook.HasValue) pitch = Mathf.DeltaAngle(0, arrivalLook.Value.eulerAngles.x);
             // Move establishes isGrounded before Follow samples the first animation.
             // The normal movement loop is suspended during the input handoff.
             if (vessel)
             {
-                movingVessel = vessel;
-                vesselPosition = vessel.position;
-                vesselRotation = vessel.rotation;
-                if (arrivalLook.HasValue) pitch = Mathf.DeltaAngle(0, arrivalLook.Value.eulerAngles.x);
+                Deck.Board(vessel,transform.position);
                 body.Move(Vector3.down * .12f);
             }
             ignoreUntil=Time.unscaledTime+(vessel ? 0 : .25f);SetPaused(false);Follow();
         }
-        public void SetPaused(bool value){if(value)ClearOpeningAim();Paused=value;RefreshCursor();}
+        public void SetPaused(bool value){if(value)FacilitiesFeature.ClearOpeningAim();Paused=value;RefreshCursor();}
         void OnApplicationFocus(bool focused){if(!focused&&view)SetPaused(true);}
         internal bool CanSpeak => !seat && !slide && !IsSwimming && !Paused && !MenuOpen;
         void Update()
         {
-            if(!view)return;if(body.enabled)CarryWithVessel();
+            if(!view)return;if(body.enabled)YachtFeature.CarryWithVessel();
             var k=Keyboard.current;
             var m=IslandPointer.current;
             var touch=TouchOverlay.Current;
@@ -159,18 +166,18 @@ namespace PearlTide.Presentation
             var delta=m.delta.ReadValue();yaw+=delta.x*mouseSensitivity;pitch=Mathf.Clamp(pitch-delta.y*mouseSensitivity,-85,85);
             transform.rotation=Quaternion.Euler(0,yaw,0);
             float dt=Mathf.Min(Time.deltaTime,.05f);
-            if (UpdateSlide(dt)) { ClearOpeningAim(); return; }
+            if (SlideFeature.UpdateSlide(dt)) { FacilitiesFeature.ClearOpeningAim(); return; }
             var input=touch?.Movement ?? new Vector3((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),0,(k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));
             bool jump=touch?.Pressed(TouchAction.Jump) ?? k.spaceKey.wasPressedThisFrame;
             bool rise=touch?.Held(TouchAction.Jump) ?? k.spaceKey.isPressed;
             input=transform.rotation*Vector3.ClampMagnitude(input,1);
-            if(climbPhase!=0){ClearOpeningAim();TryClimb(false,input,0,false,dt);return;}
-            if(UseFacilities(touch?.Pressed(TouchAction.Interact) ?? k.fKey.wasPressedThisFrame,
+            if(climbPhase!=0){FacilitiesFeature.ClearOpeningAim();ClimbFeature.TryClimb(false,input,0,false,dt);return;}
+            if(FacilitiesFeature.UseFacilities(touch?.Pressed(TouchAction.Interact) ?? k.fKey.wasPressedThisFrame,
                 touch?.Held(TouchAction.Interact) ?? k.fKey.isPressed, jump, input, dt)) return;
-            float surface=WalkWater.PoolSurface(transform.position,out float poolSurface)?poolSurface:WalkWater.SeaHeight(transform.position,Time.time,waterLevel);
+            float surface=WalkWater.PoolSurface(transform.position,out float poolSurface)?poolSurface:WalkWater.SeaHeight(transform.position,Time.time,WalkWater.MeanSeaLevel);
             float depth = WalkWater.DepthAt(gameObject.scene,transform.position,surface,transform.position.y);
             bool swimming = WalkWater.CanSwim(depth, IsSwimming);
-            if(TryClimb(rise,input,surface,swimming,dt)) return;
+            if(ClimbFeature.TryClimb(rise,input,surface,swimming,dt)) return;
             if (swimming)
             {
                 if (!IsDiving) diveHeadingYaw = yaw;
@@ -201,19 +208,19 @@ namespace PearlTide.Presentation
             UpdateGrassTrail();
             if (!view) return;
             Follow();
-            UpdateFacilityPrompt();
+            FacilitiesFeature.UpdateFacilityPrompt();
         }
 
         internal void EndInteractions()
         {
             if (Active != this) return;
             shoreContact.Release();
-            if(!ReferenceEquals(seat,null)) LeaveSeat();
-            EndClimb();
-            ReleaseSlide();
+            if(!ReferenceEquals(seat,null)) FacilitiesFeature.LeaveSeat();
+            ClimbFeature.EndClimb();
+            SlideFeature.ReleaseSlide();
             aimedSeat=null;
-            ClearOpeningAim();
-            movingVessel=null;
+            FacilitiesFeature.ClearOpeningAim();
+            Deck.Release();
             ExitWater();
             vertical=0;
             WalkEnded?.Invoke();
@@ -301,6 +308,67 @@ namespace PearlTide.Presentation
             }
             else avatar?.Hide();
             view.transform.SetPositionAndRotation(eye, rotation);
+        }
+        internal bool TryBallCenter(WalkBeachBall ball, out Vector3 center)
+        {
+            center = default;
+            if (!ThirdPerson || avatar == null || !backpack || cameraDistance <= .48f || FacilityUsesHands) return false;
+            bool left = backpack.LeftBall == ball;
+            if (!left && backpack.RightBall != ball) return false;
+            center = avatar.GripPoint(ball.Grip(left));
+            return true;
+        }
+        internal void PlayBallThrow(Vector3 direction, bool left = false)
+        {
+            actionDirection = Vector3.ProjectOnPlane(direction, Vector3.up);
+            if (left && ThirdPerson) avatar?.BeginLob(true);
+            else PlayAction(WalkMotion.Throw);
+        }
+        internal WalkSlide slide;
+        public event System.Action SlideStarted;
+        internal void NotifySlideStarted() => SlideStarted?.Invoke();
+        public event System.Action<WalkSlide,float> SlideEnded;
+        public event System.Action<float> SlideProgress;
+        internal void ReportSlide(float distance) => SlideProgress?.Invoke(distance);
+        internal void FinishSlide(WalkSlide slide, float distance) => SlideEnded?.Invoke(slide,distance);
+
+        internal Collider nearbySlideEntrance;
+
+        void OnTriggerEnter(Collider other) => SlideFeature.TrackSlideEntrance(other);
+        void OnTriggerStay(Collider other) => SlideFeature.TrackSlideEntrance(other);
+        void OnTriggerExit(Collider other)
+        {
+            if (nearbySlideEntrance == other) nearbySlideEntrance = null;
+        }
+        internal readonly DeckMotion Deck=new();
+        internal int climbPhase;
+        internal WalkFacility seat, aimedSeat;
+        internal WalkWindowOpening aimedOpening, heldOpening;
+        internal bool HasFacilityAction => aimedSeat || aimedOpening;
+        internal bool FacilityUsesHands => seat && seat.UsesHands;
+        internal WalkAvatar VisibleAvatar => ThirdPerson && cameraDistance > .48f ? avatar : null;
+        internal RectTransform VisibleFacilityPrompt => facilityPrompt && facilityPrompt.gameObject.activeInHierarchy ? facilityPrompt : null;
+
+        internal RectTransform facilityPrompt;
+        public string FacilityControls => seat ? seat.Controls : null;
+
+        internal void PresentTouchControls(TouchOverlay touch, bool visit)
+        {
+            if (slide || climbPhase!=0) return;
+            if (seat)
+            {
+                touch.ShowStick();
+                touch.Show(TouchAction.Interact,"起身");
+                return;
+            }
+            touch.Walk(IsSwimming,IsDiving);
+            if (visit) touch.Show(TouchAction.Return);
+            if (HasFacilityAction || heldOpening) touch.Show(TouchAction.Interact,"互动");
+            if (!backpack) return;
+            if (backpack.TouchBagAvailable) touch.Show(TouchAction.Bag);
+            var actions=backpack.ActiveActions;
+            if ((actions & HandAction.Shutter)!=0) touch.Show(TouchAction.Use,"拍照");
+            else if ((actions & HandAction.Primary)!=0) touch.Show(TouchAction.Use,"使用");
         }
     }
 }

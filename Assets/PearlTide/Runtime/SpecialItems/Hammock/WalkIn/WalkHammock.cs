@@ -26,16 +26,13 @@ namespace PearlTide.Presentation
         [SerializeField, HideInInspector] WalkMountPoint left, right;
         Vector3 previousA, previousB;
         float previousAngle = float.NaN;
-        [SerializeField] Transform firstAnchor, secondAnchor;
+        [SerializeField] bool ropeNet;
         [SerializeField, HideInInspector] bool bound;
         public override bool Configured => bound;
 
         protected override void Start()
         {
             if (bound) RefreshShape();
-            else if (firstAnchor && secondAnchor)
-                Bind(new WalkMountPoint { support = firstAnchor, fixedPoint = firstAnchor.position },
-                    new WalkMountPoint { support = secondAnchor, fixedPoint = secondAnchor.position });
             base.Start();
         }
         internal bool EditingEnd { get; set; }
@@ -92,6 +89,44 @@ namespace PearlTide.Presentation
             Vector3 Local(Vector3 v) => transform.InverseTransformVector(transform.rotation * (roll*v));
             vertices.Clear();
             foreach (var indices in faces) indices.Clear();
+            if(ropeNet)
+            {
+                // Net knots on staggered rows, suspended from two spreader bars.
+                const int count=10;
+                Vector3 Knot(int i,int j)
+                {
+                    float t=i*2f/Rows-1;
+                    float u=Mathf.Clamp((j*2f+(i&1))/count-1,-1,1);
+                    return Local(new Vector3(u*width*(.92f+.08f*t*t),-sag*(1-.64f*t*t)+width*.31f*u*u*(1-t*t),t*bedHalf));
+                }
+                for(int i=0;i<Rows;i++)
+                {
+                    for(int j=0;j<count+(1-(i&1));j++)
+                    {
+                        var p=Knot(i,j);
+                        for(int k=j-1+(i&1);k<=j+(i&1);k++)
+                            if(k>=0 && k<=count-1+(i&1))Rope(p,Knot(i+1,k),.007f,0,4);
+                    }
+                    Rope(Knot(i,-1),Knot(i+1,-1),.015f,0);
+                    Rope(Knot(i,count),Knot(i+1,count),.015f,0);
+                }
+                foreach(int row in new[]{0,Rows})
+                {
+                    var pin=Local(Vector3.forward*(row==0?-half:half));
+                    var eye=Vector3.Lerp(pin,Knot(row,count/2),.16f);
+                    Rope(pin,eye,.024f);
+                    Rope(Knot(row,0),Knot(row,count),.036f);
+                    for(int j=0;j<=count;j++)Rope(eye,Knot(row,j),.008f,0,4);
+                    for(int i=0;i<4;i++)
+                    {
+                        Vector3 Loop(int k)=>pin+Local(new Vector3(.114f*Mathf.Sin(k*.523599f),i*.032f,
+                            (row==0?-1:1)*(.092f+.114f*Mathf.Cos(k*.523599f))));
+                        for(int k=0;k<12;k++)Rope(Loop(k),Loop(k+1),.016f,1,5);
+                    }
+                }
+            }
+            else
+            {
             for (int row=0; row<=Rows; row++)
             {
                 float t=2f*row/Rows-1;
@@ -112,6 +147,7 @@ namespace PearlTide.Presentation
                 for(int col=0;col<=Columns;col+=2)
                     Rope(pin,vertices[(end==0?0:Rows)*(Columns+1)+col],.014f);
             }
+            }
             fabric.Clear();
             fabric.SetVertices(vertices);
             fabric.subMeshCount=3;
@@ -131,9 +167,8 @@ namespace PearlTide.Presentation
             tris.Add(a);tris.Add(b);tris.Add(c);tris.Add(a);tris.Add(c);tris.Add(d);
         }
 
-        void Rope(Vector3 start,Vector3 end,float radius)
+        void Rope(Vector3 start,Vector3 end,float radius,int material=2,int sides=6)
         {
-            const int sides=6;
             var along=(end-start).normalized;
             var x=Vector3.Cross(along,Mathf.Abs(along.y)>.9f?Vector3.right:Vector3.up).normalized;
             var y=Vector3.Cross(along,x);
@@ -147,7 +182,7 @@ namespace PearlTide.Presentation
             for(int k=0;k<sides;k++)
             {
                 int a=first+k*2,b=first+((k+1)%sides)*2;
-                Quad(faces[2],a,b,b+1,a+1);
+                Quad(faces[material],a,b,b+1,a+1);
             }
         }
 

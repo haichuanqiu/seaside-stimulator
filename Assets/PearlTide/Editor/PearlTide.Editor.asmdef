@@ -7,7 +7,10 @@
     "PearlTide.Runtime",
     "Unity.InputSystem",
     "Unity.ugui",
-    "PearlTide.Life"
+    "PearlTide.Life",
+    "PearlTide.Scene",
+    "PearlTide.Economy",
+    "PearlTide.Simulation"
   ],
   "includePlatforms": [
     "Editor"

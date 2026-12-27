@@ -1,6 +1,11 @@
 Shader "PearlResort/LivingReef"
 {
  Properties { [NoScaleOffset] _Maze("Meander relief",2D)="gray" {}
+ [HideInInspector] _Colony0("Branch", Vector)=(1,.46,.21,1)
+ [HideInInspector] _Colony1("Accent", Vector)=(1,.64,.3,1)
+ [HideInInspector] _Colony2("Shade", Vector)=(.62,.22,.16,1)
+ [HideInInspector] _Colony3("Fourth", Vector)=(.84,.44,.26,1)
+ [HideInInspector] _Pigments("Pigment count", Float)=1
  _Pigment("Pigment",Color)=(1,.5,.25,1) _Kind("Form",Float)=0 _Focused("Focus",Float)=0 _Ready("Harvest",Float)=0 }
  SubShader
  {
@@ -52,94 +57,38 @@ Shader "PearlResort/LivingReef"
  {
     float3 p=i.local;
     float3 n=normalize(i.n);
-    float detail=1-smoothstep(.016,.05,length(fwidth(p)));
-    float fleck=lerp(.45,grain(p*51),detail);
-    float cloud=grain(p*9+fleck*.3);
-    float pores=smoothstep(.68,.96,fleck);
-    float caustic=pow(saturate(1-abs(grain(i.w*1.6+_Time.y*.12)-.52)*5),3);
-    float up=saturate(n.y*.48+.5);
+    // Broad colour bands follow the colony rather than world-space speckle.
     bool adult=_Kind>=10;
     float kind=adult?_Kind-10:_Kind;
-    float3 hue=_Pigment.rgb;
-    float3 tissue=hue.r>hue.b ? (hue.g>hue.b+.12 ? float3(.89,.47,.14) : float3(.87,.244,.196))
-                                : (hue.g>hue.b ? float3(.084,.515,.35) : float3(.48,.29,.564));
-    if(adult)
+    float3 body=_Pigment.rgb;
+    float site=max(0,round(i.growth.w*255)-240);
+    float slot=fmod(site,max(1,_Pigments));
+    if(adult)body=slot<.5?_Colony0.rgb:slot<1.5?_Colony1.rgb:slot<2.5?_Colony2.rgb:_Colony3.rgb;
+    float up=saturate(.5+.5*n.y);
+    float life=saturate(.67*i.growth.b+.23*i.growth.y+.10*up);
+    if(!adult)life=saturate(.62*i.growth.y+.2*i.growth.x+.18*up);
+    float warm=smoothstep(-.15,.17,body.r-body.b);
+    float3 root=lerp(float3(.035,.046,.285),float3(.32,.013,.135),warm);
+    float3 coolTip=lerp(float3(.99,.29,.69),float3(.32,1,.72),smoothstep(.04,.48,body.g));
+    float3 warmTip=lerp(float3(1,.42,.18),float3(1,.87,.23),saturate(2*body.g));
+    float3 enamel=lerp(coolTip,warmTip,warm);
+    float edge=smoothstep(.32,.94,i.growth.x);
+    float tip=saturate(.60*smoothstep(.62,.97,life)+.66*edge);
+    float3 base=lerp(root,body,smoothstep(.03,.72,life));
+    base=lerp(base,enamel,tip);
+    if(adult&&kind==2)
     {
-        // Site is constant on each triangle. Neither height nor noise
-        // can move a pixel from one inherited colour to another.
-        float site=max(0,round(i.growth.w*255)-240);
-        float slot=fmod(site,max(1,_Pigments));
-        float3 body=slot<.5?_Colony0.rgb:slot<1.5?_Colony1.rgb:slot<2.5?_Colony2.rgb:_Colony3.rgb;
-        float wave=.65*grain(p*3.5)+.35*cloud;
-        float exposure=saturate(.52*i.growth.b+.29*i.growth.y+.19*up+.24*(wave-.5));
-        // A common tawny undertone links neighbouring colonies, while
-        // exposed tissue keeps the individual pigment of this growth form.
-        float warm=step(body.b,body.r);
-        float secondary=step(.5,slot)*step(1.5,_Pigments);
-        float3 tan=float3(.395,.242,.134);
-        float3 root=lerp(float3(.093,.063,.091),body,.23);
-        body=lerp(body,tan,(.09+.19*secondary)*(1.18-.64*wave));
-        float3 newGrowth=body*float3(1.14,1.09,1.06)+lerp(float3(.041,.091,.084),float3(.104,.056,.052),warm);
-        tissue=lerp(root,newGrowth,smoothstep(.03,.91,exposure));
-        tissue=lerp(tissue,tan,.115*frac(.618*site+.27));
-        tissue*=.81+.39*wave;
-        float young=smoothstep(.70,.975,exposure)*.26+.17*smoothstep(.16,.8,i.growth.x);
-        tissue=lerp(tissue,lerp(float3(.54,.74,.62),float3(.93,.641,.38),warm),young);
+        float ridge=1-smoothstep(.15,.80,SAMPLE_TEXTURE2D(_Maze,sampler_Maze,i.maze).r);
+        base=lerp(lerp(root,body,.26),lerp(body,enamel,.58),ridge);
+        tip=.56*ridge;
     }
-    else if(_Kind!=6)
+    if(_Kind==6||(adult&&i.growth.w<.9))
     {
-        float warmth=saturate(.22+.44*i.growth.y+.31*i.growth.x+.42*(cloud-.5));
-        float3 shadow=hue.r>hue.b?float3(.22,.043,.11):float3(.065,.066,.19);
-        float3 tip=hue.g>hue.r?float3(.61,.82,.35):(hue.b>hue.r?float3(.43,.67,.92):float3(.98,.62,.24));
-        tissue=lerp(lerp(shadow,tissue,smoothstep(.15,.64,warmth)),tip,smoothstep(.65,1,warmth));
+        float3 rock=lerp(float3(.029,.035,.13),float3(.116,.22,.35),up);
+        base=lerp(rock,lerp(body,root,.35),smoothstep(.10,.63,i.growth.w)*.65);
+        tip=0;
     }
-    float3 base=hue;
-    if(_Kind!=6)
-    {
-        float grainScale=kind==1||kind==3||kind==6||kind==7||kind==14?89:64;
-        float3 cells=p*grainScale+.32*cloud+.18*float3(sin(p.z*61),sin(p.x*53),sin(p.y*41));
-        float d=length(frac(cells+float3(fleck*.59,cloud*1.9,fleck))-.5);
-        float polyps=(smoothstep(.14,.28,d)-smoothstep(.31,.48,d))*detail;
-        float strata=.5+.5*sin(105*length(p.xz)+cloud*8);
-        float flesh=adult?i.growth.b:.5;
-        float sunward=saturate(.46*up+.38*smoothstep(.0,.8,adult?flesh:p.y)+.16*flesh);
-        float3 umber=float3(.19,.116,.09);
-        base=lerp(umber,tissue,.49+.43*sunward+.08*cloud);
-        float edge=kind==2?.18*i.growth.x:smoothstep(adult?.105:.24,.92,i.growth.x);
-        float3 milk=lerp(float3(.99,.86,.7),float3(.82,.93,.88),smoothstep(-.16,.16,tissue.b-tissue.r));
-        base=lerp(base,milk,edge*(adult?.43+.19*cloud:.30+.19*cloud));
-        base*=.65+.39*cloud+.24*fleck-.18*pores+.21*polyps;
-        if(kind==3||kind==6||kind==7||kind==14)base*=.92+.14*strata;
-        base*=pow(max(.15,i.growth.y),1.13)*(.79+.21*sunward);
-        if(kind==2&&!adult)base*=.54+.61*i.growth.x;
-        if(adult&&i.growth.w<.9)
-        {
-            // Crustose algae, bare skeleton and sparse ochre encrusters.
-            float patchiness=grain(p*5.8+.42*cloud);
-            float3 stone=lerp(float3(.12,.092,.083),float3(.52,.436,.33),smoothstep(.26,.8,cloud));
-            float3 crust=lerp(float3(.196,.076,.099),float3(.49,.232,.245),fleck);
-            stone=lerp(stone,crust,smoothstep(.47,.61,patchiness+.29*(cloud-.5)));
-            stone*=.68+.64*fleck-.29*pores;
-            float3 fringe=lerp(float3(.225,.207,.13),float3(.54,.327,.152),patchiness);
-            fringe=lerp(fringe,tissue,.23)*(.68+.44*fleck+.25*polyps);
-            fringe=lerp(fringe,float3(.89,.78,.54),smoothstep(.44,.72,i.growth.w)*.65);
-            base=lerp(stone,fringe,smoothstep(.085,.29,i.growth.w))*(.55+.45*up)*i.growth.y;
-        }
-        float mazeHeight=0;
-        if(adult&&kind==2&&i.growth.w>.9)
-        {
-            float valley=SAMPLE_TEXTURE2D(_Maze,sampler_Maze,i.maze).r;
-            mazeHeight=1-smoothstep(.16,.81,valley);
-            base=lerp(base*.62,base*1.26+float3(.081,.056,.022),mazeHeight);
-        }
-        // Bump relief from the same pore field. Fade it before it aliases.
-        float3 dx=ddx(i.w),dy=ddy(i.w);
-        float3 a=cross(dy,n),b=cross(n,dx);
-        float det=dot(dx,a);
-        float h=.0017*mazeHeight+.0021*(fleck-.6*pores+.37*polyps);
-        n=normalize(n-(a*ddx(h)+b*ddy(h))*sign(det)/max(1e-8,abs(det)));
-    }
-    else base*=.56+.48*cloud+.26*fleck-.42*pores;
+    base*=.76+.24*saturate(i.growth.y);
     InputData lighting=(InputData)0;
     lighting.positionWS=i.w;
     lighting.normalWS=n;
@@ -156,14 +105,14 @@ Shader "PearlResort/LivingReef"
     lighting.shadowMask=half4(1,1,1,1);
     lighting.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.p);
     SurfaceData coral=(SurfaceData)0;
-    coral.albedo=base*(1+.14*caustic);
+    coral.albedo=base;
     coral.alpha=1;
-    coral.occlusion=1-.24*pores;
+    coral.occlusion=1;
     coral.smoothness=.16;
     coral.normalTS=half3(0,0,1);
     float rim=1-saturate(abs(dot(n,lighting.viewDirectionWS)));
-    float gleam=pow(saturate(.5+.5*sin(11*p.y-3.6*_Time.y+cloud)),10);
-    coral.emission=_Focused*float3(1,.79,.32)*(.16+.88*rim*rim)
+    float gleam=pow(saturate(.5+.5*sin(11*p.y-3.6*_Time.y)),10);
+    coral.emission=base*(.065+.18*tip+.17*rim*rim)+_Focused*float3(1,.79,.32)*(.16+.88*rim*rim)
         +_Ready*float3(.94,.85,.44)*gleam*(.008+.045*rim*rim);
     float3 col=UniversalFragmentPBR(lighting,coral).rgb;
     return half4(MixFog(col,i.fog),1);

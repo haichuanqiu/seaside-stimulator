@@ -5,6 +5,7 @@ namespace PearlTide.Presentation
     [CreateAssetMenu(menuName="Coral Bay Next/House")]
     public sealed class HouseDefinition:BuildingDefinition
     {
+        public override bool AllowsWaterPlacement => HasTag("water") || base.AllowsWaterPlacement;
         public override string NodeKind => HouseNode.Kind;
         public TextAsset assembly;
         [Tooltip("For a full building layout, the local entrance node used to connect a boardwalk. Leave empty for simple assemblies.")]

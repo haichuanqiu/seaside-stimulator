@@ -441,6 +441,7 @@ Shader "PearlTide/GoodWater/Sandy Seabed"
             #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile _ PEARL_WEB_LITE
 
             #pragma shader_feature_local_fragment _RECEIVE_SHADOWS_OFF
             #pragma shader_feature_local_fragment _SPECULARHIGHLIGHTS_OFF
@@ -562,6 +563,18 @@ Shader "PearlTide/GoodWater/Sandy Seabed"
                 float2 sandUV=input.positionWS.xz;
                 float aboveSea=input.positionWS.y-_SeaLevel;
                 float beach=smoothstep(-.18,.06,aboveSea);
+                #if defined(PEARL_WEB_LITE)
+                // No history or footprint atlases. Keep the painted seabed, tide band and sun shadows.
+                float bankNoise = SandNoise(sandUV * .61);
+                float dampness = 1 - smoothstep(.05,.76,aboveSea + .18*(bankNoise-.5));
+                half3 ground = lerp(_SandColor.rgb,_BeachColor.rgb,beach);
+                ground *= lerp(half3(1,1,1),half3(.73,.81,.91),dampness) * (.92 + .14*bankNoise);
+                half3 baseSand = lerp(albedo,ground*_Brightness,_VertexColorStrength);
+                half3 n = normalize(input.normalWS);
+                Light keyLight = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
+                half3 lit = max(.025,SampleSH(n)) + keyLight.color * keyLight.shadowAttenuation * saturate(dot(n,keyLight.direction));
+                return half4(MixFog(baseSand*lit,input.fogFactor),1);
+                #else
                 float pixelWidth=max(length(ddx(sandUV)),length(ddy(sandUV)));
                 // Crossfade fixed world-space fields. Scaling UVs with distance makes the sand swim.
                 float beachDistance=lerp(distance(_WorldSpaceCameraPos.xyz,input.positionWS),
@@ -753,6 +766,7 @@ Shader "PearlTide/GoodWater/Sandy Seabed"
                 result.a = 1;
 
                 return result;
+                #endif
             }
 
             ENDHLSL

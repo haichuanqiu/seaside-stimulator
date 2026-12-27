@@ -54,7 +54,8 @@ namespace PearlTide.Editor
             foreach(var id in new[]{"postmark","blue-bay","crescent","firefly-cove"})
             {
                 var island=AssetDatabase.LoadAssetAtPath<ArrivalIslandDefinition>(Root+"/Data/ArrivalIslands/"+id+".asset");
-                Check(island && island.environmentPrefab && island.layoutSave && (id==IslandLife.FirstIsland ? island.purchasePrice==0 : island.purchasePrice>0),id);
+                Check(island && island.environmentPrefab && (island.layoutSave || island.bakedBuildings) && (id==IslandLife.FirstIsland ? island.purchasePrice==0 : island.purchasePrice>0),id);
+                if(island.bakedBuildings)continue;
                 var document=store.Decode(island.layoutSave.text);
                 if(id==IslandLife.FirstIsland)
                 {
@@ -85,12 +86,9 @@ namespace PearlTide.Editor
             var dir=Path.GetFullPath(Path.Combine("Temp","PearlTideChecks",Guid.NewGuid().ToString("N")));
             var fresh=new IslandLife(dir,750);
             Check(fresh.Owns("crescent") && !fresh.Owns("postmark") && fresh.ArriveAtHome,"新护照应只从月牙岛出发");
-            var legacy=new Passport{coins=750};
-            legacy.shores.Add(new Shore{id="postmark"});
-            File.WriteAllText(Path.Combine(dir,"passport.json"),JsonUtility.ToJson(legacy));
+            Check(fresh.Buy("postmark",0),"购岛");
             var office=new IslandLife(dir,0);
-            Check(office.ArriveAtHome && office.Owns("crescent") && office.Owns("postmark") && office.Wallet==750,"保留原岛并迁移首岛");
-            Check(!new IslandLife(dir,0).ArriveAtHome,"不能反复覆盖最后一次停留");
+            Check(!office.ArriveAtHome && office.Owns("crescent") && office.Owns("postmark") && office.Wallet==750,"护照重读与停留状态");
             const string home="postmark", bay="blue-bay", firefly="firefly-cove";
             Check(office.Owns(home) && !office.Buy(bay,1200) && !office.CanCross,"初始航线");
             office.Advance(home,500,false);

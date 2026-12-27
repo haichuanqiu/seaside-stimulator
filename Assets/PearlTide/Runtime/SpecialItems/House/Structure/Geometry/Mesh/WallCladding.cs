@@ -37,7 +37,7 @@ namespace PearlTide.Presentation.BuildingGeometry
                 try
                 {
                     if(!valid())return;
-                    buffers=await Task.Run(prepare);
+                    buffers=await PearlTide.Simulation.PlayerWork.Run(prepare);
                 }
                 finally {workers.Release();}
                 if(buffers==null)return;

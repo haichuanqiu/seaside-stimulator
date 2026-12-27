@@ -30,12 +30,12 @@ MonoBehaviour:
   - room
   width: 6
   depth: 4.5
-  openPavilion: 1
-  pavilionRise: 1.65
   wallHeight: 3.2
   roofShape: 2
   frameSections: []
   frameRoofs: []
+  openPavilion: 1
+  pavilionRise: 1.65
   editableEaves: 1
   defaultEave: 0
   roofMaterials:
@@ -43,6 +43,10 @@ MonoBehaviour:
     displayNameKey: finish.thatch
     material: {fileID: 2100000, guid: 8bed58bb2be64e7987d094230d5a737a, type: 2}
     generatorId: thatch
+  - id: canvas
+    displayNameKey: finish.canvas
+    material: {fileID: 2100000, guid: f170cadb59b98c44bb543e1a53f13500, type: 2}
+    generatorId: canvas
   - id: clay
     displayNameKey: finish.clay
     material: {fileID: 2100000, guid: 41f0c6d49ae34bd9821be8f684277e03, type: 2}

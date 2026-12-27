@@ -18,21 +18,27 @@ namespace PearlTide.Presentation.BuildingGeometry
         static readonly LinkedList<Entry> idle=new();
         static long bytes;
         static readonly List<string> history=new();
-        const string Preferences="PearlTide.RecentHouseFinishes";
-        static FinishPreviewCache()
+        static string preferences;
+        static void LoadHistory()
         {
-            history.AddRange(PlayerPrefs.GetString(Preferences,"").Split('|',StringSplitOptions.RemoveEmptyEntries));
+            var key=IslandSaveSlot.FinishPreference;
+            if(preferences==key)return;
+            preferences=key;
+            history.Clear();
+            history.AddRange(PlayerPrefs.GetString(key,"").Split('|',StringSplitOptions.RemoveEmptyEntries));
         }
         internal static void Click(string slot,string id)
         {
+            LoadHistory();
             string key=slot+"/"+id;
             history.Remove(key);
             history.Insert(0,key);
             if(history.Count>64)history.RemoveAt(64);
-            PlayerPrefs.SetString(Preferences,string.Join("|",history));
+            PlayerPrefs.SetString(preferences,string.Join("|",history));
         }
         internal static int Rank(string slot,string id)
         {
+            LoadHistory();
             int index=history.IndexOf(slot+"/"+id);
             return index<0?int.MaxValue:index;
         }

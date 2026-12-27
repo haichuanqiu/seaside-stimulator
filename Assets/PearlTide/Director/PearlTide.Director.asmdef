@@ -6,7 +6,9 @@
     "PearlTide.Persistence",
     "Unity.InputSystem",
     "Unity.ugui",
-    "Unity.TextMeshPro"
+    "Unity.TextMeshPro",
+    "PearlTide.Scene",
+    "PearlTide.Economy"
   ],
   "autoReferenced": false
 }

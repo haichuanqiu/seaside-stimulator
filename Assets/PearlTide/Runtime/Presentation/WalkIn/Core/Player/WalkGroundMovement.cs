@@ -11,20 +11,18 @@ namespace PearlTide.Presentation
                 jumpSpeed, gravity, dt, ref vertical);
         }
 
-        // Resort navigation already clips horizontal displacement against cabin walls.
         public static bool MoveStep(CharacterController body, Vector3 step, bool jump,
-            float jumpSpeed, float gravity, float dt, ref float vertical, float floor = float.NegativeInfinity)
+            float jumpSpeed, float gravity, float dt, ref float vertical)
         {
-            float feet = body.transform.position.y;
-            bool wasGrounded = body.isGrounded || feet <= floor + .01f;
+            bool wasGrounded = body.isGrounded;
             if (wasGrounded) vertical = jump ? jumpSpeed : -2f;
             vertical = Mathf.Max(-28f, vertical - gravity * dt);
-            var flags = body.Move(step + Vector3.up * Mathf.Max(vertical * dt, floor - feet));
+            var flags = body.Move(step + Vector3.up * (vertical * dt));
             if ((flags & CollisionFlags.Above) != 0) vertical = Mathf.Min(0f, vertical);
             if (wasGrounded && !jump && vertical <= 0f && !body.isGrounded &&
-                step.sqrMagnitude > .0001f * dt * dt && body.transform.position.y > floor + .01f)
+                step.sqrMagnitude > .0001f * dt * dt)
                 SnapDownStair(body);
-            return vertical <= 0f && (body.isGrounded || body.transform.position.y <= floor + .01f);
+            return vertical <= 0f && body.isGrounded;
         }
 
         // A controller's step offset only helps it climb. When running down, gravity alone

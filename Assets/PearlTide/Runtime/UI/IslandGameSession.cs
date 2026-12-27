@@ -1,3 +1,5 @@
+using PearlTide.Life;
+using System.IO;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,8 +9,16 @@ using UnityEngine.InputSystem;
 namespace PearlTide.Presentation
 {
     [DefaultExecutionOrder(250)]
-    public sealed partial class IslandGameSession : MonoBehaviour
+    public sealed class IslandGameSession : MonoBehaviour
     {
+        IslandGameSessionCultivationController _cultivationFeature;
+        internal IslandGameSessionCultivationController CultivationFeature => _cultivationFeature ??= new IslandGameSessionCultivationController(this);
+        IslandGameSessionHolidayController _holidayFeature;
+        internal IslandGameSessionHolidayController HolidayFeature => _holidayFeature ??= new IslandGameSessionHolidayController(this);
+        IslandGameSessionResortController _resortFeature;
+        internal IslandGameSessionResortController ResortFeature => _resortFeature ??= new IslandGameSessionResortController(this);
+        IslandGameSessionShoreController _shoreFeature;
+        internal IslandGameSessionShoreController ShoreFeature => _shoreFeature ??= new IslandGameSessionShoreController(this);
         public enum ControlMode
         {
             [InspectorName("电脑 UI")] Desktop,
@@ -21,25 +31,29 @@ namespace PearlTide.Presentation
         [SerializeField, Range(.25f,2f), InspectorName("LOD 距离比例"), Tooltip("1 为原距离，0.5 为一半距离。影响植被、三角梅和 LODGroup。")]
         float lodDistanceScale=1f;
         internal static float DetailScale { get; private set; }=1f;
-        internal bool TouchBuilding => ready && !roaming && build && build.IsEditing && GameplayVisible;
+        internal bool TouchBuilding => ready && !roaming && Editing && GameplayVisible;
         internal bool OrbitOnDrag(Vector2 pixel) => TouchBuilding && build.FreeCameraDrag(pixel);
-        internal bool TouchEnabled => isActiveAndEnabled && controls == ControlMode.Mobile;
+        internal bool TouchEnabled => isActiveAndEnabled && (controls == ControlMode.Mobile || PearlWebProfile.LowMemory);
+        float EffectiveDetailScale => Mathf.Clamp(lodDistanceScale, .25f, PearlWebProfile.LowMemory ? .55f : 2f);
         void Awake()
         {
-            DetailScale=Mathf.Clamp(lodDistanceScale,.25f,2f);
+            DetailScale=EffectiveDetailScale;
             gameObject.AddComponent<IslandTouchInput>().Bind(this);
         }
 
         public string HomeIsland => flow.catalog.startingIsland.islandId;
-        [SerializeField] ArrivalFlow flow;
+        [SerializeField] internal ArrivalFlow flow;
         [SerializeField] ArrivalStationery interfacePrefab;
         [SerializeField] ArrivalGuidance guidance;
         ArrivalGuidance Guide { get; set; }
         bool Notebook => Guide?.NotebookAvailable ?? true;
-        bool Building => Guide?.BuildingAvailable ?? true;
+        internal IslandUINavigation Navigation { get; private set; }
+        internal bool Editing => build && build.IsEditing;
+        internal bool Building => build && (Guide?.BuildingAvailable ?? true) &&
+            (!flow.islandWorld.CurrentIsland || !flow.islandWorld.CurrentIsland.bakedBuildings);
         bool Expanded => Guide?.ExpansionAvailable ?? true;
 
-        IslandBuildingEditor build;
+        internal IslandBuildingEditor build;
         UnityEngine.UI.CanvasScaler buildScaler;
         Vector2 baseResolution;
 
@@ -47,7 +61,7 @@ namespace PearlTide.Presentation
         {
             if(!buildScaler || Screen.height<=0)return;
             var resolution=baseResolution;
-            if(TouchEnabled && build.IsEditing)
+            if(TouchEnabled && Editing)
             {
                 // Preserve the complete ten-item strip and enough height for the inspector.
                 float match=buildScaler.matchWidthOrHeight;
@@ -57,9 +71,9 @@ namespace PearlTide.Presentation
             }
             if(buildScaler.referenceResolution!=resolution)buildScaler.referenceResolution=resolution;
         }
-        [SerializeField] IslandWalkMode walk;
-        [SerializeField] IslandMapPanel localMap;
-        InspirationPanel photos;
+        [SerializeField] internal IslandWalkMode walk;
+        [SerializeField] internal IslandMapPanel localMap;
+        internal InspirationPanel photos;
         ArrivalStationery view;
         InspirationBookView book;
         Action<InspirationDefinition> openMarkerPage;
@@ -67,9 +81,9 @@ namespace PearlTide.Presentation
         public InspirationPanel CapturePanel => photos;
         public InspirationDefinition CurrentPage(string id) => Pages().FirstOrDefault(entry=>entry.id==id);
         IslandChartView atlas;
-        ConstructionListPanel construction;
+        internal ConstructionListPanel construction;
         InspirationDefinition pendingPublication;
-        bool ready, showingAtlas, showInvite, launching;
+        internal bool ready, showingAtlas, showInvite, launching;
         bool walkPaused;
         float bannerUntil, inviteUntil;
         static string PublicationReceipt(string islandId,string taskId) =>
@@ -82,7 +96,13 @@ namespace PearlTide.Presentation
         public bool Walking => walk.IsWalking;
 
         public ArrivalStationery Interface => view;
-        bool Modal => HolidayOpen || (view && view.PresetsOpen) || showingAtlas || book.gameObject.activeSelf || view.Reporting;
+        internal bool Modal => HolidayOpen || (view && view.PresetsOpen) || showingAtlas || book.gameObject.activeSelf || view.Reporting;
+        internal IEnumerable<ShorePicture> CompletedPictures()
+        {
+            foreach(var entry in Pages())
+                if(photos.IsCompleted(entry.id) && entry.publicationIncome>0)
+                    yield return new ShorePicture(entry.id,entry.title,()=>photos.LoadPhotograph(entry.id));
+        }
         IEnumerable<InspirationDefinition> Pages()
         {
             foreach(var entry in flow.islandController.CurrentIsland?.inspirations ?? Array.Empty<InspirationDefinition>())
@@ -93,16 +113,17 @@ namespace PearlTide.Presentation
         {
             Guide=guidance && guidance.isActiveAndEnabled ? guidance : null;
             build=flow.islandWorld.buildingEditor;
-            buildScaler=build.panel.GetComponentInParent<UnityEngine.UI.CanvasScaler>(true);
+            if (build) buildScaler=build.panel.GetComponentInParent<UnityEngine.UI.CanvasScaler>(true);
             if(buildScaler)baseResolution=buildScaler.referenceResolution;
             var scope=flow.islandController.islandScope;
+            Navigation=scope.Navigation;
             photos=scope.inspirations.panel;
             view=Instantiate(interfacePrefab,transform,false);
             try
             {
-                if(flow.Office==null)throw new InvalidOperationException(GameText.Get("IslandGameSession.Start.message"));
+                if(Guide || !Port.creativeMode)flow.OpenProfile();
                 Guide?.Initialize(this);
-                BindHoliday();
+                HolidayFeature.BindHoliday();
             }
             catch(Exception e)
             {
@@ -112,7 +133,7 @@ namespace PearlTide.Presentation
             }
             view.Bind(AcceptLetter,ToggleBook,OpenBuild,EnterWalk,OpenMap,OpenAtlas,CollectIncome,CloseReport);
             var walkDrag = view.WalkButton.gameObject.AddComponent<WalkSpawnDrag>();
-            walkDrag.Drop = point => { if (CanReturnToWalk && walk.TryEnterAt(point)) RefreshHud(); };
+            walkDrag.Drop = point => { if (CanReturnToWalk && !flow.islandWorld.CurrentIsland.bakedBuildings && walk.TryEnterAt(point)) RefreshHud(); };
             view.BindPresets(() => OpenPresets(false), ClosePresets);
             book=view.notebook;
             book.Bind(CloseBook,StartPhoto,entry=>photos.IsCompleted(entry.id),CanPhotograph,photos.LoadPhotograph);
@@ -122,16 +143,16 @@ namespace PearlTide.Presentation
             view.localTab.onClick.AddListener(SwitchToLocalMap);
             view.atlasTab.onClick.AddListener(OpenAtlas);
             view.ShowMapTabs(false,false);
-            construction=build.navigation.RootFor(IslandUINavigation.Section.Browse).GetComponentInChildren<ConstructionListPanel>(true);
+            construction=Navigation.RootFor(IslandUINavigation.Section.Browse).GetComponentInChildren<ConstructionListPanel>(true);
             view.queue.onClick.AddListener(ToggleConstruction);
 
-            localMap.CanOpen=()=>ready&&Expanded&&!Modal&&!photos.Busy&&!build.IsEditing;
+            localMap.CanOpen=()=>ready&&Expanded&&!Modal&&!photos.Busy&&!Editing;
             flow.EntryStarted += Departing;
             flow.VoyageStarted += HideForVoyage;
             flow.EntryFinished+=Entered;photos.Submitted+=Submitted;
             photos.EditRequested+=OpenBuild;
             flow.islandController.IslandClosed+=Leaving;
-            build.navigation.SectionChanged+=SectionChanged;
+            Navigation.SectionChanged+=SectionChanged;
             view.resumeButton.onClick.AddListener(ResumeIsland);
             view.chooseMapButton.onClick.AddListener(ChooseMapFromTitle);
             if(!Guide) ShowTitle();
@@ -142,13 +163,24 @@ namespace PearlTide.Presentation
         void ShowTitle()
         {
             view.titlePage.SetActive(false); holiday.port.title.SetActive(true);
-            holiday.port.resume.interactable=flow.islands.Any(i=>i.owned);
-            view.resumeButton.interactable=flow.islands.Any(i=>i.owned);
+            holiday.port.resume.interactable=view.resumeButton.interactable=true;
             view.chooseMapButton.interactable=true;
         }
-        void ResumeIsland()
+        bool PrepareDeparture()
         {
-            if(launching)return;
+            if(launching || flow.IsEntering)return false;
+            try { flow.OpenProfile(); return true; }
+            catch(Exception error)
+            {
+                Debug.LogException(error,this);
+                view.loadError.transform.parent.gameObject.SetActive(true);
+                view.loadError.text=flow.ModeName+"存档加载失败，请检查存档。";
+                return false;
+            }
+        }
+        internal void ResumeIsland()
+        {
+            if(!PrepareDeparture())return;
             var last=flow.Office.ArriveAtHome ? HomeIsland : flow.islandController.LastIslandId;
             int index=Array.FindIndex(flow.islands,i=>i.owned && i.definition.islandId==last);
             if(index<0)index=Array.FindIndex(flow.islands,i=>i.owned);
@@ -156,9 +188,9 @@ namespace PearlTide.Presentation
             view.resumeButton.interactable=view.chooseMapButton.interactable=false;
             Travel(index);
         }
-        void ChooseMapFromTitle()
+        internal void ChooseMapFromTitle()
         {
-            if(launching)return;
+            if(!PrepareDeparture())return;
             view.titlePage.SetActive(false);holiday.port.title.SetActive(false);
             OpenAtlas();
         }
@@ -168,12 +200,12 @@ namespace PearlTide.Presentation
             view.Letter(false);OpenAtlas();
         }
         bool IslandUnlocked(ArrivalFlow.Island item) => item.owned || Guide==null || Guide.AllowIsland(item.definition);
-        void ToggleConstruction()
+        internal void ToggleConstruction()
         {
-            if(ready && Building && !Modal && !photos.Busy && build.navigation.Current==IslandUINavigation.Section.Browse)
+            if (ready && Building && construction && !Modal && !photos.Busy && Navigation.Current == IslandUINavigation.Section.Browse)
                 construction.Toggle();
         }
-        void OpenAtlas()
+        internal void OpenAtlas()
         {
             showInvite=false;view.Invite(false);DismissNotice();
             if(ready && !Expanded)return;
@@ -204,11 +236,11 @@ namespace PearlTide.Presentation
             if(!item.owned && flow.Office.Wallet<item.price)return;
             launching=true;atlas.SetBusy();RefreshHud();flow.TravelTo(index);
         }
-        void Leaving(){UnloadResort();LeaveShore();pendingPublication=null;ready=false;DismissNotice();view.Invite(false);view.ClosePresets();view.CloseReport();book.gameObject.SetActive(false);RefreshHud();}
+        void Leaving(){ResortFeature.UnloadResort();HolidayFeature.LeaveShore();pendingPublication=null;ready=false;DismissNotice();view.Invite(false);view.ClosePresets();view.CloseReport();book.gameObject.SetActive(false);RefreshHud();}
         void Departing()
         {
             holiday.port.title.SetActive(false);
-            PauseResort();
+            ResortFeature.PauseResort();
             launching = true;
             // Voyage.Prepare snapshots the editor pose, cursor and orbit state.
             // Release walk mode before that snapshot, not later on IslandClosed.
@@ -229,8 +261,8 @@ namespace PearlTide.Presentation
             credited=-1;
 
             Guide?.Landfall();
-            VisitShore();
-            LandAtResort();
+            HolidayFeature.VisitShore();
+            ResortFeature.LandAtResort();
             // A photo may have been filed just before the game quit, before listeners received the event.
             var islandId=flow.islandController.CurrentIsland.islandId;
             foreach(var p in Pages())
@@ -240,26 +272,26 @@ namespace PearlTide.Presentation
         }
         void Update()
         {
-            DetailScale=Mathf.Clamp(lodDistanceScale,.25f,2f);
+            DetailScale=EffectiveDetailScale;
             if(!ready)
             {
                 if(showingAtlas && !launching && Keyboard.current?.escapeKey.wasPressedThisFrame==true && !atlas.ClosePreview())CloseAtlas();
                 return;
             }
             if(view==null)return;
-            if(roaming){ShoreCommands();return;}
+            if(roaming){ResortFeature.ShoreCommands();return;}
             if(TouchOverlay.Current is { } touch && walk.IsWalking && IslandWalkPlayer.Active is { } player &&
                !player.MenuOpen && !player.Paused && !Modal && !localMap.panel.activeSelf)
                 player.PresentTouchControls(touch,resort!=null);
             if(resort!=null && walk.IsWalking && !photos.Busy && !Modal && (Keyboard.current?.xKey.wasPressedThisFrame==true ||
-               TouchOverlay.Current?.Pressed(TouchAction.Return)==true)){walk.Exit();ResumeResort();return;}
+               TouchOverlay.Current?.Pressed(TouchAction.Return)==true)){walk.Exit();ResortFeature.ResumeResort();return;}
             if(view.Reporting)view.UpdatePublication();
             Guide?.UpdateArrival();
             if(bannerUntil>0&&Time.unscaledTime>=bannerUntil){bannerUntil=0;DismissNotice();}
             if(showInvite&&Time.unscaledTime>=inviteUntil){showInvite=false;view.Invite(false);}
             bool paused=IslandWalkPlayer.Active&&IslandWalkPlayer.Active.Paused;
             if(paused!=walkPaused){walkPaused=paused;RefreshHud();}
-            if(UpdateHoliday())return;
+            if(HolidayFeature.UpdateHoliday())return;
             HandleShortcuts();
             HandleBrowsePathClick();
             // Photo review and cancellation can also be entered from the shutter keyboard shortcuts.
@@ -272,7 +304,7 @@ namespace PearlTide.Presentation
         void HandleBrowsePathClick()
         {
             var mouse=IslandPointer.current;
-            if(mouse==null || launching || !CanReturnToWalk || !GameplayVisible ||
+            if(mouse==null || launching || !CanReturnToWalk || flow.islandWorld.CurrentIsland.bakedBuildings || !GameplayVisible ||
                 (IslandPointer.OverUI))
             {
                 pressedPath=null;
@@ -295,17 +327,17 @@ namespace PearlTide.Presentation
             pressedPath=null;
             if(build.PathAt(pointer)!=id)return;
             OpenBuild();
-            if(build.IsEditing)build.SelectNode(id);
+            if(Editing)build.SelectNode(id);
         }
         void LateUpdate()
         {
             ScaleTouchCanvas();
             if (!view || !book) return;
-            build.WorkshopFrame(!launching&&GameplayVisible);
-            if(resort!=null && !roaming && !walk.IsWalking && !build.IsEditing && build.navigation.Current==IslandUINavigation.Section.Browse)ResumeResort();
+            if (build) build.WorkshopFrame(!launching&&GameplayVisible);
+            if(resort!=null && !roaming && !walk.IsWalking && !Editing && Navigation.Current==IslandUINavigation.Section.Browse)ResortFeature.ResumeResort();
             if(roaming){Port.field.SetActive(false);Port.bubble.SetActive(false);return;}
-            PresentBeach();
-            bool browse = !launching && GameplayVisible && Notebook && build.navigation.Current == IslandUINavigation.Section.Browse;
+            ShoreFeature.PresentBeach();
+            bool browse = !launching && GameplayVisible && Notebook && Navigation.Current == IslandUINavigation.Section.Browse;
             foreach (var marker in GodViewMarker.Live)
                 marker.Present(browse && flow.islandWorld.worldRoot && marker.transform.IsChildOf(flow.islandWorld.worldRoot.transform),
                     view.viewpointPrefab, view.transform, walk.sceneCamera, openMarkerPage);
@@ -327,7 +359,7 @@ namespace PearlTide.Presentation
                 else if(showingAtlas && keys[ArrivalStationery.MapKey].wasPressedThisFrame)SwitchToLocalMap();
                 return;
             }
-            if(walkPaused||photos.Busy||build.IsEditing)return;
+            if(walkPaused||photos.Busy||Editing)return;
             if (keys.escapeKey.wasPressedThisFrame)
                 foreach (var marker in GodViewMarker.Live) if (marker.CloseDetails()) return;
             if(localMap.panel.activeSelf)
@@ -351,12 +383,12 @@ namespace PearlTide.Presentation
                 flow.CollectSelected();
         }
         void SectionChanged(IslandUINavigation.Section section)=>RefreshHud();
-        bool CanReturnToWalk => ready && Building && !walk.IsWalking &&
-            build.navigation.Current==IslandUINavigation.Section.Browse && !Modal && !photos.Busy;
+        internal bool CanReturnToWalk => ready && (Building || (flow.islandWorld.CurrentIsland && flow.islandWorld.CurrentIsland.bakedBuildings)) && !walk.IsWalking &&
+            Navigation.Current==IslandUINavigation.Section.Browse && !Modal && !photos.Busy;
         public void RefreshHud()
         {
             if(!atlas)return;
-            var section=build.navigation.Current;
+            var section=Navigation.Current;
             if(walk.Backpack)walk.Backpack.Unlocked=ready && (Guide?.InventoryAvailable ?? true);
             bool open=ready&&Notebook&&!walkPaused&&!Modal&&!photos.Busy;
             bool browseOrWalk=section==IslandUINavigation.Section.Browse||section==IslandUINavigation.Section.Walk;
@@ -370,7 +402,7 @@ namespace PearlTide.Presentation
         }
         public bool OpenPresets(bool newlyUnlocked)
         {
-            if (!ready || !Expanded || Modal || photos.Busy || build.IsEditing || localMap.panel.activeSelf) return false;
+            if (!ready || !Building || !Expanded || Modal || photos.Busy || Editing || localMap.panel.activeSelf) return false;
             if (walkPaused || (walk.Backpack && walk.Backpack.Open)) return false;
             if(!view.OpenPresets(build.Presets, build.Available,
                 newlyUnlocked && Guide ? (System.Func<BuildingDefinition,bool>)Guide.NewPreset : null)) return false;
@@ -384,14 +416,14 @@ namespace PearlTide.Presentation
             if(IslandWalkPlayer.Active)IslandWalkPlayer.Active.SetMenuOpen(false);
             RefreshHud();
         }
-        void ToggleBook()
+        internal void ToggleBook()
         {
             if(book.gameObject.activeSelf){CloseBook();return;}
             OpenBook(null);
         }
         void OpenBook(InspirationDefinition focus)
         {
-            if(!ready||!Notebook||Modal||photos.Busy||build.IsEditing||localMap.panel.activeSelf)return;
+            if(!ready||!Notebook||Modal||photos.Busy||Editing||localMap.panel.activeSelf)return;
             if(IslandWalkPlayer.Active)IslandWalkPlayer.Active.SetMenuOpen(true);
             DismissNotice();book.Open(Pages(),focus);
             Guide?.ReadPages(Pages().Select(p=>p.id));
@@ -404,7 +436,7 @@ namespace PearlTide.Presentation
             if(IslandWalkPlayer.Active)IslandWalkPlayer.Active.SetMenuOpen(false);
             RefreshHud();
         }
-        void OpenBuild()
+        internal void OpenBuild()
         {
             if(!ready||!Building||Modal||photos.Busy)return;
             var camera=walk.sceneCamera;
@@ -413,11 +445,11 @@ namespace PearlTide.Presentation
             var rotation=camera.transform.rotation;
             float fov=camera.fieldOfView;
             float near=camera.nearClipPlane;
-            PauseResort();
+            ResortFeature.PauseResort();
             if(walk.IsWalking)walk.Exit();
             Guide?.BuildOpened();DismissNotice();
             build.BeginEditing();
-            if(fromShore && build.IsEditing)
+            if(fromShore && Editing)
             {
                 camera.fieldOfView=fov;
                 camera.nearClipPlane=near;
@@ -425,8 +457,8 @@ namespace PearlTide.Presentation
             }
             RefreshHud();
         }
-        void EnterWalk(){if(resort!=null)ResumeResort();else if(CanReturnToWalk)walk.Enter();RefreshHud();}
-        void OpenMap(){if(ready&&Expanded&&!Modal&&!photos.Busy)localMap.Open();RefreshHud();}
+        internal void EnterWalk(){if(resort!=null)ResortFeature.ResumeResort();else if(CanReturnToWalk)walk.Enter();RefreshHud();}
+        internal void OpenMap(){if(ready&&Expanded&&!Modal&&!photos.Busy)localMap.Open();RefreshHud();}
         bool CanPhotograph(InspirationDefinition entry) => Guide == null || Guide.AllowPhotography(entry);
         void StartPhoto(InspirationDefinition entry)
         {
@@ -459,7 +491,7 @@ namespace PearlTide.Presentation
         {
             var entry=Pages().FirstOrDefault(t=>t.id==id);if(!entry)return;
             if(!TryPay(entry,out bool paid))return;
-            Witness(Life.Experience.Photograph);
+            HolidayFeature.Witness(Life.Experience.Photograph);
             view.Report(entry,photos.LastPhotograph,paid);
             if(IslandWalkPlayer.Active)IslandWalkPlayer.Active.SetMenuOpen(true);
             RefreshHud();
@@ -483,7 +515,7 @@ namespace PearlTide.Presentation
             showInvite=true;inviteUntil=Time.unscaledTime+12;
             Notify(GameText.Get("IslandGameSession.AnnounceExpansion"),GameText.Get("IslandGameSession.AnnounceExpansion.2"));RefreshHud();
         }
-        void DismissNotice()
+        internal void DismissNotice()
         {
             if(holiday && holiday.notice)holiday.notice.SetActive(false);
             bannerUntil=0;
@@ -499,11 +531,41 @@ namespace PearlTide.Presentation
         {
             DetailScale=1f;
             if(buildScaler)buildScaler.referenceResolution=baseResolution;
-            UnbindHoliday();
+            HolidayFeature.UnbindHoliday();
             if(flow){flow.EntryStarted-=Departing;flow.VoyageStarted-=HideForVoyage;flow.EntryFinished-=Entered;if(flow.islandController)flow.islandController.IslandClosed-=Leaving;}
             if(photos){photos.Submitted-=Submitted;photos.EditRequested-=OpenBuild;}
-            if(build && build.navigation)build.navigation.SectionChanged-=SectionChanged;
+            if(Navigation)Navigation.SectionChanged-=SectionChanged;
             if(localMap)localMap.CanOpen=null;
         }
+        internal int mother=-1,father=-1,result=-1,gardenWait;
+        internal readonly Transform[] sprigs=new Transform[8];
+        [SerializeField] internal HolidayView holiday;
+        internal IslandLife Office => flow.Office;
+        internal string port;
+        internal float nextTick, saveAt;
+        internal bool HolidayOpen => holiday && holiday.book.activeSelf;
+        internal IslandWalkPlayer host;
+        internal static readonly string[] Ports = {"postmark","blue-bay","crescent","firefly-cove"};
+        internal static readonly string[] ReefNames = {"绯枝珊瑚","碧冠珊瑚","金阶珊瑚","夜卷珊瑚","潮林珊瑚","玫瑰珊瑚","迷宫珊瑚","金鹿角珊瑚","紫瀑珊瑚","桃花珊瑚"};
+        internal static readonly string[] Wishes={"寻找浅滩的绯色","海风里的双人晚餐","给家里寄张照片","从滑梯跃入大海","一汪小小的水"};
+        internal static readonly string[] Ideas={
+            "「能替我找一枝这座岛的珊瑚吗？」\n\n朝标记游去，在珊瑚旁按住 R 采苗。\n想帮它长快一些？再按住 R 刷掉藻膜。",
+            "「听着海浪吃饭，会是什么味道？」\n\n用蓝图在平坦沙滩放一桌两椅。保存后，\n靠近任一餐椅按 F 坐下，邀请客人同桌。\n也可以用自己摆好的对座餐桌。",
+            "「想把这座小岛装进信封里。」\n\n翻开摄影手记，按线索取景，\n拍到满意的画面后发表照片。",
+            "「想在入海前，先兜一个大弯！」\n\n建造里选择水滑梯，调整末端对向海面。\n保存后走到顶端，亲自滑一趟。",
+            "「我想在树影下游一会儿。」\n\n改造时选中泳池，试试「改成浅塘」。\n想要更自由的岸线，可以继续拖动轮廓点。\n回到漫游，在泳池里游起来就好。"};
+        internal static string Clock(float time) => TimeSpan.FromSeconds(Mathf.CeilToInt(Mathf.Max(0,time))).ToString(@"mm\:ss");
+        internal int Species => Mathf.Max(0,Array.IndexOf(Ports,port));
+        void OnApplicationPause(bool pause){if(pause&&!string.IsNullOrEmpty(port))Office.Flush();}
+        internal IShoreLife resort;
+        internal bool roaming;
+        internal int credited=-1;
+        internal bool tucked, tracking;
+        internal GameObject nursery;
+        internal int selectedReef;
+        internal Vector3 reef;
+        internal readonly Transform[] corals=new Transform[4];
+        internal readonly Renderer[] bloom=new Renderer[3];
+        internal PortView Port=>holiday.port;
     }
 }

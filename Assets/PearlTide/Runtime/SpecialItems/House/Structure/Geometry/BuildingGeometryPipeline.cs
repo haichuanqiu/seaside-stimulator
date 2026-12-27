@@ -144,7 +144,7 @@ namespace PearlTide.Presentation.BuildingGeometry
         }
         static IReadOnlyList<Opening> Snapshot(IReadOnlyList<Opening> inputs)
         {
-            var copy=new List<Opening>();foreach(var p in inputs)copy.Add(new Opening{Id=p.Id,WindowBand=p.WindowBand,HasSill=p.HasSill,HasLintel=p.HasLintel,StairFloor=p.StairFloor,LocalToWorld=p.LocalToWorld,Center=p.Center,Size=p.Size});return copy.AsReadOnly();
+            var copy=new List<Opening>();foreach(var p in inputs)copy.Add(new Opening{Id=p.Id,Profile=p.Profile,WindowBand=p.WindowBand,HasSill=p.HasSill,HasLintel=p.HasLintel,StairFloor=p.StairFloor,LocalToWorld=p.LocalToWorld,Center=p.Center,Size=p.Size});return copy.AsReadOnly();
         }
         static bool SameVolumes(IReadOnlyList<CoreVolume> a,IReadOnlyList<CoreVolume> b)
         {
@@ -155,7 +155,7 @@ namespace PearlTide.Presentation.BuildingGeometry
         static bool SameOpenings(IReadOnlyList<Opening> a,IReadOnlyList<Opening> b)
         {
             if(a==null||a.Count!=b.Count)return false;
-            for(int i=0;i<a.Count;i++)if(!(a[i].WindowBand==b[i].WindowBand || a[i].WindowBand!=null && b[i].WindowBand!=null && a[i].WindowBand.SequenceEqual(b[i].WindowBand))||a[i].HasSill!=b[i].HasSill||a[i].HasLintel!=b[i].HasLintel||a[i].Id!=b[i].Id||a[i].StairFloor!=b[i].StairFloor||!a[i].LocalToWorld.Equals(b[i].LocalToWorld)||!a[i].Center.Equals(b[i].Center)||!a[i].Size.Equals(b[i].Size))return false;
+            for(int i=0;i<a.Count;i++)if(a[i].Profile!=b[i].Profile||!(a[i].WindowBand==b[i].WindowBand || a[i].WindowBand!=null && b[i].WindowBand!=null && a[i].WindowBand.SequenceEqual(b[i].WindowBand))||a[i].HasSill!=b[i].HasSill||a[i].HasLintel!=b[i].HasLintel||a[i].Id!=b[i].Id||a[i].StairFloor!=b[i].StairFloor||!a[i].LocalToWorld.Equals(b[i].LocalToWorld)||!a[i].Center.Equals(b[i].Center)||!a[i].Size.Equals(b[i].Size))return false;
             return true;
         }
         internal static bool SameInstances(IReadOnlyList<BuildingInstance> a,IReadOnlyList<BuildingInstance> b)

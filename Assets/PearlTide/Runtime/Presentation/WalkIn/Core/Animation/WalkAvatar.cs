@@ -24,7 +24,7 @@ namespace PearlTide.Presentation
         void ApplyPose(WalkAvatar avatar, Quaternion facing, WalkMotion motion);
     }
 
-    internal sealed partial class WalkAvatar
+    internal sealed class WalkAvatar : IItemHands
     {
         readonly Transform model, leftArm, rightArm, leftElbow, rightElbow, leftThigh, rightThigh;
         internal const float StandingHeight = 1.93f;
@@ -392,5 +392,115 @@ namespace PearlTide.Presentation
             model.gameObject.SetActive(false);
         }
         public void Dispose() { if (graph.IsValid()) graph.Destroy(); Object.Destroy(throwMask); }
+        bool leftLob;
+        float lobTime = 1f;
+        float lobReach = 1f, lobRate = 1f;
+
+        internal void BeginLob(bool left = false)
+        {
+            leftLob = left;
+            lobTime = 0;
+            gesture = PoseLob;
+            lobRate = lobReach = 1f;
+            remaining = 0;
+            pickupTime = PickupDuration;
+        }
+
+        internal void BeginSoloLob(float effort, float windup)
+        {
+            BeginLob();
+            lobReach = Mathf.Lerp(.56f,1f,effort);
+            lobRate = .45f / windup;
+        }
+
+        internal void PoseReceiving(Quaternion facing, WalkMotion motion)
+        {
+            if (motion == WalkMotion.Receive && remaining <= 0)
+            {
+                AimArm(leftArm, leftElbow, facing * new Vector3(-.23f, 0, 1));
+                AimArm(rightArm, rightElbow, facing * new Vector3(.23f, 0, 1));
+            }
+        }
+
+        void PoseLob(Quaternion facing)
+        {
+            float lift = Mathf.SmoothStep(0, 1, (lobTime - .15f) / .30f);
+            float weight = lobReach * Mathf.Min(Mathf.Clamp01(lobTime / .12f), Mathf.Clamp01((.72f-lobTime)/.20f));
+            float side = leftLob ? -1 : 1;
+            var arm = leftLob ? leftArm : rightArm;
+            var elbow = leftLob ? leftElbow : rightElbow;
+            var upper = arm.rotation;
+            AimArm(arm, elbow, facing * Vector3.Lerp(new Vector3(.22f*side,-.85f,-.4f), new Vector3(.2f*side,.45f,.9f), lift));
+            arm.rotation = Quaternion.Slerp(upper, arm.rotation, weight);
+            var lower = elbow.rotation;
+            AimArm(elbow, leftLob ? leftHand : rightHand, facing * Vector3.Lerp(new Vector3(.12f*side,-.4f,.8f), new Vector3(.1f*side,.85f,.7f), lift));
+            elbow.rotation = Quaternion.Slerp(lower, elbow.rotation, weight);
+            lobTime += Time.deltaTime * lobRate;
+            if (lobTime >= .72f) gesture = null;
+        }
+        internal void PoseFloatRing(Quaternion facing)
+        {
+            float sweep = Mathf.Sin(Time.time * 2.4f);
+            AimArm(leftArm, leftElbow, facing * new Vector3(-.8f,-.42f,.15f));
+            AimArm(rightArm, rightElbow, facing * new Vector3(.8f,-.42f,.15f));
+            AimArm(leftElbow, leftHand, facing * new Vector3(-.35f,-.18f,.65f + .24f*sweep));
+            AimArm(rightElbow, rightHand, facing * new Vector3(.35f,-.18f,.65f - .24f*sweep));
+            AimArm(leftThigh,leftShin,facing * new Vector3(-.1f,-1,.23f*sweep));
+            AimArm(rightThigh,rightShin,facing * new Vector3(.1f,-1,-.23f*sweep));
+        }
+        internal Vector3 RefreshmentMouth(Vector3 serving, Quaternion facing, float reach, float nod)
+        {
+            // A low tray calls for bent knees on dry land. At swimming depth it is already at chest height.
+            float bend = reach * Mathf.Clamp01((model.position.y + 1.1f - serving.y) / .9f);
+            var axis = facing * Vector3.right;
+            float ankle = Mathf.Min(leftFoot.position.y, rightFoot.position.y);
+            BendToReach(facing, -65f * bend, 112f * bend, 50f * bend, ankle);
+            if (neck) neck.rotation = Quaternion.AngleAxis(nod - 10f * bend, axis) * neck.rotation;
+            return Bone(HumanBodyBones.Head).position + facing * new Vector3(0, .055f, .105f);
+        }
+        float rightGrip, leftGrip;
+
+        void PoseGrip(bool left, float weight, float radius, Quaternion facing)
+        {
+            if (weight < .002f) return;
+            var arm = left ? leftArm : rightArm;
+            var elbow = left ? leftElbow : rightElbow;
+            var hand = left ? leftHand : rightHand;
+            float side = left ? -1f : 1f;
+            float length = Vector3.Distance(arm.position, elbow.position) + Vector3.Distance(elbow.position, hand.position);
+            var reach = facing * new Vector3(side * radius * .35f, -length * .57f, length * .50f);
+            ReachFor(arm.position + reach, facing * new Vector3(side, -.5f, -.45f), weight, left);
+        }
+
+        public Vector3 GripPoint(ItemGrip grip = default)
+        {
+            var wrist = grip.left ? leftHand : rightHand;
+            var elbow = grip.left ? leftElbow : rightElbow;
+            return wrist.position + (wrist.position - elbow.position).normalized * grip.beyondWrist + model.up * grip.lift;
+        }
+
+        public Vector3 ReachFor(Vector3 worldPoint, Vector3 elbowDirection, float weight, bool left = false)
+        {
+            var arm = left ? leftArm : rightArm;
+            var elbow = left ? leftElbow : rightElbow;
+            var wrist = left ? leftHand : rightHand;
+            ReachHand(arm, elbow, wrist, worldPoint - arm.position, elbowDirection, weight);
+            return wrist.position;
+        }
+
+        void BendToReach(Quaternion facing, float thighAngle, float kneeAngle, float spineAngle,
+            float ankleHeight, float plantWeight = 1f)
+        {
+            var axis = facing * Vector3.right;
+            var thigh = Quaternion.AngleAxis(thighAngle, axis);
+            var knee = Quaternion.AngleAxis(kneeAngle, axis);
+            leftThigh.rotation = thigh * leftThigh.rotation;
+            rightThigh.rotation = thigh * rightThigh.rotation;
+            leftShin.rotation = knee * leftShin.rotation;
+            rightShin.rotation = knee * rightShin.rotation;
+            var spine = Bone(HumanBodyBones.Spine);
+            spine.rotation = Quaternion.AngleAxis(spineAngle, axis) * spine.rotation;
+            model.position += Vector3.up * (ankleHeight - Mathf.Min(leftFoot.position.y, rightFoot.position.y)) * plantWeight;
+        }
     }
 }

@@ -19,24 +19,7 @@ namespace PearlTide.Presentation
                 var block=view?document.Find(view.Id) as HouseBlockNode:null;
                 return surface&&(surface.axis==CutAxis.X||surface.axis==CutAxis.Z)&&block!=null&&block.parentId==floor.parentId;
             }
-            foreach(var cutter in root.GetComponentsInChildren<RuntimeNegativeSpace>(true))
-            {
-                var part=cutter.Target?cutter.Target.GetComponent<HouseVisualPart>():null;
-                if(Valid(part)){wall=part;return true;}
-            }
-            float best=float.PositiveInfinity;
-            foreach(var part in house.GetComponentsInChildren<HouseVisualPart>(true))
-            {
-                if(!Valid(part))continue;
-                var normal=part.transform.TransformDirection(part.outwardNormal).normalized;
-                if(Mathf.Abs(Vector3.Dot(normal,root.forward))<.98f)continue;
-                var box=part.GetComponent<BoxCollider>();var p=part.transform.InverseTransformPoint(root.position);
-                var low=box.center-box.size*.5f;var high=box.center+box.size*.5f;
-                var closest=new Vector3(Mathf.Clamp(p.x,low.x,high.x),Mathf.Clamp(p.y,low.y,high.y),Mathf.Clamp(p.z,low.z,high.z));
-                float distance=(part.transform.TransformPoint(closest)-root.position).sqrMagnitude;
-                if(distance<best){best=distance;wall=part;}
-            }
-            return wall;
+            return WallQuery.TryFind(house.transform, root, Valid, out wall);
         }
 
         public static bool ClampExisting(IslandBuildingEditor owner,ItemNode item,Transform root)

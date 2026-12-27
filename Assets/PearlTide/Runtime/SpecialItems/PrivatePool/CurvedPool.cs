@@ -37,8 +37,23 @@ namespace PearlTide.Presentation
             oceanProperties.SetInt("_GWCutCount",0);
             waterRenderer.SetPropertyBlock(oceanProperties);
         }
-        void OnEnable(){active.Add(this);SupportRevision++;}
-        void OnDisable(){active.Remove(this);SupportRevision++;}
+        BeachExcavation beach;
+        internal Path64 SandOutline => last;
+        internal float SandBase => Bottom;
+        internal float SandLip => PoolAssembly.Rim;
+        void OnEnable()
+        {
+            active.Add(this);
+            SupportRevision++;
+            beach=GetComponentInParent<BeachExcavation>();
+            if(beach)beach.Register(this);
+        }
+        void OnDisable()
+        {
+            if(beach)beach.Remove(this);
+            active.Remove(this);
+            SupportRevision++;
+        }
         void LateUpdate()
         {
             if(last!=null && PlanScale(transform.lossyScale)!=lastPlanScale)Apply(lastShape);

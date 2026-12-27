@@ -18,7 +18,6 @@ namespace PearlTide.Model.Buildings
             public Vector3 point, normal;
             public Mode mode;
             public byte foliage;
-            // Zero for legacy shoots. Independent of the physical clearance tier.
             public byte thinning;
             public float Strength=>1f-thinning*.01f;
         }
@@ -182,10 +181,7 @@ namespace PearlTide.Model.Buildings
         void Unpack(string encoded)
         {
             if(!encoded.StartsWith(PathVersion,StringComparison.Ordinal))
-            {
-                UnpackLegacy(encoded);
-                return;
-            }
+                throw new JsonSerializationException("藤蔓采样格式无效");
             var bytes=Convert.FromBase64String(encoded.Substring(PathVersion.Length));
             using var stream=new System.IO.MemoryStream(bytes,false);
             using var reader=new System.IO.BinaryReader(stream);
@@ -205,23 +201,6 @@ namespace PearlTide.Model.Buildings
             }
         }
 
-        void UnpackLegacy(string encoded)
-        {
-            const int legacyCount=1023;
-            if(encoded.Length>4*((legacyCount*Stride+2)/3))throw new JsonSerializationException("藤蔓数据过长");
-            var bytes=Convert.FromBase64String(encoded);
-            if(bytes.Length%Stride!=0 || bytes.Length>legacyCount*Stride)throw new JsonSerializationException("藤蔓采样数据无效");
-            int cursor=0;
-            int Take()=>bytes[cursor++]|(bytes[cursor++]<<8);
-            samples.Clear();
-            while(cursor<bytes.Length)
-            {
-                int head=Take();
-                samples.Add(new Sample{parent=(head&1023)-1,mode=(Mode)((head>>10)&7),foliage=(byte)(head>>13),
-                    point=new Vector3((short)Take(),(short)Take(),(short)Take())*.001f,
-                    normal=new Vector3(bytes[cursor++]-127,bytes[cursor++]-127,bytes[cursor++]-127)/127f});
-            }
-        }
         public override void Write(JsonWriter writer)
         {
             writer.WritePropertyName("seed");writer.WriteValue(seed);
@@ -238,7 +217,8 @@ namespace PearlTide.Model.Buildings
         {
             Fields(data,"seed","path","thin");
             seed=(int)data["seed"];
-            ReadPath(data);
+            if(data["path"]?.Type!=JTokenType.String)throw new JsonSerializationException("藤蔓采样数据无效");
+            Unpack((string)data["path"]);
             if(data["thin"]==null)return;
             string encoded=(string)data["thin"];
             if(encoded==null || encoded.Length!=4*((samples.Count+2)/3))
@@ -248,20 +228,6 @@ namespace PearlTide.Model.Buildings
             for(int i=0;i<bytes.Length;i++)
             {
                 var s=samples[i];s.thinning=bytes[i];samples[i]=s;
-            }
-        }
-        void ReadPath(JObject data)
-        {
-            if(data["path"]?.Type==JTokenType.String){Unpack((string)data["path"]);return;}
-            if(data["path"] is not JArray a || a.Count%5!=0)
-                throw new JsonSerializationException("藤蔓采样数据无效");
-            samples.Clear();
-            for(int i=0;i<a.Count;i+=5)
-            {
-                int bits=(int)a[i+4];
-                samples.Add(new Sample{parent=(int)a[i],mode=(Mode)((bits>>24)&7),foliage=(byte)(bits>>27),
-                    point=new Vector3((int)a[i+1],(int)a[i+2],(int)a[i+3])*.001f,
-                    normal=new Vector3((bits&255)-127,((bits>>8)&255)-127,((bits>>16)&255)-127)/127f});
             }
         }
     }

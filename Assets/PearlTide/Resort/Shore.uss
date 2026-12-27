@@ -10,11 +10,7 @@ Button:active,.active,.primary {background-color:#f5d69a;color:#153c3c;}
 .primary:hover,.active:hover {background-color:#ffe5b0;}
 #notice {padding:10px 22px;margin-bottom:10px;}
 #act {padding:12px 24px;min-width:174px;min-height:50px;white-space:nowrap;}
-#plantPoint {display:none;position:absolute;margin-left:-16px;margin-top:-8px;width:32px;height:16px;border-radius:12px;border-width:2px;border-color:#e0fff4;background-color:rgba(31,123,94,.67);}
-#plantPoint.invalid {border-color:#ffe4cf;background-color:rgba(161,64,38,.72);}
-.card {width:112px;height:100px;padding:4px;font-size:15px;}
 .picture {height:46px;width:76px;-unity-background-scale-mode:scale-to-fit;align-self:center;}
-.price {font-size:14px;opacity:.85;}
 #shade {left:0;right:0;bottom:0;top:0;background-color:rgba(9,33,39,.35);justify-content:center;align-items:center;}
 #sheet {width:600px;max-height:98%;padding:26px 32px;background-color:#fff9ec;color:#214446;border-radius:22px;}
 #heading {font-size:30px;flex-grow:1;}
@@ -28,9 +24,7 @@ Button:active,.active,.primary {background-color:#f5d69a;color:#153c3c;}
 .entry .picture {margin-right:16px;height:52px;}
 .value {color:#28796d;flex-grow:1;-unity-text-align:middle-right;}
 #confirm {min-height:52px;}
-#strip {width:94%;max-width:960px;color:#294a42;}
-#items {width:100%;flex-wrap:nowrap;}
-#strip,#shade,#notice,#act {display:none;}
+#shade,#notice,#act {display:none;}
 
 
 #screen {color:#244945;}
@@ -43,12 +37,6 @@ Button:active,.active,.primary {background-color:#f5d69a;color:#153c3c;}
 .toolArt {width:36px;height:30px;-unity-background-scale-mode:scale-to-fit;-unity-background-image-tint-color:#34726a;}
 .fullColor {-unity-background-image-tint-color:white;width:44px;height:34px;}
 .index {position:absolute;top:3px;left:5px;font-size:13px;color:#896945;}
-#strip .active,#strip .primary {background-color:#f8cf80;border-color:#b98440;border-width:1px;}
-#strip #items .card {width:12%;margin:0 0.25%;height:94px;font-size:14px;padding:1px;}
-#strip .picture {height:42px;width:48px;}
-#strip .designName {font-size:14px;}
-#buildBar {margin-bottom:4px;}
-#buildIndex {font-size:14px;}
 #notice {color:#fff9e8;}
 #pickups {position:absolute;left:24px;bottom:42px;align-items:flex-start;}
 .pickup {margin-top:6px;background-color:rgba(22,49,48,.88);border-radius:24px;padding:4px 15px 4px 4px;}
@@ -114,8 +102,7 @@ Button:active,.active,.primary {background-color:#f5d69a;color:#153c3c;}
 #screen.covered #playLayer {display:none;}
 #clock {left:24px;top:22px;background-color:rgba(12,40,44,.83);border-radius:12px;height:48px;padding:0 5px 0 13px;}
 #time {color:#fffbee;font-size:19px;-unity-font-style:bold;margin-right:10px;}
-#depth,#budget {color:#b8eee1;font-size:16px;margin-right:10px;}
-#budget {color:#ffdc98;}
+#depth {color:#b8eee1;font-size:16px;margin-right:10px;}
 #menu {color:#fcf8ec;background-color:rgba(255,255,255,.09);min-height:38px;padding:5px 12px;font-size:16px;border-radius:8px;}
 #menu:hover {background-color:rgba(255,255,255,.22);}
 #sun {width:24px;height:24px;-unity-background-image-tint-color:#bb7032;}
@@ -126,7 +113,6 @@ Button:active,.active,.primary {background-color:#f5d69a;color:#153c3c;}
 
 #foot {bottom:22px;left:0;right:0;align-items:center;}
 #actionArea {bottom:105px;left:0;right:0;align-items:center;}
-#hint {position:absolute;bottom:165px;background-color:rgba(12,40,44,.84);border-radius:9px;padding:5px 14px;font-size:16px;margin-top:6px;color:#fffaf0;}
 #tools {padding:4px;background-color:rgba(13,43,45,.72);border-radius:13px;}
 #tools Button {width:52px;height:52px;min-height:0;padding:0;margin:2px;background-color:rgba(252,248,229,.85);border-width:2px;border-color:transparent;border-radius:8px;justify-content:center;align-items:center;}
 #tools Button:hover {background-color:#fffbea;}
@@ -142,10 +128,6 @@ Button:active,.active,.primary {background-color:#f5d69a;color:#153c3c;}
 #tools .stack {bottom:0;right:2px;font-size:14px;color:#163b3a;}
 #tools .toolArt {width:29px;height:26px;}
 #tools .index {top:0;left:2px;font-size:12px;color:#695634;}
-#strip {background-color:rgba(255,250,235,.97);border-radius:12px;}
-#strip Button {color:#294a42;align-items:center;justify-content:center;font-size:16px;padding:4px 10px;border-radius:7px;}
-#strip Button:hover {background-color:#f7d28a;}
-#screen.constructing #actionArea {bottom:196px;}
 #screen.expanded #interactions {left:52%;}
 #act.scrubbing {opacity:0;}
 #coralMarks {position:absolute;left:0;top:0;right:0;bottom:0;display:none;}
@@ -168,14 +150,14 @@ Button:active,.active,.primary {background-color:#f5d69a;color:#153c3c;}
 #pinnedTask #pinnedTitle {font-size:21px;color:#ffe4a2;margin-bottom:5px;}
 #pinnedTask #pinnedSteps {margin-left:2px;}
 #deskBackdrop {display:none;position:absolute;left:0;right:0;top:0;bottom:0;background-color:rgba(7,32,34,.4);}
-#deskFrame {display:none;position:absolute;left:24px;top:140px;flex-direction:row;border-radius:18px;overflow:hidden;background-color:#fdf9ed;}
+#deskFrame {display:none;position:absolute;left:24px;top:16%;max-height:78%;flex-direction:row;border-radius:18px;overflow:hidden;background-color:#fdf9ed;}
 #deskFrame.reading {
-    left:5%;right:5%;top:5%;bottom:5%;
+    left:5%;right:5%;top:5%;bottom:5%;max-height:100%;
     background-color:transparent;background-image:url("IslandPaper.png");
 }
 #deskFrame.reading.spread {background-image:url("IslandSpread.png");}
 #deskFrame.reading.stacked {background-image:url("IslandPaper.png");}
-#nav {width:158px;flex-shrink:0;padding:11px;background-color:#ede8d6;}
+#nav {width:166px;flex-shrink:0;padding:11px;background-color:#ede8d6;}
 #deskFrame.reading #nav {display:none;}
 #nav Button {flex-direction:row;align-items:center;justify-content:flex-start;padding:9px 12px;margin:3px 0;min-height:51px;border-radius:11px;}
 #nav .toolArt {width:36px;height:30px;margin-right:11px;-unity-background-image-tint-color:#244d47;}
@@ -343,14 +325,11 @@ Button:active,.active,.primary {background-color:#f5d69a;color:#153c3c;}
 #upgradeProgress {margin-top:16px;}
 #mandatory {margin-top:26px;margin-bottom:8px;}
 #desk #openingLink {padding:12px 18px;-unity-text-align:middle-left;color:#22594d;}
-#buildBar {flex-wrap:wrap;}
-#strip #snapBuild,#strip #moveBuild {padding-left:6px;padding-right:6px;}
 
 .guestBubble {position:absolute;translate:-50% -100%;background-color:rgba(255,249,230,.95);color:#214942;border-radius:15px;border-bottom-left-radius:3px;padding:5px 12px;font-size:15px;-unity-font-style:bold;}
 
 #echoGain {position:absolute;left:50%;top:8%;translate:-50% 0;}
 
-#amenities {position:absolute;right:177px;top:22px;height:52px;padding:6px 16px;background-color:rgba(17,58,61,.92);color:#fff6d9;font-size:17px;border-radius:13px;margin:0;}
 
 .pocketIcon {background-image:url('../Art/UI/PocketWatch.png');-unity-background-scale-mode:scale-to-fit;}
 #pocketWatch {display:none;position:absolute;right:6%;bottom:18%;align-items:center;}
@@ -374,3 +353,114 @@ Button:active,.active,.primary {background-color:#f5d69a;color:#153c3c;}
 #screen.touchHud Button {min-height:56px;font-size:21px;padding:10px 18px;}
 #screen.touchHud #buildLabel {font-size:21px;}
 #screen.touchHud #foot Button {min-height:56px;min-width:56px;}
+
+#season {width:100%;padding:0 3%;flex-shrink:0;}
+#seasonTabs, #seasonButtons {margin:14px 0; flex-wrap:wrap;}
+#seasonTabs Button, #seasonButtons Button, #outingBar Button {min-height:42px; padding:6px 16px; margin:3px; border-radius:14px;}
+#seasonSpread {flex-direction:row;align-items:flex-start;flex-shrink:0;}
+#seasonLeft {width:46%;margin-right:4%;}
+#seasonRight {width:50%;flex-shrink:0;}
+#seasonRows .deskRow {padding:7px 6px;min-height:40px;border-bottom-width:1px;border-bottom-color:rgba(52,112,106,.14);}
+#seasonRows .deskPic {width:70px;height:45px;-unity-background-scale-mode:scale-and-crop;}
+#seaMap, #coverArt {height:282px;background-color:#215e66;border-radius:16px;overflow:hidden;-unity-background-scale-mode:scale-and-crop;}
+#mapCaption {white-space:normal; margin:10px 2px; padding:5px 10px; border-radius:10px; background-color:rgba(255,250,231,.94); color:#215e59; font-size:18px;}
+/* Guest chat is a single window with a narrow conversation list. */
+#deskFrame.reading.chat {background-image:none;background-color:#edf4ef;border-radius:22px;left:7%;right:7%;top:9%;bottom:9%;}
+#deskFrame.reading.chat.stacked {left:2%;right:2%;top:3%;bottom:3%;}
+#deskFrame.chat #desk {padding:0;}
+#deskFrame.chat #desk #dismiss {top:13px;right:14px;min-height:40px;height:40px;width:40px;background-color:#dfebe6;color:#25584f;border-width:0;}
+#deskFrame.chat #desk #dismiss:hover {background-color:#c9ded5;}
+#mailPage {display:none;flex-direction:row;flex-grow:1;min-height:0;}
+#mailIndex {width:29%;min-width:245px;max-width:380px;background-color:#fffdf6;border-right-width:1px;border-right-color:#dae6df;}
+#visitMail,#mailEmpty {flex-grow:1;flex-basis:0;min-width:0;}
+#mailEmpty {align-items:center;justify-content:center;}
+#mailEmpty Label {color:#627d72;margin-bottom:14px;}
+#mailEmpty #chatHotel {padding:6px 26px;}
+.chatHead {flex-direction:row;align-items:center;min-height:70px;background-color:#fffdf6;padding:8px 18px;border-bottom-width:1px;border-bottom-color:#dce7df;}
+#visitMail .chatHead {padding-right:66px;flex-wrap:wrap;}
+#mailPage .chatTitle {color:#163e39;font-size:24px;-unity-font-style:bold;margin:0;}
+#mailIndex .chatHead {justify-content:space-between;}
+#mailPage #mailBack,#mailPage #chatListBack,#mailLinks Button {background-color:#e6f0e9;color:#23655d;font-size:16px;margin:0 3px;min-height:40px;padding:6px 14px;}
+#desk #mailPage #mailBack:hover,#desk #mailPage #chatListBack:hover,#desk #mailLinks Button:hover {background-color:#cee7dc;}
+#chatListBack {display:none;}
+#chatState {color:#64857c;font-size:15px;margin-left:12px;}
+#mailLinks {flex-grow:1;justify-content:flex-end;flex-wrap:wrap;}
+#mailList,#mailContent {min-height:0;flex-grow:1;flex-basis:0;}
+#mailList {margin:8px;}
+#desk #mailList Button.mailRow {
+    flex-direction:row;align-items:center;justify-content:flex-start;flex-shrink:0;
+    min-height:82px;margin:1px 0;padding:12px 10px;background-color:transparent;border-radius:13px;
+}
+#desk #mailList Button.mailRow:hover {background-color:#f1f5ef;}
+#desk #mailList Button.mailRow.selected {background-color:#dceee4;}
+#screen .chatAvatar {width:44px;height:44px;flex-shrink:0;border-radius:15px;-unity-text-align:middle-center;color:white;font-size:21px;-unity-font-style:bold;margin:0;padding:0;}
+.chatSummary {flex-grow:1;flex-basis:0;min-width:0;margin-left:12px;}
+.chatSummary Label {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;-unity-text-align:middle-left;margin:0;padding:0;}
+#mailList #sender,#pingName {color:#173f39;font-size:18px;-unity-font-style:bold;flex-grow:1;flex-shrink:1;}
+#mailList #sentAt {color:#738981;font-size:13px;flex-shrink:0;}
+#mailList #preview,#pingText {color:#577069;font-size:16px;margin-top:5px;}
+#screen #mailList .chatBadge,#screen #nav #messageCount {display:none;position:absolute;top:6px;left:38px;background-color:#dc644a;color:white;-unity-text-align:middle-center;font-size:13px;border-radius:12px;min-width:21px;height:21px;padding:0 4px;}
+#messageDot {display:none;width:10px;height:10px;border-radius:6px;background-color:#ff8466;margin:0 6px 0 0;}
+#screen #chatPing {display:none;flex-direction:row;position:absolute;top:20px;align-self:center;width:340px;max-width:43%;background-color:#fffdf6;border-radius:17px;padding:10px 15px;}
+#mailContent {padding:4px 0 10px;}
+.chatLine {flex-shrink:0;margin:8px 3%;}
+.chatLine #stamp {align-self:center;color:#70887e;font-size:15px;margin:7px 0 15px;}
+.chatPair {flex-direction:row;align-items:flex-start;}
+.chatPair #bubble {white-space:normal;font-size:19px;color:#20453e;padding:0;margin:0;}
+.chatPair .chatBalloon {max-width:76%;background-color:#fffef9;padding:12px 16px;margin:0 12px;border-radius:17px;border-top-left-radius:3px;}
+.chatLine.mine .chatPair {flex-direction:row-reverse;}
+.chatLine.mine .chatBalloon {background-color:#abebc9;border-top-left-radius:17px;border-top-right-radius:3px;}
+#chatFooter {padding:14px 3%;background-color:#fafdf9;border-top-width:1px;border-top-color:#dee8e2;}
+#desk #chatReply {flex-grow:1;flex-shrink:1;-unity-text-align:middle-left;white-space:normal;min-height:49px;border-radius:25px;background-color:#e5f0e9;color:#1c5449;padding:9px 20px;}
+#desk #chatSend {min-height:48px;min-width:94px;margin-left:10px;background-color:#167462;color:white;border-radius:24px;}
+#desk #chatSend:hover {background-color:#248a75;}
+#deskFrame.compactChat #mailIndex {width:100%;max-width:none;}
+#deskFrame.compactChat #mailIndex.emptyIndex {position:absolute;left:0;right:0;top:0;height:70px;}
+#deskFrame.compactChat #mailIndex .chatHead {padding-right:68px;}
+#deskFrame.compactChat #chatListBack {display:flex;}
+#deskFrame.compactChat #chatState {display:none;}
+#deskFrame.compactChat .chatPair #bubble {font-size:17px;}
+#deskFrame.compactChat .chatHead {padding-left:6px;}
+#deskFrame.compactChat #mailPage .chatTitle {font-size:20px;}
+#outingBar {display:none;position:absolute;bottom:6%;align-self:center;align-items:center;background-color:rgba(13,55,60,.94);padding:8px 16px;border-radius:18px;}
+#outingBar Button {background-color:#fff2d9;color:#16494b;}
+#outingBar #outingInvite {background-color:#ffd478;}
+#outingStatus {color:#fff7e3;margin-right:12px;}
+#deskFrame.stacked #seasonSpread {flex-direction:column;}
+#deskFrame.stacked #seasonLeft, #deskFrame.stacked #seasonRight {width:100%;}
+#deskFrame.stacked #seaMap, #deskFrame.stacked #coverArt {height:205px;}
+
+#showcase {margin-top:10px;}
+#showcase .coverSlot {height:52px;flex-basis:0;flex-grow:1;margin:0 3px;border-radius:9px;background-color:#e6dcc6;-unity-background-scale-mode:scale-and-crop;}
+
+
+#kayakExit {display:none;position:absolute;bottom:12%;right:5%;min-width:106px;min-height:55px;border-radius:25px;}
+
+#seaMap {background-color: #144655;}
+#seaMap .chartLabel {position:absolute; width:108px; height:27px; font-size:16px; -unity-text-align:middle-center; color:#f6f4d9; -unity-font-style:bold; background-color:rgba(14,56,62,.88);border-radius:10px;}
+#seaMap .chartLabel.locked {color:#afc8ca;background-color:rgba(18,55,65,.8);}
+#seaMap .chartLabel.chosen {color:#143e42;background-color:#ffda84;}
+#seaMap #homeMark {width:56px;}
+
+.upgradeTasks {flex-shrink:0;margin-bottom:12px;}
+.upgradeTasks .deskRow {min-height:46px; padding:7px 6px; border-bottom-width:1px;border-bottom-color:rgba(52,112,106,.14);}
+.upgradeTasks .fulfilled {background-color:rgba(115,194,148,.16);}
+.upgradeTasks .goalHeading {background-color:rgba(255,205,105,.36);border-radius:10px;}
+#nav Button.lesson, #build.lesson {background-color:#ffda84;border-color:#ffbc51;border-width:2px;}
+
+
+#ideaSpread {display:none; flex-direction:row;flex-grow:1;min-height:0;margin:5% 2% 4% 2%;}
+.ideaLeaf {width:50%;padding:0 4%;min-height:0;}
+#ideaScroll {min-height:0;flex-grow:1;margin-top:14px;}
+#ideaGrid {flex-direction:row;flex-wrap:wrap;}
+#desk #ideaGrid Button {width:31%;margin:1%;padding:6px 3px 9px 3px;border-radius:13px;background-color:rgba(255,251,232,0.92);border-width:2px;border-color:rgba(129,90,43,0.19);}
+#desk #ideaGrid Button.active {background-color:#ffe9ac;border-color:#cf8740;color:#174643;}
+#ideaGrid #art {height:92px;-unity-background-scale-mode:scale-to-fit;}
+#ideaGrid Label {font-size:16px;-unity-text-align:middle-center;white-space:normal;}
+#ideaEmpty,#ideaThought {white-space:normal;font-size:19px;margin:12px 0;color:#315751;}
+#ideaPreview {flex-grow:1;flex-basis:0;min-height:44px;margin-top:14px;background-color:rgba(216,233,219,0.85);border-width:6px;border-color:#fff8e3;border-radius:12px;-unity-background-scale-mode:scale-to-fit;}
+#ideaBadge {align-self:flex-start;margin:6px;background-color:#245b54;color:white;border-radius:12px;padding:4px 11px;font-size:15px;}
+#desk #ideaButtons Button {flex-grow:1;flex-basis:0;margin:3px;font-size:19px;min-height:42px;}
+#deskFrame.stacked #ideaGrid Button {width:47%;}
+#deskFrame.shortPage #ideaGrid #art {height:58px;}
+#deskFrame.shortPage #ideaThought {font-size:15px;margin:5px 0;}

@@ -42,7 +42,7 @@ namespace PearlTide.Model.Buildings
         {
             int skipped=0;
             var saved=File.Exists(Path);
-            var document = await Task.Run(() => saved
+            var document = await PearlTide.Simulation.PlayerWork.Run(() => saved
                 ? SavedLayoutReader.ParseSavedNodes(File.ReadAllText(Path,Encoding.UTF8),out skipped)
                 : Parse(defaultLayout), cancellation);
             cancellation.ThrowIfCancellationRequested();

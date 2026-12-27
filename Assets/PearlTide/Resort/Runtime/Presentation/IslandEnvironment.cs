@@ -32,7 +32,7 @@ namespace PearlResort
             near=eye.nearClipPlane;eye.nearClipPlane=.08f;
             var camera=eye.GetUniversalAdditionalCameraData();
             camera.renderPostProcessing=true;
-            camera.antialiasing=AntialiasingMode.FastApproximateAntialiasing;
+            camera.antialiasing=PearlWebProfile.LowMemory ? AntialiasingMode.None : AntialiasingMode.FastApproximateAntialiasing;
             oldVolume=ocean.GetComponentInParent<Volume>();
             hadSun=sun.enabled;hadOcean=ocean.enabled;hadVolume=oldVolume&&oldVolume.enabled;
             sun.enabled=ocean.enabled=false;

@@ -40,7 +40,7 @@ namespace PearlTide.Presentation
                 if(!mouse.leftButton.wasPressedThisFrame || workingOutline!=null ||
                     (IslandPointer.OverUI))return false;
                 WidthFrame(part.shape);
-                if(CurveScreenHandles.Distance(owner.sceneCamera,OutlineWorld(widthOrigin-widthNormal*part.width*.5f),pointer)>11f ||
+                if(CurveScreenHandles.Distance(owner.sceneCamera,OutlineWorld(widthOrigin-widthNormal*part.width*.5f),pointer)>IslandPointer.HitRadius(11f) ||
                     !OutlinePointer(pointer,out var start))return false;
                 widthOffset=part.width+2*Vector2.Dot(start-widthOrigin,widthNormal);
                 resizing=true;
@@ -57,7 +57,7 @@ namespace PearlTide.Presentation
             {
                 resizing=false;
                 if(!Mathf.Approximately(part.width,previewWidth))ResizeWidth(previewWidth,true);
-                owner.status.text=GameText.Get("Furniture.edit");
+                owner.status.text=string.Empty;
             }
             return true;
         }
@@ -66,9 +66,9 @@ namespace PearlTide.Presentation
         internal bool HasSelection=>selectedSide>=0;
         float hoverT;
         int rightSide=-1,rightSpan,rightState;
+        bool rightKnot;
         Vector2 rightStart;
         readonly float clickThreshold;
-        internal static string Hint => IslandPointer.Mobile ? "轻点加点 · 拖动调整 · 长按变直线节点" : GameText.Get("OutlineEditTool.OutlineEditTool");
 
         internal bool DeleteSelected()
         {
@@ -105,6 +105,41 @@ namespace PearlTide.Presentation
             var orbit=owner.sceneCamera.GetComponent<IslandOrbitCamera>();
             clickThreshold=orbit ? orbit.RightDragThreshold : 4f;
         }
+        internal Vector2 FrameSize
+        {
+            get
+            {
+                var scale=frame.lossyScale;
+                return new Vector2(Mathf.Abs(scale.x),Mathf.Abs(vertical?scale.y:scale.z));
+            }
+        }
+        internal bool Hits(Vector2 pointer)
+        {
+            if(!frame || CurrentShape is not PlatformOutline shape)return false;
+            PickOutline(shape,pointer);
+            if(hoverSide>=0)return true;
+            if(ResizeWidth==null)return false;
+            WidthFrame(shape);
+            var item=(ItemNode)owner.Session.Document.Require(outlineHost);
+            var grip=widthOrigin-widthNormal*item.RequirePart<FurniturePathPart>().width*.5f;
+            return CurveScreenHandles.Distance(owner.sceneCamera,OutlineWorld(grip),pointer)<=IslandPointer.HitRadius(11f);
+        }
+        internal bool OpenCurve=>ResizeWidth!=null;
+        internal PlatformOutline CurrentShape=>owner.Session.Document.Find(outlineHost) is ItemNode item
+            ? item.Get<OutlinePart>()?.shape??DefaultShape():null;
+
+        internal void Preset(int form)
+        {
+            if(Dragging || owner.Session.Document.Find(outlineHost) is not ItemNode item)return;
+            var old=item.Get<OutlinePart>()?.shape ?? DefaultShape();
+            var shape=CurveTemplates.Create(old,form,FrameSize);
+            if(PlatformOutline.SameShape(old,shape))return;
+            if(!shape.Valid() || (fitsHost!=null && !fitsHost(shape))){owner.status.text="这个形状超出了可用范围";return;}
+            selectedSide=hoverSide=-1;
+            commit(item,shape);
+            Cancel();
+        }
+
         internal void Cancel()
         {
             if(Dragging && frame && owner.Session?.Document.Find(outlineHost) is ItemNode item) preview(item,item.Get<OutlinePart>()?.shape);
@@ -158,7 +193,8 @@ namespace PearlTide.Presentation
         {
             if(pressed)
             {
-                rightSide=hoverKnot ? -1 : hoverSide;
+                rightSide=hoverSide;
+                rightKnot=hoverKnot;
                 rightSpan=hoverSpan;
                 rightStart=pointer;
                 rightState=owner.Session.StateId;
@@ -167,10 +203,12 @@ namespace PearlTide.Presentation
             if(!released || rightSide<0)return false;
             int side=rightSide;
             rightSide=-1;
-            if(hoverT<=.00001f || hoverT>=.99999f || hoverKnot || side!=hoverSide || rightSpan!=hoverSpan || rightState!=owner.Session.StateId)return false;
-            if(shape.sides[side].Count>=23){owner.status.text=GameText.Get("OutlineEditTool.StraightClick");return true;}
+            if((!hoverKnot && (hoverT<=.00001f || hoverT>=.99999f)) || hoverKnot!=rightKnot || side!=hoverSide || rightSpan!=hoverSpan || rightState!=owner.Session.StateId)return false;
+            if(!hoverKnot && shape.sides[side].Count>=23){owner.status.text=GameText.Get("OutlineEditTool.StraightClick");return true;}
             var result=shape.Copy();
-            int index=result.Split(side,hoverSpan,hoverT,true);
+            int index=hoverSpan;
+            if(hoverKnot)result.ToggleCorner(side,index,FrameSize);
+            else index=result.Split(side,hoverSpan,hoverT,true,FrameSize);
             if(!result.Valid()){owner.status.text=GameText.Get("OutlineEditTool.StraightClick.2");return true;}
             if(fitsHost!=null && !fitsHost(result))return true;
             commit(item,result);
@@ -224,7 +262,7 @@ namespace PearlTide.Presentation
                 lastDragCursor=null;
                 workingOutline=shape.Copy();
                 dragSide=hoverSide;
-                dragIndex=hoverKnot ? hoverSpan : workingOutline.Split(dragSide,hoverSpan,hoverT);
+                dragIndex=hoverKnot ? hoverSpan : workingOutline.Split(dragSide,hoverSpan,hoverT,false,FrameSize);
                 selectedSide=dragSide;selectedIndex=dragIndex;selectionState=owner.Session.StateId;
                 dragOffset=workingOutline.At(dragSide,dragIndex).point-local;
                 changedOutline=!hoverKnot;
@@ -234,7 +272,7 @@ namespace PearlTide.Presentation
                 if(!complete)return true;
                 var straight=workingOutline;
                 workingOutline=null;
-                straight.Straighten(dragSide,dragIndex);
+                straight.ToggleCorner(dragSide,dragIndex,FrameSize);
                 if(!straight.Valid() || (fitsHost!=null && !fitsHost(straight)))
                 {
                     selectedSide=-1;
@@ -263,8 +301,7 @@ namespace PearlTide.Presentation
                 }
                 if((knot.point-previous.point).sqrMagnitude>1e-12f)
                 {
-                    var scale=frame.lossyScale;
-                    var size=new Vector2(Mathf.Abs(scale.x),Mathf.Abs(vertical?scale.y:scale.z));
+                    var size=FrameSize;
                     PlatformOutline MoveTo(Vector2 point)
                     {
                         var shape=workingOutline.Copy();

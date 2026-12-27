@@ -3,66 +3,25 @@ using UnityEngine;
 
 namespace PearlResort
 {
-    public partial class IslandPlay
+    internal sealed class ShoreSlideInteractionController
     {
-        WalkSlide activeSlide;
-        Quaternion slideFacing;
-        float slideCooldown;
-        float slideMountTime,slideStarts;
-        internal bool Sliding=>!ReferenceEquals(activeSlide,null);
+        readonly IslandPlay _owner;
+        internal ShoreSlideInteractionController(IslandPlay _owner) => this._owner = _owner;
 
-        internal bool AutoSlide()=>Looking && interactions.Entrance && StartSlide(interactions.Entrance,true);
-
-        bool StartSlide(WalkSlide slide,bool automatic)
+        internal bool StartSlide(WalkSlide slide,bool automatic)
         {
-            if(UsingFacility || diving || Time.time<slideCooldown || !walker.enabled ||
-                !slide.Launch(range,actor.position,automatic))return false;
-            activeSlide=slide;
-            slideMountTime=automatic?.22f:.35f;
-            slideStarts=Time.time+slideMountTime;
-            BeginRidePose();
-            actor.position=slide.UsePosition;
-            slideFacing=Quaternion.LookRotation(slide.Direction,slide.transform.up);
-            yaw=slideFacing.eulerAngles.y;
-            tilt=18;
-            CameraPose();
+            if(_owner.UsingFacility || _owner.diving || Time.time<_owner.slideCooldown || !_owner.walker.enabled ||
+                !slide.Launch(_owner.range,_owner.actor.position,automatic))return false;
+            _owner.activeSlide=slide;
+            _owner.slideMountTime=automatic?.22f:.35f;
+            _owner.slideStarts=Time.time+_owner.slideMountTime;
+            _owner.SeatInteractionFeature.BeginRidePose();
+            _owner.actor.position=slide.UsePosition;
+            _owner.slideFacing=Quaternion.LookRotation(slide.Direction,slide.transform.up);
+            _owner.yaw=_owner.slideFacing.eulerAngles.y;
+            _owner.tilt=18;
+            _owner.PlayLoopFeature.CameraPose();
             return true;
-        }
-
-        internal void SlideInput(in PlayerInputFrame input)
-        {
-            if(!activeSlide || !activeSlide.RideActive(range))
-            {
-                StandUp();
-                CameraPose();
-                return;
-            }
-            if(input.Perspective)ChangeView();
-            // Settle at the lip before accelerating, especially when boarding from the deck.
-            float dt=Mathf.Min(Time.deltaTime,Time.time-slideStarts);
-            if(dt<=0){CameraPose();return;}
-            bool complete=activeSlide.AdvanceRide(range,dt,out var point,out slideFacing);
-            actor.position=point;
-            yaw=Mathf.LerpAngle(yaw,slideFacing.eulerAngles.y,1-Mathf.Exp(-9*dt));
-            if(!complete){CameraPose();return;}
-
-            var direction=Vector3.ProjectOnPlane(slideFacing*Vector3.forward,Vector3.up).normalized;
-            var exit=point+direction*.65f;
-            var shore=seatEntry;
-            if(direction.sqrMagnitude>.001f)entryRotation=Quaternion.LookRotation(direction);
-            StandUp(exit);
-            float ground=Ground(exit);
-            if(exit.y<=0 && ground<=-SwimEntry)
-            {
-                EnterWater(exit);
-                lastShore=shore;
-                SwimView();
-                return;
-            }
-            // An elevated outlet drops back into normal capsule movement.
-            if(exit.y<ground)actor.position=destination=new Vector3(exit.x,ground,exit.z);
-            verticalSpeed=-2;
-            CameraPose();
         }
     }
 }

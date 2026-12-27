@@ -91,7 +91,7 @@ namespace PearlTide.Presentation
             selectMark.SetActive(selecting);
             addMark.SetActive(adding);
             editMark.SetActive(!selecting && !adding);
-            RefreshGuidance();
+            guidance.gameObject.SetActive(false);
             attachHouse.gameObject.SetActive(attach);
             nodeActions.SetActive(!selecting && (pointLabel.gameObject.activeSelf || attach || remove.gameObject.activeSelf || detach.gameObject.activeSelf));
         }
@@ -143,14 +143,6 @@ namespace PearlTide.Presentation
                 restingFill[i] = modes[i].image.color;
             }
         }
-        private void RefreshGuidance()
-        {
-            bool flag = placingNow || addingNow;
-            guidance.gameObject.SetActive(flag);
-            if (flag)
-            {
-                guidance.text = Hint(selectingNow, addingNow, placingNow);
-            }
-        }
+
     }
 }

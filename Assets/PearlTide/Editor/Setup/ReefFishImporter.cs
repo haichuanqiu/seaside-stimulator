@@ -9,7 +9,7 @@ using UnityEngine.Rendering;
 
 namespace PearlTide.Editor
 {
-    [ScriptedImporter(4, "reeffishpt")]
+    [ScriptedImporter(5, "reeffishpt")]
     public sealed class ReefFishImporter : ScriptedImporter
     {
         [Serializable] public class Habitat
@@ -33,8 +33,11 @@ namespace PearlTide.Editor
 
         public override void OnImportAsset(AssetImportContext context)
         {
-            var shader = Shader.Find("PearlTide/Reef fish particles");
-            context.DependsOnSourceAsset(AssetDatabase.GetAssetPath(shader));
+            // A fresh platform import can run before the shader name registry is populated.
+            const string path = "Assets/PearlTide/Shaders/ReefFishParticle.shader";
+            context.DependsOnArtifact(path);
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>(path);
+            if (!shader) throw new InvalidOperationException("Missing reef fish shader: " + path);
             var material = new Material(shader) {name="Background fish scales"};
             context.AddObjectToAsset("scales",material);
             var shapes = new Mesh[Primary.Length][];

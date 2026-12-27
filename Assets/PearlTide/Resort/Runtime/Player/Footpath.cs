@@ -3,15 +3,17 @@ using System.Collections.Generic;
 
 namespace PearlResort
 {
-    public partial class IslandPlay
+    internal sealed class ShoreFootpathController
     {
-        Stack<Vector3> route;
+        readonly IslandPlay _owner;
+        internal ShoreFootpathController(IslandPlay _owner) => this._owner = _owner;
+
         // A one-metre grid relative to the player's feet keeps the first step clear of walls.
-        void WalkTo(Vector3 target,float reach)
+        internal void WalkTo(Vector3 target,float reach)
         {
-            route=new Stack<Vector3>();
-            var start=actor.position;
-            destination=start;
+            _owner.route=new Stack<Vector3>();
+            var start=_owner.actor.position;
+            _owner.destination=start;
             var parent=new Dictionary<Vector2Int,Vector2Int>();
             var queue=new Queue<Vector2Int>();
             queue.Enqueue(Vector2Int.zero);
@@ -21,14 +23,14 @@ namespace PearlResort
             {
                 var cell=queue.Dequeue();
                 var here=Point(cell);
-                if(Distance(here,target)<reach)
+                if(IslandPlay.Distance(here,target)<reach)
                 {
                     while(cell!=Vector2Int.zero)
                     {
-                        route.Push(Point(cell));
+                        _owner.route.Push(Point(cell));
                         cell=parent[cell];
                     }
-                    if(route.Count>0)destination=route.Pop();
+                    if(_owner.route.Count>0)_owner.destination=_owner.route.Pop();
                     return;
                 }
                 void Visit(Vector2Int step)
@@ -37,13 +39,13 @@ namespace PearlResort
                     if(parent.ContainsKey(key))return;
                     parent.Add(key,cell);
                     var point=Point(key);
-                    if(Blocked(point)||Ground(point)<=-.95f)return;
+                    if(_owner.ShoreWorldFeature.Ground(point)<=-.95f)return;
                     queue.Enqueue(key);
                 }
                 Visit(Vector2Int.left);Visit(Vector2Int.right);
                 Visit(Vector2Int.up);Visit(Vector2Int.down);
             }
-            Toast(words.noPath);
+            _owner.ShoreUIFeature.Toast(_owner.words.noPath);
         }
     }
 }

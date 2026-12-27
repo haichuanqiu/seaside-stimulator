@@ -324,7 +324,7 @@ namespace PearlTide.Presentation.BuildingGeometry
             System.Threading.CancellationToken token)
         {
             var segments=new Dictionary<BuildingPartResult,List<PlanarSurface>>();
-            var prepared=await System.Threading.Tasks.Task.Run(()=>
+            var prepared=await PearlTide.Simulation.PlayerWork.Run(()=>
             {
                 var batches=new List<(string id,List<PlanarSurface> surfaces,PlanarSurfaceMeshBuilder.Buffers buffers)>();
                 var groups=GroupSurfaces(geometry,segments);

@@ -80,6 +80,7 @@ namespace PearlTide.Presentation
         public virtual Transform ChildParent(BuildingNode node,GameObject root)=>root.transform;
         public virtual Sprite Icon => null;
         public virtual bool IsEditing => false;
+        public virtual bool CapturesDrag(Vector2 pixel) => false;
         // Context belongs to an ancestor; selection actions belong only to the selected type.
         public virtual bool AllowsContent => false;
         public virtual bool CanAddChildren(BuildingNode node)=>false;

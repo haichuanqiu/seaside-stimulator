@@ -29,6 +29,7 @@ namespace PearlTide.Presentation
             vessel.GetComponent<YachtView>().Bind(marina.GetComponent<YachtMarina>(),Owner);
         }
         public override void SyncView(BuildingNode node,GameObject root,BuildingDocument document,PathAnchorResolver anchors)=>root.GetComponentInChildren<YachtView>(true).Configure((YachtNode)node);
+        public override bool CapturesDrag(Vector2 pixel)=>GetComponent<YachtRouteEditor>().CapturesDrag(pixel);
         public override bool IsEditing=>GetComponent<YachtRouteEditor>()&&GetComponent<YachtRouteEditor>().IsEditing;
         public override void CloseEditor(){var editor=GetComponent<YachtRouteEditor>();if(editor)editor.End();}
         public override void RefreshSelection(BuildingNode node){var editor=GetComponent<YachtRouteEditor>();if(editor)editor.SelectionChanged();}

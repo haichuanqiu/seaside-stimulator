@@ -11,7 +11,8 @@ namespace PearlTide.Presentation
         public IslandInspirationStateManager inspirations;
         public IslandNatureManager nature;
         IIslandDayNightEnvironment environmentLighting;
-        IslandUINavigation navigation;
+        public IslandUINavigation Navigation { get; internal set; }
+        IslandBuildingStateManager activeLayout;
         IslandMetadataSession metadata;
         public PearlTide.Simulation.IslandMetadata Metadata => metadata?.Data;
         public IIslandDayNightController DayNight => environmentLighting?.DayNight;
@@ -28,27 +29,35 @@ namespace PearlTide.Presentation
         public async Awaitable OpenAsync(ArrivalIslandDefinition island, Action environmentReady, Action<float> progress = null,
             BuildingArrival preparedLayout = null)
         {
-            if(!world||!buildings||!buildings.editor||!inspirations||!inspirations.panel)throw new InvalidOperationException("岛屿管理器未配置完整。");
-            if(!island||!island.environmentPrefab||!island.layoutSave)throw new InvalidOperationException("岛屿环境或布局未配置。");
+            if(!world||!inspirations||!inspirations.panel)throw new InvalidOperationException("岛屿管理器未配置完整。");
+            if(!island||!island.environmentPrefab||(!island.layoutSave && !island.bakedBuildings))throw new InvalidOperationException("岛屿环境或布局未配置。");
+            if (!island.bakedBuildings && (!buildings || !buildings.editor))
+                throw new InvalidOperationException("可编辑岛屿缺少建造编辑器。");
             try
             {
                 world.Open(island);
                 environmentLighting = world.EnvironmentTransform.GetComponent<IIslandDayNightEnvironment>();
                 if (environmentLighting == null) throw new InvalidOperationException("The island environment has no lighting provider.");
                 environmentLighting.ActivateLighting();
-                navigation = buildings.editor.navigation;
-                buildings.editor.LayoutRestored += OnLayoutRestored;
-                navigation.SectionChanged += OnSectionChanged;
-                OnSectionChanged(navigation.Current);
+                if (Navigation)
+                {
+                    Navigation.SectionChanged += OnSectionChanged;
+                    OnSectionChanged(Navigation.Current);
+                }
                 environmentReady();
                 progress?.Invoke(.15f);
                 await Awaitable.NextFrameAsync(destroyCancellationToken);
-                var arrival = preparedLayout ?? await BuildingArrival.Prepare(buildings,island);
-                progress?.Invoke(LayoutStart);
-                await arrival.Restore(island, world.worldRoot.transform,
-                    fraction => progress?.Invoke(Mathf.Lerp(LayoutStart, LayoutEnd, fraction)));
-                metadata = new IslandMetadataSession(new IslandMetadataStore(IslandSaveSlot.ConstructionRoot, island.islandId),
-                    island.islandId, buildings.editor);
+                if(!island.bakedBuildings)
+                {
+                    activeLayout = buildings;
+                    activeLayout.editor.LayoutRestored += OnLayoutRestored;
+                    var arrival=preparedLayout ?? await BuildingArrival.Prepare(buildings,island);
+                    progress?.Invoke(LayoutStart);
+                    await arrival.Restore(island,world.worldRoot.transform,
+                        fraction=>progress?.Invoke(Mathf.Lerp(LayoutStart,LayoutEnd,fraction)));
+                    metadata=new IslandMetadataSession(new IslandMetadataStore(IslandSaveSlot.ConstructionRoot,island.islandId),
+                        island.islandId,buildings.editor);
+                }
                 progress?.Invoke(.8f);
                 await Awaitable.NextFrameAsync(destroyCancellationToken);
                 inspirations.Load(island);
@@ -62,16 +71,17 @@ namespace PearlTide.Presentation
         {
             metadata?.Dispose();
             metadata = null;
-            if (navigation) navigation.SectionChanged -= OnSectionChanged;
-            if (buildings && buildings.editor && world) buildings.editor.LayoutRestored -= OnLayoutRestored;
-            navigation = null;
+            if (Navigation) Navigation.SectionChanged -= OnSectionChanged;
+            var layout = activeLayout;
+            activeLayout = null;
+            if (layout && layout.editor) layout.editor.LayoutRestored -= OnLayoutRestored;
             try
             {
                 environmentLighting?.DeactivateLighting();
                 if(nature)nature.Clear();
                 if(inspirations)inspirations.Clear();
             }
-            finally{environmentLighting=null;try{if(buildings)buildings.Clear();}finally{if(world)world.Close();}}
+            finally{environmentLighting=null;try{if(layout)layout.Clear();}finally{if(world)world.Close();}}
         }
     }
 }

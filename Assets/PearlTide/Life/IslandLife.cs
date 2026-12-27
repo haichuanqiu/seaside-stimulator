@@ -31,10 +31,10 @@ namespace PearlTide.Life
     }
 
     // A single durable commit covers an award and its receipt. Save only this passport.
-    public sealed partial class IslandLife
+    public sealed class IslandLife
     {
         public const int StaySeconds = 240, GrowSeconds = 180;
-        readonly string path;
+        readonly PassportFile file;
         Passport book;
         public long Wallet => book.coins;
         public bool Tutorial => book.tutorial;
@@ -54,9 +54,8 @@ namespace PearlTide.Life
 
         public IslandLife(string folder, long initial)
         {
-            Directory.CreateDirectory(folder);
-            path=Path.Combine(folder,"passport.json");
-            if (!File.Exists(path))
+            file = new PassportFile(folder);
+            if (!file.Exists)
             {
                 book=new Passport{coins=initial};
                 book.shores.Add(new Shore{id=FirstIsland});
@@ -65,26 +64,36 @@ namespace PearlTide.Life
             }
             else
             {
-                book=JsonUtility.FromJson<Passport>(File.ReadAllText(path));
-                if(book==null || book.version!=1 || book.shores==null || (!Owns(FirstIsland) && !Owns("postmark")))
+                book=file.Read();
+                if(book==null || book.version!=1 || book.shores==null || !Owns(FirstIsland) ||
+                    book.rack==null || book.cultivars==null || book.stamps==null || book.glowing==null)
                     throw new InvalidDataException("无法读取旅行护照，已保留原文件。");
-                book.rack??=new();
-                book.cultivars??=new();
-                // Before the Moon Island start, save slots always owned Postmark.
-                if(!Owns(FirstIsland))
-                {
-                    ArriveAtHome=book.shores.Count==1;
-                    book.shores.Add(new Shore{id=FirstIsland});
-                    Flush();
-                }
             }
         }
+        public void OpenCreativeIslands(IEnumerable<string> ids)
+        {
+            foreach (var id in ids)
+            {
+                var shore = At(id);
+                if (shore == null) book.shores.Add(shore = new Shore { id=id });
+                shore.started = shore.mature = true;
+                shore.growth = GrowSeconds;
+            }
+            book.tutorial = book.hybrid = book.glow = true;
+            for (int a=0; a<4; a++)
+                for (int b=a+1; b<4; b++)
+                {
+                    int product=Pair(a,b);
+                    if (product>4 && !Known(product)) book.cultivars.Add(product);
+                }
+            Flush();
+        }
+
+        bool discarded;
+        public void DiscardSession() => discarded=true;
         public void Flush()
         {
-            var temp=path+".tmp";
-            File.WriteAllText(temp,JsonUtility.ToJson(book,true));
-            if(File.Exists(path)) File.Replace(temp,path,path+".bak");
-            else File.Move(temp,path);
+            if(!discarded)file.Write(book);
         }
         void Commit(Action change)
         {
@@ -96,7 +105,7 @@ namespace PearlTide.Life
         public bool Buy(string id,int price)
         {
             if(Owns(id)||price<0||Wallet<price||string.IsNullOrEmpty(id))return false;
-            Commit(()=>{book.coins-=price;book.shores.Add(new Shore{id=id});});
+            Commit(()=>{PassportPayments.Purchase(book, price);book.shores.Add(new Shore{id=id});});
             return true;
         }
         public void Begin() { if(!Tutorial) Commit(()=>book.tutorial=true); }
@@ -104,7 +113,7 @@ namespace PearlTide.Life
         {
             var s=At(island);
             if(s==null||HasReceipt(key)||amount<0)return false;
-            Commit(()=>{book.stamps.Add(key);book.coins+=amount;s.views+=views;s.bookings+=guests;});
+            Commit(()=>{book.stamps.Add(key);PassportPayments.Credit(book, amount);s.views+=views;s.bookings+=guests;});
             return true;
         }
         public int Survey(string id,IEnumerable<string> sites)
@@ -117,15 +126,15 @@ namespace PearlTide.Life
                 if(!HasReceipt(key))unseen.Add(key);
             }
             if(unseen.Count==0)return 0;
-            int reward=unseen.Count*120;
-            Commit(()=>{book.coins+=reward;book.stamps.AddRange(unseen);});
+            int reward=unseen.Count*PassportPayments.Survey;
+            Commit(()=>{PassportPayments.Credit(book, reward);book.stamps.AddRange(unseen);});
             return reward;
         }
         public bool BeginDive(string id)
         {
             var s=At(id);
             if(s==null||s.started)return false;
-            Commit(()=>{s.started=true;book.coins+=150;});
+            Commit(()=>{s.started=true;PassportPayments.Credit(book, PassportPayments.FirstDive);});
             return true;
         }
         public bool Tend(string id,float seconds)
@@ -156,7 +165,7 @@ namespace PearlTide.Life
         {
             var s=At(id);
             if(s==null||s.hosted)return false;
-            Commit(()=>{s.hosted=true;book.coins+=180;});
+            Commit(()=>{s.hosted=true;PassportPayments.Credit(book, PassportPayments.Welcome);});
             return true;
         }
         public void Pass(string id)
@@ -168,7 +177,7 @@ namespace PearlTide.Life
         {
             var s=At(id);
             if(s==null||!s.satisfied)return;
-            Commit(()=>{book.coins+=350;s.welcome++;s.satisfied=false;s.request=(s.request+1)%5;});
+            Commit(()=>{PassportPayments.Credit(book, PassportPayments.Wish);s.welcome++;s.satisfied=false;s.request=(s.request+1)%5;});
         }
         // Visitors leave automatically. A completed wish is kept until the host claims it.
         public string Advance(string id,float dt,bool ferry=true)
@@ -180,16 +189,15 @@ namespace PearlTide.Life
             if(s.stay>=StaySeconds)
             {
                 Commit(()=>{
-                    s.stay-=StaySeconds;s.bookings++;s.visits++;book.coins+=250;
+                    s.stay-=StaySeconds;s.bookings++;s.visits++;PassportPayments.Credit(book, PassportPayments.Stay);
                     // Requests persist until collected or explicitly passed on the letter.
                 });
-                report="客船离港，收到住宿费 250 贝币";
+                report=$"客船离港，收到住宿费 {PassportPayments.Stay} 贝币";
             }
-            foreach(var c in book.rack)
+            if (CoralNursery.Advance(book.rack, dt))
             {
-                if(c.age>=Incubation)continue;
-                c.age=Math.Min(Incubation,c.age+dt);
-                if(c.age>=Incubation){Flush();report="苗架有新珊瑚成熟了，打开育苗收取";}
+                Flush();
+                report = "苗架有新珊瑚成熟了，打开育苗收取";
             }
             foreach(var reef in book.shores)
             {
@@ -197,12 +205,45 @@ namespace PearlTide.Life
                 reef.growth+=dt;
                 if(reef.growth<GrowSeconds)continue;
                 Commit(()=>{
-                    reef.mature=true;book.coins+=250;
+                    reef.mature=true;PassportPayments.Credit(book, PassportPayments.Reef);
                     if(reef.id=="firefly-cove")book.glow=true;
                 });
-                report="珊瑚长成了！新景观已收入建造手册  ·  +250 贝币";
+                report=$"珊瑚长成了！新景观已收入建造手册  ·  +{PassportPayments.Reef} 贝币";
             }
             return report;
+        }
+        public const int Incubation=CoralNursery.Incubation;
+        public bool Known(int type)=>type==4?Hybrid:book.cultivars.Contains(type);
+        public Cutting Cell(int index)=>book.rack.Find(c=>c.cell==index);
+        public static int Pair(int a,int b) => CoralNursery.Pair(a,b);
+        public bool Plant(string id,int a,int b,int cell)
+        {
+            if (!Owns(id) || Cell(cell) != null) return false;
+            var cutting = CoralNursery.Create(id, a, b, cell, Grown);
+            if (cutting == null) return false;
+            Commit(() => book.rack.Add(cutting));
+            return true;
+        }
+        public bool Polish(string id,int cell,float dt)
+        {
+            var cutting = Cell(cell);
+            if (!CoralNursery.Care(cutting, id, dt)) return false;
+            Commit(() => CoralNursery.Clean(cutting));
+            return true;
+        }
+        public bool Harvest(int cell)
+        {
+            var c=Cell(cell);
+            if(c==null||c.age<Incubation)return false;
+            Commit(()=>{
+                if(!Known(c.product))
+                {
+                    if(c.product==4)book.hybrid=true;else book.cultivars.Add(c.product);
+                    PassportPayments.Credit(book, PassportPayments.NewCultivar);
+                }
+                book.rack.Remove(c);
+            });
+            return true;
         }
     }
 }

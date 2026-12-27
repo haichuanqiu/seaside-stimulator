@@ -39,7 +39,7 @@
       },
       "itemId": "sea-platform",
       "parts": {
-        "platform": {}
+        "platform": { "thickness": 0.24 }
       }
     },
     {

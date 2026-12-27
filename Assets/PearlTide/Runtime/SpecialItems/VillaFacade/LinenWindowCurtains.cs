@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace PearlTide.Presentation
 {
-    public sealed class LinenWindowCurtains : WalkWindowOpening, IBuildingItemViewPart
+    public sealed class LinenWindowCurtains : WalkWindowOpening, IBuildingItemViewPart, IMovingParts
     {
         [SerializeField] MeshFilter panels;
         [SerializeField] Mesh openPanels, closedPanels;
@@ -16,6 +16,8 @@ namespace PearlTide.Presentation
         Vector3[] closedVertices, openVertices, vertices;
         Vector3[] closedNormals, openNormals, normals;
         Color32[] closedFoldLight, openFoldLight, foldLight;
+
+        bool IMovingParts.MovesPart(Transform part) => !panels || part.IsChildOf(panels.transform);
 
         protected override Transform AimFrame => panels.transform;
         protected override Bounds OpeningBounds => closedPanels.bounds;
@@ -97,6 +99,9 @@ namespace PearlTide.Presentation
         // while mapping the panel edges to the full open/closed span.
         static Mesh ResizeCloth(Mesh source,float width)
         {
+            // The gathered panels already have a continuous waist and hem.
+            // Scaling the parent stretches those together without moving the tie.
+            if(source.subMeshCount==1)return Instantiate(source);
             var uv=source.uv;var pos=source.vertices;var norm=source.normals;var light=source.colors32;
             int rows=1;
             while(rows<uv.Length && uv[rows].x==0f && uv[rows].y>uv[rows-1].y)rows++;
@@ -173,6 +178,10 @@ namespace PearlTide.Presentation
             if(Application.isPlaying)Destroy(mesh);else DestroyImmediate(mesh);
         }
 
-        void OnDestroy(){ReleaseMovingMesh();Release(resizedOpen);Release(resizedClosed);}
+        void OnDestroy()
+        {
+            ReleaseMovingMesh();Release(resizedOpen);Release(resizedClosed);
+
+        }
     }
 }

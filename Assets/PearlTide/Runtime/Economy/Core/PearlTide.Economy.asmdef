@@ -1,0 +1,8 @@
+{
+  "name": "PearlTide.Economy",
+  "rootNamespace": "PearlTide",
+  "references": [
+    "PearlTide.Simulation"
+  ],
+  "autoReferenced": false
+}

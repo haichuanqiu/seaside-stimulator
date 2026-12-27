@@ -25,6 +25,11 @@ namespace PearlTide.Presentation
     // Attach to a pool water surface. Its local X/Z bounds define the swim area.
     public sealed class WalkWater : MonoBehaviour
     {
+        // Metres above still water, independent of the current wave phase.
+        // Existing island layouts put the platform base at +1 m and its surface at +1.24 m.
+        public const float DeckFreeboard = 1.24f;
+        public static float DeckLevel => MeanSeaLevel + DeckFreeboard;
+
         // Depth at the walking contact point. The lower exit threshold absorbs waves at the shore.
         internal const float SwimEntryDepth = 1.20f;
         internal const float SwimExitDepth = .95f;

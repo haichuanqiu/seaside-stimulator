@@ -99,8 +99,8 @@ namespace PearlTide.Model.Buildings
             {
                 var a = Points[i];
                 var b = Points[i + 1];
-                controls[3*i+1] = a.position + (a.outgoing ?? (b.position - Points[Math.Max(0,i-1)].position) / 6f);
-                controls[3*i+2] = b.position + (b.incoming ?? (a.position - Points[Math.Min(Points.Count-1,i+2)].position) / 6f);
+                controls[3*i+1] = a.position + (a.HandleToward(b.position-a.position,true) ?? (b.position - Points[Math.Max(0,i-1)].position) / 6f);
+                controls[3*i+2] = b.position + (b.HandleToward(a.position-b.position,false) ?? (a.position - Points[Math.Min(Points.Count-1,i+2)].position) / 6f);
                 controls[3*i+3] = b.position;
             }
             return controls;

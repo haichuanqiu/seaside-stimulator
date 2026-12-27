@@ -28,10 +28,10 @@ namespace PearlResort
 
         public void Present()
         {
-            sea.firstPersonCamera=player.IsBuilding?null:player.eye;
+            sea.firstPersonCamera=player.eye;
             var feet=player.InWater?player.SwimmerPosition:player.Feet;
             contact.position=feet+Vector3.up*(player.InWater?0:.74f);
-            tracks.Tick(feet,!player.InWater&&!player.IsBuilding,sea.SampleHeight(feet)-feet.y,Time.deltaTime);
+            tracks.Tick(feet,!player.InWater,sea.SampleHeight(feet)-feet.y,Time.deltaTime);
         }
 
         public void Dispose()

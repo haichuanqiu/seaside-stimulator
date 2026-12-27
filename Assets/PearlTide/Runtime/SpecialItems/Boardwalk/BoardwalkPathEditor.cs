@@ -97,6 +97,10 @@ namespace PearlTide.Presentation
         bool CanRaisePoint => index>=0 && index<Current.points.Count && (!BoundPoint || SocketEndpoint) &&
             !owner.Anchors.IsFlagstone(Current) && Current.curve is not OffsetBezierPath { fittedToEdge:true };
         bool houseMenuOpen;
+        internal bool FreeEnd => EndpointSelected && !addingPoints && !PlacingEndpoint &&
+            !Fitted && !BoundPoint && owner.Anchors.SupportsEntrance(Current);
+        internal bool AddingBuilding => houseMenuOpen && FreeEnd;
+        internal string AddPoint => AddingBuilding ? Current.points[index].id : null;
         BuildingDocument previewDocument;
         public override bool PlacingEndpoint => placement != null;
         internal override bool EditingRailing => Current?.IsRailing == true;
@@ -124,13 +128,7 @@ namespace PearlTide.Presentation
             result.PathAdjustment=rail.lateralOffset;
             var before=BezierPathSlice.Times(fit.edgeFrom,fit.edgeTo,slidingEdge.SpanCount);
             var after=BezierPathSlice.Times(range.x,range.y,slidingEdge.SpanCount);
-            // Legacy guides may have hand-inserted knots. Keep their references valid.
-            if(before.Count!=rail.points.Count)
-            {
-                before.Clear();
-                for(int i=0;i<rail.points.Count;i++)
-                    before.Add(Mathf.Lerp(fit.edgeFrom,fit.edgeTo,i/(float)(rail.points.Count-1))*slidingEdge.SpanCount);
-            }
+            if(before.Count!=rail.points.Count)return;
             for(int i=0;i<after.Count;i++)
             {
                 int old=i==0?0:i==after.Count-1?before.Count-1:
@@ -208,25 +206,29 @@ namespace PearlTide.Presentation
         {
             if(!IsEditing || Current == null)return;
             owner.selectionActions.SetActive(false);
-            Present(index, Current.points.Count, BoundPoint || Fitted,
-                Current != null && !Current.IsRailing && !owner.Anchors.IsFlagstone(Current) && !addingPoints && !PlacingEndpoint && !selectingPath && EndpointSelected && !BoundPoint);
+            Present(index, Current.points.Count, BoundPoint || Fitted, FreeEnd && !owner.portUI);
             if(Fitted)view.addPointsTool.interactable=false;
             if(Fitted){view.remove.gameObject.SetActive(false);view.pathWidth.interactable=false;}
-            if(addingPoints||!EndpointSelected||BoundPoint)CloseHouseMenu();
+            if(!FreeEnd)CloseHouseMenu();
         }
         public void ToggleHouseMenu()
         {
-            if(!EndpointSelected||BoundPoint)return;
-            if(owner.inventoryPanel.activeSelf){CloseHouseMenu();owner.RefreshPathShortcuts(this);return;}
-            var handler=owner.GetComponent<HouseBuildingHandler>();if(!handler)return;
-            owner.hierarchyPanel.SetActive(false);owner.inventoryPanel.SetActive(true);houseMenuOpen=true;
+            if(!FreeEnd)return;
+            if(houseMenuOpen){CloseHouseMenu();return;}
+            houseMenuOpen=true;
+            if(owner.portUI)return;
+            var handler=owner.GetComponent<HouseBuildingHandler>();
+            owner.hierarchyPanel.SetActive(false);
+            owner.inventoryPanel.SetActive(true);
             owner.ShowInventoryChoices(handler.CanAttachToBoardwalk,CreateEndpointBuilding);
             owner.RefreshPathShortcuts(this);
         }
-        void CloseHouseMenu()
+
+        internal void CloseHouseMenu()
         {
-            if(!houseMenuOpen)return;houseMenuOpen=false;
-            if(owner){owner.inventoryPanel.SetActive(false);owner.BuildInventoryMenu();}
+            if(!houseMenuOpen)return;
+            houseMenuOpen=false;
+            if(owner && !owner.portUI){owner.inventoryPanel.SetActive(false);owner.BuildInventoryMenu();}
         }
 
         readonly Dictionary<string, (string path, string point)> houseEndpoints = new();
@@ -261,14 +263,15 @@ namespace PearlTide.Presentation
             addingPoints = selectingPath = false;
             pickedPathId = null;
             openedFrame = Time.frameCount;
+            if(owner.portUI)houseMenuOpen=FreeEnd;
             Refresh();
         }
 
-        void CreateEndpointBuilding(BuildingDefinition definition)
+        internal void CreateEndpointBuilding(BuildingDefinition definition)
         {
             try
             {
-                if (!EndpointSelected || BoundPoint) return;
+                if (!FreeEnd || !owner.Available(definition)) return;
                 var pathId = editingId;
                 var pointId = Current.points[index].id;
                 var id = owner.GetComponent<HouseBuildingHandler>().AttachBuildingToBoardwalk(definition, pathId, index);
@@ -345,6 +348,12 @@ namespace PearlTide.Presentation
             plane = new Plane(Vector3.up, start);
             if (!plane.Raycast(ray, out float distance)) return;
             hitStart = ray.GetPoint(distance);
+            if (owner.Anchors.SupportsEntrance(path) && owner.Anchors.FollowsSurface(path))
+            {
+                var knots = owner.Anchors.LocalPoints(path);
+                float grade = PathAnchorResolver.AuthoredGrade(path,knots[segment],knots[segment+1],segment,at.t);
+                start.y = preview.y = path.transform.position.y + grade * path.transform.scale;
+            }
             insertedPoint = BoardwalkPointData.Free(owner.SelectedObject.InverseTransformPoint(start));
             insertionSegment = segment;
             insertionParameter = at.t;
@@ -355,7 +364,7 @@ namespace PearlTide.Presentation
             Refresh();
         }
 
-        static void InsertPoint(BuildingDocument document, string id, int segment, float t, BoardwalkPointData inserted)
+        internal static void InsertPoint(BuildingDocument document, string id, int segment, float t, BoardwalkPointData inserted)
         {
             var points = ((BoardwalkNode)document.Require(id)).points;
             if (points.Count >= 24) throw new InvalidOperationException(GameText.Get("BoardwalkPathEditor.BeginInsertDrag"));
@@ -452,6 +461,47 @@ namespace PearlTide.Presentation
             view.adjustmentCaption.text = owner.Anchors.IsFlagstone(Current) ? GameText.Get("BoardwalkPathEditor.Refresh") : Current.IsRailing ? GameText.Get("BoardwalkPathEditor.Refresh.2") : GameText.Get("BoardwalkPathEditor.Refresh.3");
             RefreshEndpointActions();
         }
+        internal override bool CapturesDrag(Vector2 pixel)
+        {
+            if(dragging || adjustingWidth || !owner.SelectedObject || Current==null)return true;
+            if(HasPanelHandle && CurveScreenHandles.ArrowDistance(owner.sceneCamera,PanelGrip(Current.panelHeight),Vector3.up,pixel)<=12f)return true;
+            if(selectingPath)return false;
+            hoveredPointPath=null;
+            PickNetworkPoint(pixel);
+            if(hoveredPointPath!=null)return true;
+            if(!addingPoints && CanRaisePoint && pointHeight.HitsArrow(owner.sceneCamera,
+                owner.SelectedObject.TransformPoint(owner.Anchors.LocalPoints(Current)[index]),pixel))return true;
+            return owner.PickCurvePath(owner.sceneCamera.ScreenPointToRay(pixel),out _)!=null ||
+                (!Fitted && TryPickNetworkEdge(pixel,BranchClickRange,out _,out _,out _));
+        }
+
+        void TogglePoint(int knot)
+        {
+            string id=editingId;
+            Run(()=>{
+                owner.Session.Execute("切换路径节点",doc=>{
+                    var point=((BoardwalkNode)doc.Require(id)).points[knot];
+                    point.corner=!point.corner;
+                    RefitDeckRails(doc,id);
+                });
+                index=knot;
+            });
+        }
+
+        internal override bool ContextCorner(Vector2 press,Vector2 release)
+        {
+            if(selectingPath || dragging || adjustingWidth || !owner.SelectedObject || Current==null || Fitted)return false;
+            hoveredPointPath=null;
+            PickNetworkPoint(press);
+            if(hoveredPointPath!=Current)return false;
+            int knot=hoveredPointIndex;
+            hoveredPointPath=null;
+            PickNetworkPoint(release);
+            if(hoveredPointPath!=Current || hoveredPointIndex!=knot || knot==0 || knot==LastEndpointIndex)return false;
+            TogglePoint(knot);
+            return true;
+        }
+
         protected override void EditPath(IslandPointer mouse, Vector2 pointer, Ray ray, bool overUI)
         {
             if(slidingEdge!=null)
@@ -521,6 +571,24 @@ namespace PearlTide.Presentation
                 UpdateBranchHover(pointer, !Fitted && !addingPoints && !dragging && !overUI);
             if (dragging)
             {
+                if(!PlacingEndpoint && !raisingPoint && !Fitted &&
+                    (insertedPoint!=null || index>0 && index<LastEndpointIndex) && mouse.HoldingCorner(out bool complete))
+                {
+                    if(!complete)return;
+                    if(insertedPoint!=null)
+                    {
+                        insertedPoint.corner=true;
+                        FinishInsert();
+                    }
+                    else
+                    {
+                        dragging=false;
+                        pendingAnchor=null;
+                        previewDocument=null;
+                        TogglePoint(index);
+                    }
+                    return;
+                }
                 if (PlacingEndpoint || mouse.leftButton.isPressed || (insertedPoint != null && mouse.leftButton.wasReleasedThisFrame))
                 {
                     if(raisingPoint)
@@ -591,6 +659,7 @@ namespace PearlTide.Presentation
             }
             selectedRailEnd=null;
             index = hoveredPointIndex;
+            if(owner.portUI)houseMenuOpen=FreeEnd;
             Refresh();
             if(Fitted)
             {
@@ -625,6 +694,8 @@ namespace PearlTide.Presentation
             plane = new Plane(Vector3.up, hoveredPointPosition);
             if (!plane.Raycast(ray, out float hit)) return;
             hitStart = ray.GetPoint(hit);
+            if (!SocketEndpoint && owner.Anchors.SupportsEntrance(Current) && owner.Anchors.FollowsSurface(Current))
+                start.y = owner.SelectedObject.TransformPoint(Current.points[index].position).y;
             preview = start;
             previewDocument = null;
             moved = false;
@@ -681,7 +752,16 @@ namespace PearlTide.Presentation
             lastGridSnap = owner.SnapPathEnds;
             newPreviewInput = true;
             var hit = ray.GetPoint(distance);
-            var candidate = PlacingEndpoint ? hit : start + hit - hitStart;
+            var candidate = start + (hit - hitStart);
+            if (PlacingEndpoint)
+                candidate = owner.Anchors.ProjectEndpoint(Current, ray, hit);
+            else if (!SocketEndpoint && owner.Anchors.SupportsEntrance(Current) && owner.Anchors.FollowsSurface(Current))
+            {
+                // Keep the grab offset, but aim at the visible slope just as for a new endpoint.
+                var offset = start - hitStart;
+                offset.y = 0;
+                candidate = owner.Anchors.ProjectEndpoint(Current, new Ray(ray.origin + offset, ray.direction), candidate, start.y);
+            }
             if (!BoardwalkNode.WithinPathBounds(owner.SelectedObject.InverseTransformPoint(candidate))) return;
             preview = candidate;
             if(SocketEndpoint && !PlacingEndpoint && insertedPoint==null)
@@ -689,12 +769,6 @@ namespace PearlTide.Presentation
                 moved=(preview-start).sqrMagnitude>.00000001f;
                 return;
             }
-            // During first placement the cursor targets the visible slope, not the horizontal drag plane.
-            if (owner.Anchors.FollowsSurface(Current) && PlacingEndpoint && Physics.Raycast(ray, out var surfaceHit, 2000f,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
-                IslandController.Instance?.world?.EnvironmentTransform is Transform environment &&
-                surfaceHit.transform.IsChildOf(environment) && surfaceHit.normal.y > .2f)
-                preview = surfaceHit.point;
             pendingAnchor = null;
             if (insertedPoint != null) { preview = owner.Anchors.PlaceOnIsland(Current, preview); return; }
             // Midpoints shape the deck. They never acquire a nearby socket or axis lock.
@@ -742,7 +816,7 @@ namespace PearlTide.Presentation
             string parent = source.id, id = Guid.NewGuid().ToString("N");
             float yaw = Mathf.Atan2(anchor.direction.x, anchor.direction.z) * Mathf.Rad2Deg;
             float parentScale = source.transform.scale;
-            float verticalOffset = source.curve.BranchBaseOffset(parentScale, BoardwalkViewCurrent.DeckHeight);
+            float verticalOffset = source.curve.BranchBaseOffset(parentScale, owner.Anchors.SurfaceHeight(source));
             var position = anchor.position + Vector3.up * verticalOffset;
             var connection = new PathAnchorReference
             {
@@ -782,11 +856,12 @@ namespace PearlTide.Presentation
             });
         }
 
-        List<BoardwalkNode> RefitDeckRails(BuildingDocument doc,string edgeHostId)
+        List<BoardwalkNode> RefitDeckRails(BuildingDocument doc,string edgeHostId)=>RefitDeckRails(owner,doc,edgeHostId);
+        internal static List<BoardwalkNode> RefitDeckRails(IslandBuildingEditor owner,BuildingDocument doc,string edgeHostId)
         {
             if (doc.Find(edgeHostId) is not BoardwalkNode deck || deck.IsRailing) return new List<BoardwalkNode>();
             var decks = new HashSet<string> { edgeHostId };
-            IslandBuildingEditor.ExpandConnectedDecks(doc.nodes.OfType<BoardwalkNode>(),decks);
+            BuildCurveEdgesController.ExpandConnectedDecks(doc.nodes.OfType<BoardwalkNode>(),decks);
             return owner.RefitEdgeAttachments(doc,decks);
         }
 
@@ -940,7 +1015,7 @@ namespace PearlTide.Presentation
         void PickNetworkPoint(Vector2 pointer)
         {
             RefreshConnectedPaths();
-            float nearest = 18f;
+            float nearest = IslandPointer.HitRadius(18f);
             foreach (var path in connectedPaths)
             {
                 if (!owner.TryGetNodeObject(path.id, out var root) || !root.activeInHierarchy) continue;

@@ -292,6 +292,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 3280394725067566554}
   m_Enabled: 1
+--- !u!114 &7408173000000000000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 67925672938268040}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &100860774166003312
 GameObject:
   m_ObjectHideFlags: 0
@@ -404,6 +417,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 3439242105174764677}
   m_Enabled: 1
+--- !u!114 &7408173000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100860774166003312}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &161144360169755546
 GameObject:
   m_ObjectHideFlags: 0
@@ -516,6 +542,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1123598719405960178}
   m_Enabled: 1
+--- !u!114 &7408173000000000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 161144360169755546}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &173722309109235234
 GameObject:
   m_ObjectHideFlags: 0
@@ -718,6 +757,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1680252807637057757}
   m_Enabled: 1
+--- !u!114 &7408173000000000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 179529413880766939}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &355533412070835813
 GameObject:
   m_ObjectHideFlags: 0
@@ -1010,6 +1062,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 39529053808227055}
   m_Enabled: 1
+--- !u!114 &7408173000000000004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 429636807024598272}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &484994307380864844
 GameObject:
   m_ObjectHideFlags: 0
@@ -1122,6 +1187,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 7275940025823319120}
   m_Enabled: 1
+--- !u!114 &7408173000000000005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 484994307380864844}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &505660424606001732
 GameObject:
   m_ObjectHideFlags: 0
@@ -1234,6 +1312,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 8244912796858541390}
   m_Enabled: 1
+--- !u!114 &7408173000000000006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 505660424606001732}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &595003476847768375
 GameObject:
   m_ObjectHideFlags: 0
@@ -1397,6 +1488,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1442960290874320927}
   m_Enabled: 1
+--- !u!114 &7408173000000000007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 666415554811120821}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &768938034777876998
 GameObject:
   m_ObjectHideFlags: 0
@@ -1599,6 +1703,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 9052871448605833600}
   m_Enabled: 1
+--- !u!114 &7408173000000000008
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 809097013060465695}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &824391129816345137
 GameObject:
   m_ObjectHideFlags: 0
@@ -1904,6 +2021,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 2415352076086020320}
   m_Enabled: 1
+--- !u!114 &7408173000000000009
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1035376758713633691}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &1036890745852498877
 GameObject:
   m_ObjectHideFlags: 0
@@ -2287,6 +2417,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1462449448646369191}
   m_Enabled: 1
+--- !u!114 &7408173000000000010
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1361230415760974705}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &1438653073802559363
 GameObject:
   m_ObjectHideFlags: 0
@@ -2760,6 +2903,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 4648605324829017837}
   m_Enabled: 1
+--- !u!114 &7408173000000000011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1716706165270921762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &1720912758201355830
 GameObject:
   m_ObjectHideFlags: 0
@@ -2872,6 +3028,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 5824216666631531021}
   m_Enabled: 1
+--- !u!114 &7408173000000000012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1720912758201355830}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &1809522545102344875
 GameObject:
   m_ObjectHideFlags: 0
@@ -2984,6 +3153,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 145899474887255965}
   m_Enabled: 1
+--- !u!114 &7408173000000000013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1809522545102344875}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &1820574430030335895
 GameObject:
   m_ObjectHideFlags: 0
@@ -3096,6 +3278,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 5411845689291617281}
   m_Enabled: 1
+--- !u!114 &7408173000000000014
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1820574430030335895}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &1968596720000283178
 GameObject:
   m_ObjectHideFlags: 0
@@ -3388,6 +3583,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 7159868237844754394}
   m_Enabled: 1
+--- !u!114 &7408173000000000015
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1990285109455188947}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &2019000483476943713
 GameObject:
   m_ObjectHideFlags: 0
@@ -3500,6 +3708,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 4684681776840133877}
   m_Enabled: 1
+--- !u!114 &7408173000000000016
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2019000483476943713}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &2072771427398273920
 GameObject:
   m_ObjectHideFlags: 0
@@ -3612,6 +3833,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 6196011626369567670}
   m_Enabled: 1
+--- !u!114 &7408173000000000017
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2072771427398273920}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &2114479162950730825
 GameObject:
   m_ObjectHideFlags: 0
@@ -3724,6 +3958,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 4491707881777930983}
   m_Enabled: 1
+--- !u!114 &7408173000000000018
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2114479162950730825}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &2181852199057066471
 GameObject:
   m_ObjectHideFlags: 0
@@ -3836,6 +4083,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 4643929947648652476}
   m_Enabled: 1
+--- !u!114 &7408173000000000019
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2181852199057066471}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &2194877816679739090
 GameObject:
   m_ObjectHideFlags: 0
@@ -4129,6 +4389,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 8869852338044277326}
   m_Enabled: 1
+--- !u!114 &7408173000000000020
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2290602901904351682}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &2341595412367833988
 GameObject:
   m_ObjectHideFlags: 0
@@ -4422,6 +4695,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1553868019936579389}
   m_Enabled: 1
+--- !u!114 &7408173000000000021
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2434676169544132403}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &2530265650579113323
 GameObject:
   m_ObjectHideFlags: 0
@@ -4624,6 +4910,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 7907920448051229294}
   m_Enabled: 1
+--- !u!114 &7408173000000000022
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2719355987416955048}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &2742537147598378004
 GameObject:
   m_ObjectHideFlags: 0
@@ -4736,6 +5035,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 886092328200618184}
   m_Enabled: 1
+--- !u!114 &7408173000000000023
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2742537147598378004}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &2752932885126408153
 GameObject:
   m_ObjectHideFlags: 0
@@ -4879,6 +5191,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 515140928718212383}
   m_Enabled: 1
+--- !u!114 &7408173000000000024
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2831716307135172292}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &2865108345925711386
 GameObject:
   m_ObjectHideFlags: 0
@@ -5081,6 +5406,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 3069041726152031359}
   m_Enabled: 1
+--- !u!114 &7408173000000000025
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2898570441562653053}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &2899525467306734567
 GameObject:
   m_ObjectHideFlags: 0
@@ -5283,6 +5621,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 801631592310121531}
   m_Enabled: 1
+--- !u!114 &7408173000000000026
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2921743479067482317}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &2953068135144602844
 GameObject:
   m_ObjectHideFlags: 0
@@ -5395,6 +5746,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 9137991770151138814}
   m_Enabled: 1
+--- !u!114 &7408173000000000027
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2953068135144602844}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &3096165567187746775
 GameObject:
   m_ObjectHideFlags: 0
@@ -5649,6 +6013,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 8734306511589348012}
   m_Enabled: 1
+--- !u!114 &7408173000000000028
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3096571962546958552}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &3208959166596792832
 GameObject:
   m_ObjectHideFlags: 0
@@ -5761,6 +6138,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1417807945163849683}
   m_Enabled: 1
+--- !u!114 &7408173000000000029
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3208959166596792832}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &3213342986402647451
 GameObject:
   m_ObjectHideFlags: 0
@@ -5963,6 +6353,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 3928284218238724539}
   m_Enabled: 1
+--- !u!114 &7408173000000000030
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3334017852598668250}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &3365665750259934388
 GameObject:
   m_ObjectHideFlags: 0
@@ -6075,6 +6478,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 6623302221306361982}
   m_Enabled: 1
+--- !u!114 &7408173000000000031
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3365665750259934388}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &3436525846393533438
 GameObject:
   m_ObjectHideFlags: 0
@@ -6187,6 +6603,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 4282099623734319564}
   m_Enabled: 1
+--- !u!114 &7408173000000000032
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3436525846393533438}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &3446736946758701422
 GameObject:
   m_ObjectHideFlags: 0
@@ -6299,6 +6728,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 2527062104467380203}
   m_Enabled: 1
+--- !u!114 &7408173000000000033
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3446736946758701422}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &3487792032310063739
 GameObject:
   m_ObjectHideFlags: 0
@@ -6411,6 +6853,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 9130418025545581766}
   m_Enabled: 1
+--- !u!114 &7408173000000000034
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3487792032310063739}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &3518772425301643438
 GameObject:
   m_ObjectHideFlags: 0
@@ -6523,6 +6978,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 5165067189757832559}
   m_Enabled: 1
+--- !u!114 &7408173000000000035
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3518772425301643438}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &3545345940300121023
 GameObject:
   m_ObjectHideFlags: 0
@@ -6815,6 +7283,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 6221617449755543994}
   m_Enabled: 1
+--- !u!114 &7408173000000000036
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3610487269113828453}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &3619121154801936645
 GameObject:
   m_ObjectHideFlags: 0
@@ -6927,6 +7408,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 7770423379287626152}
   m_Enabled: 1
+--- !u!114 &7408173000000000037
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3619121154801936645}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &3659270534793552987
 GameObject:
   m_ObjectHideFlags: 0
@@ -7039,6 +7533,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 7000621585431688692}
   m_Enabled: 1
+--- !u!114 &7408173000000000038
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3659270534793552987}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &3680940766853144877
 GameObject:
   m_ObjectHideFlags: 0
@@ -7151,6 +7658,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 516842390446596312}
   m_Enabled: 1
+--- !u!114 &7408173000000000039
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3680940766853144877}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &3715532341351065221
 GameObject:
   m_ObjectHideFlags: 0
@@ -7765,6 +8285,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 2276971484484828762}
   m_Enabled: 1
+--- !u!114 &7408173000000000040
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4037488874943571879}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &4092898461772479563
 GameObject:
   m_ObjectHideFlags: 0
@@ -8057,6 +8590,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 4718227121683058504}
   m_Enabled: 1
+--- !u!114 &7408173000000000041
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4397560182413730837}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &4433123343574244125
 GameObject:
   m_ObjectHideFlags: 0
@@ -8559,6 +9105,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 9072584804712840699}
   m_Enabled: 1
+--- !u!114 &7408173000000000042
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4722117685579573774}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &4761181609292916855
 GameObject:
   m_ObjectHideFlags: 0
@@ -8671,6 +9230,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 3557616497988200542}
   m_Enabled: 1
+--- !u!114 &7408173000000000043
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4761181609292916855}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &4811620676841205287
 GameObject:
   m_ObjectHideFlags: 0
@@ -8783,6 +9355,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 6626880851346966965}
   m_Enabled: 1
+--- !u!114 &7408173000000000044
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4811620676841205287}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &4853630397615684193
 GameObject:
   m_ObjectHideFlags: 0
@@ -9257,6 +9842,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 2336076681902680943}
   m_Enabled: 1
+--- !u!114 &7408173000000000045
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4872078713003978820}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &4924333356757726831
 GameObject:
   m_ObjectHideFlags: 0
@@ -9369,6 +9967,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 4885273167729087693}
   m_Enabled: 1
+--- !u!114 &7408173000000000046
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4924333356757726831}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &4933313048859466358
 GameObject:
   m_ObjectHideFlags: 0
@@ -9699,6 +10310,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 7021685498676122023}
   m_Enabled: 1
+--- !u!114 &7408173000000000047
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5147160240243359167}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &5159585312186197117
 GameObject:
   m_ObjectHideFlags: 0
@@ -9991,6 +10615,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 2320734696053118309}
   m_Enabled: 1
+--- !u!114 &7408173000000000048
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5209680136522109387}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &5272343993919225395
 GameObject:
   m_ObjectHideFlags: 0
@@ -10103,6 +10740,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 338945576680413439}
   m_Enabled: 1
+--- !u!114 &7408173000000000049
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5272343993919225395}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &5278314366995531269
 GameObject:
   m_ObjectHideFlags: 0
@@ -10215,6 +10865,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 127295568855758237}
   m_Enabled: 1
+--- !u!114 &7408173000000000050
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5278314366995531269}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &5513857511144998128
 GameObject:
   m_ObjectHideFlags: 0
@@ -10418,6 +11081,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 8817413249236124587}
   m_Enabled: 1
+--- !u!114 &7408173000000000051
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5604551693238229750}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &5758675283879029633
 GameObject:
   m_ObjectHideFlags: 0
@@ -10530,6 +11206,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 3758646203238265515}
   m_Enabled: 1
+--- !u!114 &7408173000000000052
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5758675283879029633}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &5835353180506434337
 GameObject:
   m_ObjectHideFlags: 0
@@ -10669,6 +11358,7 @@ Transform:
   - {fileID: 8802342999584004663}
   - {fileID: 4136943962706477980}
   - {fileID: 810133104596409492}
+  - {fileID: 3280438953084746081}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &99970518804449589
@@ -10769,6 +11459,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 41bafada5f1e48858ff9b9d9b3bd5502, type: 3}
   m_Name: 
   m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandReefGardens
+  water: {fileID: 4007341580179360609}
+  seabed:
+  - {fileID: 1619448048195466597}
+  coral: {fileID: 2100000, guid: 9e6ad6f25ea94c0681a56fab19a48843, type: 2}
+  seed: 16183
+  patches: 20
+  patchRadius: 5.8
+  separation: 13
+  maximumDepth: 18
+  shelfCenter: {x: -39, y: -7}
+  shelfSize: {x: 530, y: 205}
+  anemoneFloors:
+  - islandId: crescent
+    surface: {fileID: 5222288020859909772}
   formationMaterial: {fileID: 2100000, guid: b82b358d2dca4284aa6d76924ba21fa3, type: 2}
   reefRocks:
   - {fileID: 5802980240618413380, guid: 532be6e60e524de0b48a59a75ff8c65f, type: 3}
@@ -10827,20 +11531,6 @@ MonoBehaviour:
     strength: 0.95
     feather: 0.69
     brush: 2
-  water: {fileID: 4007341580179360609}
-  seabed:
-  - {fileID: 1619448048195466597}
-  coral: {fileID: 2100000, guid: 9e6ad6f25ea94c0681a56fab19a48843, type: 2}
-  seed: 16183
-  patches: 20
-  patchRadius: 5.8
-  separation: 13
-  maximumDepth: 18
-  shelfCenter: {x: -39, y: -7}
-  shelfSize: {x: 530, y: 205}
-  anemoneFloors:
-  - islandId: crescent
-    surface: {fileID: 5222288020859909772}
 --- !u!1 &5891117113308714452
 GameObject:
   m_ObjectHideFlags: 0
@@ -10953,6 +11643,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 7363694568499672545}
   m_Enabled: 1
+--- !u!114 &7408173000000000053
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5891117113308714452}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &5901445115788960070
 GameObject:
   m_ObjectHideFlags: 0
@@ -11065,6 +11768,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 4286692364357213450}
   m_Enabled: 1
+--- !u!114 &7408173000000000054
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5901445115788960070}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &5921396497800030475
 GameObject:
   m_ObjectHideFlags: 0
@@ -11267,6 +11983,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 4521755954952447166}
   m_Enabled: 1
+--- !u!114 &7408173000000000055
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6035431086710354855}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &6120673994389042305
 GameObject:
   m_ObjectHideFlags: 0
@@ -11379,6 +12108,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 8173181246650998866}
   m_Enabled: 1
+--- !u!114 &7408173000000000056
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6120673994389042305}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &6312833217411964634
 GameObject:
   m_ObjectHideFlags: 0
@@ -11491,6 +12233,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 5159025600808207103}
   m_Enabled: 1
+--- !u!114 &7408173000000000057
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6312833217411964634}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &6396912018704306485
 GameObject:
   m_ObjectHideFlags: 0
@@ -11603,6 +12358,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 5468253608622637148}
   m_Enabled: 1
+--- !u!114 &7408173000000000058
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6396912018704306485}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &6531488278246229729
 GameObject:
   m_ObjectHideFlags: 0
@@ -11715,6 +12483,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 8456596274696231145}
   m_Enabled: 1
+--- !u!114 &7408173000000000059
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6531488278246229729}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &6607405587087835564
 GameObject:
   m_ObjectHideFlags: 0
@@ -11827,6 +12608,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1146015286812152794}
   m_Enabled: 1
+--- !u!114 &7408173000000000060
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6607405587087835564}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &6619101695391335982
 GameObject:
   m_ObjectHideFlags: 0
@@ -11939,6 +12733,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 7098500008725701286}
   m_Enabled: 1
+--- !u!114 &7408173000000000061
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6619101695391335982}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &6710587813163864996
 GameObject:
   m_ObjectHideFlags: 0
@@ -12102,6 +12909,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 913912564506464052}
   m_Enabled: 1
+--- !u!114 &7408173000000000062
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7014354267752949198}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &7050237116476641916
 GameObject:
   m_ObjectHideFlags: 0
@@ -12305,6 +13125,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 9058291494942560355}
   m_Enabled: 1
+--- !u!114 &7408173000000000063
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7074946725941779773}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &7152847226504935746
 GameObject:
   m_ObjectHideFlags: 0
@@ -12963,6 +13796,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1045041850783918583}
   m_Enabled: 1
+--- !u!114 &7408173000000000064
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7304489660938760028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &7409946008938668061
 GameObject:
   m_ObjectHideFlags: 0
@@ -13075,6 +13921,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 8569371367455042531}
   m_Enabled: 1
+--- !u!114 &7408173000000000065
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7409946008938668061}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &7496700276659113691
 GameObject:
   m_ObjectHideFlags: 0
@@ -13187,6 +14046,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 5029245838405876274}
   m_Enabled: 1
+--- !u!114 &7408173000000000066
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7496700276659113691}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &7654257954362343405
 GameObject:
   m_ObjectHideFlags: 0
@@ -13299,6 +14171,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 7521076440493567230}
   m_Enabled: 1
+--- !u!114 &7408173000000000067
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7654257954362343405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &7667171574046005840
 GameObject:
   m_ObjectHideFlags: 0
@@ -13465,6 +14350,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 2858465140267159926}
   m_Enabled: 1
+--- !u!114 &7408173000000000068
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7712647106347087081}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &7800581306783687649
 GameObject:
   m_ObjectHideFlags: 0
@@ -13794,6 +14692,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 3999274256945074070}
   m_Enabled: 1
+--- !u!114 &7408173000000000069
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7999365348140846901}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &8103201698179637674
 GameObject:
   m_ObjectHideFlags: 0
@@ -13906,6 +14817,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 6350602778914893297}
   m_Enabled: 1
+--- !u!114 &7408173000000000070
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8103201698179637674}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &8272984175472317373
 GameObject:
   m_ObjectHideFlags: 0
@@ -14018,6 +14942,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 6002726218350094240}
   m_Enabled: 1
+--- !u!114 &7408173000000000071
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8272984175472317373}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &8312894629617527425
 GameObject:
   m_ObjectHideFlags: 0
@@ -14130,6 +15067,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 7707369674563505662}
   m_Enabled: 1
+--- !u!114 &7408173000000000072
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8312894629617527425}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &8315054588281306710
 GameObject:
   m_ObjectHideFlags: 0
@@ -14242,6 +15192,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 2316110285995806892}
   m_Enabled: 1
+--- !u!114 &7408173000000000073
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8315054588281306710}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &8361916833710419833
 GameObject:
   m_ObjectHideFlags: 0
@@ -14354,6 +15317,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 6694065367393311648}
   m_Enabled: 1
+--- !u!114 &7408173000000000074
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8361916833710419833}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &8427043364034956772
 GameObject:
   m_ObjectHideFlags: 0
@@ -14466,6 +15442,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 3835560686581642240}
   m_Enabled: 1
+--- !u!114 &7408173000000000075
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8427043364034956772}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &8475931434826574358
 GameObject:
   m_ObjectHideFlags: 0
@@ -14578,6 +15567,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 8266744234937579515}
   m_Enabled: 1
+--- !u!114 &7408173000000000076
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8475931434826574358}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &8483051138887407516
 GameObject:
   m_ObjectHideFlags: 0
@@ -14690,6 +15692,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 5392996631029729784}
   m_Enabled: 1
+--- !u!114 &7408173000000000077
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8483051138887407516}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &8539763814545006779
 GameObject:
   m_ObjectHideFlags: 0
@@ -14929,6 +15944,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 4995483026506190748}
   m_Enabled: 1
+--- !u!114 &7408173000000000078
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8553483107389734854}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &8590654199925284776
 GameObject:
   m_ObjectHideFlags: 0
@@ -15041,6 +16069,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 4436965354489883999}
   m_Enabled: 1
+--- !u!114 &7408173000000000079
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8590654199925284776}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &8634855813838377044
 GameObject:
   m_ObjectHideFlags: 0
@@ -15153,6 +16194,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 323572620076470536}
   m_Enabled: 1
+--- !u!114 &7408173000000000080
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8634855813838377044}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &8636861492393439435
 GameObject:
   m_ObjectHideFlags: 0
@@ -15265,6 +16319,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 3244234869869448733}
   m_Enabled: 1
+--- !u!114 &7408173000000000081
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8636861492393439435}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &8637631434802586170
 GameObject:
   m_ObjectHideFlags: 0
@@ -15377,6 +16444,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 5999985237645824092}
   m_Enabled: 1
+--- !u!114 &7408173000000000082
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8637631434802586170}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &8730905715511138717
 GameObject:
   m_ObjectHideFlags: 0
@@ -15579,6 +16659,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 3948515970773041130}
   m_Enabled: 1
+--- !u!114 &7408173000000000083
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8793570042048789466}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &8834455416782729136
 GameObject:
   m_ObjectHideFlags: 0
@@ -15724,6 +16817,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1130699285076894597}
   m_Enabled: 1
+--- !u!114 &7408173000000000084
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8854533683209235681}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &8867498430071044909
 GameObject:
   m_ObjectHideFlags: 0
@@ -15926,6 +17032,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 4462000300174890794}
   m_Enabled: 1
+--- !u!114 &7408173000000000085
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8887000862058551838}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &8909125280851302641
 GameObject:
   m_ObjectHideFlags: 0
@@ -16055,6 +17174,19 @@ MonoBehaviour:
   sandDryTime: 32
   filmDryTime: 4.5
   footprintLifetime: 30
+--- !u!114 &7408173000000000086
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8909125280851302641}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: f5ff019d289849018446e435ff0e8937, type: 3}
 --- !u!1 &8952516686364134724
 GameObject:
   m_ObjectHideFlags: 0
@@ -16167,6 +17299,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 210914924191723516}
   m_Enabled: 1
+--- !u!114 &7408173000000000087
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8952516686364134724}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1 &8966515596756163547
 GameObject:
   m_ObjectHideFlags: 0
@@ -16369,6 +17514,19 @@ LODGroup:
     renderers:
     - renderer: {fileID: 5453508787942516531}
   m_Enabled: 1
+--- !u!114 &7408173000000000088
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9045171409649060352}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
 --- !u!1001 &3028213503940968638
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -16430,6 +17588,68 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: 5777648218404330121, guid: 3a34871f031b4d0c9a861e0908b93490, type: 3}
   m_PrefabInstance: {fileID: 3028213503940968638}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &7956372485016038665
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 366675975736868631}
+    m_Modifications:
+    - target: {fileID: 1008208870064166672, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_Name
+      value: SandCay
+      objectReference: {fileID: 0}
+    - target: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 377.06427
+      objectReference: {fileID: 0}
+    - target: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 452.77402
+      objectReference: {fileID: 0}
+    - target: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.40673667
+      objectReference: {fileID: 0}
+    - target: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.9135454
+      objectReference: {fileID: 0}
+    - target: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+--- !u!4 &3280438953084746081 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+  m_PrefabInstance: {fileID: 7956372485016038665}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &8740157152591018812
 PrefabInstance:
@@ -16493,1160 +17713,3 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 8956131698476794844, guid: 3989aba37561404c995105b801ed1ae0, type: 3}
   m_PrefabInstance: {fileID: 8740157152591018812}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &7408173000000000000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 67925672938268040}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 100860774166003312}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000002
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 161144360169755546}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000003
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 179529413880766939}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000004
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 429636807024598272}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000005
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 484994307380864844}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000006
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 505660424606001732}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000007
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 666415554811120821}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000008
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 809097013060465695}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000009
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1035376758713633691}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000010
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1361230415760974705}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000011
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1716706165270921762}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000012
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1720912758201355830}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000013
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1809522545102344875}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000014
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1820574430030335895}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000015
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1990285109455188947}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000016
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2019000483476943713}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000017
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2072771427398273920}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000018
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2114479162950730825}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000019
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2181852199057066471}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000020
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2290602901904351682}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000021
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2434676169544132403}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000022
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2719355987416955048}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000023
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2742537147598378004}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000024
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2831716307135172292}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000025
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2898570441562653053}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000026
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2921743479067482317}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000027
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2953068135144602844}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000028
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3096571962546958552}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000029
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3208959166596792832}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000030
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3334017852598668250}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000031
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3365665750259934388}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000032
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3436525846393533438}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000033
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3446736946758701422}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000034
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3487792032310063739}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000035
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3518772425301643438}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000036
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3610487269113828453}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000037
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3619121154801936645}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000038
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3659270534793552987}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000039
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3680940766853144877}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000040
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4037488874943571879}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000041
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4397560182413730837}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000042
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4722117685579573774}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000043
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4761181609292916855}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000044
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4811620676841205287}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000045
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4872078713003978820}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000046
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4924333356757726831}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000047
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5147160240243359167}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000048
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5209680136522109387}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000049
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5272343993919225395}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000050
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5278314366995531269}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000051
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5604551693238229750}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000052
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5758675283879029633}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000053
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5891117113308714452}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000054
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5901445115788960070}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000055
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6035431086710354855}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000056
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6120673994389042305}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000057
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6312833217411964634}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000058
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6396912018704306485}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000059
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6531488278246229729}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000060
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6607405587087835564}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000061
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6619101695391335982}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000062
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7014354267752949198}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000063
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7074946725941779773}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000064
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7304489660938760028}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000065
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7409946008938668061}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000066
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7496700276659113691}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000067
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7654257954362343405}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000068
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7712647106347087081}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000069
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7999365348140846901}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000070
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8103201698179637674}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000071
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8272984175472317373}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000072
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8312894629617527425}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000073
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8315054588281306710}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000074
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8361916833710419833}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000075
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8427043364034956772}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000076
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8475931434826574358}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000077
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8483051138887407516}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000078
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8553483107389734854}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000079
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8590654199925284776}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000080
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8634855813838377044}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000081
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8636861492393439435}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000082
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8637631434802586170}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000083
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8793570042048789466}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000084
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8854533683209235681}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000085
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8887000862058551838}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000086
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8909125280851302641}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: f5ff019d289849018446e435ff0e8937, type: 3}
---- !u!114 &7408173000000000087
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8952516686364134724}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}
---- !u!114 &7408173000000000088
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9045171409649060352}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: 338d9f6371364fdc9f91148cd42cf3ec, type: 3}

@@ -16,6 +16,19 @@ namespace PearlTide.Model.Buildings
             OnEdge(a,b,c) || OnEdge(a,b,d) || OnEdge(c,d,a) || OnEdge(c,d,b) ||
             Cross(b-a,c-a)*Cross(b-a,d-a)<0 && Cross(d-c,a-c)*Cross(d-c,b-c)<0;
 
+        // Extra handles on straight sides of the original rectangle don't add posts.
+        public static Vector2[] RoofOutline(Vector2[] points)
+        {
+            if(points==null)return null;
+            for(int i=0;i<points.Length;i++)
+            {
+                var a=points[i];var b=points[(i+1)%points.Length];
+                if(!(Mathf.Approximately(a.x,b.x) && Mathf.Approximately(Mathf.Abs(a.x),.5f)) &&
+                   !(Mathf.Approximately(a.y,b.y) && Mathf.Approximately(Mathf.Abs(a.y),.5f)))return points;
+            }
+            return null;
+        }
+
         // The area centroid is stable when an extra vertex is inserted on a straight edge.
         public static Vector2 RoofCenter(Vector2[] points)
         {

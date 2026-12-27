@@ -116,12 +116,11 @@ namespace PearlTide.Presentation
             parameter = upper ? gap.y : gap.x;
             return true;
         }
-        internal static bool ConnectCornerPosts(BuildingDocument doc, PathAnchorResolver resolver,string editedRail=null)
+        internal static void ConnectCornerPosts(BuildingDocument doc, PathAnchorResolver resolver,string editedRail=null)
         {
             var rails = doc.nodes.OfType<BoardwalkNode>()
                 .Where(n => n.curve is OffsetBezierPath { edgeHostId: not null }).ToList();
             var byDeck = rails.ToLookup(n => ((OffsetBezierPath)n.curve).edgeHostId);
-            bool changed = false;
             foreach (var child in rails)
             {
                 var fit = (OffsetBezierPath)child.curve;
@@ -171,10 +170,8 @@ namespace PearlTide.Presentation
                         pointId = corner.startId, endPointId = corner.endId,
                         offset = offset
                     };
-                    changed = true;
                 }
             }
-            return changed;
         }
         internal static List<BoardwalkNode> CutFitted(BuildingDocument doc,BoardwalkNode fence,List<Vector3> knots,
             int spans,Vector2 gap,PathAnchorResolver resolver)

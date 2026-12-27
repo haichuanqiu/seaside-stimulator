@@ -55,7 +55,7 @@ namespace PearlTide.Presentation
         internal static float HitRadius(float desktopPixels) =>
             mobile ? Mathf.Max(desktopPixels,Mathf.Clamp(Screen.height*.024f,18,52)) : desktopPixels;
 
-        // Only a tool that actually picked a splittable segment requests this timer.
+        // Only the tool that captured a knot or a splittable span requests this timer.
         internal bool HoldingCorner(out bool complete)
         {
             complete=false;

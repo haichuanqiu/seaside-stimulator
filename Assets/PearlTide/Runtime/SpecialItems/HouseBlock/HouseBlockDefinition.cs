@@ -51,6 +51,15 @@ namespace PearlTide.Presentation
         public HouseFrameSection[] frameSections=System.Array.Empty<HouseFrameSection>();
         public HouseFrameRoof[] frameRoofs=System.Array.Empty<HouseFrameRoof>();
         public bool openPavilion;
+        public bool LevelPavilion=>openPavilion && pavilionRise<=0;
+        public bool SupportsRoof(RoofMaterialOption option)
+        {
+            if(option==null)return false;
+            if(option.id=="canvas" || option.id=="trellis")
+                return openPavilion && roofShape==BuildingPartKind.AdjustableRidgeRoof && (option.id=="canvas" || LevelPavilion);
+            return !(flatRoof || LevelPavilion) || option.id is "wood" or "plaster" or "limestone";
+        }
+        RoofMaterialOption[] RoofChoices=>roofMaterials.All(SupportsRoof)?roofMaterials:roofMaterials.Where(SupportsRoof).ToArray();
         [Min(0)] public float pavilionRise=1.8f;
         public bool SupportsCeilingShape=>!openPavilion && roofShape is (BuildingPartKind.ConeRoof or BuildingPartKind.AdjustableRidgeRoof);
         public bool FollowsRoof(HouseBlockNode node)=>SupportsCeilingShape && (node?.followRoofCeiling ?? true);
@@ -74,7 +83,12 @@ namespace PearlTide.Presentation
             return floor==null ? null : house.transform.position.y+floor.elevation*house.transform.scale;
         }
         internal string FinishDefaultKey(string slot) => slot!=HouseBlockNode.RoofSlot ? slot :
-            roofShape==BuildingPartKind.Balcony ? "terrace" : slot;
+            roofShape==BuildingPartKind.Balcony ? "terrace" :
+            LevelPavilion ? "level-pavilion" : flatRoof ? "flat-top" : slot;
+
+        string RoofScopeLabel => roofShape==BuildingPartKind.Balcony
+            ? GameText.Get("HouseEditorUI.Materials.PresentSurfaceTabs.2")
+            : LevelPavilion ? "平亭顶" : flatRoof ? "平顶" : "坡顶";
 
         internal void ApplyFinishDefaults(HouseBlockNode block,Dictionary<string,string> defaults)
         {
@@ -93,7 +107,7 @@ namespace PearlTide.Presentation
 
         public void AddBlock(BuildingDocument document,HouseBlockNode block)
         {
-            if(openPavilion && pavilionRise>0)block.leftExtension=block.rightExtension=1.6f;
+            if(openPavilion && pavilionRise>0 && roofShape==BuildingPartKind.AdjustableRidgeRoof)block.leftExtension=block.rightExtension=1.6f;
             var house=document.Find(block.parentId) as HouseNode;
             if(house!=null)
             {
@@ -134,7 +148,10 @@ namespace PearlTide.Presentation
         public HouseMaterialSlot[] surfaceSlots=System.Array.Empty<HouseMaterialSlot>();
         public IEnumerable<HouseMaterialSlot> MaterialSlots()
         {
-            if(roofMaterials.Length>0)yield return new HouseMaterialSlot{id=HouseBlockNode.RoofSlot,displayName=roofSlotName,scopeLabel=roofShape==BuildingPartKind.Balcony?GameText.Get("HouseEditorUI.Materials.PresentSurfaceTabs.2"):GameText.Get("HouseEditorUI.Materials.PresentSurfaceTabs.3"),options=roofMaterials};
+            var choices=RoofChoices;
+            if(choices.Length>0)yield return new HouseMaterialSlot{id=HouseBlockNode.RoofSlot,displayName=roofSlotName,scopeLabel=RoofScopeLabel,options=choices};
+            if(finishes && openPavilion)
+                yield return finishes.Slot("post","立柱","wood",scopeLabel:"立柱");
             if(finishes && !openPavilion)
             {
                 yield return finishes.Slot(HouseBlockNode.WallSlot,GameText.Get("HouseBlockDefinition.MaterialSlots"),"plaster",scopeLabel:GameText.Get("HouseBlockDefinition.MaterialSlots.2"));
@@ -147,8 +164,9 @@ namespace PearlTide.Presentation
         }
         public RoofMaterialOption RoofMaterial(string id)
         {
-            foreach(var option in roofMaterials)if(option!=null&&option.id==id)return option;
-            return roofMaterials.Length>0?roofMaterials[0]:null;
+            var choices=RoofChoices;
+            foreach(var option in choices)if(option.id==id)return option;
+            return choices.Length>0?choices[0]:null;
         }
     }
 }

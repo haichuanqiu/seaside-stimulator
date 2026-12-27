@@ -4,8 +4,8 @@ using PearlTide.Model.Buildings;
 
 namespace PearlTide.Presentation
 {
-    public enum HandleScaleMode { Uniform, Volume, Wall, Footprint }
-    public struct HandleTransformResult { public Vector3 position, scaleFactor; }
+    public enum HandleScaleMode { Uniform, Volume, Wall, Footprint, Deck }
+    public struct HandleTransformResult { public Vector3 position, scaleFactor; public float thickness; }
     public sealed class SelectionTransformHandles:MonoBehaviour
     {
         const int CenterHeightHandle = 14;
@@ -14,7 +14,9 @@ namespace PearlTide.Presentation
         const int FirstEdgeHandle = 10;
         static readonly int[] EdgeCorners = { 1, 2, 4, 3 };
         bool allowRotation, rotationOnly, allowResize = true;
-        int HandleCount => !allowResize ? 1 : scaleMode == HandleScaleMode.Volume ? 9 : 5;
+        DeckFinishView deck;
+        float initialThickness;
+        int HandleCount => !allowResize ? 1 : scaleMode is HandleScaleMode.Volume or HandleScaleMode.Deck ? 9 : 5;
         bool revealOnApproach;
         readonly RotationRing rotationRing = new RotationRing();
         Quaternion startRotation;
@@ -52,9 +54,22 @@ namespace PearlTide.Presentation
                 return;
             }
             this.revealOnApproach = revealOnApproach;
+            deck=mode==HandleScaleMode.Deck && selection ? selection.GetComponentInChildren<DeckFinishView>(true) : null;
+            if(mode==HandleScaleMode.Deck && (!deck || !deck.Surface))mode=HandleScaleMode.Footprint;
             scaleMode=mode;wallsOnly=useWallBounds;boundsFilter=rendererFilter;transformConstraint=constraint;view=camera;target=selection;visible=view&&target&&target.gameObject.activeInHierarchy&&BoundsFor(target,out bounds,out axes);
             if(!visible)return;
             for(int i=0;i<(scaleMode==HandleScaleMode.Volume?9:5);i++){var p=view.WorldToScreenPoint(Point(i));if(p.z<=0){visible=false;return;}screen[i]=p;}
+            if(scaleMode==HandleScaleMode.Deck)
+            {
+                // Mid-edge grips stay separate from the footprint corners even on thin slabs.
+                for(int i=0;i<4;i++)
+                {
+                    var mid=(Point(EdgeCorners[i])+Point(EdgeCorners[(i+1)%4]))*.5f;
+                    Vector2 rim=view.WorldToScreenPoint(mid);
+                    Vector2 bottom=view.WorldToScreenPoint(mid-Vector3.up*deck.Thickness*Mathf.Abs(target.lossyScale.y));
+                    screen[5+i]=new Vector2(bottom.x,Mathf.Min(bottom.y,rim.y-30f));
+                }
+            }
             if (allowRotation)
                 rotationRing.Project(view, target.position);
         }
@@ -91,6 +106,7 @@ namespace PearlTide.Presentation
             }
             foreach(var renderer in found?Array.Empty<Renderer>():root.GetComponentsInChildren<Renderer>(true))
             {
+                if(scaleMode==HandleScaleMode.Deck && renderer!=deck.Surface)continue;
                 if(boundsFilter!=null&&!boundsFilter(renderer))continue;
                 if(!renderer.enabled||!renderer.gameObject.activeInHierarchy)continue;var filter=renderer.GetComponent<MeshFilter>();bool mesh=filter&&filter.sharedMesh;var box=mesh?filter.sharedMesh.bounds:renderer.bounds;
                 for(int i=0;i<8;i++){var p=box.center+Vector3.Scale(box.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1));if(mesh)p=renderer.transform.TransformPoint(p);p=inverse*p;if(!found){result=new Bounds(p,Vector3.zero);found=true;}else result.Encapsulate(p);}
@@ -98,7 +114,7 @@ namespace PearlTide.Presentation
             if(!found)result=new Bounds(inverse*root.position,Vector3.one);
             wallTop=result.max.y;var center=result.center;var size=result.size;
             if(scaleMode==HandleScaleMode.Wall){center.z=(inverse*root.position).z;size.x=Mathf.Max(.1f,size.x);size.y=Mathf.Max(.1f,size.y);size.z=0;}
-            else{center.y=wallVolume?result.min.y:root.position.y+.08f;size.x=Mathf.Max(.1f,size.x);size.z=Mathf.Max(.1f,size.z);size.y=0;}
+            else{center.y=scaleMode==HandleScaleMode.Deck?wallTop:wallVolume?result.min.y:root.position.y+.08f;size.x=Mathf.Max(.1f,size.x);size.z=Mathf.Max(.1f,size.z);size.y=0;}
             result.center=center;result.size=size;return true;
         }
         Vector3 Point(int i){if(i==0)return axes*bounds.center;bool top=i>=5;int c=top?i-5:i-1;if(scaleMode==HandleScaleMode.Wall)return axes*new Vector3((c&1)==0?bounds.min.x:bounds.max.x,(c&2)==0?bounds.min.y:bounds.max.y,bounds.center.z);return axes*new Vector3((c&1)==0?bounds.min.x:bounds.max.x,top?wallTop:bounds.center.y,(c&2)==0?bounds.min.z:bounds.max.z);}
@@ -172,6 +188,13 @@ namespace PearlTide.Presentation
             else if (chosen >= 5 && chosen < RotationHandle)
             {
                 var projected = screen[chosen] - screen[chosen - 4];
+                if(scaleMode==HandleScaleMode.Deck)
+                {
+                    initialThickness=deck.Thickness;
+                    var anchor=view.ScreenToWorldPoint(new Vector3(screen[chosen].x,screen[chosen].y,view.WorldToScreenPoint(Point(0)).z));
+                    float pixels=Mathf.Abs(view.WorldToScreenPoint(anchor+Vector3.up*Mathf.Abs(target.lossyScale.y)).y-screen[chosen].y);
+                    projected=Vector2.down*Mathf.Max(80f,pixels);
+                }
                 heightStartPixels = projected.magnitude;
                 if (heightStartPixels < 4f) return false;
                 heightScreenAxis = projected / heightStartPixels;
@@ -251,6 +274,13 @@ namespace PearlTide.Presentation
             else if (active >= 5)
             {
                 float heightDelta = Vector2.Dot(pointer - heightStartPointer, heightScreenAxis);
+                if(scaleMode==HandleScaleMode.Deck)
+                {
+                    float meters=Mathf.Clamp(Mathf.Round((initialThickness+heightDelta/heightStartPixels)*100f)*.01f,.08f,1.5f);
+                    deck.PreviewThickness(meters);
+                    Result=new HandleTransformResult{position=startPosition,scaleFactor=Vector3.one,thickness=meters};
+                    return true;
+                }
                 float factor = Mathf.Clamp(1f + heightDelta / heightStartPixels, .2f, 4f);
                 target.localScale = new Vector3(startScale.x, startScale.y * factor, startScale.z);
                 // A freestanding volume can have its origin above the bottom of its geometry.
@@ -287,7 +317,7 @@ namespace PearlTide.Presentation
         }
 
         public void End(){SnapMatched=false;active=-1;}
-        public void Cancel(){SnapMatched=false;if(active>=0&&target){target.SetPositionAndRotation(startPosition,startRotation);target.localScale=startScale;}active=-1;}
+        public void Cancel(){if(deck && active>=5 && active<RotationHandle)deck.PreviewThickness(initialThickness);SnapMatched=false;if(active>=0&&target){target.SetPositionAndRotation(startPosition,startRotation);target.localScale=startScale;}active=-1;}
         void OnGUI()
         {
             if(Event.current.type!=EventType.Repaint||!target||!view)return;
@@ -346,6 +376,15 @@ namespace PearlTide.Presentation
                 GUI.color = new Color(.04f, .09f, .1f, .95f * amount);
                 GUI.DrawTexture(new Rect(p.x-r-2,p.y-r-2,(r+2)*2,(r+2)*2),circle);
                 Color color = i == active ? (SnapMatched ? SnapColor : Color.white) : i == 0 ? new Color(1,.75f,.2f) : new Color(.3f,1,.8f);
+                if(scaleMode==HandleScaleMode.Deck && i>=5)
+                {
+                    color=i==active?Color.white:SnapColor;
+                    if(i==active)
+                    {
+                        GUI.color=Color.white;
+                        GUI.Box(new Rect(p.x+15,p.y-13,82,26),Mathf.RoundToInt(deck.Thickness*100)+" cm");
+                    }
+                }
                 color.a *= amount;
                 GUI.color = color;
                 GUI.DrawTexture(new Rect(p.x-r,p.y-r,r*2,r*2),circle);

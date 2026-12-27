@@ -65,14 +65,28 @@ namespace PearlTide.Presentation
             if(kind==0)
             {
                 // Preserve the non-linear spacing used for water displacement and caustics.
-                var x=new float[count];
-                for(int i=0;i<count;i++)x[i]=input.ReadSingle();
+                int original=count;
+                int stride=PearlWebProfile.LowMemory ? 2 : 1;
+                count=(original-2+stride)/stride+1;
+                float[] Axis()
+                {
+                    var axis=new float[count];
+                    for(int i=0;i<original;i++)
+                    {
+                        float value=input.ReadSingle();
+                        if(i%stride==0)axis[i/stride]=value;
+                        if(i==original-1)axis[count-1]=value;
+                    }
+                    return axis;
+                }
+                var x=Axis();
+                var depth=Axis();
                 points=new Vector3[count*count];
                 triangles=new int[(count-1)*(count-1)*6];
                 int w=0;
                 for(int row=0;row<count;row++)
                 {
-                    float z=input.ReadSingle();
+                    float z=depth[row];
                     for(int col=0;col<count;col++)
                     {
                         int a=row*count+col;
@@ -100,11 +114,16 @@ namespace PearlTide.Presentation
                 result.roots.SetPixels(texels);
                 result.roots.Apply(false,true);
                 // The vertex shader expands each lookup into the original moving ribbon.
+                // Keep full ribbons and sample across the entire field, not just its first patch.
+                int stride=PearlWebProfile.LowMemory ? 4 : 1;
+                int sourceCount=count;
+                count=(sourceCount+stride-1)/stride;
                 points=new Vector3[count*7];
                 triangles=new int[count*15];
                 int w=0;
                 for(int i=0;i<count;i++)
                 {
+                    if(stride>1 && i>0) input.BaseStream.Seek((stride-1)*(sizeof(ushort)+3*sizeof(float)),SeekOrigin.Current);
                     int root=input.ReadUInt16();
                     for(int j=0;j<7;j++)
                     {

@@ -107,14 +107,14 @@ namespace PearlTide.Presentation
         {
             int adjacent=end==0 ? 1 : end-1;
             var chord=positions[adjacent]-positions[end];
-            var handle=end==0 ? path.points[end].outgoing : path.points[end].incoming;
+            var handle=path.points[end].HandleToward(chord,end==0);
             var rotation=Quaternion.Euler(0,path.transform.yaw,0);
             Vector3 Horizontal(Vector3 v)=>Vector3.ProjectOnPlane(rotation*v,Vector3.up);
             var direction=Horizontal(handle ?? chord/6f);
             if(direction.sqrMagnitude>1e-10f)return direction;
             // A collapsed or vertical first handle leaves the next control in charge of horizontal approach.
             int beyond=Mathf.Clamp(2*adjacent-end,0,positions.Count-1);
-            var other=end==0 ? path.points[adjacent].incoming : path.points[adjacent].outgoing;
+            var other=path.points[adjacent].HandleToward(-chord,end!=0);
             direction=Horizontal(chord+(other ?? (positions[end]-positions[beyond])/6f));
             return direction.sqrMagnitude>1e-10f ? direction : Horizontal(chord);
         }
@@ -128,37 +128,39 @@ namespace PearlTide.Presentation
             var handle=authored ?? toward/6f;
             return forward.normalized*Vector3.ProjectOnPlane(handle,Vector3.up).magnitude+Vector3.up*handle.y;
         }
-        readonly Dictionary<string, PathHeightMode> heightModes = new();
         public PathAnchorResolver(BuildingDocument document, Func<string,string,Transform> sockets,
-            Func<string,BuildingDefinition> definition, Transform environment = null)
+            Func<string,BuildingDefinition> definition)
+            : this(document,sockets,definition,IslandController.Instance?.world?.EnvironmentTransform) {}
+
+        // An explicit null is a local-space preview with no terrain projection.
+        public PathAnchorResolver(BuildingDocument document, Func<string,string,Transform> sockets,
+            Func<string,BuildingDefinition> definition, Transform environment)
         {
             this.document = document;
-            this.terrain = environment ? environment : IslandController.Instance?.world?.EnvironmentTransform;
+            this.terrain = environment;
             this.sockets = sockets;
             this.definition = definition;
         }
 
         internal BuildingDefinition Definition(string id) => definition(id);
         readonly Transform terrain;
-        readonly Dictionary<string,bool> stoneDefinitions = new();
-        internal bool IsFlagstone(BoardwalkNode node)
+        readonly Dictionary<string,BoardwalkDefinition> paths=new();
+        BoardwalkDefinition PathDefinition(BoardwalkNode node)
         {
-            if (!stoneDefinitions.TryGetValue(node.definitionId,out bool stone))
-                stoneDefinitions[node.definitionId] = stone = ((BoardwalkDefinition)definition(node.definitionId)).flagstoneMaterial != null;
-            return stone;
+            if(!paths.TryGetValue(node.definitionId,out var value))
+                paths[node.definitionId]=value=(BoardwalkDefinition)definition(node.definitionId);
+            return value;
         }
-        internal float SurfaceHeight(BoardwalkNode node) => IsFlagstone(node) ? .045f : BoardwalkViewCurrent.DeckHeight;
+        internal bool IsFlagstone(BoardwalkNode node)=>PathDefinition(node).flagstoneMaterial!=null;
+        internal bool SupportsEntrance(BoardwalkNode node)=>!node.IsRailing && PathDefinition(node) is {SupportsEntrance:true};
+        internal float SurfaceHeight(BoardwalkNode node)=>PathDefinition(node).TopHeight;
 
         public bool FollowsSurface(BoardwalkNode node)
         {
-            if(document.Find(node.parentId) is HouseBlockNode)return false;
-            if (node.curve is OffsetBezierPath { fittedToEdge: true } or OffsetBezierPath {keepElevation:true}) return false;
-            if (!heightModes.TryGetValue(node.definitionId, out var mode))
-            {
-                mode = ((BoardwalkDefinition)definition(node.definitionId)).heightMode;
-                heightModes.Add(node.definitionId, mode);
-            }
-            return mode == PathHeightMode.FollowIslandSurface;
+            // Indoor paths and the two landings of a passage have an authored grade.
+            if(document.Find(node.parentId) is HouseBlockNode or HouseFloorNode {index:>=0} ||
+                node.points.Count>0 && node.points[0].target?.pointId is "passage-lower" or "passage-upper")return false;
+            return node.curve is not OffsetBezierPath { fittedToEdge:true } and not OffsetBezierPath { keepElevation:true };
         }
         readonly Dictionary<Vector2Int,float> groundSamples = new();
         float Ground(int x,int z,Transform environment)
@@ -174,14 +176,45 @@ namespace PearlTide.Presentation
             return height;
         }
 
-        internal Vector3 GroundSurface(BoardwalkNode path,Vector3 local,Transform environment)
+        internal Vector3 GroundSurface(BoardwalkNode path,Vector3 local,Transform environment,bool tread=true)
         {
             if (!environment) return local;
             var world = ToWorld(path,local);
             int x = Mathf.FloorToInt(world.x), z = Mathf.FloorToInt(world.z);
-            world.y = Mathf.Lerp(Mathf.Lerp(Ground(x,z,environment),Ground(x+1,z,environment),world.x-x),
+            var ground = Mathf.Lerp(Mathf.Lerp(Ground(x,z,environment),Ground(x+1,z,environment),world.x-x),
                 Mathf.Lerp(Ground(x,z+1,environment),Ground(x+1,z+1,environment),world.x-x),world.z-z);
-            return ToLocal(path,world);
+            var surface=local;
+            surface.y=(ground-path.transform.position.y)/path.transform.scale;
+            if(tread && SupportsEntrance(path))
+                surface.y=Mathf.Max(local.y,surface.y);
+            return surface;
+        }
+
+        // Sample the authored grade independently of terrain. Ground can only lift
+        // a raised path, never pull it down to the shore.
+        internal Vector3 DeckSurface(BoardwalkNode path,Vector3 local,Transform environment,
+            IReadOnlyList<Vector3> knots,float t)
+        {
+            if(!FollowsSurface(path) || !environment)return local;
+            float scaled=Mathf.Clamp01(t)*(knots.Count-1);
+            int i=Mathf.Min(knots.Count-2,Mathf.FloorToInt(scaled));
+            return DeckSurface(path,local,environment,knots[i],knots[i+1],i,scaled-i);
+        }
+
+        Vector3 DeckSurface(BoardwalkNode path,Vector3 local,Transform environment,
+            Vector3 a,Vector3 b,int i,float u)
+        {
+            local.y = AuthoredGrade(path,a,b,i,u);
+            return GroundSurface(path,local,environment);
+        }
+
+        internal static float AuthoredGrade(BoardwalkNode path,Vector3 a,Vector3 b,int i,float u)
+        {
+            // Free knots may already have been raised for the editing handles.
+            // Only anchored knots need their resolved height from the host.
+            float start=path.points[i].target==null?path.points[i].position.y:a.y;
+            float end=path.points[i+1].target==null?path.points[i+1].position.y:b.y;
+            return Mathf.Lerp(start,end,u);
         }
 
         Vector3 FitWorld(BoardwalkNode node, Vector3 world)
@@ -190,17 +223,58 @@ namespace PearlTide.Presentation
             var environment = terrain;
             if (!environment) return world;
             int x = Mathf.FloorToInt(world.x), z = Mathf.FloorToInt(world.z);
-            if (IsFlagstone(node)) return ToWorld(node,GroundSurface(node,ToLocal(node,world),environment));
+            if (!node.IsRailing) return ToWorld(node,GroundSurface(node,ToLocal(node,world),environment));
             float near = Mathf.Lerp(Ground(x,z,environment),Ground(x+1,z,environment),world.x-x);
             float far = Mathf.Lerp(Ground(x,z+1,environment),Ground(x+1,z+1,environment),world.x-x);
             world.y = Mathf.Max(world.y,Mathf.Lerp(near,far,world.z-z));
             return world;
         }
 
+        float DeckBase(BoardwalkNode node) => WalkWater.DeckLevel-SurfaceHeight(node)*node.transform.scale;
+
+        internal Vector3 ProjectEndpoint(BoardwalkNode node, Ray ray, Vector3 fallback, float grade = float.NegativeInfinity)
+        {
+            if (!terrain || !FollowsSurface(node)) return fallback;
+
+            // Cast through the changing preview. Below the deck, use one fixed plane
+            // across both sea and shallow sand so an oblique ray cannot jump in depth.
+            float reach = 2000f;
+            bool raised = SupportsEntrance(node);
+            if (raised)
+            {
+                grade = Mathf.Max(grade,DeckBase(node));
+                fallback.y = grade;
+                var plane = new Plane(Vector3.up, -grade);
+                if (plane.Raycast(ray, out float distance) && distance < reach)
+                {
+                    reach = distance;
+                    fallback = ray.GetPoint(distance);
+                }
+                if (WalkWater.TryPlacementPoint(ray, reach, out var water, out float waterDistance))
+                {
+                    reach = waterDistance;
+                    fallback = water;
+                }
+            }
+            if (!GroundedPosts.TrySupport(terrain.gameObject.scene.GetPhysicsScene(), ray, reach,
+                null, terrain, out var ground, minUp: .2f)) return fallback;
+
+            // Use the slope to aim in XZ. Terrain lift belongs to the evaluated surface only.
+            if (raised) ground.y = grade;
+            return ground;
+        }
+
         internal Vector3 PlaceOnIsland(BoardwalkNode node,Vector3 position)
         {
             var environment = terrain;
             if (!FollowsSurface(node) || !environment) return position;
+            // Saving the resolved ground height here turns the entire span into a ramp.
+            // LocalPoints and DeckSurface already lift each sample after grid snapping.
+            if (SupportsEntrance(node))
+            {
+                position.y = Mathf.Max(position.y,DeckBase(node));
+                return position;
+            }
             position.y = environment.position.y;
             return FitWorld(node,position);
         }
@@ -208,8 +282,8 @@ namespace PearlTide.Presentation
         public Vector3 SurfacePoint(BoardwalkNode node,IReadOnlyList<Vector3> points,float t,bool applyLateralOffset=true)
         {
             var local = EvaluatePoints(points,t);
+            if (!node.IsRailing)return DeckSurface(node,local,terrain,points,t);
             bool followSurface = FollowsSurface(node);
-            if (!followSurface && !node.IsRailing && node.lateralOffset == 0f) return local;
             float scaled = Mathf.Clamp01(t)*(points.Count-1);
             int i = Mathf.Min(points.Count-2,Mathf.FloorToInt(scaled));
             float u = scaled-i;
@@ -224,7 +298,7 @@ namespace PearlTide.Presentation
                 local += RailOffset(node,tangent,i,u,weight);
             }
             var environment = terrain;
-            if (!followSurface) return FitStoneRailing(node,local,weight);
+            if (!followSurface) return FitDeckRailing(node,local,weight,i,u);
             if (!environment || weight <= 0f) return local;
             var world = ToWorld(node,local);
             float GroundAt(Vector3 position)
@@ -239,12 +313,26 @@ namespace PearlTide.Presentation
             return ToLocal(node,world);
         }
 
-        Vector3 FitStoneRailing(BoardwalkNode node,Vector3 local,float weight)
+        // A fitted rail can cover just a slice of a deck. Its first and last
+        // intervals are clipped, while the interior knots retain the host's times.
+        readonly Dictionary<BoardwalkNode,List<Vector3>> railDecks=new();
+        Vector3 FitDeckRailing(BoardwalkNode node,Vector3 local,float weight,int segment,float u)
         {
-            if (!terrain || weight <= 0 || node.curve is not OffsetBezierPath { edgeHostId: not null } fit ||
-                document.Find(fit.edgeHostId) is not BoardwalkNode host || !IsFlagstone(host)) return local;
-            var ground = GroundSurface(node,local,terrain);
-            local.y = Mathf.Lerp(local.y,ground.y + SurfaceHeight(host)*host.transform.scale/node.transform.scale,weight);
+            if (!terrain || weight<=0 || node.curve is not OffsetBezierPath { fittedToEdge:true } fit ||
+                document.Find(fit.edgeHostId) is not BoardwalkNode host || host.IsRailing || !FollowsSurface(host)) return local;
+            if(!railDecks.TryGetValue(host,out var points))
+            {
+                railDecks[host]=null;
+                railDecks[host]=points=LocalPoints(host);
+            }
+            if(points==null)return local;
+            int spans=points.Count-1;
+            float first=fit.edgeFrom*spans;
+            float interval=Mathf.Floor(first+.00001f)+segment;
+            float t=Mathf.Lerp(Mathf.Max(first,interval),Mathf.Min(fit.edgeTo*spans,interval+1),u)/spans;
+            var surface=DeckSurface(host,ToLocal(host,ToWorld(node,local)),terrain,points,t);
+            var top=ToWorld(host,surface+Vector3.up*SurfaceHeight(host));
+            local.y=Mathf.Lerp(local.y,ToLocal(node,top).y,weight);
             return local;
         }
 
@@ -269,7 +357,8 @@ namespace PearlTide.Presentation
             var source=node.points;
             int last=source.Count-1;
             bool socketsAtEnds=!node.IsRailing && (source[0].target?.anchor=="socket" || source[last].target?.anchor=="socket");
-            if(socketsAtEnds)
+            bool corners=source.Exists(p=>p.corner);
+            if(socketsAtEnds || corners)
             {
                 source=new List<BoardwalkPointData>(source);
                 source[0]=source[0].Copy();
@@ -278,6 +367,14 @@ namespace PearlTide.Presentation
             var result=new BezierPath.ResolvedKnots(source);
             var active=new HashSet<string>();
             for(int i=0;i<source.Count;i++)result.Add(ToLocal(node,ResolvePoint(node,i,active)));
+            if(corners)
+                for(int i=0;i<=last;i++)
+                {
+                    if(!source[i].corner)continue;
+                    var p=source[i]=source[i].Copy();
+                    if(i>0)p.incoming=p.HandleToward(result[i-1]-result[i],false);
+                    if(i<last)p.outgoing=p.HandleToward(result[i+1]-result[i],true);
+                }
             if(socketsAtEnds)
             {
                 source[0].outgoing=EndpointHandle(node,0,result[1]-result[0],source[0].outgoing);
@@ -293,7 +390,7 @@ namespace PearlTide.Presentation
             try
             {
                 var target=point.target;if(target==null)return FitWorld(owner,ToWorld(owner,point.position));
-                if (target.anchor == "socket") return SocketPoint(target) - Vector3.up * (BoardwalkViewCurrent.DeckHeight * owner.transform.scale);
+                if (target.anchor == "socket") return SocketPoint(target) - Vector3.up * (SurfaceHeight(owner) * owner.transform.scale);
                 var other=document.Require(target.targetId) as BoardwalkNode;if(other==null)throw new InvalidOperationException("锚点目标不是栈道。");
                 int i=other.points.FindIndex(p=>p.id==target.pointId);if(i<0)throw new InvalidOperationException("目标控制点不存在。");
                 Vector3 resolved;
@@ -302,8 +399,8 @@ namespace PearlTide.Presentation
                 {
                     int j=other.points.FindIndex(p=>p.id==target.endPointId);if(j!=i+1)throw new InvalidOperationException("目标路径段不存在。");
                     var a=ToLocal(other,ResolvePoint(other,Mathf.Max(0,i-1),active));var b=ToLocal(other,ResolvePoint(other,i,active));var c=ToLocal(other,ResolvePoint(other,j,active));var d=ToLocal(other,ResolvePoint(other,Mathf.Min(other.points.Count-1,j+1),active));
-                    var outgoing=EndpointHandle(other,i,c-b,other.points[i].outgoing);
-                    var incoming=EndpointHandle(other,j,b-c,other.points[j].incoming);
+                    var outgoing=EndpointHandle(other,i,c-b,other.points[i].HandleToward(c-b,true));
+                    var incoming=EndpointHandle(other,j,b-c,other.points[j].HandleToward(b-c,false));
                     Vector3 Sample(float u) => BezierPath.EvaluateSpan(a,b,c,d,u,outgoing,incoming);
                     float t=target.t;var pointLocal=Sample(t);
                     var tangent=BezierPath.FlatDirection(c-b,outgoing??(c-a)/6f,incoming??(b-d)/6f,t);
@@ -311,7 +408,7 @@ namespace PearlTide.Presentation
                     float weight=Mathf.Min(other.points[i].target==null ? 1f : Mathf.Clamp01(span*t),
                         other.points[j].target==null ? 1f : Mathf.Clamp01(span*(1-t)));
                     if (other.IsRailing) pointLocal += RailOffset(other,tangent,i,t,weight);
-                    if (FollowsSurface(other) && terrain is Transform environment)
+                    if (other.IsRailing && FollowsSurface(other) && terrain is Transform environment)
                     {
                         float GroundAt(Vector3 pos) { pos.y=environment.position.y; return FitWorld(other,pos).y; }
                         var left=ToWorld(other,b); var right=ToWorld(other,c); var world=ToWorld(other,pointLocal);
@@ -319,8 +416,8 @@ namespace PearlTide.Presentation
                         pointLocal=ToLocal(other,world);
                     }
                     pointLocal += Vector3.Cross(Vector3.up,tangent.normalized)*(target.side*other.width*.5f);
-                    if (IsFlagstone(other)) pointLocal = GroundSurface(other,pointLocal,terrain);
-                    else if (other.IsRailing) pointLocal = FitStoneRailing(other,pointLocal,weight);
+                    if (!other.IsRailing && FollowsSurface(other)) pointLocal = DeckSurface(other,pointLocal,terrain,b,c,i,t);
+                    else if (other.IsRailing) pointLocal = FitDeckRailing(other,pointLocal,weight,i,t);
                     resolved=ToWorld(other,pointLocal);
                 }
                 else throw new InvalidOperationException("未知锚点类型："+target.anchor);
@@ -333,6 +430,12 @@ namespace PearlTide.Presentation
             return SurfacePoint(node,LocalPoints(node),t);
         }
         public static Vector3 EvaluatePoints(IReadOnlyList<Vector3> points,float t) => BezierPath.Evaluate(points,t);
+        internal Vector3 DeckEdge(BoardwalkNode node,IReadOnlyList<Vector3> points,float t,Vector3 offset)
+        {
+            var edge=EvaluatePoints(points,t)+offset;
+            return DeckSurface(node,edge,terrain,points,t);
+        }
+
         public Anchor At(BoardwalkNode node,int segment,float t,int side)
             => At(node, LocalPoints(node), segment, t, side);
 
@@ -342,8 +445,8 @@ namespace PearlTide.Presentation
             var tangent=BezierPath.FlatDirection(points,global);
             var outward=Vector3.Cross(Vector3.up,tangent.normalized)*side;
             var rotation=Quaternion.Euler(0,node.transform.yaw,0);
-            var edge = SurfacePoint(node,points,global)+outward*node.width*.5f;
-            if (IsFlagstone(node)) edge = GroundSurface(node,edge,terrain);
+            var offset=outward*node.width*.5f;
+            var edge=node.IsRailing?SurfacePoint(node,points,global)+offset:DeckEdge(node,points,global,offset);
             return new Anchor{startId=node.points[segment].id,endId=node.points[segment+1].id,t=t,side=side,position=ToWorld(node,edge),direction=rotation*outward};
         }
 

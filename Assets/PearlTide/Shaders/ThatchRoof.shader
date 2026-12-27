@@ -176,6 +176,7 @@ Shader "PearlTide/ThatchRoof"
     }
 
     // Geometry comes from ConeRoofSolver; preserve its per-blade data.
+    #if !defined(SHADER_API_GLES3)
     [maxvertexcount(3)]
     void grass(triangle Varyings input[3], inout TriangleStream<Varyings> stream)
     {
@@ -190,9 +191,21 @@ Shader "PearlTide/ThatchRoof"
                 input[v].bladeHeight, input[v].isBlade));
         stream.RestartStrip();
     }
+    #endif
+    // WebGL 2: blades are already triangles. Use the interpolated normal for shadow bias.
+    Varyings WebShadowVertex(Attributes v)
+    {
+        Varyings o = vert(v);
+        return MakeVertex(o, o.positionWS, o.normalWS, o.bladeHeight, o.isBlade);
+    }
     half4 frag(Varyings i) : SV_Target
     {
         float3 n = normalize(i.normalWS);
+        #if defined(SHADER_API_GLES3)
+            float3 face = cross(ddx(i.positionWS), ddy(i.positionWS));
+            if (i.isBlade > .5 && dot(face,face) > 1e-12)
+                n = normalize(face) * (dot(face,n) < 0 ? -1 : 1);
+        #endif
         // R is constant per ribbon; G runs from root to tip; B marks blades.
         float blade = saturate(i.isBlade);
         float variation = (i.bladeRandom * 2.0 - 1.0) * _BladeColorVariation * blade;
@@ -235,6 +248,11 @@ Shader "PearlTide/ThatchRoof"
     half4 NormalFrag(Varyings i) : SV_Target
     {
         float3 n = normalize(i.normalWS);
+        #if defined(SHADER_API_GLES3)
+            float3 face = cross(ddx(i.positionWS), ddy(i.positionWS));
+            if (i.isBlade > .5 && dot(face,face) > 1e-12)
+                n = normalize(face) * (dot(face,n) < 0 ? -1 : 1);
+        #endif
         return half4(n * 0.5 + 0.5, 0);
     }
 
@@ -261,11 +279,13 @@ Shader "PearlTide/ThatchRoof"
 
             HLSLPROGRAM
 
+            #pragma exclude_renderers gles3
             #pragma target 4.0
             #pragma require geometry
 
             #pragma vertex vert
             #pragma geometry grass
+
             #pragma fragment frag
 
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
@@ -287,11 +307,13 @@ Shader "PearlTide/ThatchRoof"
 
             HLSLPROGRAM
 
+            #pragma exclude_renderers gles3
             #pragma target 4.0
             #pragma require geometry
 
             #pragma vertex vert
             #pragma geometry grass
+
             #pragma fragment DepthFrag
 
             ENDHLSL
@@ -308,11 +330,13 @@ Shader "PearlTide/ThatchRoof"
 
             HLSLPROGRAM
 
+            #pragma exclude_renderers gles3
             #pragma target 4.0
             #pragma require geometry
 
             #pragma vertex vert
             #pragma geometry grass
+
             #pragma fragment NormalFrag
 
             ENDHLSL
@@ -332,11 +356,106 @@ Shader "PearlTide/ThatchRoof"
 
             #define THATCH_SHADOW_PASS 1
 
+            #pragma exclude_renderers gles3
             #pragma target 4.0
             #pragma require geometry
 
             #pragma vertex vert
             #pragma geometry grass
+
+            #pragma fragment DepthFrag
+
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+
+            ENDHLSL
+        }
+    }
+
+    SubShader
+    {
+        Tags
+        {
+            "RenderPipeline" = "UniversalPipeline"
+            "RenderType" = "Opaque"
+            "Queue" = "Geometry"
+        }
+
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode" = "UniversalForward" }
+
+            Cull Off
+            ZWrite On
+            ZTest LEqual
+            Blend One Zero
+
+            HLSLPROGRAM
+
+            #pragma target 3.5
+            #pragma vertex vert
+            #pragma fragment frag
+
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile_fog
+
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+
+            Cull Off
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+
+            HLSLPROGRAM
+
+            #pragma target 3.5
+            #pragma vertex vert
+            #pragma fragment DepthFrag
+
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormalsOnly" }
+
+            Cull Off
+            ZWrite On
+            ZTest LEqual
+
+            HLSLPROGRAM
+
+            #pragma target 3.5
+            #pragma vertex vert
+            #pragma fragment NormalFrag
+
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+
+            Cull Off
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+
+            HLSLPROGRAM
+
+            #define THATCH_SHADOW_PASS 1
+
+            #pragma target 3.5
+            #pragma vertex WebShadowVertex
             #pragma fragment DepthFrag
 
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW

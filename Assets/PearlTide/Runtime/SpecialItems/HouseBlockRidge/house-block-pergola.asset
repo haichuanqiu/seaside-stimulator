@@ -30,18 +30,34 @@ MonoBehaviour:
   - room
   width: 6
   depth: 4.5
-  openPavilion: 1
-  pavilionRise: 0
   wallHeight: 3.2
   roofShape: 2
   frameSections: []
   frameRoofs: []
+  openPavilion: 1
+  pavilionRise: 0
   editableEaves: 1
   defaultEave: 0
   roofMaterials:
   - id: wood
     displayNameKey: finish.wood
     material: {fileID: 2100000, guid: e7bf222ca7784d7f9ff2a51343419b22, type: 2}
+    generatorId: 
+  - id: canvas
+    displayNameKey: finish.canvas
+    material: {fileID: 2100000, guid: f170cadb59b98c44bb543e1a53f13500, type: 2}
+    generatorId: canvas
+  - id: trellis
+    displayNameKey: finish.trellis
+    material: {fileID: 2100000, guid: e7bf222ca7784d7f9ff2a51343419b22, type: 2}
+    generatorId: trellis
+  - id: plaster
+    displayNameKey: finish.plaster
+    material: {fileID: 2100000, guid: 87ef04859c0d474e96c29dc58a032c40, type: 2}
+    generatorId: 
+  - id: limestone
+    displayNameKey: finish.limestone
+    material: {fileID: 2100000, guid: 3cc0cc7232524033bb1a8bcfaf6a69e2, type: 2}
     generatorId: 
   roofSlotNameKey: slot.roof
   defaultBalconyRail: {fileID: 0}

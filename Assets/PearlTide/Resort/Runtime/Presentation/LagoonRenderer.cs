@@ -31,7 +31,7 @@ namespace PearlResort
                 if(water)shore=new Lagoon(owner,water);
             }
             daylight.daylightIntensity=noon*(island.weather==0?1:island.weather==1?.81f:.6f);
-            daylight.SetHour(island.hour);
+            daylight.SetHour(owner.Outings?.LightHour??island.hour);
             shore?.Present();
         }
 

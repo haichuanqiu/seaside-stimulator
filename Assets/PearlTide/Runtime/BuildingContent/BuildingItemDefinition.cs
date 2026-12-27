@@ -23,6 +23,8 @@ namespace PearlTide.Presentation
         {
             if (node.itemId != id) throw new InvalidOperationException("Wrong item definition: " + node.itemId);
             foreach (var key in initialParts) node.AddPart(ItemParts.Create(key));
+            if(node.Get<BathPart>() is BathPart tub)
+                tub.shape=SoakingBath.DefaultOutline();
             return node;
         }
 

@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement class="deskRow">
+        <ui:VisualElement name="picture" class="deskPic"/>
+        <ui:VisualElement class="deskBody">
+            <ui:Label name="title"/>
+            <ui:Label name="detail" class="deskSub"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

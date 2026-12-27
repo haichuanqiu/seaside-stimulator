@@ -16,10 +16,12 @@ namespace PearlResort
             public readonly float distance;
             public readonly WalkSeat seat;
             public readonly WalkSlide slide;
-            public object Target => (object)slide ?? (object)seat ?? (object)pickup ?? (object)plot ?? guest;
+            public readonly VisitSpot spot;
+            public object Target => (object)spot ?? (object)slide ?? (object)seat ?? (object)pickup ?? (object)plot ?? guest;
 
-            public Option(float distance, Collectible pickup = null, Plot plot = null, Booking guest = null,WalkSeat seat=null,WalkSlide slide=null)
+            public Option(float distance, Collectible pickup = null, Plot plot = null, Booking guest = null,WalkSeat seat=null,WalkSlide slide=null,VisitSpot spot=null)
             {
+                this.spot=spot;
                 this.slide=slide;
                 this.seat=seat;
                 this.distance = distance;
@@ -56,8 +58,9 @@ namespace PearlResort
             if(island.Follower is Booking following)
             {
                 if(option.guest==following)return (following.position-feet).sqrMagnitude<=2.6f*2.6f;
-                return !swimming && option.plot!=null && (option.plot.position-feet).sqrMagnitude<=2.6f*2.6f &&
-                    island.facilities.InvitationSeat(following,option.plot)!=null;
+                var target=SeasonCatalog.Current.Find(following.visit)?.target;
+                return target!=null && !swimming && option.spot && option.spot.Matches(target) &&
+                    (option.spot.Nearest(feet)-feet).sqrMagnitude<=9;
             }
             if(!ReferenceEquals(option.slide,null))
                 return !swimming && option.slide && option.slide.CanBoard(sensor,feet,false);
@@ -82,9 +85,8 @@ namespace PearlResort
                     if(booking.phase!=Stay.Empty && booking.roomId==plot.parentId)return false;
                 return true;
             }
-            if (plot.kind == Kind.Home) return plot.service
-                ? island.plots.Contains(plot) && (plot.position-feet).sqrMagnitude<=2.6f*2.6f
-                : plot.cabin != null && plot.cabin.AtBed(feet);
+            if (plot.kind == Kind.Home) return plot.service && island.plots.Contains(plot) &&
+                (plot.position-feet).sqrMagnitude<=2.6f*2.6f;
             return plot.Plant && plot.Mature && !plot.harvested && (plot.position - feet).sqrMagnitude <= 2.6f * 2.6f;
         }
 
@@ -129,17 +131,12 @@ namespace PearlResort
             }
             if(island.Follower is Booking guestToLead)
             {
-                var plan=island.facilities.Plan(guestToLead);
                 Option? closest=null;
-                if(!swimming && island.facilities.Complete(plan))
+                string target=SeasonCatalog.Current.Find(guestToLead.visit)?.target;
+                if(!swimming && target!=null)
                 {
-                    for(int i=0;i<3;i++)
-                    {
-                        var item=island.facilities.Get(plan.slots[i]);
-                        var choice=new Option((item.position-feet).sqrMagnitude,plot:item);
-                        if(Available(choice,feet,false,false) && (!closest.HasValue || choice.distance<closest.Value.distance))
-                            closest=choice;
-                    }
+                    var spot=VisitSpot.Closest(target,feet,out var distance);
+                    if(spot)closest=new Option(distance,spot:spot);
                 }
                 if(closest.HasValue)options.Add(closest.Value);
                 var talk=new Option((guestToLead.position-feet).sqrMagnitude,guest:guestToLead);

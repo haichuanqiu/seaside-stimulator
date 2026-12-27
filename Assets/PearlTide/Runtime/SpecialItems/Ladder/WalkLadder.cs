@@ -10,9 +10,9 @@ namespace PearlTide.Presentation
         public Transform handgrips;
         readonly List<Transform> rungs=new();
         static readonly HashSet<WalkLadder> active=new();
-        Vector3 start,landing;
+        [SerializeField] Vector3 start,landing;
         Vector3 lastScale;
-        bool posed;
+        [SerializeField] bool posed;
         public Vector3 StartPoint=>transform.TransformPoint(start);
         public Vector3 Landing=>transform.TransformPoint(landing);
         public Vector3 Lip=>transform.TransformPoint(Top(start,landing));

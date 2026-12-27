@@ -29,6 +29,8 @@ namespace PearlTide.Presentation
         public IslandEnvironmentSettings environmentSettings = IslandEnvironmentSettings.Tropical;
         public InspirationDefinition[] inspirations = Array.Empty<InspirationDefinition>();
         public TextAsset layoutSave;
+        [Tooltip("可选。指定包含交互组件的建筑预制体后，该岛只读取场景，不加载或覆盖建筑布局。")]
+        public GameObject bakedBuildings;
         public Vector3 viewTarget=new Vector3(-3.66f,0,33.62f);
         public float viewDistance=125,viewYaw=-35,viewPitch=40;
         [Tooltip("Spawn on the ground below this island-local position when entering Walk In.")]

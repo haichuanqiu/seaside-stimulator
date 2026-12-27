@@ -1,0 +1,6 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Button class="ideaTile">
+        <ui:VisualElement name="art" picking-mode="Ignore"/>
+        <ui:Label name="name" picking-mode="Ignore"/>
+    </ui:Button>
+</ui:UXML>

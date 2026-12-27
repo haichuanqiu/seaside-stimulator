@@ -5,45 +5,24 @@ using UnityEngine;
 
 namespace PearlResort
 {
-    [Serializable] internal sealed class Facility
-    {
-        [NonSerialized] public bool service;
-        public string id,owner;
-        public Kind kind;
-        public Vector3 origin;
-        public float yaw;
-        public bool established;
-        public string[] slots=new string[4];
-        public Vector3 At(float x,float z)=>origin+Quaternion.Euler(0,yaw,0)*new Vector3(x,0,z);
-    }
     [Serializable] internal sealed class FacilityStore
     {
         public string islandId;
-        public List<Facility> buildings=new();
-        public List<Facility> plans=new();
-        public List<Facility> dinners=new();
+        // Only crops and shoreline pickups live here. Buildings come from scene components.
+        [SerializeField] int decorVersion;
+        [SerializeField] List<Plot> decor;
+
         public List<Demonstration> routes=new();
         [Serializable] sealed class Transaction {public string island,facilities,journal;}
-        // One-off reader for the old quarter-turn angles. Never reconstruct positions from grid indices.
-        [Serializable] sealed class OldPose {public int turn=0;}
-        [Serializable] sealed class OldReef {public OldPose[] sites=null,stored=null;}
-        [Serializable] sealed class OldSlot {public OldPose[] plots=null;public OldReef reef=null;}
         public static Island ReadIsland(string path)
         {
-            var json=File.ReadAllText(path);
-            var data=JsonUtility.FromJson<Island>(json);
-            data.bookings??=new();
-            data.opening??=new();
-            data.reef??=new();
-            if(data.facilityVersion>=2)return data;
-            var old=JsonUtility.FromJson<OldSlot>(json);
-            if(old.plots!=null)
-                for(int i=0;i<old.plots.Length;i++)data.plots[i].yaw=90*old.plots[i].turn;
-            if(old.reef?.sites!=null)
-                for(int i=0;i<old.reef.sites.Length;i++)data.reef.sites[i].yaw=90*old.reef.sites[i].turn;
-            if(old.reef?.stored!=null)
-                for(int i=0;i<old.reef.stored.Length;i++)data.reef.stored[i].yaw=90*old.reef.stored[i].turn;
-            if(data.opening.Completed)data.level=2;
+            var data=JsonUtility.FromJson<Island>(File.ReadAllText(path));
+            if(data==null || data.facilityVersion!=Island.FacilityVersion || string.IsNullOrEmpty(data.islandId) ||
+                data.bookings==null || data.bookings.Exists(b=>b==null || string.IsNullOrEmpty(b.id)) ||
+                data.opening==null || data.reef?.stored==null || data.reef.sites==null || data.season==null ||
+                data.hotbar?.slots?.Length!=Hotbar.Size || data.hotbar.pack?.Length!=Hotbar.PageSize*Hotbar.Pages)
+                throw new InvalidDataException("岛屿存档格式无效，已保留原文件。");
+            data.season.Validate();
             return data;
         }
         static string Side(string path)=>Path.ChangeExtension(path,"facilities.json");
@@ -66,8 +45,9 @@ namespace PearlResort
         {
             Recover(path);
             var snapshot=(FacilityStore)MemberwiseClone();
-            snapshot.buildings=buildings.FindAll(f=>!f.service);
-            var t=new Transaction{island=JsonUtility.ToJson(data.SaveState()),facilities=JsonUtility.ToJson(snapshot),journal=data.journal?.Pending};
+            snapshot.decorVersion = 1;
+            snapshot.decor = data.plots.FindAll(p => !p.service && (p.Plant || p.kind==Kind.Shell));
+            var t=new Transaction{island=JsonUtility.ToJson(data),facilities=JsonUtility.ToJson(snapshot),journal=data.journal?.Pending};
             Write(path+".pending",JsonUtility.ToJson(t));
             if(!string.IsNullOrEmpty(t.journal))Write(Path.Combine(Path.GetDirectoryName(path),"ocean-journal.json"),t.journal);
             Write(Side(path),t.facilities);
@@ -77,13 +57,12 @@ namespace PearlResort
         }
         public static FacilityStore Load(string path,Island data)
         {
-            if(path==null||!File.Exists(Side(path)))
-            {
-                if(data.facilityVersion>0)throw new InvalidDataException("Missing facilities: "+path);
-                return new FacilityStore{islandId=data.islandId};
-            }
             var store=JsonUtility.FromJson<FacilityStore>(File.ReadAllText(Side(path)));
-            if(store.islandId!=data.islandId)throw new InvalidDataException("Facility slot mismatch");
+            if(store==null || store.islandId!=data.islandId)throw new InvalidDataException("Facility slot mismatch");
+            if(store.decorVersion!=1 || store.decor==null || store.decor.Exists(p=>p==null || (!p.Plant && p.kind!=Kind.Shell)))
+                throw new InvalidDataException("设施存档格式无效，已保留原文件。");
+            data.plots=store.decor;
+            store.decor=null;
             return store;
         }
     }

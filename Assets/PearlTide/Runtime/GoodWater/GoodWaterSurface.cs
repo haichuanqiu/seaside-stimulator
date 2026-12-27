@@ -1,3 +1,6 @@
+using Object=UnityEngine.Object;
+using PearlTide.Presentation;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -7,7 +10,7 @@ namespace PearlWater
 {
     /// <summary>Self-contained surface. No project settings, shared materials or global shader state are changed.</summary>
     [ExecuteAlways, DisallowMultipleComponent, RequireComponent(typeof(MeshRenderer))]
-    public sealed partial class GoodWaterSurface : MonoBehaviour, PearlTide.Presentation.IHolidayTide, PearlTide.Presentation.IIslandSeaSurface, PearlTide.Presentation.ISandTrackSource, PearlTide.Presentation.ISurfaceTagSource, PearlTide.Presentation.IIslandEnvironmentConsumer
+    public sealed class GoodWaterSurface : MonoBehaviour, PearlTide.Presentation.IHolidayTide, PearlTide.Presentation.IIslandSeaSurface, PearlTide.Presentation.ISandTrackSource, PearlTide.Presentation.ISurfaceTagSource, PearlTide.Presentation.IIslandEnvironmentConsumer
     {
         float islandWaveHeight = 1f, islandWaveSpeed = 1f;
         // Optional authored shoreline front, sampled in beach-local world metres and wave-clock seconds.
@@ -93,7 +96,7 @@ namespace PearlWater
         Vector2 SandDryTimes => new Vector2(Mathf.Max(1f,sandDryTime),Mathf.Max(.1f,filmDryTime));
         internal bool WriteSandStep(RaycastHit hit, float radius, float depth, float wetness, Vector2 heading, float side)
         {
-            if (!hit.collider || radius<=0) return false;
+            if (PearlWebProfile.LowMemory || !hit.collider || radius<=0) return false;
             if (!footprintAtlases.TryGetValue(hit.collider,out var atlas) || !atlas.Valid)
             {
                 atlas?.Release();
@@ -401,8 +404,8 @@ namespace PearlWater
             bool mapped = terrainDrivenShore && shoreElevations && shorelineTerrain;
             bool walkView = camera == walkingCamera || camera == firstPersonCamera ||
                 (mapped && Mathf.Abs(camera.transform.position.y-transform.position.y) < closeCameraHeight);
-            block.SetFloat("_FoamRelief", managed && walkView ? qualityManager.foamRelief : 0);
-            block.SetFloat("_ScatterSamples", Ultra ? 8 : managed
+            block.SetFloat("_FoamRelief", !PearlWebProfile.LowMemory && managed && walkView ? qualityManager.foamRelief : 0);
+            block.SetFloat("_ScatterSamples", PearlWebProfile.LowMemory ? 0 : Ultra ? 8 : managed
                 ? Mathf.Clamp(Mathf.RoundToInt((walkView ? qualityManager.walkScatterSamples : qualityManager.overviewScatterSamples)*Budget), 0, 8) : 0);
             block.SetFloat("_GWTime", WaveTime);
             var anchor = transform.parent ? transform.parent.position : Vector3.zero;
@@ -419,6 +422,7 @@ namespace PearlWater
             block.SetVector("_ShoreRegion",region);
             block.SetVectorArray("_LagoonSwells",LagoonSwells);
             block.SetFloat("_SeaLevel", transform.position.y);
+            block.SetFloat("_CrestLimit",CrestLimit);
             var eye = camera.transform.position;
             bool nearWater = !camera.orthographic && eye.y < MeanSeaLevel + 2 + camera.nearClipPlane;
             float eyeWaterLevel = nearWater ? SampleHeight(eye) : MeanSeaLevel;
@@ -437,8 +441,12 @@ namespace PearlWater
             if (wadingPatch!=null && wadingPatch.Active) wadingPatch.Bind(block);
             else block.SetVector("_WadingGrid", Vector4.zero);
             contacts?.Bind(block);
-            if (obstacles == null) obstacles = new GoodWaterObstacles(surface);
-            obstacles.Update(camera,surface,block,Time.realtimeSinceStartupAsDouble,Budget);
+            if (PearlWebProfile.LowMemory) block.SetVector("_ObjectRegion", Vector4.zero);
+            else
+            {
+                obstacles ??= new GoodWaterObstacles(surface);
+                obstacles.Update(camera,surface,block,Time.realtimeSinceStartupAsDouble,Budget);
+            }
             block.SetFloat("_HasReflection", 0);
             var sky = camera.TryGetComponent<Skybox>(out var localSky) && localSky.enabled && localSky.material
                 ? localSky.material : RenderSettings.skybox;
@@ -459,7 +467,7 @@ namespace PearlWater
                 block.SetVector("_WaterSkyTint", (Vector4)tint * (linear ? 4.5947938f : 2f) * sky.GetFloat("_Exposure"));
                 block.SetVector("_WaterSkyRotation", new Vector4(Mathf.Cos(angle), Mathf.Sin(angle), 0, 0));
             }
-            if (shoreElevations)
+            if (!PearlWebProfile.LowMemory && shoreElevations)
             {
                 if (!searchedForSand)
                 {
@@ -496,7 +504,7 @@ namespace PearlWater
             // The clock controls daylight availability; the shadow-casting light sets the atlas direction.
             Vector3 sunlight = sun && sun.isActiveAndEnabled && sun.type == LightType.Directional
                 ? -sun.transform.forward : solarDirection;
-            if (solarDirection.y > .025f && sunlight.y > .025f && (Ultra || block.GetFloat("_HasSandElevation") > 0) &&
+            if (!PearlWebProfile.LowMemory && solarDirection.y > .025f && sunlight.y > .025f && (Ultra || block.GetFloat("_HasSandElevation") > 0) &&
                 surface.sharedMaterial.GetFloat("_Caustics") > 0)
             {
                 bool close = walkView || (!managed && (causticView == CausticView.CloseOrFirstPerson ||
@@ -527,7 +535,7 @@ namespace PearlWater
                     }
                 }
             }
-            if (planarReflection && camera.transform.position.y > transform.position.y + 0.05f)
+            if (!PearlWebProfile.LowMemory && planarReflection && camera.transform.position.y > transform.position.y + 0.05f)
             {
                 RenderReflection(context, camera, sky, panorama || useDayNightSky);
                 block.SetTexture("_PlanarReflection", reflectionTexture);
@@ -633,14 +641,25 @@ namespace PearlWater
             finally { renderingReflection = false; }
         }
 
+        // Reserve 20 cm below the nominal deck. Only extreme constructive
+        // interference enters the soft knee. Keep in sync with GoodWaterWaves.
+        const float CrestLimit=WalkWater.DeckFreeboard-.2f;
+        static float LimitCrest(float rise)
+        {
+            float excess=Mathf.Max(0,rise-(CrestLimit-.2f));
+            return rise-excess*excess/(.2f+excess);
+        }
+
         /// <summary>Upper water surface at a world position, including local contact waves.</summary>
         public float SampleHeight(Vector3 worldPosition)
         {
             var p = new Vector2(worldPosition.x,worldPosition.z);
-            return UndisturbedHeight(worldPosition) + (contacts?.Height(p) ?? 0) + (wadingPatch?.Height(p) ?? 0);
+            return MeanSeaLevel+LimitCrest(SurfaceRise(worldPosition) + (contacts?.Height(p) ?? 0) + (wadingPatch?.Height(p) ?? 0));
         }
 
-        internal float UndisturbedHeight(Vector3 worldPosition)
+        internal float UndisturbedHeight(Vector3 worldPosition)=>MeanSeaLevel+LimitCrest(SurfaceRise(worldPosition));
+
+        float SurfaceRise(Vector3 worldPosition)
         {
             var target = new Vector2(worldPosition.x, worldPosition.z);
             float time = WaveTime;
@@ -663,11 +682,11 @@ namespace PearlWater
                 Vector2 p=target-origin;
                 float h=ShoreElevation(p,mapping);
                 float coast=Ramp(-4,-.6f,h)*(1-Ramp(.6f,2,h));
-                return transform.position.y+lap+EffectiveWaveScale*Mathf.Lerp(QuietHeight(target,time),
+                return lap+EffectiveWaveScale*Mathf.Lerp(QuietHeight(target,time),
                     BreakerElevation(p,h,time),coast);
             }
             var rest=SwellRestPosition(target,origin,mapping,time);
-            return transform.position.y+lap+SwellHeight(rest,origin,mapping,time,out _);
+            return lap+SwellHeight(rest,origin,mapping,time,out _);
         }
 
         float ShoreElevation(Vector2 p, Vector4 mapping) => shoreElevations.GetPixelBilinear(
@@ -781,6 +800,51 @@ namespace PearlWater
         {
             return .018f*Mathf.Sin(.19f*p.x+.041f*p.y)*Mathf.Cos(.147f*p.y-.06f*p.x)*Mathf.Sin(.72f*time+.4f*Mathf.Cos(.13f*p.y))
                 +.011f*Mathf.Cos(.12f*p.x-.24f*p.y)*Mathf.Sin(.163f*p.x+.09f*p.y)*Mathf.Cos(.94f*time);
+        }
+        MeshRenderer rewardSand, rewardOcean;
+        Material[] originalWater, originalShore;
+        FireflyStrandHistory afterglow;
+
+        // Only touch the current environment instance. Preserve all existing material slots.
+        void PearlTide.Presentation.IHolidayTide.SetTide(bool active, Material tide, Material strand)
+        {
+            if(!active) { ClearHolidayTide(); return; }
+            if(rewardOcean || !tide || !strand) return;
+            var ocean=GetComponent<MeshRenderer>();
+            if(!ocean || Array.IndexOf(ocean.sharedMaterials,tide)>=0)return;
+            originalWater=ocean.sharedMaterials;
+            rewardOcean=ocean;
+            Append(ocean,tide);
+            if(!shorelineTerrain)return;
+            var beach=shorelineTerrain.GetComponentInChildren<MeshRenderer>();
+            if(!beach || beach.GetComponent<FireflyStrandHistory>())return;
+            var mats=beach.sharedMaterials;
+            int i=Array.FindIndex(mats,m=>m && m.FindPass("SandElevation")>=0);
+            if(i<0)return;
+            originalShore=mats;
+            rewardSand=beach;
+            Append(beach,strand);
+            afterglow=beach.gameObject.AddComponent<FireflyStrandHistory>();
+            afterglow.water=this;
+            afterglow.sand=beach;
+            afterglow.sandSlot=i;
+            afterglow.overlaySlot=mats.Length;
+        }
+
+        static void Append(Renderer target,Material overlay)
+        {
+            var mats=target.sharedMaterials;
+            Array.Resize(ref mats,mats.Length+1);
+            mats[mats.Length-1]=overlay;
+            target.sharedMaterials=mats;
+        }
+        void ClearHolidayTide()
+        {
+            if(afterglow){afterglow.enabled=false;Destroy(afterglow);}
+            if(rewardSand)rewardSand.sharedMaterials=originalShore;
+            if(rewardOcean)rewardOcean.sharedMaterials=originalWater;
+            originalShore=originalWater=null;
+            afterglow=null;rewardSand=rewardOcean=null;
         }
     }
 }

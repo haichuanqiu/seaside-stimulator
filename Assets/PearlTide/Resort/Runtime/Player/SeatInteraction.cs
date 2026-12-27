@@ -3,84 +3,63 @@ using UnityEngine;
 
 namespace PearlResort
 {
-    public partial class IslandPlay
+    internal sealed class ShoreSeatInteractionController
     {
-        WalkSeat activeSeat;
-        Vector3 seatEntry;
-        Quaternion entryRotation;
+        readonly IslandPlay _owner;
+        internal ShoreSeatInteractionController(IslandPlay _owner) => this._owner = _owner;
+
         AnimatorCullingMode previousCulling;
-        internal bool Seated=>!ReferenceEquals(activeSeat,null);
-        bool Lying=>activeSeat && activeSeat.Motion==WalkMotion.Lie;
-        bool UsingFacility=>Seated || Sliding;
-        Quaternion RiderFacing=>Sliding?slideFacing:activeSeat.RiderRotation;
-        Vector3 RiderHips=>Sliding?actor.position+slideFacing*Vector3.up*.16f:activeSeat.RiderHips;
 
-        void SitDown(WalkSeat seat)
+        internal void SitDown(WalkSeat seat)
         {
-            if(Seated || diving || jumpHeight>0 || !seat.TrySit(range,actor.position))return;
-            activeSeat=seat;
+            if(_owner.Seated || _owner.diving || _owner.jumpHeight>0 || !seat.TrySit(_owner.range,_owner.actor.position))return;
+            _owner.activeSeat=seat;
             BeginRidePose();
-            actor.position=seat.UsePosition;
-            if(view.FirstPerson)yaw=seat.RiderRotation.eulerAngles.y;
-            CameraPose();
+            _owner.actor.position=seat.UsePosition;
+            if(_owner.view.FirstPerson)_owner.yaw=seat.RiderRotation.eulerAngles.y;
+            _owner.PlayLoopFeature.CameraPose();
         }
 
-        void BeginRidePose()
+        internal void BeginRidePose()
         {
-            BlendMotion(Sliding?slideMountTime:Lying?.56f:.40f,Sliding?.07f:.045f);
-            seatEntry=actor.position;
-            entryRotation=actor.rotation;
-            route?.Clear();
-            if(fishing>0){fishing=0;floatBob.SetActive(false);}
-            pointerMode=false;
-            SyncPointer();
-            walker.enabled=false;
-            if(heldObject)heldObject.SetActive(false);
-            Show("pocketWatch",false);
-            previousCulling=playerRig.cullingMode;
-            playerRig.cullingMode=AnimatorCullingMode.AlwaysAnimate;
-            playerRig.speed=1;
-            playerRig.CrossFadeInFixedTime("idleClip",.16f,0);
+            _owner.BlendMotion(_owner.Sliding?_owner.slideMountTime:_owner.Lying?.56f:.40f,_owner.Sliding?.07f:.045f);
+            _owner.seatEntry=_owner.actor.position;
+            _owner.entryRotation=_owner.actor.rotation;
+            _owner.route?.Clear();
+            if(_owner.fishing>0){_owner.fishing=0;_owner.floatBob.SetActive(false);}
+            _owner.pointerMode=false;
+            _owner.SyncPointer();
+            _owner.walker.enabled=false;
+            if(_owner.heldObject)_owner.heldObject.SetActive(false);
+            _owner.ShoreUIFeature.Show("pocketWatch",false);
+            previousCulling=_owner.playerRig.cullingMode;
+            _owner.playerRig.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+            _owner.playerRig.speed=1;
+            _owner.playerRig.CrossFadeInFixedTime("idleClip",.16f,0);
         }
 
-        internal void SeatInput(in PlayerInputFrame input)
+        internal Vector3 SeatCameraAnchor()
         {
-            if(!activeSeat || input.Interact || input.Jump || input.Cancel ||
-               !activeSeat.ContinueSitting(range,Quaternion.Euler(0,yaw,0)*input.Movement,Time.deltaTime))
-            {
-                StandUp();
-                CameraPose();
-                return;
-            }
-            if(input.Perspective)ChangeView();
-            if(Application.isFocused)
-            {
-                yaw+=input.Look.x*ResortView.Sensitivity;
-                tilt=Mathf.Clamp(tilt-input.Look.y*ResortView.Sensitivity,view.FirstPerson?-85:-48,82);
-                if(!view.FirstPerson)zoom=Mathf.Clamp(zoom*Mathf.Exp(-input.Scroll/120*.12f),1.65f,16);
-            }
-            actor.position=activeSeat.UsePosition;
-            CameraPose();
-        }
-
-        Vector3 SeatCameraAnchor()
-        {
-            var back=RiderFacing*Quaternion.Euler(Sliding?-28:Lying?-77:0,0,0);
-            return RiderHips+back*Vector3.up*(view.FirstPerson?.70f:.42f);
+            var back=_owner.RiderFacing*Quaternion.Euler(_owner.Sliding?-28:_owner.Lying?-77:0,0,0);
+            return _owner.RiderHips+back*Vector3.up*(_owner.view.FirstPerson?.70f:.42f);
         }
 
         // Run after the idle clip. Rotate the visual rig about the pelvis, never
         // the controller capsule, so a swinging mount can move independently.
-        void PoseOnSeat()
+        internal void PoseOnSeat()
         {
-            if(!activeSeat && !activeSlide){StandUp();return;}
-            var facing=RiderFacing;
-            var rig=playerRig.transform;
-            var forward=Sliding?facing*Vector3.forward:Vector3.ProjectOnPlane(facing*Vector3.forward,Vector3.up).normalized;
+            if(!_owner.activeSeat && !_owner.activeSlide){StandUp();return;}
+            PoseRider(_owner.RiderFacing,_owner.RiderHips,_owner.Lying || _owner.Sliding);
+        }
+
+        internal void PoseRider(Quaternion facing,Vector3 hips,bool extend,Transform paddle=null)
+        {
+            var rig=_owner.playerRig.transform;
+            var forward=_owner.Sliding?facing*Vector3.forward:Vector3.ProjectOnPlane(facing*Vector3.forward,Vector3.up).normalized;
             var right=facing*Vector3.right;
             var up=Vector3.Cross(forward,right).normalized;
-            rig.rotation=facing*Quaternion.Euler(Sliding?-28:Lying?-77:0,0,0);
-            Transform Bone(HumanBodyBones b)=>playerRig.GetBoneTransform(b);
+            rig.rotation=facing*Quaternion.Euler(_owner.Sliding?-28:_owner.Lying?-77:0,0,0);
+            Transform Bone(HumanBodyBones b)=>_owner.playerRig.GetBoneTransform(b);
             void Aim(Transform a,Transform b,Vector3 v)
             {
                 a.rotation=Quaternion.FromToRotation(b.position-a.position,v)*a.rotation;
@@ -93,41 +72,53 @@ namespace PearlResort
                 var knee=Bone(left?HumanBodyBones.LeftLowerLeg:HumanBodyBones.RightLowerLeg);
                 var foot=Bone(left?HumanBodyBones.LeftFoot:HumanBodyBones.RightFoot);
                 var outward=right*(left?-1f:1f);
-                bool extend=Lying || Sliding;
+
                 Aim(thigh,knee,forward+outward*.075f+up*(extend?.20f:-.035f));
                 Aim(knee,foot,extend?forward-up*.21f:-up+forward*.08f);
                 var arm=Bone(left?HumanBodyBones.LeftUpperArm:HumanBodyBones.RightUpperArm);
                 var elbow=Bone(left?HumanBodyBones.LeftLowerArm:HumanBodyBones.RightLowerArm);
                 var hand=Bone(left?HumanBodyBones.LeftHand:HumanBodyBones.RightHand);
+                if(paddle)
+                {
+                    var grip=paddle.TransformPoint(left?-.36f:.36f,0,0);
+                    grip+=Bone(HumanBodyBones.Hips).position-hips;
+                    var reach=grip-arm.position;
+                    var bend=Vector3.ProjectOnPlane(outward*.5f-up,reach).normalized;
+                    float upper=Vector3.Distance(arm.position,elbow.position),lower=Vector3.Distance(hand.position,elbow.position);
+                    float along=(upper*upper-lower*lower+reach.sqrMagnitude)/(2*Mathf.Max(.001f,reach.magnitude));
+                    Aim(arm,elbow,reach.normalized*along+bend*Mathf.Sqrt(Mathf.Max(0,upper*upper-along*along)));
+                    Aim(elbow,hand,grip-elbow.position);
+                    return;
+                }
                 Aim(arm,elbow,-rig.up+outward*.34f+rig.forward*.20f);
-                Aim(elbow,hand,Lying?-rig.up+rig.forward*.12f:forward-up*.60f-outward*.30f);
+                Aim(elbow,hand,_owner.Lying?-rig.up+rig.forward*.12f:forward-up*.60f-outward*.30f);
             }
-            rig.position+=RiderHips-Bone(HumanBodyBones.Hips).position;
+            rig.position+=hips-Bone(HumanBodyBones.Hips).position;
         }
 
-        void StandUp(Vector3? exit=null)
+        internal void StandUp(Vector3? exit=null)
         {
-            if(actor && actor.gameObject.activeInHierarchy)
-                BlendMotion(Sliding?.27f:Lying?.52f:.36f,Sliding?0:.085f);
-            if(Sliding)
+            if(_owner.actor && _owner.actor.gameObject.activeInHierarchy)
+                _owner.BlendMotion(_owner.Sliding?.27f:_owner.Lying?.52f:.36f,_owner.Sliding?0:.085f);
+            if(_owner.Sliding)
             {
-                if(activeSlide)activeSlide.EndRide(range);
-                activeSlide=null;
-                slideCooldown=Time.time+1.5f;
+                if(_owner.activeSlide)_owner.activeSlide.EndRide(_owner.range);
+                _owner.activeSlide=null;
+                _owner.slideCooldown=Time.time+1.5f;
             }
-            if(activeSeat)activeSeat.StandUp(range);
-            activeSeat=null;
-            if(!actor)return;
-            destination=exit??seatEntry;
-            actor.SetPositionAndRotation(destination,entryRotation);
-            if(playerRig)
+            if(_owner.activeSeat)_owner.activeSeat.StandUp(_owner.range);
+            _owner.activeSeat=null;
+            if(!_owner.actor)return;
+            _owner.destination=exit??_owner.seatEntry;
+            _owner.actor.SetPositionAndRotation(_owner.destination,_owner.entryRotation);
+            if(_owner.playerRig)
             {
-                playerRig.transform.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity);
-                playerRig.cullingMode=previousCulling;
+                _owner.playerRig.transform.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity);
+                _owner.playerRig.cullingMode=previousCulling;
             }
-            if(walker)walker.enabled=true;
-            jumpHeight=verticalSpeed=0;
-            if(heldObject)heldObject.SetActive(true);
+            if(_owner.walker)_owner.walker.enabled=true;
+            _owner.jumpHeight=_owner.verticalSpeed=0;
+            if(_owner.heldObject)_owner.heldObject.SetActive(true);
         }
     }
 }

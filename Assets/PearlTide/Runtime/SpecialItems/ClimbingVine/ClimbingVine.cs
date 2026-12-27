@@ -7,6 +7,7 @@ using UnityEngine.Rendering;
 namespace PearlTide.Presentation
 {
     // The pot is a baked prefab. Only its canopy needs to be reconstructed from the document.
+    public enum VineSpecies { Bougainvillea, Monstera, Jade, Garden }
     public sealed class ClimbingVine : MonoBehaviour, IBuildingItemViewPart
     {
         public static readonly Vector3 Bud=new(0,.50f,0);
@@ -137,10 +138,11 @@ namespace PearlTide.Presentation
             growth.sharedMesh=mesh;
         }
 
+        public VineSpecies species;
         void EnsureMesh()
         {
             if(!branches)branches=growth.GetComponent<MeshRenderer>();
-            canopy??=new VineCanopy(branches);
+            canopy??=new VineCanopy(branches,species);
             if(mesh)return;
             mesh=new Mesh{name="Bougainvillea canopy"};
             mesh.MarkDynamic();

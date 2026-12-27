@@ -14,8 +14,12 @@ namespace PearlTide.Presentation
             this.owner = owner;
             this.layout = layout;
         }
-        internal static async Awaitable<BuildingArrival> Prepare(IslandBuildingStateManager owner, ArrivalIslandDefinition island) =>
-            new BuildingArrival(owner, await owner.ReadAsync(island));
+        internal static async Awaitable<BuildingArrival> Prepare(IslandBuildingStateManager owner, ArrivalIslandDefinition island)
+        {
+            var document=await owner.ReadAsync(island);
+            return new BuildingArrival(owner,document);
+        }
+
         internal bool NeedsVoyage => layout.nodes.Count >= ArrivalPolicy.LargeLayout;
         internal Awaitable Restore(ArrivalIslandDefinition island, Transform root, System.Action<float> progress) =>
             owner.LoadAsync(island, root, layout, progress);
@@ -29,7 +33,7 @@ namespace PearlTide.Presentation
             var pier = asset.prefab.GetComponentInChildren<YachtMarina>(true);
             if (!pier || !pier.Berth) return false;
             string id = world.CurrentIsland.islandId;
-            var complete = economy.Completed(id, layout);
+            var complete = new CompletedLayout(layout,key=>economy.IsPending(id,key));
             PearlTide.Simulation.IslandMetadata metadata;
             try { metadata = new IslandMetadataStore(IslandSaveSlot.ConstructionRoot, id).Read(); }
             catch (System.Exception e) when (e is System.IO.IOException or System.IO.InvalidDataException or System.UnauthorizedAccessException or System.ArgumentException)
@@ -59,7 +63,7 @@ namespace PearlTide.Presentation
             if (metadata == null || metadata.dockOrder.Count == 0) return null;
             var editor = buildings.editor;
             var layout = editor.Session.Document;
-            var complete = economy.Completed(metadata.islandId, layout);
+            var complete = new CompletedLayout(layout,key=>economy.IsPending(metadata.islandId,key));
             var asset = editor.FindDefinition(ArrivalDockDefinition.ItemId) as ArrivalDockDefinition;
             if (!asset) return null;
             Physics.SyncTransforms();

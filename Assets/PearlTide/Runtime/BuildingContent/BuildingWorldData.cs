@@ -13,7 +13,6 @@ namespace PearlTide.Presentation
         public readonly IslandLayoutRepository Layouts;
         readonly BuildingItemCatalog[] catalogs;
         public IReadOnlyList<BuildingItemCatalog> Catalogs => catalogs;
-        public event Action<string,BuildingDocument,EconomyManager> Saved;
 
         public BuildingWorldData(IEnumerable<BuildingItemCatalog> catalogs, Func<Task> pendingWrites)
         {
@@ -63,8 +62,6 @@ namespace PearlTide.Presentation
             Layouts.ReadAsync(island.islandId,island.layoutSave ? island.layoutSave.text : null,token);
         public BuildingDocument ReadSavedLayout(ArrivalIslandDefinition island) =>
             Layouts.Read(island.islandId,island.layoutSave ? island.layoutSave.text : null);
-        internal void NotifySaved(string id, BuildingDocument document, EconomyManager committedBy) =>
-            Saved?.Invoke(id,document,committedBy);
 
         public double FacilityIncomePerMinute(BuildingDocument document, Func<string,bool> isPending = null)
         {

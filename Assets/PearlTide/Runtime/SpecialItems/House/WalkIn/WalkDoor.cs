@@ -1,11 +1,20 @@
 using UnityEngine;
 namespace PearlTide.Presentation
 {
-    public sealed class WalkDoor : MonoBehaviour, IIslandInteraction
+    public sealed class WalkDoor : MonoBehaviour, IIslandInteraction, IMovingParts
     {
         public enum Motion { Hinged, Sliding }
         public Motion motion;
         public Transform[] panels;
+
+        bool IMovingParts.MovesPart(Transform part)
+        {
+            if (panels == null) return true;
+            foreach (var panel in panels)
+                if (panel && part.IsChildOf(panel)) return true;
+            return false;
+        }
+
         public float openDistance=1.9f,closeDistance=2.5f,openAngle=100f,speed=150f,halfWidth=.65f,slideLimit=2.225f;
         Vector3[] positions;Quaternion[] rotations;float progress;int side=1;bool open;
         float spanFactor=1f;

@@ -2,21 +2,26 @@
     <Style src="Shore.uss"/>
     <ui:VisualElement name="screen" picking-mode="Ignore">
         <ui:VisualElement name="playLayer" picking-mode="Ignore">
-        <ui:Button name="amenities" text="设施与园艺"/>
         <ui:Button name="build"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label name="buildLabel" picking-mode="Ignore"/></ui:Button>
         <ui:VisualElement name="clock" class="row">
             <ui:Label name="depth"/>
             <ui:Label name="time"/>
             <ui:Button name="menu"/>
-            <ui:Label name="budget"/>
+            <ui:VisualElement name="messageDot" picking-mode="Ignore"/>
         </ui:VisualElement>
+        <ui:Button name="chatPing">
+            <ui:Label class="chatAvatar" picking-mode="Ignore"/>
+            <ui:VisualElement class="chatSummary" picking-mode="Ignore">
+                <ui:Label name="pingName" picking-mode="Ignore"/>
+                <ui:Label name="pingText" picking-mode="Ignore"/>
+            </ui:VisualElement>
+        </ui:Button>
         <ui:VisualElement name="pocketWatch" picking-mode="Ignore">
             <ui:VisualElement name="watchFace" picking-mode="Ignore">
                 <ui:VisualElement name="watchHour" picking-mode="Ignore"/>
                 <ui:VisualElement name="watchMinute" picking-mode="Ignore"/>
                 <ui:VisualElement name="watchHub" picking-mode="Ignore"/>
             </ui:VisualElement>
-            <ui:Label name="watchTip" text="滚轮调时  ·  再按同一数字键收起" picking-mode="Ignore"/>
             <ui:VisualElement name="watchAdjust" class="row" picking-mode="Ignore">
                 <ui:Button name="watchEarlier" text="− 10 分"/>
                 <ui:Button name="watchLater" text="＋ 10 分"/>
@@ -53,7 +58,6 @@
         <ui:VisualElement name="actionRing" picking-mode="Ignore"/>
         <ui:Label name="coralHint" picking-mode="Ignore"/>
         <ui:VisualElement name="reticle" picking-mode="Ignore"/>
-        <ui:VisualElement name="plantPoint" picking-mode="Ignore"/>
         <ui:Label name="marker" picking-mode="Ignore"/>
             <ui:VisualElement name="echoGain" class="pickup row" picking-mode="Ignore">
                 <ui:VisualElement class="gainArt" picking-mode="Ignore"/>
@@ -100,32 +104,6 @@
                 <ui:Button name="touchBag" text="背包"/>
 
             </ui:VisualElement>
-            <ui:VisualElement name="strip" class="float">
-                <ui:VisualElement class="row" name="buildBar">
-                    <ui:Button name="landTab"/>
-                    <ui:Button name="seaTab"/>
-                    <ui:VisualElement class="row" name="buildPages">
-                        <ui:Button name="prevBuild" text="‹"/><ui:Label name="buildIndex"/><ui:Button name="nextBuild" text="›"/>
-                    </ui:VisualElement>
-                    <ui:VisualElement style="flex-grow:1;"/>
-                    <ui:Button name="snapBuild"/>
-                    <ui:Button name="moveBuild"/>
-                    <ui:Button name="rotate" text="旋转"/>
-                    <ui:Button name="remove" text="拆除"/>
-                    <ui:Button name="end" text="完成" class="primary"/>
-                </ui:VisualElement>
-                <ui:VisualElement name="items" class="row">
-                    <ui:Button name="design0" class="card"><ui:VisualElement class="picture" picking-mode="Ignore"/><ui:Label class="designName" picking-mode="Ignore"/><ui:Label class="price" picking-mode="Ignore"/></ui:Button>
-                    <ui:Button name="design1" class="card"><ui:VisualElement class="picture" picking-mode="Ignore"/><ui:Label class="designName" picking-mode="Ignore"/><ui:Label class="price" picking-mode="Ignore"/></ui:Button>
-                    <ui:Button name="design2" class="card"><ui:VisualElement class="picture" picking-mode="Ignore"/><ui:Label class="designName" picking-mode="Ignore"/><ui:Label class="price" picking-mode="Ignore"/></ui:Button>
-                    <ui:Button name="design3" class="card"><ui:VisualElement class="picture" picking-mode="Ignore"/><ui:Label class="designName" picking-mode="Ignore"/><ui:Label class="price" picking-mode="Ignore"/></ui:Button>
-                    <ui:Button name="design4" class="card"><ui:VisualElement class="picture" picking-mode="Ignore"/><ui:Label class="designName" picking-mode="Ignore"/><ui:Label class="price" picking-mode="Ignore"/></ui:Button>
-                    <ui:Button name="design5" class="card"><ui:VisualElement class="picture" picking-mode="Ignore"/><ui:Label class="designName" picking-mode="Ignore"/><ui:Label class="price" picking-mode="Ignore"/></ui:Button>
-                    <ui:Button name="design6" class="card"><ui:VisualElement class="picture" picking-mode="Ignore"/><ui:Label class="designName" picking-mode="Ignore"/><ui:Label class="price" picking-mode="Ignore"/></ui:Button>
-                    <ui:Button name="design7" class="card"><ui:VisualElement class="picture" picking-mode="Ignore"/><ui:Label class="designName" picking-mode="Ignore"/><ui:Label class="price" picking-mode="Ignore"/></ui:Button>
-                </ui:VisualElement>
-            </ui:VisualElement>
-            <ui:Label name="hint" picking-mode="Ignore"/>
         </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="pack">
@@ -184,15 +162,17 @@
         </ui:VisualElement>
         <ui:VisualElement name="deskBackdrop"/>
         <ui:VisualElement name="deskFrame">
-            <ui:VisualElement name="nav">
+            <ui:ScrollView name="nav" mode="Vertical" vertical-scroller-visibility="Hidden">
                 <ui:Button name="hotel"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label name="hotelLabel" picking-mode="Ignore"/></ui:Button>
+                <ui:Button name="messages"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label name="messagesLabel" text="信息" picking-mode="Ignore"/><ui:Label name="messageCount" class="chatBadge" picking-mode="Ignore"/></ui:Button>
                 <ui:Button name="journal"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label name="journalLabel" picking-mode="Ignore"/></ui:Button>
                 <ui:Button name="tasks"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label name="tasksLabel" picking-mode="Ignore"/></ui:Button>
                 <ui:Button name="island"><ui:VisualElement class="toolArt" picking-mode="Ignore"/><ui:Label name="islandLabel" picking-mode="Ignore"/></ui:Button>
                 <ui:Button name="ferryMap" class="voyageLink" text="群岛海图   N"/>
+                <ui:Button name="ideas" class="voyageLink" text="灵感册"/>
                 <ui:Button name="snapBook" class="voyageLink" text="摄影手记   I"/>
                 <ui:Button name="visitSite" class="voyageLink" text="设施体验   X"/>
-            </ui:VisualElement>
+            </ui:ScrollView>
             <ui:VisualElement name="desk">
                 <ui:VisualElement name="deskHeader" class="row">
                     <ui:Label name="deskTitle" class="inkTitle"/>
@@ -204,26 +184,86 @@
                     <ui:Label name="researchTotal"/>
 
                 </ui:VisualElement>
+                <ui:VisualElement name="ideaSpread">
+                    <ui:VisualElement class="ideaLeaf">
+                        <ui:Label text="灵感册" class="inkTitle"/>
+                        <ui:Label name="ideaEmpty" text="和住客聊聊，收集灵感"/>
+                        <ui:ScrollView name="ideaScroll" mode="Vertical"><ui:VisualElement name="ideaGrid"/></ui:ScrollView>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="ideaDetail" class="ideaLeaf">
+                        <ui:Label name="ideaTitle" class="inkTitle"/>
+                        <ui:VisualElement name="ideaPreview"><ui:Label name="ideaBadge"/></ui:VisualElement>
+                        <ui:Label name="ideaThought"/>
+                        <ui:VisualElement name="ideaButtons" class="row">
+                            <ui:Button name="ideaBuild" class="deskAction"/>
+                            <ui:Button name="ideaShoot" text="拍摄"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="mailPage">
+                    <ui:VisualElement name="mailIndex">
+                        <ui:VisualElement class="chatHead">
+                            <ui:Label text="信息" class="chatTitle"/>
+                            <ui:Button name="mailBack"/>
+                        </ui:VisualElement>
+                        <ui:ScrollView name="mailList" mode="Vertical" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="mailEmpty">
+                        <ui:Label text="还没有消息" class="chatTitle"/>
+                        <ui:Label text="客人上岛后会在这里联系你。"/>
+                        <ui:Button name="chatHotel" text="去酒店" class="deskAction"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="visitMail">
+                        <ui:VisualElement class="chatHead">
+                            <ui:Button name="chatListBack" text="‹ 信息"/>
+                            <ui:Label name="mailFrom" class="chatTitle"/>
+                            <ui:Label name="chatState"/>
+                            <ui:VisualElement name="mailLinks" class="row"/>
+                        </ui:VisualElement>
+                        <ui:ScrollView name="mailContent" mode="Vertical" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden"/>
+                        <ui:VisualElement name="chatFooter" class="row">
+                            <ui:Button name="chatReply"/>
+                            <ui:Button name="chatSend" text="发送"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
                 <ui:ScrollView name="islandScroll" mode="Vertical">
                     <ui:VisualElement name="islandPanel">
-                        <ui:VisualElement name="perks" class="folio">
-                            <ui:VisualElement class="row islandHeading">
+                        <ui:VisualElement name="season">
+                            <ui:VisualElement class="row">
                                 <ui:Label name="isleName" class="inkTitle"/>
                                 <ui:Label name="isleLevel" class="inkTag"/>
                             </ui:VisualElement>
-                            <ui:VisualElement class="milestone" name="privateStage">
-                                <ui:Label class="seal" name="privateNumber"/>
-                                <ui:VisualElement class="chapter">
-                                    <ui:Label name="privateLevel" class="stageTitle"/>
-                                    <ui:Label name="privatePerks" class="stageText"/>
-                                </ui:VisualElement>
+                            <ui:VisualElement name="seasonTabs" class="row">
+                                <ui:Button name="season0" text="岛屿"/>
+                                <ui:Button name="season1" text="航线"/>
+                                <ui:Button name="season2" text="鱼群"/>
+                                <ui:Button name="season3" text="主页"/>
                             </ui:VisualElement>
-                            <ui:VisualElement class="milestone" name="hotelStage">
-                                <ui:Label class="seal" name="hotelNumber"/>
-                                <ui:VisualElement class="chapter">
-                                    <ui:Label name="hotelLevel" class="stageTitle"/>
-                                    <ui:Label name="hotelPerks" class="stageText"/>
+                            <ui:VisualElement name="seasonSpread">
+                                <ui:VisualElement name="seasonLeft">
+                                    <ui:VisualElement name="seaMap">
+                                        <ui:Label name="homeMark" class="chartLabel" text="主岛" picking-mode="Ignore"/>
+                                        <ui:Label name="seaStop0" class="chartLabel" picking-mode="Ignore"/>
+                                        <ui:Label name="seaStop1" class="chartLabel" picking-mode="Ignore"/>
+                                        <ui:Label name="seaStop2" class="chartLabel" picking-mode="Ignore"/>
+                                    </ui:VisualElement>
+                                    <ui:VisualElement name="coverArt"/>
+                                    <ui:VisualElement name="showcase" class="row">
+                                        <ui:VisualElement name="coverSlot0" class="coverSlot"/>
+                                        <ui:VisualElement name="coverSlot1" class="coverSlot"/>
+                                        <ui:VisualElement name="coverSlot2" class="coverSlot"/>
+                                        <ui:VisualElement name="coverSlot3" class="coverSlot"/>
+                                        <ui:VisualElement name="coverSlot4" class="coverSlot"/>
+                                        <ui:VisualElement name="coverSlot5" class="coverSlot"/>
+                                    </ui:VisualElement>
+                                    <ui:Label name="mapCaption"/>
+                                    <ui:VisualElement name="seasonButtons" class="row"/>
                                 </ui:VisualElement>
+                                <ui:VisualElement name="seasonRight">
+                            <ui:VisualElement name="mapGoals" class="upgradeTasks"/>
+                            <ui:VisualElement name="seasonRows"/>
+                        </ui:VisualElement>
                             </ui:VisualElement>
                         </ui:VisualElement>
                         <ui:VisualElement name="hotelPage" class="folio">
@@ -249,6 +289,7 @@
                         <ui:Button name="next"/>
                     </ui:VisualElement>
                             <ui:Label name="onLand" class="stageText"/>
+                            <ui:VisualElement name="upgradeTasks" class="upgradeTasks"/>
                         </ui:VisualElement>
                         <ui:VisualElement name="guestPage" class="folio">
                             <ui:VisualElement class="row islandHeading"><ui:Label name="guestTitle" class="inkTitle"/></ui:VisualElement>
@@ -278,15 +319,15 @@
                                 <ui:Label name="facilityTitle" class="stageTitle"/>
                                 <ui:Label name="facilityCount"/>
                             </ui:VisualElement>
-                            <ui:Button name="pierBuild" class="facility">
-                                <ui:VisualElement class="tickBox" picking-mode="Ignore"/>
-                                <ui:Label name="pierNeed" class="needName" picking-mode="Ignore"/>
-                                <ui:Label name="pierProgress" class="costInk" picking-mode="Ignore"/>
-                            </ui:Button>
                             <ui:Button name="lobbyBuild" class="facility">
                                 <ui:VisualElement class="tickBox" picking-mode="Ignore"/>
                                 <ui:Label name="lobbyNeed" class="needName" picking-mode="Ignore"/>
                                 <ui:Label name="lobbyProgress" class="costInk" picking-mode="Ignore"/>
+                            </ui:Button>
+                            <ui:Button name="pierBuild" class="facility">
+                                <ui:VisualElement class="tickBox" picking-mode="Ignore"/>
+                                <ui:Label name="pierNeed" class="needName" picking-mode="Ignore"/>
+                                <ui:Label name="pierProgress" class="costInk" picking-mode="Ignore"/>
                             </ui:Button>
                             <ui:Button name="roomBuild" class="facility">
                                 <ui:VisualElement class="tickBox" picking-mode="Ignore"/>
@@ -295,6 +336,7 @@
                             </ui:Button>
                             </ui:VisualElement>
                             <ui:Button name="acceptOpening" class="questAction"/>
+                            <ui:Button name="openingCatalog" class="questAction" text="打开建造图册"/>
                             <ui:Button name="confirmOpening" class="questAction"/>
                             <ui:Button name="upgradeIsland" class="questAction"/>
                             <ui:Button name="islandNext"/>
@@ -342,6 +384,14 @@
                 <ui:VisualElement name="content"/>
                 <ui:Button name="confirm" class="primary"/>
             </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Button name="kayakExit" class="primary" text="下艇"/>
+        <ui:VisualElement name="outingBar" class="row">
+            <ui:Label name="outingStatus"/>
+            <ui:Button name="outingSkip" text="快进"/>
+            <ui:Button name="outingInvite" text="邀请"/>
+            <ui:Button name="outingLand" text="下船"/>
+            <ui:Button name="outingStop" text="再等等"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

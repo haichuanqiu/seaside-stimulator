@@ -21,6 +21,8 @@ namespace PearlTide.Presentation.BuildingGeometry
         public SurfaceMaterialPipeline()
         {
             Register(new ThatchSurfaceGenerator());
+            Register(new PavilionCover(false));
+            Register(new PavilionCover(true));
             Register(new LaidRoofCourses(LaidRoofCourses.Finish.Clay));
             Register(new LaidRoofCourses(LaidRoofCourses.Finish.SplitWood));
             Register(new LaidRoofCourses(LaidRoofCourses.Finish.Slate));
@@ -34,6 +36,7 @@ namespace PearlTide.Presentation.BuildingGeometry
         internal static BuildingPartResult Decorate(BuildingPartResult source,BuildingPart part,CoreOccupancyData core,ISurfaceMaterialGenerator generator)
         {
             var skin=generator?.Generate(source,part,core) ?? source;
+            if(generator is PavilionCover)return skin;
             if(part.Kind is not (BuildingPartKind.ConeRoof or BuildingPartKind.AdjustableRidgeRoof or BuildingPartKind.GableCover))return skin;
             if(generator==null)skin=RoofCover.Plain(source,part);
             return TimberEaves.Build(source,skin,part,core);
@@ -61,7 +64,7 @@ namespace PearlTide.Presentation.BuildingGeometry
     // Use the same vertical offset across pitches, including adjoining roof batches.
     internal static class RoofCover
     {
-        internal static readonly Vector3 Lift=Vector3.up*.10f;
+        internal static readonly Vector3 Lift=Vector3.up*.16f;
 
         internal static BuildingPartResult Plain(BuildingPartResult source,BuildingPart part)
             =>new BuildingPartResult(source.PartId,Build(source,part,null),source.FloorIndex,

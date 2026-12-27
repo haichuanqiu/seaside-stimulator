@@ -192,6 +192,14 @@ float3 StructureSwell(float3 p)
     return amplitude*float3(s*envelope,slope);
 }
 
+// GoodWaterSurface.LimitCrest uses the same profile for buoyancy.
+float _CrestLimit;
+float SafeWaterY(float y)
+{
+    float excess=max(0,y-_SeaLevel-(_CrestLimit-.2));
+    return _CrestLimit>0 ? y-excess*excess/(.2+excess) : y;
+}
+
 Varyings WaterSurfaceAt(float3 p)
 {
     Varyings o = (Varyings)0;
@@ -210,7 +218,7 @@ Varyings WaterSurfaceAt(float3 p)
         o.normal=normalize(float3(-.052,0,-.023)*coast*_WaveScale*(.22+_Runup*.48)*cos(phase)+float3(-lap.y,1,-lap.z));
         o.coast=float3(coast,height,coast*(.5+.5*crest));
         o.incoming=float2(0,0);
-        o.world=p; o.rest=rest; o.positionCS=TransformWorldToHClip(p); o.fog=ComputeFogFactor(o.positionCS.z);
+        p.y=SafeWaterY(p.y); o.world=p; o.rest=rest; o.positionCS=TransformWorldToHClip(p); o.fog=ComputeFogFactor(o.positionCS.z);
         return o;
     }
     float2 q=(AuthoredShoreXZ(rest)-_IslandFootprint.xy)*float2(1,_IslandFootprint.z);
@@ -254,7 +262,7 @@ Varyings WaterSurfaceAt(float3 p)
     o.normal=normalize(float3(-slope.x-lap.y,1,-slope.y-lap.z));
     o.coast=float3(coast,elevation,lead*saturate(totalWeight));
     o.incoming=incoming/max(length(incoming),0.001);
-    o.world=p; o.rest=rest;
+    p.y=SafeWaterY(p.y); o.world=p; o.rest=rest;
     o.positionCS=TransformWorldToHClip(p);
     o.fog=ComputeFogFactor(o.positionCS.z);
     return o;

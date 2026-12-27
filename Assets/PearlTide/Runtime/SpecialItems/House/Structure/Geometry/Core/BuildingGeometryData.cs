@@ -38,6 +38,7 @@ namespace PearlTide.Presentation.BuildingGeometry
     }
     internal sealed class Opening
     {
+        public FloorCutProfile Profile;
         public Vector2[] WindowBand;
         public bool HasSill=true,HasLintel=true;
         public Vector3[] Corners(Vector3 size)

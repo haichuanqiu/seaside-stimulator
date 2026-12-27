@@ -48,7 +48,7 @@ namespace PearlTide.Presentation
                 pendingWrite = () => Write(path, island, snapshot, finances);
                 if (running) return;
                 running = true;
-                Completion = Task.Run(Drain);
+                Completion = PearlTide.Simulation.PlayerWork.Run(Drain);
             }
         }
 

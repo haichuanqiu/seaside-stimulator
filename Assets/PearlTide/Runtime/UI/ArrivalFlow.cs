@@ -35,8 +35,12 @@ namespace PearlTide.Presentation
         public ArrivalIslandWorld islandWorld;
         public IslandController islandController;
         public GlobalEconomyManager globalEconomy;
-        [SerializeField] string saveSlot = "Archipelago";
+        // Additive launchers can choose an isolated profile before any stores open.
+        internal static event Action<ArrivalFlow> Initializing;
+        [SerializeField] internal string saveSlot = "Archipelago";
         [Min(0)] public int wallet=750;
+        public bool IsCreative { get; private set; }
+        public string ModeName => IsCreative ? "创造模式" : "普通模式";
         public Island[] islands { get; private set; }
         public EconomyManager Economy => globalEconomy.Economy;
         public Life.IslandLife Office { get; private set; }
@@ -60,22 +64,61 @@ namespace PearlTide.Presentation
 
         void Awake()
         {
+            var launcher = Initializing;
+            launcher?.Invoke(this);
             IslandSaveSlot.Select(saveSlot);
             islands=catalog.islands.Select(definition=>new Island{definition=definition}).ToArray();
             if(islands.Length==0 || islands.Select(i=>i.definition.islandId).Distinct().Count()!=islands.Length)
                 throw new InvalidOperationException("Island catalog must contain unique islands.");
+            if (!islandPage.TryGetComponent<IslandUINavigation>(out var navigation))
+                throw new InvalidOperationException("岛屿页面缺少导航组件。");
+            islandController.islandScope.Navigation = navigation;
             islandPage.SetActive(false);
             var displayFont = IslandUIFont.Display;
             foreach(var label in GetComponentsInChildren<Text>(true))label.font=displayFont;
+            // Additive launchers (the showroom) do not use the title screen.
+            if (launcher != null) OpenProfile();
+        }
+
+        // Called only on the title screen, before the first island is loaded.
+        internal void SelectMode(bool creative)
+        {
+            if (IsEntering || islandController.CurrentIsland || IsCreative == creative) return;
+            ReleaseProfile();
+            IsCreative = creative;
+            IslandSaveSlot.Select(creative ? saveSlot + "-Creative" : saveSlot);
+        }
+
+        internal void ReleaseProfile()
+        {
+            if (standby) { standby.ReleaseCamera(); Destroy(standby.gameObject); standby = null; }
+            if (Office != null)
+            {
+                Office.Changed -= SyncOwnership;
+                Office.DiscardSession();
+                Office = null;
+            }
+            globalEconomy.DiscardSession();
+            foreach (var island in islands) island.owned = false;
+        }
+
+        // Merely visiting the title must not create or autosave the other profile.
+        internal void OpenProfile()
+        {
+            if (Office != null) return;
             try
             {
-                globalEconomy.Initialize(catalog,islandController.islandScope.buildings.WorldData,50000,true);
+                var buildings = islandController.islandScope.buildings;
+                if (!buildings && islands.Any(i => !i.definition.bakedBuildings))
+                    throw new InvalidOperationException("可编辑岛屿需要建筑状态管理器。");
+                globalEconomy.Initialize(catalog, buildings ? buildings.WorldData : null, 50000, true, IsCreative);
                 Office=new Life.IslandLife(IslandSaveSlot.Root,wallet);
+                if (IsCreative) Office.OpenCreativeIslands(islands.Select(i=>i.definition.islandId));
                 WarmVoyage();
                 Office.Changed+=SyncOwnership;
                 SyncOwnership();
             }
-            catch(Exception error){Debug.LogException(error,this);}
+            catch { ReleaseProfile(); throw; }
         }
         void SyncOwnership()
         {
@@ -94,10 +137,10 @@ namespace PearlTide.Presentation
                 var target=islands[index].definition;
                 if(!Office.Owns(target.islandId) && !Office.Buy(target.islandId,target.purchasePrice))return;
                 // Keep the menu up until we can walk or there is enough work left to show the voyage.
-                var arrival = await BuildingArrival.Prepare(islandController.islandScope.buildings,target);
+                var arrival = target.bakedBuildings ? null : await BuildingArrival.Prepare(islandController.islandScope.buildings,target);
                 if (!this) return;
                 EntryStarted?.Invoke();
-                bool longLoad = arrival.NeedsVoyage;
+                bool longLoad = arrival!=null && arrival.NeedsVoyage;
                 double layoutStart = 0;
                 void Report(float value)
                 {

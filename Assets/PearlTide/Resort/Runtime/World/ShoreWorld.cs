@@ -3,89 +3,94 @@ using System.Collections.Generic;
 
 namespace PearlResort
 {
-    public partial class IslandPlay
+    internal sealed class ShoreWorldController
     {
-        Dictionary<string,Material> paints=new();
-        List<Vector3> palms=new();
-        GameObject preview, grid, floatBob;
-        Vector3 spawn=new(-158,0,-29);
-        Transform actor;
-        Animator playerRig;
-        readonly RaycastHit[] steps=new RaycastHit[16];
+        readonly IslandPlay _owner;
+        internal ShoreWorldController(IslandPlay _owner) => this._owner = _owner;
+
         // Physical walkable surfaces only. No building IDs or save access.
         float SolidFloor(Vector3 at,float from)
         {
             float y=at.y;
             Vector3 origin=new Vector3(at.x,from+.58f,at.z);
-            int count=Physics.RaycastNonAlloc(origin,Vector3.down,steps,1.86f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            int count=Physics.RaycastNonAlloc(origin,Vector3.down,_owner.steps,1.86f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
             for(int i=0;i<count;i++)
             {
-                var hit=steps[i];
-                if(hit.normal.y<.63f || hit.point.y<=y || hit.transform.IsChildOf(transform) ||
-                   hit.transform.IsChildOf(land) || !hit.transform.IsChildOf(transform.parent))continue;
+                var hit=_owner.steps[i];
+                if(hit.normal.y<.63f || hit.point.y<=y || hit.transform.IsChildOf(_owner.transform) ||
+                   hit.transform.IsChildOf(_owner.land) || !hit.transform.IsChildOf(_owner.transform.parent))continue;
                 y=hit.point.y;
             }
             return y;
         }
-        float Ground(Vector3 pos)
+        internal float Ground(Vector3 pos)
         {
             var ray=new Ray(new Vector3(pos.x,40,pos.z),Vector3.down);
-            return beach.Raycast(ray,out var h,150)?h.point.y:-100;
+            if(_owner.beach.Raycast(ray,out var h,150))return h.point.y;
+            // Some islands only have a seabed mesh near shore. Open sea is still swimmable.
+            return _owner.Outings!=null && _owner.Outings.Waters.Contains(pos)?-32f:-100f;
         }
-        Vector3 Surface(Vector3 p)
+        internal Vector3 Surface(Vector3 p)
         {
             p=WalkingSurface(p);
             p.y=Mathf.Max(-.62f,p.y);
             return p;
         }
-        Vector3 WalkingSurface(Vector3 p)
+        internal Vector3 WalkingSurface(Vector3 p)
         {
             p.y=Ground(p);
-            foreach(var f in data.plots)
-                if(!f.service && f.Structure && Contains(f,p))
-                    p.y=Mathf.Max(p.y,f.position.y+.14f);
             // Physics is authoritative for edited decks, including curved walkways.
             if(p.y<1.6f)p.y=SolidFloor(p,.68f);
             return p;
         }
-        static float Distance(Vector3 a, Vector3 b)
-        {
-            a.y=b.y=0;
-            return Vector3.Distance(a,b);
-        }
-        GameObject Shape(Transform parent,Vector3 at,Vector3 size,string color,PrimitiveType type=PrimitiveType.Cube)
+        internal GameObject Shape(Transform parent,Vector3 at,Vector3 size,string color,PrimitiveType type=PrimitiveType.Cube)
         {
             var o=GameObject.CreatePrimitive(type);
             o.transform.SetParent(parent,false);
             o.transform.localPosition=at;
             o.transform.localScale=size;
-            Destroy(o.GetComponent<Collider>());
-            if(!paints.TryGetValue(color,out var mat))
+            IslandPlay.Destroy(o.GetComponent<Collider>());
+            if(!_owner.paints.TryGetValue(color,out var mat))
             {
                 ColorUtility.TryParseHtmlString("#"+color,out var tint);
-                paints[color]=mat=new Material(solid){color=tint};
+                _owner.paints[color]=mat=new Material(_owner.solid){color=tint};
             }
             o.GetComponent<Renderer>().sharedMaterial=mat;
             return o;
         }
-        GameObject Make(Plot p)
+        internal void BindCrops()
         {
-            var d=designs[(int)p.kind];
-            var root=new GameObject(d.label);root.transform.SetParent(transform);
+            var plots=_owner.data.plots;
+            foreach(var plant in _owner.land.GetComponentsInChildren<GardenPlant>())
+            {
+                if(string.IsNullOrEmpty(plant.PlotId))continue;
+                var plot=plots.Find(p=>p.id==plant.PlotId);
+                if(plot==null)
+                {
+                    plot=new Plot{id=plant.PlotId,kind=Kind.Flower,growth=4};
+                    plots.Add(plot);
+                }
+                plot.position=plant.transform.position;
+                plot.model=plant.gameObject;
+                plot.authored=true;
+                plant.Bind(plot);
+            }
+        }
+
+        internal GameObject Make(Plot p)
+        {
+            var d=_owner.designs[(int)p.kind];
+            var root=new GameObject(d.label);root.transform.SetParent(_owner.transform);
             var t=root.transform;
             if(d.model)
             {
-                var mesh=Instantiate(p.kind==Kind.Flower&&!p.Mature?sprout:d.model,t);
+                var mesh=IslandPlay.Instantiate(p.kind==Kind.Flower&&!p.Mature?_owner.sprout:d.model,t);
                 mesh.transform.localPosition=Vector3.zero;
-                if(p.kind==Kind.Candle)mesh.transform.GetChild(2).gameObject.SetActive(!p.wet||data.facilities.Interaction(p)==Kind.Dinner);
                 if(p.kind==Kind.Palm)mesh.transform.localRotation=Quaternion.identity;
                 mesh.transform.localScale*=p.kind==Kind.Palm?.11f+p.growth*.2f:p.kind==Kind.Flower? .45f+p.growth*.16f:d.scale;
-                if(data.facilities.IsFurniture(p))
-                    mesh.transform.localScale=Vector3.Scale(mesh.transform.localScale,data.facilities.rules.Get(p.kind).modelScale);
-                if(p.kind==Kind.Room||p.kind==Kind.Home)p.cabin=new Cabin(t){guestRoom=p.kind==Kind.Room};
                 if(p.Plant)
                 {
-                    Shape(t,new Vector3(0,-.04f,0),new Vector3(.92f,.07f,.92f),p.Watered(data.weather==2)?"604239":"BC8254",PrimitiveType.Cylinder);
+                    Shape(t,new Vector3(0,-.04f,0),new Vector3(.92f,.07f,.92f),p.Watered(_owner.data.weather==2)?"604239":"BC8254",PrimitiveType.Cylinder);
 
                 }
             }
@@ -112,12 +117,12 @@ namespace PearlResort
                 Shape(t,new Vector3(0,.77f,0),Vector3.one*.11f,"FFF3A1").transform.localEulerAngles=new Vector3(45,0,45);
             }
             t.SetPositionAndRotation(p.position,Quaternion.Euler(0,p.yaw,0));
-            ShoreChair.Attach(root,p,data);
+            if(p.Plant)root.AddComponent<GardenPlant>().Bind(p);
             return root;
         }
-        GameObject Boat()
+        internal GameObject Boat()
         {
-            var t=new GameObject("Launch").transform;t.SetParent(transform);
+            var t=new GameObject("Launch").transform;t.SetParent(_owner.transform);
             Shape(t,Vector3.zero,new Vector3(2,.66f,4),"FFF3D3");
             Shape(t,new Vector3(0,.32f,0),new Vector3(2.05f,.13f,4.1f),"246A71");
             Shape(t,new Vector3(0,0,1.93f),new Vector3(2,.7f,2.5f),"FFF3D3",PrimitiveType.Sphere);
@@ -127,75 +132,63 @@ namespace PearlResort
         }
         void ScatterConches()
         {
-            if(data.unplaced<=0)return;
-            Plot pile=data.plots.Find(p=>p.conch>0);
-            for(int i=0;i<60&&data.unplaced>0;i++)
+            if(_owner.data.unplaced<=0)return;
+            Plot pile=_owner.data.plots.Find(p=>p.conch>0);
+            for(int i=0;i<60&&_owner.data.unplaced>0;i++)
             {
-                var point=spawn+Vector3.right*((i%2==0?1:-1)*(1+2*(i/2)));
+                var point=_owner.spawn+Vector3.right*((i%2==0?1:-1)*(1+2*(i/2)));
                 for(int z=-45;z<46;z++)
                 {
-                    point.z=spawn.z+z;
+                    point.z=_owner.spawn.z+z;
                     point.y=Ground(point);
                     if(point.y<.42f)continue;
                     if(point.y>1.6f)break;
-                    if(data.plots.Exists(p=>Contains(p,point,.65f)))continue;
+                    if(_owner.data.plots.Exists(p=>_owner.GridFeature.Contains(p,point,.65f)))continue;
                     pile=new Plot{kind=Kind.Shell,position=point,conch=1};
-                    data.plots.Add(pile);
+                    _owner.data.plots.Add(pile);
                     pile.model=Make(pile);
-                    data.unplaced--;
+                    _owner.data.unplaced--;
                     break;
                 }
             }
             // Overflow shares a pickup. If there is no beach at all, retain the balance.
-            if(pile!=null){pile.conch+=data.unplaced;data.unplaced=0;}
+            if(pile!=null){pile.conch+=_owner.data.unplaced;_owner.data.unplaced=0;}
         }
 
-        void Scatter()
+        internal void Scatter()
         {
-            foreach(var p in data.plots)if(p.kind==Kind.Shell&&p.conch==0)Destroy(p.model);
-            data.plots.RemoveAll(p=>p.kind==Kind.Shell&&p.conch==0);
+            foreach(var p in _owner.data.plots)if(p.kind==Kind.Shell&&p.conch==0)IslandPlay.Destroy(p.model);
+            _owner.data.plots.RemoveAll(p=>p.kind==Kind.Shell&&p.conch==0);
             ScatterConches();
-            var rng=new System.Random(317*data.day);
+            var rng=new System.Random(317*_owner.data.day);
             for(int i=0;i<16;i++)
             {
-                var point=spawn+Vector3.right*(i==0?2:rng.Next(-70,58));
+                var point=_owner.spawn+Vector3.right*(i==0?2:rng.Next(-70,58));
                 for(int z=-45;z<46;z++)
                 {
-                    point.z=spawn.z+z;
+                    point.z=_owner.spawn.z+z;
                     point.y=Ground(point);
-                    if(point.y<.42f || data.plots.Exists(p=>Contains(p,point,1f)))continue;
+                    if(point.y<.42f || _owner.data.plots.Exists(p=>_owner.GridFeature.Contains(p,point,1f)))continue;
                     var shell=new Plot{kind=Kind.Shell,position=point};
-                    data.plots.Add(shell);
+                    _owner.data.plots.Add(shell);
                     shell.model=Make(shell);
                     break;
                 }
             }
         }
-        internal static void Animate(Animator rig,float speed)
+        internal void PlayGather(Plot target,string state)
         {
-            if(!rig || !rig.isActiveAndEnabled)return;
-            bool moving=speed>.08f;
-            var current=rig.IsInTransition(0)?rig.GetNextAnimatorStateInfo(0):rig.GetCurrentAnimatorStateInfo(0);
-            if(!moving && (current.IsName("pickup")||current.IsName("water")))return;
-            bool running=speed>3.25f;
-            string state=!moving?"idleClip":running?"runClip":"walkClip";
-            // Unit-scale planted-foot speeds of HumanF Walk01 and Run01.
-            rig.speed=moving?Mathf.Clamp(speed/((running?4.06f:2.28f)*rig.humanScale),.68f,1.4f):1;
-            if(!current.IsName(state))rig.CrossFadeInFixedTime(state,.15f);
-        }
-        void PlayGather(Plot target,string state)
-        {
-            route?.Clear();
-            destination=actor.position;
-            var dir=target.position-actor.position;
+            _owner.route?.Clear();
+            _owner.destination=_owner.actor.position;
+            var dir=target.position-_owner.actor.position;
             dir.y=0;
             if(dir.sqrMagnitude>.01f)
             {
-                bodyTransition.Begin(.18f);
-                actor.forward=dir;
+                _owner.bodyTransition.Begin(.18f);
+                _owner.actor.forward=dir;
             }
-            playerRig.speed=1;
-            playerRig.CrossFadeInFixedTime(state,.12f,0,0);
+            _owner.playerRig.speed=1;
+            _owner.playerRig.CrossFadeInFixedTime(state,.12f,0,0);
         }
     }
 }

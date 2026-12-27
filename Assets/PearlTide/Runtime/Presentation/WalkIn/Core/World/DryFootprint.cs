@@ -9,6 +9,13 @@ namespace PearlTide.Presentation
     {
         const double Precision = 100000;
         readonly Path64 perimeter;
+        internal int EdgeCount => perimeter.Count;
+        internal Vector3 Corner(int index)
+        {
+            var p=perimeter[index];
+            return new Vector3((float)(p.X/Precision),0,(float)(p.Y/Precision));
+        }
+
         public Bounds LocalBounds { get; }
         public IReadOnlyList<ConvexPart> Parts { get; }
 
@@ -18,14 +25,22 @@ namespace PearlTide.Presentation
             public readonly Bounds bounds;
             public readonly IReadOnlyList<Vector4> sidePlanes;
 
-            internal ConvexPart(Path64 polygon)
+            // A triangulation seam is not a retaining wall.
+            internal readonly bool[] outerEdges;
+            internal ConvexPart(Path64 polygon, Path64 boundary=null)
             {
                 bounds = BoundsOf(polygon);
+                outerEdges = boundary==null ? null : new bool[polygon.Count];
                 var planes = new List<Vector4>(polygon.Count);
                 for (int i = 0; i < polygon.Count; i++)
                 {
                     var a = polygon[i];
                     var b = polygon[(i + 1) % polygon.Count];
+                    if (boundary!=null)
+                    {
+                        int index=boundary.IndexOf(a);
+                        outerEdges[i]=index>=0 && boundary[(index+1)%boundary.Count]==b;
+                    }
                     var normal = new Vector2(b.Y - a.Y, a.X - b.X).normalized;
                     planes.Add(new Vector4(normal.x, 0, normal.y,
                         (float)(-(normal.x * (double)a.X + normal.y * (double)a.Y) / Precision)));
@@ -52,7 +67,7 @@ namespace PearlTide.Presentation
                     foreach (var triangle in triangles)
                     {
                         if (!Clipper.IsPositive(triangle)) triangle.Reverse();
-                        parts.Add(new ConvexPart(triangle));
+                        parts.Add(new ConvexPart(triangle,perimeter));
                     }
                 return;
             }

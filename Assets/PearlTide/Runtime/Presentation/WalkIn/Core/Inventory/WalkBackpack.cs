@@ -9,9 +9,13 @@ using UnityEngine.UI;
 
 namespace PearlTide.Presentation
 {
-    public sealed partial class WalkBackpack : MonoBehaviour
+    public sealed class WalkBackpack : MonoBehaviour
     {
-        [System.Serializable] struct Slot
+        WalkBackpackBeltController _beltFeature;
+        internal WalkBackpackBeltController BeltFeature => _beltFeature ??= new WalkBackpackBeltController(this);
+        WalkBackpackGridController _gridFeature;
+        internal WalkBackpackGridController GridFeature => _gridFeature ??= new WalkBackpackGridController(this);
+        [System.Serializable] internal struct Slot
         {
             public Sprite icon;
             public string displayNameKey;
@@ -20,16 +24,16 @@ namespace PearlTide.Presentation
         }
         [SerializeField] GameObject panel;
         [SerializeField] GameObject shortcut;
-        [SerializeField] Slot[] slots;
-        [System.Serializable] struct QuickSlot
+        [SerializeField] internal Slot[] slots;
+        [System.Serializable] internal struct QuickSlot
         {
             public WalkHeldItem item;
             public Image icon;
             public GameObject selection;
         }
         [SerializeField] GameObject hotbar;
-        [SerializeField] QuickSlot[] quickSlots;
-        int selectedSlot = -1;
+        [SerializeField] internal QuickSlot[] quickSlots;
+        internal int selectedSlot = -1;
         static readonly Key[] numberKeys = {Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5};
         public static bool HoldingSlotKey(Keyboard keys)
         {
@@ -41,8 +45,8 @@ namespace PearlTide.Presentation
         IslandController island;
         WalkHeldItem equipped, rightItem;
         HeldEmptyHand emptyRight;
-        int rightSlot = -1;
-        [SerializeField] Text handHint;
+        internal int rightSlot = -1;
+        [SerializeField] internal Text handHint;
         public bool Open => panel.activeSelf;
         bool unlocked = true;
         public bool Unlocked
@@ -64,7 +68,7 @@ namespace PearlTide.Presentation
         readonly bool[] numberHeld = new bool[numberKeys.Length];
         bool toggleHeld;
         bool hidingHands;
-        bool activityAim;
+        internal bool activityAim;
         internal void SetActivityAim(bool visible)
         {
             activityAim = visible;
@@ -112,7 +116,7 @@ namespace PearlTide.Presentation
             }
         }
 
-        void SetRight(int index)
+        internal void SetRight(int index)
         {
             var wasCamera = CameraInHand;
             if (rightItem) rightItem.gameObject.SetActive(false);
@@ -136,20 +140,20 @@ namespace PearlTide.Presentation
         {
             handHint.font = IslandUIFont.Display;
             player = GetComponentInParent<IslandWalkPlayer>();
-            BindGrid();
+            GridFeature.BindGrid();
             SelectSlot(selectedSlot);
         }
         internal void Bind(IslandController owner, IWalkConstruction construction)
         {
             island = owner;
             builder = construction;
-            RestoreBelt();
-            emptyRight = NewSlotItem<HeldEmptyHand>("Empty right hand");
+            BeltFeature.RestoreBelt();
+            emptyRight = BeltFeature.NewSlotItem<HeldEmptyHand>("Empty right hand");
             emptyRight.Bind(this);
             RefreshSlots();
         }
 
-        void SelectSlot(int index)
+        internal void SelectSlot(int index)
         {
             if (equipped) equipped.gameObject.SetActive(false);
             selectedSlot = index;
@@ -160,7 +164,7 @@ namespace PearlTide.Presentation
         }
 
         string slotHint;
-        private void RefreshSlots()
+        internal void RefreshSlots()
         {
             slotHint = ((!taskCamera) ? string.Empty : (CameraInHand ? GameText.Get("WalkBackpack.RefreshSlots") : GameText.Get("WalkBackpack.RefreshSlots.2")));
             handHint.text = slotHint;
@@ -181,7 +185,7 @@ namespace PearlTide.Presentation
                 }
             }
         }
-        void Close()
+        internal void Close()
         {
             panel.SetActive(false);
             player.SetMenuOpen(false);
@@ -193,7 +197,7 @@ namespace PearlTide.Presentation
             if (Open) Close();
             else if (Available)
             {
-                OpenBagGrid();
+                GridFeature.OpenBagGrid();
                 panel.SetActive(true);
                 hotbar.SetActive(false);
                 if (rightItem) rightItem.gameObject.SetActive(false);
@@ -231,7 +235,7 @@ namespace PearlTide.Presentation
                 if (player.Paused || (keys != null && keys.escapeKey.wasPressedThisFrame)) Close();
                 else if (keys != null)
                     for (int i = 0; i < numberKeys.Length; i++)
-                        if (keys[numberKeys[i]].wasPressedThisFrame) { AssignBagSlot(i, keys.shiftKey.isPressed); numberHeld[i] = true; break; }
+                        if (keys[numberKeys[i]].wasPressedThisFrame) { GridFeature.AssignBagSlot(i, keys.shiftKey.isPressed); numberHeld[i] = true; break; }
                 return;
             }
             bool available = Available;
@@ -245,9 +249,9 @@ namespace PearlTide.Presentation
                 bool pressed = key != null && key.isPressed;
                 if (HandsAvailable && !control && ((key?.wasPressedThisFrame ?? false) || (pressed && !numberHeld[i])))
                 {
-                    if (left && unlocked && !(taskCamera && i == CameraSlot)) ToggleSlot(i, true);
+                    if (left && unlocked && !(taskCamera && i == CameraSlot)) BeltFeature.ToggleSlot(i, true);
                     else if (!left && (unlocked || (taskCamera && i == CameraSlot)))
-                        ToggleSlot(i, false);
+                        BeltFeature.ToggleSlot(i, false);
                 }
                 numberHeld[i] = pressed;
             }
@@ -276,5 +280,130 @@ namespace PearlTide.Presentation
             if ((allowed & HandAction.Scroll) == 0) input.scroll = 0;
             return item.UseFrame(island, input) & allowed;
         }
+        internal WalkBeachBall RightBall => (rightItem as HeldBeachBall)?.Entity;
+        internal WalkBeachBall LeftBall => (equipped as HeldBeachBall)?.Entity;
+
+        internal void PackBall(WalkBeachBall ball, int index)
+        {
+            if (!ball.TryPack(player.transform)) return;
+            if (!ball.CaughtFrom) player.PlayAction(WalkMotion.Pickup);
+            var held = BeltFeature.NewSlotItem<HeldBeachBall>("Held beach ball");
+            held.Bind(this, ball);
+            quickSlots[index].item = held;
+            if (selectedSlot == index) SelectSlot(-1);
+            SetRight(index);
+        }
+
+        internal void RemovePackedBall(HeldBeachBall held)
+        {
+            int index = System.Array.FindIndex(quickSlots, slot => slot.item == held);
+            if (index < 0) return;
+            quickSlots[index].item = null;
+            if (equipped == held) equipped = null;
+            if (rightItem == held) rightItem = null;
+            held.gameObject.SetActive(false);
+            Destroy(held.gameObject);
+            RefreshSlots();
+        }
+        internal int CameraSlot => quickSlots.Length - 1;
+
+        internal HeldInspirationCamera taskCamera;
+        InspirationPanel assignment;
+        bool CameraInHand => taskCamera && rightItem == taskCamera;
+
+        [SerializeField] internal HeldInspirationCamera rightCamera;
+
+        public HeldInspirationCamera EquipCamera(InspirationPanel owner, InspirationDefinition task, PhotoTaskChecker checker, bool draw)
+        {
+            if (!taskCamera)
+            {
+                taskCamera = Instantiate(rightCamera, rightCamera.transform.parent);
+                taskCamera.Bind(owner, task, checker);
+                assignment = owner;
+                if (selectedSlot == CameraSlot) SelectSlot(-1);
+                if (rightSlot == CameraSlot) SetRight(-1);
+            }
+            if (draw) SetRight(CameraSlot);
+            RefreshSlots();
+            SetCaptureHidden(false);
+            return taskCamera;
+        }
+
+        public void ReleaseCamera()
+        {
+            if (CameraInHand)
+            {
+                rightItem = null;
+                rightSlot = -1;
+            }
+            assignment = null;
+            if (taskCamera)
+            {
+                taskCamera.gameObject.SetActive(false);
+                Destroy(taskCamera.gameObject);
+                taskCamera = null;
+            }
+            RefreshSlots();
+            SetCaptureHidden(false);
+        }
+
+        public enum Hand { Left, Right }
+        public int QuickSlotCount => quickSlots.Length;
+        public bool CanClearQuickSlot(int index) => Available && index >= 0 && index < QuickSlotCount &&
+            !(taskCamera && index == CameraSlot);
+
+        public int FindEmptyQuickSlot()
+        {
+            if (rightSlot >= 0 && !ItemAt(rightSlot)) return rightSlot;
+            for (int i = 0; i < QuickSlotCount; i++)
+                if (!ItemAt(i)) return i;
+            return -1;
+        }
+
+        // Slot indices are zero-based. A failed release leaves both the item and its binding intact.
+        public bool TryClearQuickSlot(int index)
+        {
+            if (!CanClearQuickSlot(index)) return false;
+            return BeltFeature.ReplaceBinding(index, "");
+        }
+
+        public bool TrySelectQuickSlot(int index, Hand hand)
+        {
+            if (!Available || index < 0 || index >= QuickSlotCount ||
+                (hand == Hand.Left && taskCamera && index == CameraSlot)) return false;
+            BeltFeature.EquipSlot(index, hand == Hand.Left);
+            return true;
+        }
+
+        public void UnequipHand(Hand hand) => BeltFeature.EquipSlot(-1, hand == Hand.Left);
+        public bool HandUses(Hand hand, HandAction action)
+        {
+            var item = hand == Hand.Left ? equipped : rightItem;
+            return item && (item.Actions & action) != 0;
+        }
+        internal const string ToolPrefix = "@tool/", CameraKey = "@camera";
+        internal IWalkConstruction builder;
+        [SerializeField] internal Text[] hotbarHands;
+        [SerializeField] internal Button buildingTab, toolTab;
+        internal readonly List<string> choices = new();
+        internal readonly Dictionary<string,BuildingDefinition> catalogEntries = new();
+        [SerializeField] internal List<Cell> storage = new(), beltCells = new();
+        [SerializeField] internal RectTransform sheet;
+        [SerializeField] internal Text dragLabel;
+        [SerializeField] internal Text instructions, pageLabel, aim;
+        [SerializeField] internal Button prevPage, nextPage;
+        internal static readonly Color Ink = new Color32(39,68,66,255);
+        [Serializable]
+        internal sealed class Cell
+        {
+            public Button button;
+            public Image image;
+            public Text name, hand;
+            [NonSerialized] public string key;
+        }
+
+        internal static string HandLabel(bool left, bool right) => left ? (right ? GameText.Get("WalkBackpack.Grid.HandLabel") : GameText.Get("WalkBackpack.Grid.HandLabel.2")) : (right ? GameText.Get("WalkBackpack.Grid.HandLabel.3") : "");
+
+        internal const string InstanceSlot = "@held-instance/";
     }
 }

@@ -15,19 +15,19 @@ namespace PearlTide.Presentation
         public Text count;
         public Transform content;
         public ConstructionListRow rowTemplate;
-        EconomyManager economy;
+        EconomyManager economy=>globalEconomy?globalEconomy.Economy:null;
         readonly ReusableRows<ConstructionListRow> rows = new();
         int lastRevision = -1;
         void Start()
         {
             close.onClick.AddListener(Close);rowTemplate.gameObject.SetActive(false);
-            economy=globalEconomy?globalEconomy.Economy:null;if(economy!=null)economy.Changed+=OnChanged;
+            if(globalEconomy)globalEconomy.Changed+=OnChanged;
             if(pause)pause.onClick.AddListener(TogglePause);UpdatePause();
             panel.SetActive(false);
         }
         void OnEnable(){if(panel)panel.SetActive(false);}
         void OnDisable(){if(panel)panel.SetActive(false);}
-        void OnDestroy(){if(economy!=null)economy.Changed-=OnChanged;}
+        void OnDestroy(){if(globalEconomy)globalEconomy.Changed-=OnChanged;}
         public void Toggle(){if(panel.activeSelf)Close();else{panel.SetActive(true);Refresh();}}
         void Close()=>panel.SetActive(false);
         void OnChanged(){if(panel && panel.activeSelf) Refresh();}

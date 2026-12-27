@@ -63,14 +63,21 @@ namespace PearlTide.Presentation
         void Remove(){if(index==0)throw new InvalidOperationException(GameText.Get("YachtRouteEditor.Remove.message"));owner.Session.Execute(GameText.Get("ui.deleteWaypoint"),d=>{var n=(YachtNode)d.Require(editingId);if(n.points.Count<=2)throw new InvalidOperationException(GameText.Get("YachtRouteEditor.Remove.message2"));n.points.RemoveAt(index);});index=Mathf.Min(index,Current.points.Count-1);}
         void Refresh(){if(!IsEditing)return;index=Mathf.Clamp(index,0,Current.points.Count-1);var p=index==0?owner.SelectedObject.InverseTransformPoint(Point(0)):Current.points[index];ui.pointLabel.text=index==0?GameText.Get("ui.departure"):GameText.Get("YachtRouteEditor.Refresh")+(index+1)+" / "+Current.points.Count;ui.x.SetTextWithoutNotify(p.x.ToString("0.##",CultureInfo.InvariantCulture));ui.z.SetTextWithoutNotify(p.z.ToString("0.##",CultureInfo.InvariantCulture));ui.speed.SetTextWithoutNotify(Current.speed.ToString("0.##",CultureInfo.InvariantCulture));ui.x.interactable=ui.z.interactable=index>0;}
         Vector3 Point(int i){var root=owner.SelectedObject;if(i==0){return root.GetComponentInChildren<YachtView>(true).BerthPosition;}return root.TransformPoint(Current.points[i]);}
+        internal bool CapturesDrag(Vector2 pixel)=>dragging || (owner.SelectedObject && PickPoint(pixel)>0);
+        int PickPoint(Vector2 pointer)
+        {
+            int best=-1;float near=24;for(int i=0;i<Current.points.Count;i++){float distance=CurveScreenHandles.Distance(owner.sceneCamera,Point(i),pointer);if(distance<near){near=distance;best=i;}}
+            return best;
+        }
         void Update()
         {
             if(!IsEditing||!owner.SelectedObject)return;var mouse=IslandPointer.current;if(mouse==null)return;
             if(Keyboard.current?.escapeKey.wasPressedThisFrame==true){End();owner.RefreshSelection();return;}
             var pointer=mouse.position.ReadValue();var ray=owner.sceneCamera.ScreenPointToRay(pointer);
+            if(IslandPointer.Mobile && mouse.canceled){dragging=false;return;}
             if(dragging){var plane=new Plane(Vector3.up,Point(index));if(plane.Raycast(ray,out var distance))preview=owner.AlignOnGround(ray.GetPoint(distance),editingId,false,Current.points.Where((_,i)=>i!=index&&i>0).Select(owner.SelectedObject.TransformPoint));if(mouse.leftButton.wasReleasedThisFrame){dragging=false;var p=owner.SelectedObject.InverseTransformPoint(preview);p.y=0;Run(()=>owner.Session.Execute(GameText.Get("YachtRouteEditor.Update"),d=>((YachtNode)d.Require(editingId)).points[index]=p));}return;}
             if(!mouse.leftButton.wasPressedThisFrame||(IslandPointer.OverUI))return;
-            int best=-1;float near=24;for(int i=0;i<Current.points.Count;i++){float distance=CurveScreenHandles.Distance(owner.sceneCamera,Point(i),pointer);if(distance<near){near=distance;best=i;}}
+            int best=PickPoint(pointer);
             if(best<0)return;index=best;Refresh();if(index>0){preview=Point(index);dragging=true;}
         }
         void OnGUI()

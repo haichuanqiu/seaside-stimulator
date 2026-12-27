@@ -1,12 +1,12 @@
 using System.Linq;
-using PearlTide.Model.Buildings;
+
 using UnityEngine;
 
 namespace PearlTide.Presentation
 {
     internal static class ResidentBuildingBindings
     {
-        internal static void Bind(GameObject root, BuildingDefinition definition, BuildingNode node)
+        internal static void Bind(GameObject root, BuildingDefinition definition, string identity)
         {
             string role = definition && definition.HasTag(WalkLandmark.Residence)
                 ? WalkLandmark.Residence : definition && definition.HasTag(WalkLandmark.Destination)
@@ -21,7 +21,7 @@ namespace PearlTide.Presentation
             }
             if (role == WalkLandmark.Residence)
             {
-                marker.householdId = node.id;
+                marker.householdId = identity;
                 // A prefab may put its entrance marker below the root that receives saved furniture.
                 if (marker.gameObject != root && !root.TryGetComponent<ResidentTimeScope>(out _))
                     root.AddComponent<ResidentTimeScope>().schedule = ResidentTimeScope.Schedule.Residence;

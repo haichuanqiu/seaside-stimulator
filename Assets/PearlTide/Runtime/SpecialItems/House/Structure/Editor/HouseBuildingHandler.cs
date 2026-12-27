@@ -82,6 +82,7 @@ namespace PearlTide.Presentation
         public override bool SupportsDefinition(string id)=>Find(id);
         public override Sprite Icon=>houseDefinition?houseDefinition.icon:null;
         public override bool AllowsContent=>true;
+        public override bool CapturesDrag(UnityEngine.Vector2 pixel)=>UI is HouseEditorUI ui && ui.CapturesDrag(pixel);
         public override bool IsEditing=>UI is HouseEditorUI ui&&ui.BuildingMode;
         public override bool AcceptsChild(BuildingNode parent,BuildingNode child)=>parent is HouseFloorNode&&!(child is HouseNode)&&!(child is HouseFloorNode);
         public override bool CanAddChildren(BuildingNode node)=>node is HouseFloorNode;
@@ -141,6 +142,12 @@ namespace PearlTide.Presentation
         public override bool TryGetDragPlane(BuildingNode node,Transform target,out Plane plane)
         {
             plane=default;
+            if(node is ItemNode cloth && cloth.Has<CurtainPart>())
+            {
+                // Re-aim from the cursor even when the old support has no wall collider.
+                plane=new Plane(Owner.sceneCamera.transform.forward,target.position);
+                return true;
+            }
             if(!(node is ItemNode item)||!Owner.catalog.Find(item.itemId)||!Owner.catalog.Find(item.itemId).HasTag("wall-mounted")||!HouseWallPlacement.TryFindWall(Owner,item,target,out var wall))return false;
             var box=wall.GetComponent<BoxCollider>();var normal=wall.transform.TransformDirection(wall.outwardNormal).normalized;
             plane=new Plane(normal,wall.transform.TransformPoint(box.center));return true;
@@ -315,6 +322,7 @@ namespace PearlTide.Presentation
             Owner.Session.Execute("Attach building to boardwalk", doc =>
             {
                 var path = (BoardwalkNode)doc.Require(pathId);
+                if (!Owner.Anchors.SupportsEntrance(path)) throw new InvalidOperationException("该路径不能连接到入口。");
                 if (index != 0 && index != path.points.Count - 1)
                     throw new InvalidOperationException("Select a boardwalk endpoint.");
                 if (path.points[index].target != null)
@@ -329,7 +337,7 @@ namespace PearlTide.Presentation
                     throw new InvalidOperationException("The boardwalk endpoint has no horizontal direction.");
 
                 var rotation = Quaternion.LookRotation(approach) * Quaternion.Inverse(Quaternion.LookRotation(entranceForward));
-                var deckPoint = endpoint + Vector3.up * (BoardwalkViewCurrent.DeckHeight * path.transform.scale);
+                var deckPoint = endpoint + Vector3.up * (Owner.Anchors.SurfaceHeight(path) * path.transform.scale);
                 var position = deckPoint - rotation * entrancePosition;
                 string entranceId;
                 if (house)

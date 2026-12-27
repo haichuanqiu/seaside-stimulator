@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement class="chatLine" picking-mode="Ignore">
+        <ui:Label name="stamp" picking-mode="Ignore"/>
+        <ui:VisualElement class="chatPair" picking-mode="Ignore">
+            <ui:Label class="chatAvatar" picking-mode="Ignore"/>
+            <ui:VisualElement class="chatBalloon" picking-mode="Ignore">
+                <ui:Label name="bubble" picking-mode="Ignore"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

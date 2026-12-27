@@ -1,0 +1,8 @@
+{
+  "name": "PearlResort.Cultivation",
+  "rootNamespace": "PearlResort",
+  "references": [
+    "PearlResort.Contracts"
+  ],
+  "autoReferenced": false
+}

@@ -41,13 +41,16 @@ namespace PearlTide.Presentation
         }
         public void Open(ArrivalIslandDefinition definition)
         {
-            if(!definition||!definition.environmentPrefab||!definition.layoutSave)
-                throw new System.InvalidOperationException("请为这座岛配置环境 prefab 和布局存档。");
+            if(!definition||!definition.environmentPrefab||(!definition.layoutSave && !definition.bakedBuildings))
+                throw new System.InvalidOperationException("请配置岛屿环境和建筑布局或烘焙预制体。");
             Close();
             try
             {
                 worldRoot=new GameObject("Island Runtime Content");worldRoot.transform.SetParent(transform,false);
                 environment=Instantiate(definition.environmentPrefab,worldRoot.transform,false);
+                worldRoot.AddComponent<BeachExcavation>().Bind(environment);
+                if(definition.bakedBuildings)
+                    Instantiate(definition.bakedBuildings,worldRoot.transform,false);
                 GardenDetail.Attach(environment);
                 environment.name=definition.islandId+" Environment";
                 if (environment.TryGetComponent<IslandReefGardens>(out var reef)) reef.SetIslandSeed(definition.islandId);
@@ -71,7 +74,13 @@ namespace PearlTide.Presentation
         public void Close()
         {
             ReleaseEnvironment();
-            if(worldRoot){worldRoot.SetActive(false);Destroy(worldRoot);worldRoot=null;}
+            if (worldRoot)
+            {
+                worldRoot.SetActive(false);
+                if (Application.IsPlaying(worldRoot)) Destroy(worldRoot);
+                else DestroyImmediate(worldRoot);
+                worldRoot = null;
+            }
             environment=null;
             SeaSurface=null;
             CurrentIsland=null;

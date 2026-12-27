@@ -50,6 +50,7 @@ namespace PearlTide.Model.Buildings
             foreach(var point in path.points)
             {
                 writer.WriteStartObject();writer.WritePropertyName("id");writer.WriteValue(point.id);
+                if(point.corner){writer.WritePropertyName("corner");writer.WriteValue(true);}
                 if(point.incoming.HasValue){writer.WritePropertyName("incoming");WriteVector(writer,point.incoming.Value);}
                 if(point.outgoing.HasValue){writer.WritePropertyName("outgoing");WriteVector(writer,point.outgoing.Value);}
                 if(point.target==null){writer.WritePropertyName("position");WriteVector(writer,point.position);}
@@ -87,8 +88,8 @@ namespace PearlTide.Model.Buildings
             if(!(data["points"] is JArray points))throw new JsonSerializationException("栈道节点无效。");path.points=new List<BoardwalkPointData>();
             foreach(var token in points)
             {
-                if(!(token is JObject entry)||entry["id"]==null||(entry["position"]==null)==(entry["target"]==null)||entry.Count!=2+(entry["incoming"]!=null?1:0)+(entry["outgoing"]!=null?1:0))throw new JsonSerializationException("节点需要位置或目标引用。");
-                var point=new BoardwalkPointData{id=(string)entry["id"]};
+                if(!(token is JObject entry)||entry["id"]==null||(entry["position"]==null)==(entry["target"]==null)||(entry["corner"]!=null&&entry["corner"].Type!=JTokenType.Boolean)||entry.Count!=2+(entry["corner"]!=null?1:0)+(entry["incoming"]!=null?1:0)+(entry["outgoing"]!=null?1:0))throw new JsonSerializationException("节点需要位置或目标引用。");
+                var point=new BoardwalkPointData{id=(string)entry["id"],corner=(bool?)entry["corner"]??false};
                 if(entry["incoming"]!=null)point.incoming=ReadVector(entry["incoming"]);
                 if(entry["outgoing"]!=null)point.outgoing=ReadVector(entry["outgoing"]);
                 if(entry["position"]!=null)point.position=ReadVector(entry["position"]);

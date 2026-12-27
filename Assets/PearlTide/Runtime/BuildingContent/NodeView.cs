@@ -4,9 +4,9 @@ namespace PearlTide.Presentation
 {
     public sealed class NodeView : MonoBehaviour, ISurfaceTagSource
     {
-        public string Id { get; private set; }
-        public string AssetId { get; private set; }
-        public BuildingDefinition Definition { get; private set; }
+        [field: SerializeField] public string Id { get; private set; }
+        [field: SerializeField] public string AssetId { get; private set; }
+        [field: SerializeField] public BuildingDefinition Definition { get; private set; }
         internal FixedBuildingProfiles FixedProfiles { get; set; }
         IBuildingItemViewPart[] parts = System.Array.Empty<IBuildingItemViewPart>();
         internal void SetParts(IBuildingItemViewPart[] value) => parts = value;

@@ -940,6 +940,19 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &7408173000000000000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1224839604202117880}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: b47e930ae33a4039aaf0f06385e57343, type: 3}
 --- !u!1 &1531212752863635896
 GameObject:
   m_ObjectHideFlags: 0
@@ -12161,7 +12174,7 @@ Transform:
   m_GameObject: {fileID: 5134392654467900548}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.3, z: 32}
+  m_LocalPosition: {x: 0, y: 0, z: 32}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -12261,6 +12274,19 @@ MonoBehaviour:
   sandDryTime: 32
   filmDryTime: 4.5
   footprintLifetime: 30
+--- !u!114 &7408173000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5134392654467900548}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
+  pattern: {fileID: 4900000, guid: f5ff019d289849018446e435ff0e8937, type: 3}
 --- !u!1 &5240116818168073294
 GameObject:
   m_ObjectHideFlags: 0
@@ -18424,6 +18450,7 @@ Transform:
   - {fileID: 5414899369106321931}
   - {fileID: 7799626136116584007}
   - {fileID: 8387481728899037588}
+  - {fileID: 5555257927598056634}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &7280411700640183116
@@ -18518,6 +18545,40 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 41bafada5f1e48858ff9b9d9b3bd5502, type: 3}
   m_Name: 
   m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandReefGardens
+  water: {fileID: 7053729296392044279}
+  seabed:
+  - {fileID: 4888421576840508195}
+  - {fileID: 6869192372494505925}
+  - {fileID: 360699221413273736}
+  - {fileID: 5977579730628382000}
+  - {fileID: 8642989244540509950}
+  - {fileID: 8115751412870267038}
+  - {fileID: 8401095977123281496}
+  - {fileID: 3440762612177433668}
+  - {fileID: 3827424851913795092}
+  - {fileID: 5042591887421916500}
+  - {fileID: 4042041900777054352}
+  - {fileID: 4978372221020223511}
+  - {fileID: 6188270592550015304}
+  coral: {fileID: 2100000, guid: 9e6ad6f25ea94c0681a56fab19a48843, type: 2}
+  seed: 34081
+  patches: 14
+  patchRadius: 3.8
+  separation: 7.5
+  maximumDepth: 15
+  shelfCenter: {x: 0, y: 25}
+  shelfSize: {x: 175, y: 158}
+  anemoneFloors:
+  - islandId: palm
+    surface: {fileID: 5698267632838503450}
+  - islandId: postmark
+    surface: {fileID: 332833554850403764}
+  - islandId: reef
+    surface: {fileID: 6408159955203698749}
+  - islandId: sea-breeze
+    surface: {fileID: 7048264911752988048}
+  - islandId: sunset
+    surface: {fileID: 1499086193056891898}
   formationMaterial: {fileID: 2100000, guid: b82b358d2dca4284aa6d76924ba21fa3, type: 2}
   reefRocks:
   - {fileID: 5802980240618413380, guid: 532be6e60e524de0b48a59a75ff8c65f, type: 3}
@@ -18576,40 +18637,6 @@ MonoBehaviour:
     strength: 0.95
     feather: 0.69
     brush: 2
-  water: {fileID: 7053729296392044279}
-  seabed:
-  - {fileID: 4888421576840508195}
-  - {fileID: 6869192372494505925}
-  - {fileID: 360699221413273736}
-  - {fileID: 5977579730628382000}
-  - {fileID: 8642989244540509950}
-  - {fileID: 8115751412870267038}
-  - {fileID: 8401095977123281496}
-  - {fileID: 3440762612177433668}
-  - {fileID: 3827424851913795092}
-  - {fileID: 5042591887421916500}
-  - {fileID: 4042041900777054352}
-  - {fileID: 4978372221020223511}
-  - {fileID: 6188270592550015304}
-  coral: {fileID: 2100000, guid: 9e6ad6f25ea94c0681a56fab19a48843, type: 2}
-  seed: 34081
-  patches: 14
-  patchRadius: 3.8
-  separation: 7.5
-  maximumDepth: 15
-  shelfCenter: {x: 0, y: 25}
-  shelfSize: {x: 175, y: 158}
-  anemoneFloors:
-  - islandId: palm
-    surface: {fileID: 5698267632838503450}
-  - islandId: postmark
-    surface: {fileID: 332833554850403764}
-  - islandId: reef
-    surface: {fileID: 6408159955203698749}
-  - islandId: sea-breeze
-    surface: {fileID: 7048264911752988048}
-  - islandId: sunset
-    surface: {fileID: 1499086193056891898}
 --- !u!1 &6750011339308852672
 GameObject:
   m_ObjectHideFlags: 0
@@ -19835,6 +19862,68 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 7b40c5925e054b8ba9bc9878922e4055, type: 3}
   m_PrefabInstance: {fileID: 611129345455894318}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1077766452327313618
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 3962562205814394392}
+    m_Modifications:
+    - target: {fileID: 1008208870064166672, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_Name
+      value: SandCay
+      objectReference: {fileID: 0}
+    - target: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 532.0643
+      objectReference: {fileID: 0}
+    - target: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 507.77402
+      objectReference: {fileID: 0}
+    - target: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.40673667
+      objectReference: {fileID: 0}
+    - target: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.9135454
+      objectReference: {fileID: 0}
+    - target: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+--- !u!4 &5555257927598056634 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4894501601532367976, guid: 204eef6d79cd88e44b636a2c404b3969, type: 3}
+  m_PrefabInstance: {fileID: 1077766452327313618}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1136941182751186588
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -20755,29 +20844,3 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 670b85051ca84bba9b58972edab0bfef, type: 3}
   m_PrefabInstance: {fileID: 8928476684134757026}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &7408173000000000000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1224839604202117880}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: b47e930ae33a4039aaf0f06385e57343, type: 3}
---- !u!114 &7408173000000000001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5134392654467900548}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 099740705fbc4f6bb0afda74d04387a8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PearlTide.Runtime::PearlTide.Presentation.IslandSurfaceTemplate
-  pattern: {fileID: 4900000, guid: f5ff019d289849018446e435ff0e8937, type: 3}

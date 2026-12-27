@@ -14,6 +14,7 @@ namespace PearlTide.Presentation
         public HouseBlockDefinition Definition(string id) => catalog?catalog.FindDefinition(id) as HouseBlockDefinition:null;
         public override bool SupportsDefinition(string id) => Definition(id);
         public override bool Supports(BuildingNode node) => node is HouseBlockNode;
+        public override bool CapturesDrag(UnityEngine.Vector2 pixel)=>UI is HouseBlockEditorUI ui && ui.CapturesDrag(pixel);
         public override bool IsEditing => UI is HouseBlockEditorUI ui && ui.Editing;
         public override void CloseEditor(){if(UI is HouseBlockEditorUI ui)ui.End();}
         public override void RefreshSelection(BuildingNode node){if(UI is HouseBlockEditorUI ui)ui.Refresh();}

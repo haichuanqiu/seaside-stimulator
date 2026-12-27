@@ -33,3 +33,5 @@ MonoBehaviour:
   prefab: {fileID: 4291939227672374467, guid: 61059a6369154f14a2f3bda35ba115bb, type: 3}
   walkPlacementYawOffset: 0
   supportsStructuralPlacement: 0
+  prefabFootprint: {x: 0, y: 0}
+  defaultFootprint: {x: 0, y: 0}

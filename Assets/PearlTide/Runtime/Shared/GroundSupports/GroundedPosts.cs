@@ -113,9 +113,14 @@ namespace PearlTide.Presentation
 
         internal static bool TrySupport(PhysicsScene scene, Vector3 origin, Transform exclude,
             Transform environment, out Vector3 support, HashSet<GroundedPosts> ignorePosts=null)
+            => TrySupport(scene,new Ray(origin,Vector3.down),Mathf.Infinity,exclude,environment,out support,ignorePosts);
+
+        internal static bool TrySupport(PhysicsScene scene, Ray ray, float reach, Transform exclude,
+            Transform environment, out Vector3 support, HashSet<GroundedPosts> ignorePosts=null,
+            float minUp = float.NegativeInfinity)
         {
             int count;
-            while ((count = scene.Raycast(origin, Vector3.down, hits, Mathf.Infinity,
+            while ((count = scene.Raycast(ray.origin, ray.direction, hits, reach,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) == hits.Length)
                 Array.Resize(ref hits, hits.Length * 2);
             support = default;
@@ -123,7 +128,7 @@ namespace PearlTide.Presentation
             for (int i = 0; i < count; i++)
             {
                 var hit = hits[i];
-                if (hit.distance >= nearest || (exclude && hit.transform.IsChildOf(exclude)) ||
+                if (hit.distance >= nearest || hit.normal.y <= minUp || (exclude && hit.transform.IsChildOf(exclude)) ||
                     (environment && !hit.collider.transform.IsChildOf(environment)) ||
                     hit.collider is CharacterController || hit.collider.GetComponentInParent<WalkWater>() ||
                     hit.collider.GetComponentInParent<IIslandSeaSurface>() != null) continue;

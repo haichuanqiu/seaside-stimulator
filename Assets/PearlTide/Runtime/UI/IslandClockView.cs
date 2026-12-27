@@ -25,8 +25,7 @@ namespace PearlTide.Presentation
         {
             var editor = island && island.islandScope && island.islandScope.buildings
                 ? island.islandScope.buildings.editor : null;
-            bool visible = editor && editor.IsEditing && (string.IsNullOrEmpty(editor.SelectedId) ||
-                editor.Session.Document.Find(editor.SelectedId) is PearlTide.Model.Buildings.AreaLayerNode);
+            bool visible = editor && editor.ShowBuildClock;
             visibility.alpha = visible ? 1f : 0f;
             visibility.interactable = visible;
             visibility.blocksRaycasts = visible;

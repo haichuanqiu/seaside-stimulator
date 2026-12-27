@@ -1,3 +1,4 @@
+using UnityEngine.Events;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,14 +11,22 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 namespace PearlTide.Presentation
 {
-    public sealed partial class HouseEditorUI : SpecialEditorUIView
+    public sealed class HouseEditorUI : SpecialEditorUIView
     {
+        RoomDockController _dockFeature;
+        internal RoomDockController DockFeature => _dockFeature ??= new RoomDockController(this);
+        RoomMaterialsController _materialsFeature;
+        internal RoomMaterialsController MaterialsFeature => _materialsFeature ??= new RoomMaterialsController(this);
+        RoomPlatformOutlineController _platformOutlineFeature;
+        internal RoomPlatformOutlineController PlatformOutlineFeature => _platformOutlineFeature ??= new RoomPlatformOutlineController(this);
+        RoomScopeFinishesController _scopeFinishesFeature;
+        internal RoomScopeFinishesController ScopeFinishesFeature => _scopeFinishesFeature ??= new RoomScopeFinishesController(this);
         [Header("Selection colors")]
-        [SerializeField] Color ink = new Color32(38,65,62,255), paper = new Color32(250,243,222,255);
-        [SerializeField] Color selectedFill = new Color32(244,204,134,255), idleFill = new Color32(36,85,81,255);
+        [SerializeField] internal Color ink = new Color32(38,65,62,255), paper = new Color32(250,243,222,255);
+        [SerializeField] internal Color selectedFill = new Color32(244,204,134,255), idleFill = new Color32(36,85,81,255);
         public GameObject floorBar;
-        [SerializeField] GameObject floorActions;
-        [SerializeField] Button houseHierarchy, floorHierarchy, furnishFloor;
+        [SerializeField] internal GameObject floorActions;
+        [SerializeField] internal Button houseHierarchy, floorHierarchy, furnishFloor;
         internal void ShowFloorActions(bool selected) => floorActions.SetActive(selected && !BuildingMode);
         public Text houseLabel,currentFloorLabel;
         public Button selectHouse,nextFloor;
@@ -26,15 +35,14 @@ namespace PearlTide.Presentation
         public Button stackFloor;
         [SerializeField] Button turnOrientation;
         Button ceilingShape;
-        Button deleteOutlineNode, editPlatformOutline, deleteStructure, structureIndex, extendPlatform;
-
+        internal Button deleteOutlineNode, editPlatformOutline, deleteStructure, structureIndex, extendPlatform;
 
         RectTransform sceneMenu;
         Button sceneTurn, sceneBuild, sceneDelete;
         string menuTarget;
         IslandOrbitCamera orbitCamera;
 
-        bool treeOpen, measurementsOpen;
+        internal bool treeOpen, measurementsOpen;
         string measurementsId;
         // The fixture cache lives only for this edit session. Follow the same undo edges as
         // the geometry so a later resize still restores fixtures against their original wall.
@@ -94,7 +102,7 @@ namespace PearlTide.Presentation
             owner.status.text = GameText.Get("HouseEditorUI.TurnOrientation.3");
             RefreshBuildingMode();
         }
-        [SerializeField] Toggle gridSnap;
+        [SerializeField] internal Toggle gridSnap;
         [SerializeField] Button highlightModeButton;
         [SerializeField, Min(.01f)] float gridStep = .5f;
         public GameObject houseTools;
@@ -111,11 +119,11 @@ namespace PearlTide.Presentation
         public GameObject additionPanel;
         public Transform additionContent;
         public Text additionTitle,additionRowTemplate;
-        IslandBuildingEditor owner;
-        HouseBuildingHandler houseHandler;
+        internal IslandBuildingEditor owner;
+        internal HouseBuildingHandler houseHandler;
         HouseFloorNavigation navigation;
-        string houseId, selectedStructureId;
-        readonly HouseFixtureEditCache fixtureCache=new HouseFixtureEditCache();
+        internal string houseId, selectedStructureId;
+        internal readonly HouseFixtureEditCache fixtureCache=new HouseFixtureEditCache();
         string cacheBlockId;
         bool hierarchyWasVisible,defaultToolsWereVisible;
         bool refreshRequested,refreshing;
@@ -128,8 +136,8 @@ namespace PearlTide.Presentation
             if(owner && owner.Session?.Document.Find(selectedStructureId) is HouseBlockNode previous)
                 lastFinishSource=(HouseBlockNode)previous.Copy();
         }
-        enum ActionTab { Edit, Replace, Add, Materials }
-        ActionTab activeTab = ActionTab.Edit;
+        internal enum ActionTab { Edit, Replace, Add, Materials }
+        internal ActionTab activeTab = ActionTab.Edit;
         InputField[] editFields;
         bool eaveMode,handleDragging,handleChanged,eaveDragging; int eaveSide; float eaveStart,eavePreview,eaveUnit,axialPixelScale;
         Vector2 eaveScreenStart; Vector3 eaveHit,eaveAxis; Plane eavePlane; Transform handleTarget; Vector3 handleStartScale;
@@ -196,7 +204,7 @@ namespace PearlTide.Presentation
             owner.RegisterRightPanel(floorBar,BuildingPanelRow.Navigation);
             owner.RegisterRightPanel(floorActions,BuildingPanelRow.Actions);
             // The tree, inspector and room catalogue share one left-hand surface.
-            BindHouseDock();
+            DockFeature.BindHouseDock();
             navigation.bar=floorBar;navigation.houseLabel=houseLabel;navigation.currentFloorLabel=currentFloorLabel;
             navigation.selectHouse=selectHouse;navigation.nextFloor=nextFloor;navigation.toggleObstructingWalls=toggleObstructingWalls;navigation.BindUI();
             structurePanel.SetActive(false);structureRowTemplate.gameObject.SetActive(false);replacementPanel.SetActive(false);replacementRowTemplate.gameObject.SetActive(false);additionPanel.SetActive(false);additionRowTemplate.gameObject.SetActive(false);
@@ -232,8 +240,8 @@ namespace PearlTide.Presentation
             replacementTitle.resizeTextForBestFit=true;
             replacementTitle.resizeTextMinSize=14;
             replacementTitle.resizeTextMaxSize=replacementTitle.fontSize;
-            BindMaterialPicker();
-            BindScopeFinishes();
+            MaterialsFeature.BindMaterialPicker();
+            ScopeFinishesFeature.BindScopeFinishes();
             highlightModeButton.transform.SetParent(structurePanel.transform,false);
             IslandBuildingEditor.TopLeft(highlightModeButton,212,60,156,34);
             extendPlatform = IslandBuildingEditor.PaperButton(adjustTab,replacementPanel.transform,GameText.Get("HouseEditorUI.Bind.3"),AddChildPlatform);
@@ -241,16 +249,16 @@ namespace PearlTide.Presentation
             if (highlightModeButton) highlightModeButton.onClick.AddListener(CycleHighlight);
             houseTools.SetActive(false);selectStructure.onClick.AddListener(()=>{pendingDefinition=null;eaveMode=treeOpen=false;activeTab=ActionTab.Edit;RefreshBuildingMode();});
             IslandBuildingEditor.Caption(addStructure,GameText.Get("HouseEditorUI.Bind.4"));
-            addStructure.onClick.AddListener(()=>{if(PlatformSelected){AddChildPlatform();return;}pendingDefinition=DefaultBlock()?.id;eaveMode=treeOpen=false;activeTab=ActionTab.Add;owner.status.text=GameText.Get("HouseEditorUI.Bind.5");RefreshBuildingMode();});
+            addStructure.onClick.AddListener(()=>{if(PlatformSelected){AddChildPlatform();return;}pendingDefinition=DefaultBlock()?.id;eaveMode=treeOpen=false;activeTab=ActionTab.Add;owner.status.text=string.Empty;RefreshBuildingMode();});
             ceilingShape=IslandBuildingEditor.PaperButton(turnOrientation,turnOrientation.transform.parent,GameText.Get("HouseEditorUI.Bind.6"),ToggleCeilingShape);
             editPlatformOutline=Instantiate(turnOrientation,turnOrientation.transform.parent,false);
-            deleteOutlineNode=IslandBuildingEditor.PaperButton(selectStructure,editPlatformOutline.transform.parent,GameText.Get("HouseEditorUI.Bind.7"),DeleteOutlineSelection);
+            deleteOutlineNode=IslandBuildingEditor.PaperButton(selectStructure,editPlatformOutline.transform.parent,GameText.Get("HouseEditorUI.Bind.7"),PlatformOutlineFeature.DeleteOutlineSelection);
             IslandBuildingEditor.TopLeft(deleteOutlineNode,202,65,145,36);
             StyleRemove(deleteOutlineNode);
-            BindOutlinePresets();
+            PlatformOutlineFeature.BindOutlinePresets();
             deleteOutlineNode.gameObject.SetActive(false);
             editPlatformOutline.name="Edit platform outline";
-            editPlatformOutline.onClick.AddListener(ToggleOutline);
+            editPlatformOutline.onClick.AddListener(PlatformOutlineFeature.ToggleOutline);
             editPlatformOutline.gameObject.SetActive(false);
             deleteStructure=IslandBuildingEditor.PaperButton(selectStructure,inspectorRect,GameText.Get("ui.deleteBlock"),DeleteSelectedBlock);
             IslandBuildingEditor.TopLeft(deleteStructure,253,20,117,34);
@@ -282,7 +290,7 @@ namespace PearlTide.Presentation
             if(BuildingMode&&(!selected||owner.SelectedId!=houseId))EndBuildingMode();
             base.SetSelected(selected&&!BuildingMode);enterBuildingMode.gameObject.SetActive(selected&&!BuildingMode);
         }
-        void BeginBuildingMode()
+        internal void BeginBuildingMode()
         {
             if(BuildingMode || !(owner.Session?.Document.Find(owner.SelectedId) is HouseNode house))return;
             CloseScope();
@@ -334,19 +342,17 @@ namespace PearlTide.Presentation
         }
         internal void StepBack(bool typing=false)
         {
-            if(outlineHost!=null){StopOutline();RefreshBuildingMode();return;}
+            if(outlineHost!=null){PlatformOutlineFeature.StopOutline();RefreshBuildingMode();return;}
             if(typing){UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);return;}
             if(treeOpen){treeOpen=false;RefreshBuildingMode();return;}
-            if(activeTab==ActionTab.Materials){BackFromMaterials();return;}
+            if(PlatformSelected && wheelOpen){MaterialsFeature.PreviewColor(null);wheelOpen=false;RefreshBuildingMode();return;}
+            if(activeTab==ActionTab.Materials){MaterialsFeature.BackFromMaterials();return;}
             if(handleDragging){owner.transformHandles.Cancel();if(owner.Session.Document.Find(selectedStructureId) is ItemNode platform && platform.Has<PlatformPart>() && owner.TryGetNodeObject(platform.id,out var platformRoot)) PreviewPlatformFamily(platform,platformRoot.transform);handleDragging=false;handleChanged=false;owner.RestorePreview();owner.status.text=GameText.Get("HouseEditorUI.Update");RefreshBuildingMode();}
             else if(eaveDragging){eaveDragging=false;if(owner.Session.Document.Find(selectedStructureId) is HouseBlockNode block&&owner.TryGetNodeObject(block.id,out var root)){var view=root.GetComponentInChildren<HouseBlockView>();if(view){var connectivity=view.GetComponentInParent<HouseRoomConnectivity>();if(connectivity)connectivity.SetInteractiveCone(block.id,false);view.Sync(block);}}owner.status.text=GameText.Get("HouseEditorUI.Update.2");}
             else if(pendingDefinition!=null){pendingDefinition=null;activeTab=ActionTab.Edit;owner.status.text=GameText.Get("HouseEditorUI.Update.3");RefreshBuildingMode();}
-            else if(eaveMode){eaveMode=false;owner.status.text=GameText.Get("HouseEditorUI.ToggleEaveControlPoints.2");RefreshBuildingMode();}
+            else if(eaveMode){eaveMode=false;owner.status.text=string.Empty;RefreshBuildingMode();}
             else if(activeTab!=ActionTab.Edit){activeTab=ActionTab.Edit;owner.status.text=GameText.Get("HouseEditorUI.Update.4");RefreshBuildingMode();}
             else if (measurementsOpen) { measurementsOpen=false; RefreshBuildingMode(); }
-            else if(PlatformSelected && platformDetails)TogglePlatformDetails();
-            else if(PlatformSelected && EditableStructures().OfType<HouseBlockNode>().FirstOrDefault() is HouseBlockNode firstRoom)
-                SelectNewStructure(firstRoom.id);
             else ReturnToWholeHouse();
         }
 
@@ -388,7 +394,7 @@ namespace PearlTide.Presentation
             var card = activeTab == ActionTab.Add
                 ? additions.Next(owner.itemChoicePrefab, additionContent)
                 : replacements.Next(owner.itemChoicePrefab, replacementContent);
-            card.Bind(definition, action);
+            card.Bind(definition, action, !owner.FreeConstruction);
             card.Highlight(false);
             if (selected)
             {
@@ -434,7 +440,7 @@ namespace PearlTide.Presentation
                 }
             }
             bool coreOnly = nodes.OfType<HouseBlockNode>().Any(block => block.coreOnly);
-            houseTools.SetActive(!PlatformSelected || platformDetails || outlining || treeOpen);
+            houseTools.SetActive(true);
             gridSnap.gameObject.SetActive(false);
             addStructure.gameObject.SetActive(!outlining);
             structureIndex.interactable=!outlining;
@@ -452,26 +458,27 @@ namespace PearlTide.Presentation
             bool inlineOutline=!owner.HouseHeader && (editingPlatform || editingRoom);
             editPlatformOutline.gameObject.SetActive(outlining || inlineOutline);
             deleteOutlineNode.gameObject.SetActive((editingPlatform || editingRoom) && outlining);
-            ShowOutlinePresets(outlining && editingRoom && roomOutlineTool!=null);
+            PlatformOutlineFeature.ShowOutlinePresets(outlining && (editingRoom || editingPlatform));
             deleteOutlineNode.interactable=CanDeleteOutline;
             bool full = measurementsOpen || activeTab == ActionTab.Replace;
             bool canRemove=!outlining && (stackBlock!=null || IsHousePlatform(selected));
             deleteStructure.gameObject.SetActive(canRemove);
             if(canRemove) IslandBuildingEditor.Caption(deleteStructure,RemoveCaption(selected));
             var panelRect = (RectTransform)replacementPanel.transform;
-            int pickerHeight=PresentMaterialPicker(stackDefinition,stackBlock,!indexVisible && !outlining && activeTab!=ActionTab.Add);
+            int pickerHeight=MaterialsFeature.PresentMaterialPicker(stackDefinition,selected,!indexVisible && !outlining && activeTab!=ActionTab.Add);
             bool canStack = !outlining && activeTab==ActionTab.Edit && stackDefinition && stackDefinition.SupportsUpperFloor && UpperFloorBlock();
             const int actionTop=118;
-            int outlineHeight=editingRoom ? 176 : 116;
+            int outlineHeight=110+OutlinePresetPalette.Height+10;
             int extraRow=inlineOutline && editingRoom ? 42 : 0;
-            panelRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,outlining ? outlineHeight : activeTab==ActionTab.Materials ? pickerHeight : (full ? 558 : actionTop+52)+extraRow);
+            if(inlineOutline && editingPlatform)pickerHeight+=44;
+            panelRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,outlining ? outlineHeight : (activeTab==ActionTab.Materials || editingPlatform) ? pickerHeight : (full ? 558 : actionTop+52)+extraRow);
             dockPage = indexVisible ? structurePanel : activeTab==ActionTab.Add ? additionPanel : replacementPanel;
 
-            LayoutHouseDock();
-            IslandBuildingEditor.TopLeft(editPlatformOutline,20,outlining ? 65 : (full ? 508 : 118)+(editingRoom?42:0),172,36);
+            DockFeature.LayoutHouseDock();
+            IslandBuildingEditor.TopLeft(editPlatformOutline,20,outlining ? 65 : editingPlatform ? pickerHeight-48 : (full ? 508 : 118)+(editingRoom?42:0),172,36);
             extendPlatform.gameObject.SetActive(false);
             editPlatformOutline.GetComponentInChildren<Text>(true).text=outlining ? "完成曲线" : editingPlatform ? "平台曲线" : "体块曲线";
-            turnOrientation.gameObject.SetActive(!outlining && activeTab==ActionTab.Edit && stackDefinition);
+            turnOrientation.gameObject.SetActive(!outlining && activeTab==ActionTab.Edit && stackDefinition && !stackDefinition.flatRoof && !stackDefinition.LevelPavilion);
             IslandBuildingEditor.TopLeft(turnOrientation,20,full ? 508 : actionTop,172,36);
             if (stackDefinition)
                 turnOrientation.GetComponentInChildren<Text>(true).text = stackDefinition.roofShape==BuildingPartKind.AdjustableRidgeRoof ? GameText.Get("ui.rotateRidge") : GameText.Get("HouseEditorUI.BuildBuildingMode.10");
@@ -497,13 +504,12 @@ namespace PearlTide.Presentation
 
                 foreach(var candidate in AvailableBlocks().OrderByDescending(x=>x.id==HouseBlockDefinition.PlainId))
                 {
-                    var id=candidate.id;Choice(candidate,()=>{pendingDefinition=id;owner.status.text=GameText.Get("HouseEditorUI.BuildBuildingMode.14");RefreshBuildingMode();},pendingDefinition==id);
+                    var id=candidate.id;Choice(candidate,()=>{pendingDefinition=id;owner.status.text=string.Empty;RefreshBuildingMode();},pendingDefinition==id);
                 }
                 return;
             }
             if(selected==null){ReleaseCustomAdjustment();return;}
             replacementTitle.text=(stackBlock!=null ? GameText.Format("HouseEditorUI.BuildBuildingMode.15", stackBlock.floorIndex+1) : "")+owner.DisplayName(selected)+(outlining ? GameText.Get("HouseEditorUI.BuildBuildingMode.16") : "");
-
 
             adjustTab.interactable=selected is SpatialNode;replaceTab.interactable=true;
             var adjustSelected=activeTab==ActionTab.Edit && measurementsOpen;var replaceSelected=activeTab==ActionTab.Replace;
@@ -515,6 +521,8 @@ namespace PearlTide.Presentation
             var selectedDefinition=Definition(selected);
             var adjustment=activeTab==ActionTab.Edit?ResolveAdjustment(selected,selectedDefinition):null;
             if(activeTab!=ActionTab.Edit)ReleaseCustomAdjustment();
+            if(adjustment==generalAdjustment)
+                IslandBuildingEditor.TopLeft(generalAdjustment,16,120,358,editingPlatform?155:380);
             generalAdjustment.gameObject.SetActive(measurementsOpen && activeTab==ActionTab.Edit&&adjustment==generalAdjustment);
             if(customAdjustment)customAdjustment.gameObject.SetActive(measurementsOpen && activeTab==ActionTab.Edit);
             replaceSection.SetActive(activeTab==ActionTab.Replace);
@@ -528,13 +536,9 @@ namespace PearlTide.Presentation
             {
                 var pose=owner.Session.Document.World(platform.id);
                 var size=PlatformSize(platform);
-                SetAdjustment(adjustment,new[]{pose.Position.x,pose.Position.y,pose.Position.z,pose.Yaw,pose.Scale,size.x,size.y});
-                if (adjustment.labels?.Length >= 7 && adjustment.labels[5] && adjustment.labels[6])
-                {
-                    adjustment.labels[5].text = GameText.Get("ui.widthMeters");
-                    adjustment.labels[6].text = GameText.Get("HouseEditorUI.BuildBuildingMode.17");
+                SetAdjustment(adjustment,new[]{pose.Position.x,pose.Position.y,pose.Position.z,pose.Yaw,size.x,size.y});
                 }
-            }            else if(activeTab==ActionTab.Replace)
+            else if(activeTab==ActionTab.Replace)
             {
 
                 foreach(var definition in selected is HouseBlockNode?AvailableBlocks().Cast<BuildingDefinition>():owner.ReplacementsFor(Definition(selected)))
@@ -571,7 +575,7 @@ namespace PearlTide.Presentation
                     houseHandler.RefreshFloorCuts(houseId,block.floorIndex);
                 }
                 SelectAfterEdit(before,null);
-                owner.status.text=GameText.Get("HouseEditorUI.DeleteSelectedBlock")+caption+GameText.Get("HouseEditorUI.DeleteSelectedBlock.2");
+                owner.status.text=GameText.Get("HouseEditorUI.DeleteSelectedBlock")+caption;
             }
             catch(Exception error){owner.status.text=error.Message;Debug.LogException(error,this);}
         }
@@ -621,7 +625,6 @@ namespace PearlTide.Presentation
             local.z = Mathf.Round(local.z / step) * step;
             return house.transform.position + rotation * local;
         }
-
 
         internal bool PlatformSelected => BuildingMode && IsHousePlatform(owner.Session.Document.Find(selectedStructureId));
 
@@ -675,7 +678,6 @@ namespace PearlTide.Presentation
         }
         void SelectNewStructure(string id)
         {
-            if(id!=selectedStructureId)platformDetails=false;
             RememberFinishes();
             cacheBlockId=owner.Session.Document.Find(id) is HouseBlockNode ? id : null;
             bool keepPanel=owner.Session.Document.Find(selectedStructureId) is HouseBlockNode && cacheBlockId!=null;
@@ -701,14 +703,22 @@ namespace PearlTide.Presentation
         {
             if (customAdjustment) customAdjustment.gameObject.SetActive(false);
             customAdjustment=null;customAdjustmentPrefab=null;customAdjustmentId=null;
-        }        void SetAdjustment(HouseAdjustmentPanel panel,float[] values)
+        }
+        void SetAdjustment(HouseAdjustmentPanel panel,float[] values)
         {
+            if(panel==generalAdjustment)
+            {
+                panel.labels[6].transform.parent.gameObject.SetActive(!PlatformSelected);
+                panel.labels[4].text=GameText.Get("ui.widthMeters");
+                panel.labels[5].text=GameText.Get("ui.structureLength");
+                if(!PlatformSelected)panel.labels[6].text=GameText.Get("ui.structureHeight");
+            }
             editFields=panel.fields;
             for(int i=0;i<values.Length;i++){panel.fields[i].SetTextWithoutNotify(values[i].ToString("0.###",CultureInfo.InvariantCulture));}
         }
         public bool EditingEaves => eaveMode;
-        bool HasShapeHandles(HouseBlockNode node)=>node!=null && owner.FindDefinition(node.definitionId) is HouseBlockDefinition def && !def.flatRoof;
-        public void ToggleEaveControlPoints(){eaveMode=!eaveMode;owner.status.text=eaveMode?GameText.Get("HouseEditorUI.ToggleEaveControlPoints"):GameText.Get("HouseEditorUI.ToggleEaveControlPoints.2");RefreshBuildingMode();}
+        bool HasShapeHandles(HouseBlockNode node)=>node!=null && owner.FindDefinition(node.definitionId) is HouseBlockDefinition def && (!def.flatRoof || def.editableEaves);
+        public void ToggleEaveControlPoints(){eaveMode=!eaveMode;owner.status.text=string.Empty;RefreshBuildingMode();}
         internal void CommitAdjustment(HouseAdjustmentPanel panel)
         {
             if (!BuildingMode || activeTab != ActionTab.Edit || panel.fields != editFields) return;
@@ -729,17 +739,17 @@ namespace PearlTide.Presentation
         {
             try
             {
-                var values=editFields.Select(f=>float.Parse(f.text,CultureInfo.InvariantCulture)).ToArray();
-                if(values.Any(v=>float.IsNaN(v)||float.IsInfinity(v))||values[4]<.01f||values[4]>100)throw new InvalidOperationException(GameText.Get("HouseEditorUI.ApplyPlatformEdit.message"));
+                var values=editFields.Take(6).Select(f=>float.Parse(f.text,CultureInfo.InvariantCulture)).ToArray();
+                if(values.Any(v=>float.IsNaN(v)||float.IsInfinity(v))||values[4]<=0||values[5]<=0)throw new InvalidOperationException(GameText.Get("HouseEditorUI.ApplyPlatformEdit.message"));
                 var current=(ItemNode)owner.Session.Document.Require(id);
                 var size=PlatformSize(current);
-                var dimensions=new Vector3(current.dimensions.x*values[5]/Mathf.Max(.001f,size.x),current.dimensions.y,
-                    current.dimensions.z*values[6]/Mathf.Max(.001f,size.y));
+                var dimensions=new Vector3(current.dimensions.x*values[4]/Mathf.Max(.001f,size.x),current.dimensions.y,
+                    current.dimensions.z*values[5]/Mathf.Max(.001f,size.y));
                 if(dimensions.x<.1f||dimensions.x>10||dimensions.z<.1f||dimensions.z>10)throw new InvalidOperationException(GameText.Get("HouseEditorUI.ApplyPlatformEdit.message2"));
                 owner.Session.Execute(GameText.Get("HouseEditorUI.ApplyPlatformEdit"),doc =>
                 {
                     var item = (ItemNode)doc.Require(id);
-                    doc.SetWorld(item.id,new WorldPose(new Vector3(values[0],values[1],values[2]),values[3],values[4]));
+                    doc.SetWorld(item.id,new WorldPose(new Vector3(values[0],values[1],values[2]),values[3],doc.World(item.id).Scale));
                     item.dimensions = dimensions;
                 });
                 houseHandler.RefreshFloorCuts(houseId,0);owner.status.text=GameText.Get("HouseEditorUI.ApplyPlatformEdit.2");RefreshBuildingMode();
@@ -766,23 +776,22 @@ namespace PearlTide.Presentation
         public void EndBuildingMode()
         {
             CloseScope();
-            platformDetails=false;
             if(addStructure)addStructure.gameObject.SetActive(false);
             RememberFinishes();
             CloseSceneMenu();
             if(orbitCamera)orbitCamera.SceneContextClicked-=OpenSceneMenu;
             orbitCamera=null;
-            StopOutline();if(BuildingMode && owner && owner.Session!=null)owner.Session.Changed-=ObserveFixtureState;orientationEdits.Clear();entrySteps?.Dispose();entrySteps=null;
+            PlatformOutlineFeature.StopOutline();if(BuildingMode && owner && owner.Session!=null)owner.Session.Changed-=ObserveFixtureState;orientationEdits.Clear();entrySteps?.Dispose();entrySteps=null;
             fixtureCache.Clear();cacheBlockId=null;if(BuildingMode&&owner){if(structureViewActive&&owner.TryGetNodeObject(houseId,out var houseRoot)){var view=houseRoot.GetComponentInChildren<HouseView>(true);if(view)view.SetStructureEditing(false);}if(owner.hierarchyToggle)owner.hierarchyToggle.gameObject.SetActive(hierarchyWasVisible);if(owner.group)owner.group.transform.parent.gameObject.SetActive(defaultToolsWereVisible);}if(owner&&owner.transformHandles){owner.transformHandles.Cancel();owner.transformHandles.Refresh(null,null);}handleDragging=false;eaveDragging=false;eaveMode=false;refreshRequested=false;structureViewActive=false;houseId=null;selectedStructureId=null;pendingDefinition=null;ReleaseCustomAdjustment();if(structurePanel)structurePanel.SetActive(false);if(replacementPanel)replacementPanel.SetActive(false);if(additionPanel)additionPanel.SetActive(false);if(houseTools)houseTools.SetActive(false);}
         void Update()
         {
-            UpdateWarmup();
-            RefreshScopeEntry();
+            MaterialsFeature.UpdateWarmup();
+            ScopeFinishesFeature.RefreshScopeEntry();
             if(dockPage && houseTools.activeInHierarchy)
             {
                 var dock=(RectTransform)houseTools.transform;
-                FitHouseHeader(dock);
-                if(lastDockSize!=dock.rect.size)LayoutHouseDock();
+                DockFeature.FitHouseHeader(dock);
+                if(lastDockSize!=dock.rect.size)DockFeature.LayoutHouseDock();
             }
             if(!BuildingMode)return;
             var keyboard=Keyboard.current;
@@ -811,7 +820,7 @@ namespace PearlTide.Presentation
                 return;
             }
             if(typing)return;
-            if (outlineHost!=null && (outlineHost!=selectedStructureId || activeTab!=ActionTab.Edit || pendingDefinition!=null)) StopOutline();
+            if (outlineHost!=null && (outlineHost!=selectedStructureId || activeTab!=ActionTab.Edit || pendingDefinition!=null)) PlatformOutlineFeature.StopOutline();
             if (outlineHost!=null)
             {
                 if(historyShortcut && (roomOutlineTool?.Dragging==true || outlineTool?.Dragging==true))
@@ -820,7 +829,7 @@ namespace PearlTide.Presentation
                     outlineTool?.Cancel();
                     return;
                 }
-                if(!historyShortcut && UpdateOutline())return;
+                if(!historyShortcut && PlatformOutlineFeature.UpdateOutline())return;
             }
             if(historyShortcut && !handleDragging && !eaveDragging)
             {
@@ -844,6 +853,7 @@ namespace PearlTide.Presentation
                 }
             }
             var mouse=IslandPointer.current;if(mouse==null)return;
+            if(IslandPointer.Mobile && mouse.canceled && (handleDragging || eaveDragging)){StepBack();return;}
             if(pendingDefinition==null&&activeTab==ActionTab.Edit&&owner.Session.Document.Find(selectedStructureId) is SpatialNode selectedNode&&owner.TryGetNodeObject(selectedNode.id,out var selectedRoot))
             {
                 var pointer=mouse.position.ReadValue();var handles=owner.transformHandles;var current=selectedNode as HouseBlockNode;var view=selectedRoot.GetComponentInChildren<HouseBlockView>();
@@ -858,7 +868,7 @@ namespace PearlTide.Presentation
                         (HouseBlockDefinition)owner.FindDefinition(current.definitionId),current.footprint,pos,Vector3.Scale(current.dimensions,factor),current.transform.scale,current.transform.yaw,dirs,matched=>handles.SnapMatched=matched)-pos))
                     {
                         handleChanged = true;
-                        if (selectedNode is ItemNode platform && platform.Has<PlatformPart>()) PreviewPlatformFamily(platform,selectedRoot.transform);
+                        if (handles.Result.thickness==0 && selectedNode is ItemNode platform && platform.Has<PlatformPart>()) PreviewPlatformFamily(platform,selectedRoot.transform);
                     }
                     if (mouse.leftButton.wasReleasedThisFrame)
                     {
@@ -866,7 +876,16 @@ namespace PearlTide.Presentation
                         float yaw = handles.IsRotating ? selectedRoot.transform.eulerAngles.y : selectedNode.transform.yaw;
                         handles.End();
                         handleDragging = false;
-                        if (handleChanged) CommitStructureTransform(selectedNode, result.position, result.scaleFactor, yaw);
+                        if (result.thickness>0 && selectedNode is ItemNode deck)
+                    {
+                        if(!Mathf.Approximately(deck.RequirePart<PlatformPart>().thickness,result.thickness))
+                        {
+                            owner.Session.Execute("平台厚度",doc=>((ItemNode)doc.Require(deck.id)).RequirePart<PlatformPart>().thickness=result.thickness);
+                            houseHandler.RefreshFloorCuts(houseId,0);
+                        }
+                        RefreshBuildingMode();
+                    }
+                    else if (handleChanged) CommitStructureTransform(selectedNode, result.position, result.scaleFactor, yaw);
                         else owner.RestorePreview();
                     }
                     return;
@@ -931,7 +950,7 @@ namespace PearlTide.Presentation
                         definition.AddBlock(doc,added);
                         if(!doc.Children(id).OfType<HouseFloorNode>().Any(f=>f.index==floor))doc.nodes.Add(new HouseFloorNode{id=Guid.NewGuid().ToString("N"),parentId=id,index=floor,elevation=(doc.nodes.OfType<HouseBlockNode>().First(b=>b.id==created).GroundY-house.transform.position.y)/house.transform.scale});
                     });
-                    fixtureCache.RestoreFloor(owner,houseId,floor);houseHandler.RefreshFloorCuts(houseId,floor);SelectAfterEdit(before,created);owner.status.text=GameText.Get("HouseEditorUI.Update.6");RefreshBuildingMode();
+                    fixtureCache.RestoreFloor(owner,houseId,floor);houseHandler.RefreshFloorCuts(houseId,floor);SelectAfterEdit(before,created);owner.status.text=string.Empty;RefreshBuildingMode();
                 }
                 catch(Exception e){owner.status.text=e.Message;Debug.LogException(e,this);}
                 return;
@@ -1005,7 +1024,7 @@ namespace PearlTide.Presentation
             sceneTurn=MenuAction(GameText.Get("HouseEditorUI.TurnOrientation.2"),TurnOrientation);
             sceneBuild=MenuAction(GameText.Get("HouseEditorUI.Bind.8"),()=>
             {
-                if(IsHousePlatform(owner.Session.Document.Find(selectedStructureId))) ToggleOutline();
+                if(IsHousePlatform(owner.Session.Document.Find(selectedStructureId))) PlatformOutlineFeature.ToggleOutline();
                 else AddUpperFloor();
             });
             sceneDelete=MenuAction(GameText.Get("ui.deleteBlock"),DeleteSelectedBlock);
@@ -1119,14 +1138,14 @@ namespace PearlTide.Presentation
             if(outlineHost==null&&pendingDefinition==null&&activeTab==ActionTab.Edit&&owner.Session.Document.Find(selectedStructureId) is SpatialNode selected&&owner.TryGetNodeObject(selectedStructureId,out var root))
             {
                 bool room = selected is HouseBlockNode;
-                owner.transformHandles.Refresh(owner.sceneCamera, root.transform, SelectionTransformHandles.ModeFor(selected),
+                owner.transformHandles.Refresh(owner.sceneCamera, root.transform, selected.HasPart<PlatformPart>() ? HandleScaleMode.Deck : SelectionTransformHandles.ModeFor(selected),
                     useWallBounds: room, rendererFilter: room ? IsWallRenderer : (Func<Renderer,bool>)null,
                     enableRotation: true, revealOnApproach: true);
             }
             else owner.transformHandles.Refresh(null,null);
         }
         static bool IsWallRenderer(Renderer renderer){var part=renderer.GetComponent<HouseVisualPart>();return part&&(part.kind==HouseVisualPartKind.Wall||part.kind==HouseVisualPartKind.Support);}
-        static void SetRoofHandle(HouseBlockNode node,BuildingPartKind kind,int side,float value)
+        void SetRoofHandle(HouseBlockNode node,BuildingPartKind kind,int side,float value)
         {
             if(kind==BuildingPartKind.ConeRoof)
             {
@@ -1148,7 +1167,7 @@ namespace PearlTide.Presentation
         static readonly int[] ridgeHandles={HouseBlockView.RiseHandle,HouseBlockView.LeftEdgeHandle,HouseBlockView.RightEdgeHandle,HouseBlockView.FrontEdgeHandle,HouseBlockView.BackEdgeHandle,-1,1};
         static readonly int[] endHandles={-1,1}, balconyHandles={-1,1,HouseBlockView.LeftEdgeHandle,HouseBlockView.RightEdgeHandle};
         static readonly int[] frameHandles={HouseBlockView.DropHandle,HouseBlockView.FrontEdgeHandle,HouseBlockView.BackEdgeHandle,-1,1};
-        static int[] RoofHandles(HouseBlockView view)=>view.openPavilion && view.roofHeight==0 ? flatPavilionHandles : view.Definition.IsFrame ? frameHandles : view.RoofShape==BuildingPartKind.AdjustableRidgeRoof ? ridgeHandles :
+        static int[] RoofHandles(HouseBlockView view)=>view.flatRoof || view.openPavilion && view.roofHeight==0 ? flatPavilionHandles : view.Definition.IsFrame ? frameHandles : view.RoofShape==BuildingPartKind.AdjustableRidgeRoof ? ridgeHandles :
             view.RoofShape==BuildingPartKind.Balcony ? balconyHandles : endHandles;
         static Vector3 HandleAxis(HouseBlockView view,int handle)
         {
@@ -1176,12 +1195,24 @@ namespace PearlTide.Presentation
             b=view.Handle(side==HouseBlockView.FrontEdgeHandle?1:-1,node);
         }
 
-        bool BeginRoofHandle(HouseBlockView view,HouseBlockNode node,Vector2 pointer)
+        internal bool CapturesDrag(Vector2 pixel)
+        {
+            if(HasActivePreview)return true;
+            if(outlineHost!=null)return roomOutlineTool?.Hits(pixel)==true || outlineTool?.Hits(pixel)==true;
+            if(activeTab!=ActionTab.Edit || pendingDefinition!=null || selectedStructureId==null)return false;
+            if(owner.transformHandles && owner.transformHandles.HitHandle(pixel))return true;
+            if(owner.Session.Document.Find(selectedStructureId) is not HouseBlockNode block ||
+                !HasShapeHandles(block) || !owner.TryGetNodeObject(selectedStructureId,out var root))return false;
+            var view=root.GetComponentInChildren<HouseBlockView>();
+            return view && PickRoofHandle(view,block,pixel)!=0;
+        }
+
+        int PickRoofHandle(HouseBlockView view,HouseBlockNode node,Vector2 pointer)
         {
             var camera=owner.sceneCamera;
             var handles=owner.transformHandles;
             float transformPoint=handles ? handles.NearestPointDistance(pointer) : float.PositiveInfinity;
-            float pointDistance=12f, lineDistance=24f;
+            float pointDistance=IslandPointer.HitRadius(12f), lineDistance=IslandPointer.HitRadius(24f);
             int pointHandle=0,lineHandle=0;
             void ConsiderPoint(Vector3 local,int side)
             {
@@ -1214,15 +1245,20 @@ namespace PearlTide.Presentation
                 }
                 else ConsiderPoint(local,side);
             }
-            if(transformPoint<=12f && transformPoint<=pointDistance)return false;
-            int best=pointHandle!=0 ? pointHandle : lineHandle;
+            if(transformPoint<=12f && transformPoint<=pointDistance)return 0;
+            return pointHandle!=0 ? pointHandle : lineHandle;
+        }
+
+        bool BeginRoofHandle(HouseBlockView view,HouseBlockNode node,Vector2 pointer)
+        {
+            int best=PickRoofHandle(view,node,pointer);
             if(best==0)return false;
             bool cone=view.RoofShape==BuildingPartKind.ConeRoof;
             var unit=HandleAxis(view,best);
             var vector=view.transform.TransformVector(unit);
             eaveAxis=vector.normalized;
             eaveUnit=Mathf.Max(.001f,vector.magnitude);
-            if((view.RoofShape==BuildingPartKind.AdjustableRidgeRoof && !view.Definition.IsFrame) ||
+            if(view.flatRoof || (view.RoofShape==BuildingPartKind.AdjustableRidgeRoof && !view.Definition.IsFrame) ||
                 (view.Definition.IsFrame && (best==-1 || best==1)) || (cone && best>0))
                 eaveUnit=unit.magnitude*node.transform.scale;
             var anchor=view.transform.TransformPoint(view.Handle(best,node));
@@ -1288,7 +1324,7 @@ namespace PearlTide.Presentation
                 min=Mathf.Max(-10,-view.MaxRetract);
                 max=10;
             }
-            if(eaveSide==HouseBlockView.FrontEdgeHandle || eaveSide==HouseBlockView.BackEdgeHandle){min=-current.ridgeOverhang;max=5;if(view.Definition.IsFrame)travel*=current.dimensions.z;}
+            if(eaveSide==HouseBlockView.FrontEdgeHandle || eaveSide==HouseBlockView.BackEdgeHandle){min=view.flatRoof?0:-current.ridgeOverhang;max=5;if(view.Definition.IsFrame)travel*=current.dimensions.z;}
             bool ridgeEnd=(ridge || view.Definition.IsFrame) && (eaveSide==-1 || eaveSide==1);
             float requested=eaveStart+(ridgeEnd ? -travel : travel)/eaveUnit;
             float value=Mathf.Clamp(requested,min,max);
@@ -1313,7 +1349,7 @@ namespace PearlTide.Presentation
 
         void OnGUI()
         {
-            if(Event.current.type==EventType.Repaint && DrawOutline()) return;
+            if(Event.current.type==EventType.Repaint && PlatformOutlineFeature.DrawOutline()) return;
             if(Event.current.type!=EventType.Repaint||!BuildingMode||activeTab!=ActionTab.Edit||pendingDefinition!=null||!(owner.Session.Document.Find(selectedStructureId) is HouseBlockNode node)||!HasShapeHandles(node)||!owner.TryGetNodeObject(selectedStructureId,out var root))return;
             var view=root.GetComponentInChildren<HouseBlockView>();if(!view)return;
             var preview=eaveDragging ? view.MaterialState : node;
@@ -1348,9 +1384,98 @@ namespace PearlTide.Presentation
                 else CurveScreenHandles.DrawOnApproach(owner.sceneCamera,world,color,12f,active);
             }
         }
-        void OnDisable(){EndCeilingView();EndBuildingMode();}
+        void OnDisable(){ScopeFinishesFeature.EndCeilingView();EndBuildingMode();}
+        internal GameObject dockPage;
+
+        internal Vector2 lastDockSize;
+
+        internal HouseMaterialPalette palette;
+        internal readonly List<Button> materialCards=new(), surfaceTabs=new(), paints=new();
+        internal readonly Dictionary<string,Sprite> sampleSprites=new();
+        internal HouseMaterialSlot[] slots=Array.Empty<HouseMaterialSlot>();
+        internal string slotId, materialBlock;
+        internal bool wheelOpen;
+        internal static readonly Color Rim=new Color32(190,180,153,255), PaperFace=new Color32(246,237,215,255),
+            SeaInk=new Color32(43,90,84,255), SelectedFace=new Color32(219,232,214,255);
+        internal static readonly (string key,Color32 color)[] Pigments={
+            ("HouseEditorUI.Materials.HouseEditorUI",new Color32(239,225,195,255)), ("HouseEditorUI.Materials.HouseEditorUI.2",new Color32(215,177,112,255)),
+            ("HouseEditorUI.Materials.HouseEditorUI.3",new Color32(195,112,85,255)), ("HouseEditorUI.Materials.HouseEditorUI.4",new Color32(123,145,111,255)),
+            ("HouseEditorUI.Materials.HouseEditorUI.5",new Color32(90,153,151,255)), ("HouseEditorUI.Materials.HouseEditorUI.6",new Color32(86,116,145,255)),
+            ("HouseEditorUI.Materials.HouseEditorUI.7",new Color32(80,79,76,255))
+        };
+        internal static string ChoiceName(RoofMaterialOption option)=>string.IsNullOrWhiteSpace(option.displayName) ? option.id : option.displayName;
+        internal static string SlotName(HouseMaterialSlot slot)=>string.IsNullOrWhiteSpace(slot.displayName) ? slot.id : slot.displayName;
+        internal string outlineHost;
+        internal OutlineEditTool outlineTool;
+        internal HouseOutlineTool roomOutlineTool;
+        internal bool CanDeleteOutline => roomOutlineTool?.CanDelete ?? (outlineTool?.CanDeleteSelection==true);
+
+        internal bool EditingCurve=>outlineHost!=null;
+        internal bool CanEditCurve
+        {
+            get
+            {
+                if(!BuildingMode || entrySteps!=null || treeOpen || activeTab==ActionTab.Add || selectedStructureId==null)return false;
+                var node=owner.Session.Document.Find(selectedStructureId);
+                if(node is HouseBlockNode block)return Definition(block) is HouseBlockDefinition { IsFrame:false };
+                return IsHousePlatform(node) && node.HasPart<OutlinePart>();
+            }
+        }
+
+        internal void ShowCurveDetails()
+        {
+            StepBack();
+        }
+
+        internal void ToggleCurvePage()
+        {
+            if(!CanEditCurve || HasActivePreview)return;
+            CloseSceneMenu();
+            MaterialsFeature.PreviewColor(null);
+            eaveMode=false;
+            activeTab=ActionTab.Edit;
+            PlatformOutlineFeature.ToggleOutline();
+        }
+        internal Button houseBrush,floorBrush;
+        internal RectTransform scopeCard;
+        internal Transform pickerHome;
+        internal RectTransform houseDetails;
+        internal float closedCardHeight;
+        internal string scopeId;
+        internal HouseBlockNode scopeDraft;
+        internal bool ScopeOpen=>scopeDraft!=null;
+        internal bool HouseFinishesOpen=>ScopeOpen && scopeCard==houseTools.transform;
+
+        internal void CloseScope()
+        {
+            ScopeFinishesFeature.EndCeilingView();
+            if(!ScopeOpen)return;
+            scopeDraft=null;scopeId=null;
+            palette.materialPage.gameObject.SetActive(false);
+            palette.materialPage.SetParent(pickerHome,false);
+            if(scopeCard==houseTools.transform)
+            {
+                palette.materialPage.localScale=Vector3.one;
+                dockPage=null;
+                houseTools.SetActive(false);
+            }
+            else
+            {
+                float detailsHeight=scopeCard==houseBrush.transform.parent && houseDetails && houseDetails.gameObject.activeSelf ? houseDetails.rect.height : 0;
+                scopeCard.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,closedCardHeight+detailsHeight);
+            }
+            scopeCard=null;wheelOpen=false;materialBlock=null;
+            houseBrush.image.color=floorBrush.image.color=idleFill;
+        }
+
+        internal void ToggleHouseFinishes()
+        {
+            if(BuildingMode || owner.Session.Document.Find(owner.SelectedId) is not (HouseNode or HouseFloorNode {index:>=0}))return;
+            if(HouseFinishesOpen){CloseScope();return;}
+            CloseScope();
+            houseTools.SetActive(true);
+            dockPage=palette.materialPage.gameObject;
+            ScopeFinishesFeature.OpenScope((RectTransform)houseTools.transform);
+        }
     }
 }
-
-
-

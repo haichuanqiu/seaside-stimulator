@@ -9,6 +9,7 @@ namespace PearlTide.Presentation
         internal abstract CurvePathTool Tool { get; }
         internal abstract CurvePathTool BindTool(CurvePathEditorUI view);
 
+        public override bool CapturesDrag(UnityEngine.Vector2 pixel)=>Tool.CapturesDrag(pixel);
         public override bool IsEditing => Tool && Tool.IsEditing;
 
         public override void RefreshSelection(BuildingNode node)

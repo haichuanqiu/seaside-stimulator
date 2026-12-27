@@ -1,1 +1,16 @@
-{"name":"PearlResort","references":["PearlTide.Runtime","PearlWater.Runtime","Unity.InputSystem","Unity.RenderPipelines.Universal.Runtime","Unity.RenderPipelines.Core.Runtime"],"autoReferenced":false}
+{
+  "name": "PearlResort",
+  "references": [
+    "PearlTide.Runtime",
+    "PearlWater.Runtime",
+    "Unity.InputSystem",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime",
+    "PearlTide.Scene",
+    "PearlResort.Contracts",
+    "PearlResort.Navigation",
+    "PearlResort.Tasks",
+    "PearlResort.Cultivation"
+  ],
+  "autoReferenced": false
+}

@@ -18,7 +18,7 @@ namespace PearlTide.Presentation
         public Vector3 Position => support ? support.TransformPoint(localPoint) : fixedPoint ?? Original;
     }
 
-    public abstract class SuspendedSeat : WalkSeat
+    public abstract class SuspendedSeat : WalkSeat, IMovingSurface
     {
         public override Vector3 ResidentInput(float elapsed) => transform.right * Mathf.Sin(elapsed * 2);
         protected Vector2 tilt;

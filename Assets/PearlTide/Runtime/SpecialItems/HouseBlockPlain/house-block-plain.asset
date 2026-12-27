@@ -50,30 +50,6 @@ MonoBehaviour:
     displayNameKey: finish.wood
     material: {fileID: 2100000, guid: e7bf222ca7784d7f9ff2a51343419b22, type: 2}
     generatorId: 
-  - id: metal
-    displayNameKey: finish.metal
-    material: {fileID: 2100000, guid: 63e05f35adf5462cad72d59080a47cd4, type: 2}
-    generatorId: 
-  - id: thatch
-    displayNameKey: finish.thatch
-    material: {fileID: 2100000, guid: 8bed58bb2be64e7987d094230d5a737a, type: 2}
-    generatorId: thatch
-  - id: clay
-    displayNameKey: finish.clay
-    material: {fileID: 2100000, guid: 41f0c6d49ae34bd9821be8f684277e03, type: 2}
-    generatorId: laid-clay
-  - id: shingle
-    displayNameKey: finish.shingle
-    material: {fileID: 2100000, guid: 1476164665144e8680d53c82f0ebcbae, type: 2}
-    generatorId: split-wood
-  - id: slate
-    displayNameKey: finish.slate
-    material: {fileID: 2100000, guid: 7654065d09cd477eb49ee7d4af8a53c9, type: 2}
-    generatorId: cut-slate
-  - id: brick
-    displayNameKey: finish.brick
-    material: {fileID: 2100000, guid: 4ecc940df95b45aeb4c68c3ef8a0f341, type: 2}
-    generatorId: flat-clay
   roofSlotNameKey: slot.flat
   defaultBalconyRail: {fileID: 0}
   finishes: {fileID: 11400000, guid: 10985579e5814ec3b467b01f9dbc14fa, type: 2}

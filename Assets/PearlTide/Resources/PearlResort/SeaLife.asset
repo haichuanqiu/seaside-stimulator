@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae63db783eca7114698f8b375151d174, type: 3}
+  m_Name: SeaLife
+  m_EditorClassIdentifier: PearlResort::PearlResort.SeaLifeArt
+  fish:
+  - {fileID: 2854745310604112414, guid: fc82fceab24f4bbcacd5f56a87e7d9bb, type: 3}
+  - {fileID: 3197956390461016351, guid: 52b4c40c71134332818c6ad6cc3cc50f, type: 3}
+  - {fileID: 7083130742501100527, guid: 8d8e3485d676448d9f75b3fe859a46aa, type: 3}
+  whale: {fileID: 6336930874734159277, guid: 82eec3eade719d6468688b4fed347486, type: 3}
+  tuna: {fileID: 1099674421795216215, guid: 5de995f437e18344dbb02c650cf7e676, type: 3}
+  sailboat: {fileID: 4123720810611909813, guid: af3bfd27c8d845adb4ec8a800c82ef11, type: 3}

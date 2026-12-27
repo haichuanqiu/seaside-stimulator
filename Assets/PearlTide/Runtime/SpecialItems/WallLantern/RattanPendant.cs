@@ -30,22 +30,5 @@ namespace PearlTide.Presentation
         }
     }
 
-    public sealed partial class IslandBuildingEditor
-    {
-        internal void PreviewPendant(Vector2 pointer)
-        {
-            if(!PointerInWorld(pointer) || !SingleMountPose(pointer,out _,out var anchor,out var drop))
-            {
-                if(suspensionPreview)suspensionPreview.SetActive(false);
-                return;
-            }
-            if(!suspensionPreview)
-            {
-                var lamp=CreateSuspensionPreview<RattanPendant>();
-                lamp.GetComponent<Light>().enabled=false;
-            }
-            suspensionPreview.transform.position=anchor-Vector3.up*drop;
-            suspensionPreview.SetActive(true);
-        }
-    }
+
 }

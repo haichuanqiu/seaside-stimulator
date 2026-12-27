@@ -4,8 +4,20 @@ namespace PearlTide.Presentation
 {
     public sealed class DiningChair : WalkSeat
     {
-        public override string SeatName => GameText.Get("item.restaurant-chair");
-        public override Vector3 UsePosition => transform.TransformPoint(Vector3.up * .47f);
+        public bool ReserveVisitor(Component actor)=>Reserve(actor);
+        public static DiningChair FreeSeat(Component actor,Transform island)
+        {
+            DiningChair selected=null;
+            int count=0;
+            foreach(var item in Items)
+                if(item is DiningChair chair && chair && chair.transform.IsChildOf(island) &&
+                    chair.AvailableTo(actor) && Random.Range(0,++count)==0)selected=chair;
+            return selected;
+        }
+        public float height=.47f;
+        public string label="item.restaurant-chair";
+        public override string SeatName => GameText.Get(label);
+        public override Vector3 UsePosition => transform.TransformPoint(Vector3.up * height);
         internal static event System.Action<bool> Served;
         static SupperTable invitation;
         static float until;

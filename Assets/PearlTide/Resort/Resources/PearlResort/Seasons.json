@@ -1,0 +1,516 @@
+{
+  "levels": [
+    "私人岛",
+    "开门迎客",
+    "海域扩张 · 无人岛",
+    "岛屿主页",
+    "海域扩张 · 远洋",
+    "岛屿礼物",
+    "主页加一",
+    "主页加一"
+  ],
+  "sales": [
+    0,
+    2700,
+    7200,
+    10800,
+    14400,
+    18000,
+    21600
+  ],
+  "guests": [
+    {
+      "level": 2,
+      "id": "dinner",
+      "thought": "在海边摆一桌两椅，点上蜡烛，就能和阿禾一起听着浪声吃晚饭了。",
+      "chat": "放好行李啦。今晚想和你在海边吃顿饭，能在桌上点支蜡烛吗？",
+      "thanksChat": "刚才风一吹，我还真怕蜡烛灭了。谢谢你陪我吃饭！",
+      "requiredForUpgrade": true,
+      "name": "阿禾",
+      "title": "海风晚餐",
+      "message": "想和你在海边吃顿晚餐。桌上要是能点一支蜡烛就好了。",
+      "preparation": "一张餐桌、两把椅子和蜡烛",
+      "target": "dinner",
+      "blueprint": [
+        "lesson-supper",
+        "resort-candle",
+        "restaurant-table",
+        "restaurant-chair"
+      ],
+      "rewards": [
+        "rattan-pendant",
+        "finish.teak-vault"
+      ]
+    },
+    {
+      "level": 2,
+      "id": "corner",
+      "thought": "把两间屋子错开一点，转角正好能围出一块小露台。",
+      "chat": "我有个小小的愿望，想住进一间拐个弯就能看见海的 L 形小屋。能帮我看看图纸吗？",
+      "thanksChat": "拐过那个角的瞬间，海一下子铺满了眼前。",
+      "requiredForUpgrade": true,
+      "name": "林屿",
+      "title": "转角小屋",
+      "message": "我想住一间有转角的房子。把两个错开的房间接成 L 形，带我到屋边看看。",
+      "preparation": "两个错开的房间拼成 L 形",
+      "target": "corner",
+      "blueprint": [
+        "house-block-balcony",
+        "corner-stairs"
+      ],
+      "rewards": [
+        "house-block-aframe-1",
+        "triangle-window",
+        "house-block-veranda"
+      ]
+    },
+    {
+      "level": 2,
+      "id": "lounge",
+      "thought": "把沙发摆到窗边，米拉看书时一抬头就能看见海。",
+      "chat": "房里的光真好。要是窗边有张能窝进去看书的沙发就好了，你有空吗？",
+      "thanksChat": "沙发太舒服了，书才翻了两页就差点睡着。",
+      "requiredForUpgrade": true,
+      "name": "米拉",
+      "title": "窗边的沙发",
+      "message": "帮我布置一个读书角吧。我想试试你选的沙发。",
+      "preparation": "室内 · 组合沙发",
+      "target": "sofa",
+      "blueprint": [
+        "ivory-sofa",
+        "villa-window-curtain",
+        "villa-window-set"
+      ],
+      "rewards": [
+        "lagoon-sofa",
+        "bed-blue",
+        "finish.batten"
+      ]
+    },
+    {
+      "level": 3,
+      "id": "sunset",
+      "thought": "把无人岛设成停靠点，赶在日落前带小满上岸。",
+      "chat": "傍晚一起出海吗？听说远处那座无人岛看日落特别美。",
+      "thanksChat": "太阳落下去的时候，连帆都是金色的。",
+      "requiredForUpgrade": true,
+      "name": "小满",
+      "title": "无人岛的黄昏",
+      "message": "我想坐帆船去外海的无人岛看日落。打开「酒店海岛」的航线图，点选无人岛。再叫我跟你去接驳码头吧，航行时可以快进。",
+      "preparation": "航线图点选无人岛",
+      "target": "sunset",
+      "blueprint": [
+        "yacht-marina",
+        "sun-umbrella"
+      ],
+      "rewards": [
+        "house-block-cone",
+        "finish.shingle",
+        "house-block-palapa"
+      ]
+    },
+    {
+      "level": 3,
+      "id": "sunken",
+      "thought": "把座位藏进甲板下的休息区，中间留一张小桌。",
+      "chat": "能不能找个比甲板低一点的角落？想坐在小桌旁，平视着海浪发呆。",
+      "thanksChat": "从这里看，海平线刚好在眼前。",
+      "requiredForUpgrade": true,
+      "name": "诺亚",
+      "title": "水边下沉区",
+      "message": "想坐在比甲板低一些的地方，围着小桌看海。带我去下沉区吧。",
+      "preparation": "在海上平台上放置下沉庭",
+      "target": "sunken",
+      "blueprint": [
+        "sea-platform",
+        "ivory-sofa",
+        "teak-coffee-table",
+        "bezier-stairs",
+        "pool-basin",
+        "pool-ladder",
+        "undersea-platform"
+      ],
+      "rewards": [
+        "finish.pool-tile",
+        "finish.travertine",
+        "stepped-dive-passage"
+      ]
+    },
+    {
+      "level": 3,
+      "id": "slide",
+      "thought": "从高处架一条滑梯，出口正好对着海湾。",
+      "chat": "我在房间里就换好泳衣了！岛上可以玩水滑梯吗？",
+      "thanksChat": "刚才溅起的水花比我还高！",
+      "requiredForUpgrade": true,
+      "name": "夏树",
+      "title": "滑向海湾",
+      "message": "能带我去体验水滑梯吗？从入口出发。",
+      "preparation": "水滑梯入口",
+      "target": "slide",
+      "blueprint": [
+        "water-slide",
+        "blue-swim-ring"
+      ],
+      "rewards": [
+        "beach-ball",
+        "coral-swim-ring",
+        "double-float"
+      ]
+    },
+    {
+      "level": 3,
+      "id": "photo",
+      "thought": "先拍下这片海，再约阿照到码头一起看。",
+      "chat": "你拍的海岛一定很有意思。拍一张，带到码头给我看看吧？",
+      "thanksChat": "原来你眼里的岛是这样的，我好喜欢。",
+      "requiredForUpgrade": true,
+      "name": "阿照",
+      "title": "旅行灵感",
+      "message": "从岛屿手册拍一张照片，再到码头邀请我一起看海吧。",
+      "preparation": "主页 · 拍一张照片",
+      "target": "photo",
+      "blueprint": [
+        "reception-backdrop",
+        "villa-linen-window"
+      ],
+      "rewards": [
+        "villa-linen-window-set",
+        "finish.ash-vault"
+      ]
+    },
+    {
+      "level": 3,
+      "id": "flowers",
+      "thought": "在柱子旁种一盆三角梅，让花一路爬到头顶。",
+      "chat": "好想看看三角梅沿着花架爬上去的样子，开花了叫我好吗？",
+      "thanksChat": "那一抹花色，把海风都衬得温柔了。",
+      "requiredForUpgrade": true,
+      "name": "蔷薇",
+      "title": "花下小憩",
+      "message": "我喜欢三角梅。等它爬出花盆，带我去赏花。",
+      "preparation": "攀爬三角梅",
+      "target": "vine",
+      "blueprint": [
+        "climbing-bougainvillea",
+        "wood-pole"
+      ],
+      "rewards": [
+        "house-block-pergola",
+        "finish.cedar",
+        "climbing-jade"
+      ]
+    },
+    {
+      "level": 4,
+      "id": "cover",
+      "thought": "挑张最喜欢的海岛照片，放到主页上当封面。",
+      "chat": "你会把哪张作品放在岛屿主页上？选好了，咱们去码头一起看吧。",
+      "thanksChat": "这张封面一看就让人想订船票。",
+      "requiredForUpgrade": true,
+      "name": "夏帆",
+      "title": "首张封面",
+      "message": "把一张作品放上主页，然后带我到码头看看封面。",
+      "preparation": "主页 · 推荐一张作品",
+      "target": "cover",
+      "blueprint": [
+        "sea-house-open",
+        "villa-linen-window-curtain"
+      ],
+      "rewards": [
+        "curved-slatted-table",
+        "finish.limestone",
+        "finish.lap"
+      ]
+    },
+    {
+      "level": 4,
+      "id": "net",
+      "thought": "在甲板上留一块网床，躺下就能听见脚下的海浪。",
+      "chat": "我想躺在水上网床上，看看脚下有没有鱼游过去。",
+      "thanksChat": "浪声就在耳边，太舒服了。",
+      "requiredForUpgrade": true,
+      "name": "可可",
+      "title": "水上网床",
+      "message": "想躺在网床上听海浪。",
+      "preparation": "水上网床",
+      "target": "net",
+      "blueprint": [
+        "overwater-hammock"
+      ],
+      "rewards": [
+        "timber-railing",
+        "finish.metal"
+      ]
+    },
+    {
+      "level": 4,
+      "id": "rest",
+      "thought": "在树荫里系一张吊床，午后正好能睡个好觉。",
+      "chat": "一路上都没睡好，有没有能吹着风打盹的吊床呀？",
+      "thanksChat": "刚才那一觉，连梦里都有海浪。",
+      "requiredForUpgrade": true,
+      "name": "白露",
+      "title": "午后吊床",
+      "message": "想找一张吊床小睡一会儿。",
+      "preparation": "吊床",
+      "target": "hammock",
+      "blueprint": [
+        "hammock",
+        "villa-vent-light",
+        "wood-pole",
+        "palm-hammock"
+      ],
+      "rewards": [
+        "finish.brick",
+        "villa-glazed-leaf"
+      ]
+    },
+    {
+      "level": 4,
+      "id": "swing",
+      "thought": "挂一把朝着海的吊椅，坐着也能吹风。",
+      "chat": "能给我留把吊椅吗？我喜欢轻轻晃着看海。",
+      "thanksChat": "晃着晃着，连时间都慢下来了。",
+      "requiredForUpgrade": true,
+      "name": "千千",
+      "title": "海风秋千",
+      "message": "能给我留一把吊椅吗？",
+      "preparation": "吊椅",
+      "target": "swing",
+      "blueprint": [
+        "hanging-chair",
+        "villa-glass-door-curtain"
+      ],
+      "rewards": [
+        "solid-timber-railing",
+        "villa-glass-door-set"
+      ]
+    },
+    {
+      "level": 5,
+      "id": "whale",
+      "thought": "把观鲸点加进航线，带方舟去深水区碰碰运气。",
+      "chat": "船上有人说外海有鲸鱼！能带我去碰碰运气吗？",
+      "thanksChat": "它跃出水面那一下，我都忘了按快门！",
+      "requiredForUpgrade": true,
+      "name": "方舟",
+      "title": "深水鲸跃",
+      "message": "想去外海看鲸跃。请先规划观鲸航线，带我到码头。",
+      "preparation": "航线 · 观鲸点",
+      "target": "whale",
+      "blueprint": [
+        "yacht-marina",
+        "glass-floor"
+      ],
+      "rewards": [
+        "restaurant-vault",
+        "restaurant-deck",
+        "reef-rock-21"
+      ]
+    },
+    {
+      "level": 5,
+      "id": "tuna",
+      "thought": "让帆船在金枪鱼出没的地方停一会儿。",
+      "chat": "听说金枪鱼会在海里转成一个大漩涡，我们坐船去找找？",
+      "thanksChat": "银光一闪一闪的，像海里的龙卷风。",
+      "requiredForUpgrade": true,
+      "name": "阿澜",
+      "title": "银色风暴",
+      "message": "想从船上看鱼群旋成龙卷风。请设好金枪鱼停靠点。",
+      "preparation": "航线 · 金枪鱼群",
+      "target": "tuna",
+      "blueprint": [
+        "yacht-marina",
+        "drink-tray"
+      ],
+      "rewards": [
+        "fruit-tray",
+        "reef-rock-16",
+        "reef-rock-12"
+      ]
+    },
+    {
+      "level": 2,
+      "id": "giftSeat",
+      "thought": "挑一把木餐椅摆到餐桌边，让木木亲自试试靠背。",
+      "chat": "我在琢磨一套餐桌椅，想试试你这里的木餐椅。",
+      "thanksChat": "椅背靠着很舒服。这张餐角图纸送给你！",
+      "name": "木木",
+      "title": "木作来客",
+      "message": "我想试坐一把木餐椅，看看靠背做多高才舒服。",
+      "preparation": "室内 · 餐椅",
+      "target": "restaurant-chair",
+      "gift": "lagoon-dining-nook",
+      "blueprint": [
+        "restaurant-chair",
+        "restaurant-table"
+      ]
+    },
+    {
+      "level": 3,
+      "id": "giftPool",
+      "thought": "把滑梯架到水边，再请海蓝来试滑。",
+      "chat": "行李都放好了，带我去玩水滑梯吧！我还带了泳池的设计图。",
+      "thanksChat": "下次我还要再滑一趟！",
+      "name": "海蓝",
+      "title": "泳池图样",
+      "message": "带我去水滑梯，我会把私人泳池预设送给你。",
+      "preparation": "水滑梯入口",
+      "target": "slide",
+      "gift": "private-pool",
+      "blueprint": [
+        "water-slide",
+        "pool-basin",
+        "pool-ladder"
+      ]
+    },
+    {
+      "level": 4,
+      "id": "giftHouse",
+      "thought": "在临海的甲板上嵌一张网床，给小鲸留个歇脚的地方。",
+      "chat": "想试试悬在海面上的网床。对了，我还带了份海底餐厅图纸。",
+      "thanksChat": "看着脚下的海，突然有了新灵感。",
+      "name": "小鲸",
+      "title": "海底餐厅",
+      "message": "想在水上网床歇脚，回礼是海底餐厅预设。",
+      "preparation": "水上网床",
+      "target": "net",
+      "gift": "undersea-dining-preset",
+      "blueprint": [
+        "overwater-hammock"
+      ]
+    },
+    {
+      "level": 6,
+      "id": "arbor",
+      "thought": "先让三角梅爬上支架，花开了再带花音来看。",
+      "chat": "我画了座小亭子，想搭在三角梅下面。能带我看看岛上的花架吗？",
+      "thanksChat": "花影落在身上的感觉，和我想的一样。",
+      "requiredForUpgrade": true,
+      "name": "花音",
+      "title": "花下乘凉",
+      "message": "带我去看看爬上枝架的三角梅吧。我画了一座适合在花荫下乘凉的小亭子。",
+      "preparation": "攀爬三角梅",
+      "target": "vine",
+      "blueprint": [
+        "climbing-bougainvillea",
+        "wood-pole"
+      ],
+      "rewards": [
+        "house-block-pavilion",
+        "finish.palm-vault",
+        "flower-wall"
+      ]
+    },
+    {
+      "level": 7,
+      "id": "shutters",
+      "thought": "窗边有风，正好给南乔挂一张吊床。",
+      "chat": "风吹过百叶窗的声音好好听。想找张吊床再躺一会儿。",
+      "thanksChat": "我想把这阵风一起带回家。",
+      "requiredForUpgrade": true,
+      "name": "南乔",
+      "title": "午睡的风",
+      "message": "能带我去吊床上躺一会儿吗？我喜欢风穿过百叶窗的声音。",
+      "preparation": "吊床",
+      "target": "hammock",
+      "blueprint": [
+        "hammock",
+        "villa-vent-light"
+      ],
+      "rewards": [
+        "villa-louver-pair",
+        "finish.scallop"
+      ]
+    },
+    {
+      "level": 8,
+      "id": "skyline",
+      "thought": "选一张海岛全景照放到主页，做成一张明信片。",
+      "chat": "想看看你在主页上最喜欢的作品。挑一张，去码头见？",
+      "thanksChat": "这张照片把我最喜欢的那片海也拍进去了。",
+      "name": "云岑",
+      "title": "岛屿明信片",
+      "message": "在主页选一张最喜欢的照片推荐给我吧。我们去码头一起看看。",
+      "preparation": "主页 · 推荐一张作品",
+      "target": "cover",
+      "blueprint": [
+        "house-block-aframe-1",
+        "triangle-window"
+      ],
+      "rewards": [
+        "house-block-aframe-2",
+        "finish.slate"
+      ]
+    },
+    {
+      "level": 2,
+      "id": "garden",
+      "thought": "找根结实的柱子，让青禾的三角梅顺着它攀上去。",
+      "chat": "三角梅要靠着墙或柱子才好往上爬。等新枝攀上去了，能带我去看看吗？",
+      "thanksChat": "新枝已经攀稳了，照顾得真好！",
+      "allowance": 100,
+      "name": "植物学家青禾",
+      "title": "第一枝三角梅",
+      "message": "我带来一盆三角梅。把它放在墙边或柱旁，施点肥，等它攀上去再带我看看吧。",
+      "preparation": "摆放攀爬三角梅并施肥",
+      "target": "vine",
+      "blueprint": [
+        "climbing-bougainvillea",
+        "wood-pole"
+      ],
+      "rewards": [
+        "climbing-monstera",
+        "garden-slabs"
+      ]
+    },
+    {
+      "level": 3,
+      "id": "bathing",
+      "thought": "给平台加个下沉庭，坐下来就能近看水面上的花。",
+      "chat": "我带了睡莲和鸡蛋花。能找个下沉休息区，一起坐着吹吹风吗？",
+      "thanksChat": "这个高度刚好能看清水上的花。",
+      "name": "清露",
+      "title": "花瓣漂在水面",
+      "message": "想在下沉平台边吹吹风。我给你留了睡莲和鸡蛋花，可以让它们漂在水上。",
+      "preparation": "在海上平台上放置下沉庭",
+      "target": "sunken",
+      "blueprint": [
+        "sea-platform",
+        "ivory-sofa",
+        "teak-coffee-table",
+        "bezier-stairs",
+        "undersea-platform",
+        "water-lotus",
+        "water-plumeria"
+      ],
+      "rewards": [
+        "soaking-tub",
+        "water-hibiscus"
+      ]
+    },
+    {
+      "level": 4,
+      "id": "cabana",
+      "thought": "临海挂张吊床，知遥躺着就能听潮。",
+      "chat": "我带了遮阳帆和束带帘的图样。看图前，想先去吊床上听听潮声。",
+      "thanksChat": "海风、吊床和潮声，这趟来得值。",
+      "name": "知遥",
+      "title": "帆影午后",
+      "message": "带我去吊床上听听潮声吧。我有一套遮阳帆和束带帘的图样，正适合在海边搭个凉亭。",
+      "preparation": "吊床或绳网吊床",
+      "target": "hammock",
+      "blueprint": [
+        "hammock",
+        "wood-pole",
+        "palm-hammock"
+      ],
+      "rewards": [
+        "finish.canvas",
+        "tied-curtain"
+      ]
+    }
+  ]
+}

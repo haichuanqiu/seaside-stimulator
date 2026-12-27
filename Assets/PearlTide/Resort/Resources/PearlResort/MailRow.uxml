@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Button class="mailRow">
+        <ui:Label class="chatAvatar" picking-mode="Ignore"/>
+        <ui:VisualElement class="chatSummary" picking-mode="Ignore">
+            <ui:VisualElement class="row" picking-mode="Ignore">
+                <ui:Label name="sender" picking-mode="Ignore"/>
+                <ui:Label name="sentAt" picking-mode="Ignore"/>
+            </ui:VisualElement>
+            <ui:Label name="preview" picking-mode="Ignore"/>
+        </ui:VisualElement>
+        <ui:Label name="unread" class="chatBadge" picking-mode="Ignore"/>
+    </ui:Button>
+</ui:UXML>

@@ -49,9 +49,15 @@ namespace PearlTide.Presentation
         public static bool DenseGrass { get; private set; }
         float originalRenderScale, originalLodBias;
         bool appliedUltra;
+        int originalMsaa;
+        bool originalHdr;
+        static int SelectedTier => PearlWebProfile.LowMemory ? 0 : Mathf.Clamp(PlayerPrefs.GetInt(QualityPreference,2),0,3);
         void OnEnable()
         {
-            SetQualityTier(PlayerPrefs.GetInt(QualityPreference,2));
+            // The lite camera already upscales its color buffer. FXAA here blurs it a second time.
+            if(PearlWebProfile.LowMemory && sceneCamera)
+                sceneCamera.GetUniversalAdditionalCameraData().antialiasing=AntialiasingMode.None;
+            SetQualityTier(SelectedTier);
         }
         static void SetQualityTier(int tier)
         {
@@ -68,6 +74,11 @@ namespace PearlTide.Presentation
             for(int i=0;i<qualityButtons.Length;i++)
             {
                 int index=i;
+                if (PearlWebProfile.LowMemory && index > 0)
+                {
+                    qualityButtons[i].interactable = false;
+                    continue;
+                }
                 qualityButtons[i].onClick.AddListener(()=>
                 {
                     PlayerPrefs.SetInt(QualityPreference,index);
@@ -94,7 +105,7 @@ namespace PearlTide.Presentation
                 if (child.gameObject!=qualityPanel) child.gameObject.SetActive(!open);
             if(open)
             {
-                int selected = Mathf.Clamp(PlayerPrefs.GetInt(QualityPreference,2),0,3);
+                int selected = SelectedTier;
                 HighlightQuality(selected);
                 qualityButtons[selected].Select();
             }
@@ -130,7 +141,7 @@ namespace PearlTide.Presentation
                 centerHit.transform.IsChildOf(islands.world.worldRoot.transform) && centerHit.normal.y > .6f)
             {
                 spawn = centerHit.point + Vector3.up * .04f;
-                float surface = WalkWater.SeaHeight(spawn, Time.time, playerPrefab.waterLevel);
+                float surface = WalkWater.SeaHeight(spawn, Time.time, WalkWater.MeanSeaLevel);
                 // The water renderer may have no collider: use the visible water crossing above the seabed.
                 if (spawn.y < surface && centerRay.direction.y < -.001f)
                 {
@@ -153,6 +164,7 @@ namespace PearlTide.Presentation
 
         internal Func<bool> AllowVisitors;
         internal void VisitAt(Vector3 point)=>Enter(point);
+        internal void VisitAt(Vector3 point, Quaternion look)=>Enter(point,look);
         public void Enter() => Enter(null);
         public void EnterOnShip(Transform ship, Quaternion look) =>
             Enter(ship.TransformPoint(ArrivalVoyage.DeckSpawn) + Vector3.up * .04f, look, ship);
@@ -186,7 +198,7 @@ namespace PearlTide.Presentation
             Backpack=player.GetComponentInChildren<WalkBackpack>(true);
             var world = islands.world;
             player.WorldRoot = world.worldRoot.transform;
-            if(Backpack) Backpack.Bind(islands, world.buildingEditor);
+            if(Backpack) Backpack.Bind(islands, world.CurrentIsland && world.CurrentIsland.bakedBuildings ? null : world.buildingEditor);
             if(AllowVisitors?.Invoke()!=false)
             {
             residents = new GameObject("Island residents").AddComponent<IslandResidents>();
@@ -213,6 +225,8 @@ namespace PearlTide.Presentation
                 shadowPipeline=pipeline;
                 if(!shadowPipeline)return;
                 originalRenderScale=shadowPipeline.renderScale;
+                originalMsaa=shadowPipeline.msaaSampleCount;
+                originalHdr=shadowPipeline.supportsHDR;
                 originalLodBias=QualitySettings.lodBias;
                 originalShadowDistance=shadowPipeline.shadowDistance;
                 originalShadowResolution=shadowPipeline.mainLightShadowmapResolution;
@@ -224,10 +238,22 @@ namespace PearlTide.Presentation
             if(!Mathf.Approximately(QualitySettings.lodBias,bias)) QualitySettings.lodBias=bias;
             if(shadowProfileApplied&&shadowProfileWalk==walk&&appliedUltra==UltraQuality)return;
             appliedUltra=UltraQuality;
-            shadowPipeline.renderScale=UltraQuality?Mathf.Max(originalRenderScale,1.5f):originalRenderScale;
-            shadowPipeline.shadowDistance=UltraQuality?(walk?110f:320f):(walk?50f:240f);
-            shadowPipeline.mainLightShadowmapResolution=UltraQuality?Mathf.Min(SystemInfo.maxTextureSize,8192):(walk?2048:4096);
-            shadowPipeline.shadowCascadeCount=4;
+            if (PearlWebProfile.LowMemory)
+            {
+                shadowPipeline.renderScale=Mathf.Min(originalRenderScale,.8f);
+                shadowPipeline.msaaSampleCount=1;
+                shadowPipeline.supportsHDR=false;
+                shadowPipeline.shadowDistance=walk ? 24f : 55f;
+                shadowPipeline.mainLightShadowmapResolution=1024;
+                shadowPipeline.shadowCascadeCount=1;
+            }
+            else
+            {
+                shadowPipeline.renderScale=UltraQuality?Mathf.Max(originalRenderScale,1.5f):originalRenderScale;
+                shadowPipeline.shadowDistance=UltraQuality?(walk?110f:320f):(walk?50f:240f);
+                shadowPipeline.mainLightShadowmapResolution=UltraQuality?Mathf.Min(SystemInfo.maxTextureSize,8192):(walk?2048:4096);
+                shadowPipeline.shadowCascadeCount=4;
+            }
             shadowProfileWalk=walk;
             shadowProfileApplied=true;
         }
@@ -239,6 +265,11 @@ namespace PearlTide.Presentation
                 shadowPipeline.mainLightShadowmapResolution=originalShadowResolution;
                 shadowPipeline.shadowCascadeCount=originalShadowCascades;
                 shadowPipeline.renderScale=originalRenderScale;
+                if (PearlWebProfile.LowMemory)
+                {
+                    shadowPipeline.msaaSampleCount=originalMsaa;
+                    shadowPipeline.supportsHDR=originalHdr;
+                }
                 QualitySettings.lodBias=originalLodBias;
             }
             shadowPipeline=null;

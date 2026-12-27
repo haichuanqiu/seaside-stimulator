@@ -9,6 +9,13 @@ namespace PearlTide.Presentation
         IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         BuildingDefinition item;
+        GalleryEntry? galleryEntry, heldEntry;
+        internal void BindGallery(GalleryEntry entry,IslandBuildingEditor owner,ScrollRect list)
+        {
+            Bind(entry.Item,owner,list);
+            galleryEntry=entry;
+            rail=null;
+        }
         BoardwalkDefinition rail;
         IslandBuildingEditor editor;
         ScrollRect scroll;
@@ -18,6 +25,7 @@ namespace PearlTide.Presentation
 
         public void Bind(BuildingDefinition definition, IslandBuildingEditor owner, ScrollRect list)
         {
+            galleryEntry=null;
             item = definition;
             rail = definition is BoardwalkDefinition { curveKind: BezierPathKind.Offset } style ? style : null;
             editor = owner;
@@ -31,11 +39,14 @@ namespace PearlTide.Presentation
         {
             if (e.button != PointerEventData.InputButton.Left) return;
             tracking = true;
+            heldEntry = galleryEntry;
             scrollStart = scroll.content.anchoredPosition;
             e.eligibleForClick = false;
             var delta = e.position - e.pressPosition;
-            scrolling = scroll.vertical && scroll.content.rect.height > scroll.viewport.rect.height &&
-                Mathf.Abs(delta.y) > Mathf.Abs(delta.x) && InsideList(e);
+            bool vertical=Mathf.Abs(delta.y)>Mathf.Abs(delta.x);
+            scrolling=InsideList(e) && (vertical
+                ? scroll.vertical && scroll.content.rect.height>scroll.viewport.rect.height
+                : scroll.horizontal && scroll.content.rect.width>scroll.viewport.rect.width);
             if (scrolling) scroll.OnBeginDrag(e);
             else StartPickup(e);
         }
@@ -46,7 +57,9 @@ namespace PearlTide.Presentation
         public void OnDrag(PointerEventData e)
         {
             if (!tracking) return;
-            if (scrolling && InsideList(e)) { scroll.OnDrag(e); return; }
+            var delta = e.position - e.pressPosition;
+            bool horizontalSwipe = heldEntry.HasValue && Mathf.Abs(delta.x) > Mathf.Abs(delta.y);
+            if (scrolling && (horizontalSwipe || InsideList(e))) { scroll.OnDrag(e); return; }
             if (scrolling)
             {
                 EndScroll(e,true);
@@ -74,7 +87,8 @@ namespace PearlTide.Presentation
         {
             if (RectTransformUtility.RectangleContainsScreenPoint((RectTransform)transform, e.position, e.pressEventCamera)) return;
             tracking = false;
-            editor.PickUpCatalogItem(item);
+            if(heldEntry is {} entry)editor.PickUpGalleryItem(entry);
+            else editor.PickUpCatalogItem(item);
         }
 
         public void OnEndDrag(PointerEventData e)
